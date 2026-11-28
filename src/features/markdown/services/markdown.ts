@@ -25,7 +25,7 @@ import { PAGE_TWINS } from "./pages";
 
 const respond = (twin: MarkdownTwin, canonical: string, markdownPath: string) => mdResponse({ body: twinDocument(twin), canonical, markdownPath });
 
-const notFoundTwin = (slug: Option.Option<string>) => mdNotFoundResponse(twinDocument(buildNotFoundMd({ slug })), Option.map(slug, experienceMarkdownPath));
+const notFoundTwin = (slug: Option.Option<string>) => mdNotFoundResponse(twinDocument(buildNotFoundMd()), Option.map(slug, experienceMarkdownPath));
 
 // Resolve dependencies once; every document request still reads fresh data
 export class Markdown extends Context.Service<

@@ -146,9 +146,9 @@ it("a not-found document carries the root's fallback copy and no canonical, whil
   // The fallback's copy wins the merge against the root's own defaults, which is what a browser reads
   assert.notStrictEqual(document.tagsOf("name", "description"), SITE_DESCRIPTION);
   assert.deepStrictEqual(relsOf(document.links, "canonical"), []);
-  // The site-wide discovery links survive a not-found document, and it still publishes the entities
+  // The site-wide discovery links survive a not-found document, which publishes no structured data
   assert.strictEqual(relsOf(document.links, "describedby").length, 1);
-  assert.strictEqual(document.scripts.length, 1);
+  assert.strictEqual(document.scripts.length, 0);
 });
 
 it("a page whose data is unavailable publishes its own fallback beside the site-wide head", () => {
@@ -168,9 +168,9 @@ it("a page whose data is unavailable publishes its own fallback beside the site-
   assert.strictEqual(document.tagsOf("name", "description"), UNAVAILABLE_COPY.pl.description);
   assert.strictEqual(document.tagsOf("name", "robots"), NOINDEX_FOLLOW);
   assert.deepStrictEqual(relsOf(document.links, "canonical"), [{ rel: "canonical", href: "https://www.remiforge.dev/contact" }]);
-  // The root's discovery links and the fallback's graph are still one block together
+  // The root's discovery links survive, and the error head adds no structured data
   assert.strictEqual(relsOf(document.links, "describedby").length, 1);
-  assert.strictEqual(document.scripts.length, 1);
+  assert.strictEqual(document.scripts.length, 0);
 });
 
 it("the not-found head and the not-found page tell a crawler and a visitor the same story", () => {

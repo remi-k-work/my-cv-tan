@@ -8,7 +8,6 @@
 // assertions describe what the site publishes, not a test-only fixture
 
 import { assert, describe, it } from "@effect/vitest";
-import { Option } from "effect";
 import { STATIC_PAGES, STATIC_PAGE_PATHS, staticPageCopy } from "@/domain/pages";
 import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/domain/page-head";
 import { notFoundHead, unavailableHead } from "@/features/document-head/domain/fallback";
@@ -153,11 +152,8 @@ describe("error heads (404/503) keep their EN/PL envelope", () => {
     assert.strictEqual(metaContent(en, "name", "description"), "The requested page could not be found.");
     assert.strictEqual(metaContent(en, "name", "robots"), NOINDEX_FOLLOW);
     assert.deepStrictEqual(en.links, []);
-    // Step A5 removes every JSON-LD entity from error heads: a noindex 404 is not site content.
-    const graph = graphOf(en.scripts?.[0]?.children);
-    assert.isDefined(nodeOf(graph, "WebSite"));
-    assert.isDefined(nodeOf(graph, "Person"));
-    assert.isDefined(nodeOf(graph, "Organization"));
+    // Step A5 removed every JSON-LD entity from error heads: a noindex 404 is not site content.
+    assert.deepStrictEqual(en.scripts, []);
 
     const pl = notFoundHead("pl");
     assert.deepStrictEqual(pl.meta[0], { title: "Remi Forge ● Nie znaleziono" });
@@ -169,6 +165,8 @@ describe("error heads (404/503) keep their EN/PL envelope", () => {
     assert.deepStrictEqual(en.meta[0], { title: "Remi Forge ● Page unavailable" });
     assert.strictEqual(metaContent(en, "name", "description"), "This page is temporarily unavailable.");
     assert.deepStrictEqual(en.links, [{ rel: "canonical", href: "https://www.remiforge.dev/contact" }]);
+    // Step A5 removed the 503 head's JSON-LD too.
+    assert.deepStrictEqual(en.scripts, []);
 
     const pl = unavailableHead("/contact", "pl");
     assert.deepStrictEqual(pl.meta[0], { title: "Remi Forge ● Strona niedostępna" });
@@ -223,23 +221,21 @@ describe(".md twins are English source documents", () => {
 });
 
 describe("error Markdown keeps its current prose", () => {
-  it("not-found body keeps its four branches", () => {
-    const noSlug = buildNotFoundMd({ slug: Option.none() });
-    assert.include(noSlug.body, "# Not Found");
-    assert.strictEqual(noSlug.facts.description, "No page for this address.");
-    assert.include(noSlug.body, "No Markdown document exists for this address.");
-
-    const withSlug = buildNotFoundMd({ slug: Option.some("missing") });
-    assert.strictEqual(withSlug.facts.description, `No page for slug "missing".`);
-    assert.include(withSlug.body, "No Markdown document exists for /missing.");
-
-    // Step A5 collapses the four variants to one message plus a home link.
+  it("not-found body is one message plus a home link", () => {
+    // Step A5 collapsed the four address/slug prose variants into one English message plus the
+    // shared dead-end escape.
+    const { facts, body } = buildNotFoundMd();
+    assert.include(body, "# Not Found");
+    assert.strictEqual(facts.description, "No page for this address.");
+    assert.include(body, "No page for this address.");
+    assert.include(body, "[Home page](https://www.remiforge.dev/index.md)");
   });
 
-  it("unavailable body keeps its EN message", () => {
+  it("unavailable body keeps its EN message and adds the home link", () => {
     const body = unavailableMarkdownBody();
     assert.include(body, "# Content temporarily unavailable");
     assert.include(body, "The required portfolio content could not be loaded. Please try again shortly.");
+    assert.include(body, "[Home page](https://www.remiforge.dev/index.md)");
   });
 });
 

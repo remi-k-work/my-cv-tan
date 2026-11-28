@@ -13,7 +13,7 @@ one page identity), and the integration tests that compare those surfaces. There
 ```text
 src/
   domain/            shared site vocabulary — no feature imports
-    site.ts          origin, names, descriptions, profiles, images, degraded copy
+    site.ts          origin, names, descriptions, profiles, images, error copy
     urls.ts          canonical URL math, slug codec
     pages.ts         STATIC_PAGES catalogue + staticPageCopy
     discovery.ts     llms/sitemap/downloadable-document catalogue

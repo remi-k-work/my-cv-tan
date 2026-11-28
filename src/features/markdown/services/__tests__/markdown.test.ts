@@ -42,7 +42,7 @@ it.effect("an unparseable experience address is a 404 without a fabricated locat
     assert.strictEqual(response.headers.get("Content-Language"), "en");
     assert.strictEqual(response.headers.get("X-Robots-Tag"), NOINDEX_FOLLOW);
     assert.isNull(response.headers.get("Content-Location"));
-    assert.include(yield* Effect.promise(() => response.text()), "No Markdown document exists for this address.");
+    assert.include(yield* Effect.promise(() => response.text()), "No page for this address.");
   }).pipe(Effect.provide(testLayer(availableDatasets)))
 );
 

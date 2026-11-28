@@ -132,7 +132,7 @@ it("an unknown slug is a noindex 404 that still names the queried twin", async (
 
   const body = await response.text();
   assert.include(body, "# Not Found");
-  assert.include(body, "No page for slug");
+  assert.include(body, "No page for this address.");
   assert.include(body, "https://www.remiforge.dev/llms.txt");
 });
 

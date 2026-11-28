@@ -1,5 +1,5 @@
 // The site-identity vocabulary published onto every surface: the origin, the entity ids the
-// JSON-LD graph merges on, the authored copy, the social profiles and images, and the degraded
+// JSON-LD graph merges on, the authored copy, the social profiles and images, and the error
 // (not-found / unavailable) copy
 
 // services, features, and other libraries

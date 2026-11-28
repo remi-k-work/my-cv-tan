@@ -114,7 +114,8 @@ it("rootHead adds localized not-found metadata while retaining site-wide discove
   assert.include(JSON.stringify(fallback.links), '"rel":"describedby"');
   assert.include(JSON.stringify(fallback.links), '"rel":"sitemap"');
   assert.notInclude(JSON.stringify(fallback.links), '"rel":"canonical"');
-  assert.strictEqual(fallback.scripts?.length, 1);
+  // A noindex not-found document publishes no JSON-LD
+  assert.deepStrictEqual(fallback.scripts, []);
 });
 
 it("the not-found head replaces default page metadata instead of relying on TanStack's merge", () => {

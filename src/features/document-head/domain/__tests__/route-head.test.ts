@@ -3,7 +3,6 @@ import { headLanguage, headRobots, routeHead } from "../route-head";
 import { rootHead } from "../root-head";
 import { homeHead } from "../page-head";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/http";
-import { graphOf } from "@/features/jsonld/domain/__tests__/fixtures";
 
 import type { PageHead } from "../models";
 
@@ -27,8 +26,8 @@ it("routeHead keeps a canonical noindex fallback when loader data is missing", (
   assert.include(JSON.stringify(fallback.meta), NOINDEX_FOLLOW);
   assert.include(JSON.stringify(fallback.meta), '"title":"Remi Forge ● Page unavailable"');
   assert.include(JSON.stringify(fallback.meta), "This page is temporarily unavailable.");
-  // The fallback still publishes the site entities, just not the page's own graph.
-  assert.isAbove(graphOf(fallback.scripts?.[0]?.children).length, 0);
+  // The error head publishes no JSON-LD at all
+  assert.deepStrictEqual(fallback.scripts, []);
 });
 
 it("routeHead treats null loader data as unavailable without invoking the page builder", () => {
@@ -135,7 +134,8 @@ it("routeHead ignores stale loader data while the current match is pending", () 
   assert.include(JSON.stringify(fallback.meta), '"title":"Remi Forge ● Strona niedostępna"');
   assert.include(JSON.stringify(fallback.meta), NOINDEX_FOLLOW);
   assert.deepStrictEqual(fallback.links, [{ rel: "canonical", href: "https://www.remiforge.dev/contact" }]);
-  assert.strictEqual(fallback.scripts?.length, 1);
+  // The error head publishes no JSON-LD
+  assert.deepStrictEqual(fallback.scripts, []);
 });
 
 it("routeHead suppresses a stale successful leaf while another match is pending", () => {

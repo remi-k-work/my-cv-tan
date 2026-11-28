@@ -115,7 +115,7 @@ it("static HTML routes connect their loader data to the correct localized page h
   assert.include(JSON.stringify(contact.scripts), "ContactPoint");
 });
 
-it("the detail route derives its degraded canonical from current params, never stale loader data", async () => {
+it("the detail route derives its error canonical from current params, never stale loader data", async () => {
   const slug = "role (senior) & more";
   const head = await headOf(IndexRoute, {
     loaderData: {
@@ -199,7 +199,7 @@ it("the root route publishes response headers for the language negotiated by its
   assert.include(result?.Link ?? "", "https://www.remiforge.dev/llms.txt");
 });
 
-it("the root HTTP robots directive stays noindex for degraded documents", async () => {
+it("the root HTTP robots directive stays noindex for error documents", async () => {
   const headers = RootRoute.options.headers;
   if (headers === undefined) throw new Error("Root route must declare headers()");
 

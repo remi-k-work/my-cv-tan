@@ -1,5 +1,4 @@
 import { assert, it } from "@effect/vitest";
-import { Option } from "effect";
 import { buildExperienceMd } from "../twins";
 import { buildNotFoundMd } from "../fallback";
 import { twinDocument } from "../format";
@@ -102,37 +101,25 @@ it("experience link labels are fixed English labels", () => {
   assert.include(md, "[Watch Video](https://example.com/video)");
 });
 
-it("a 404 keeps the raw slug in frontmatter and escapes only the prose path", () => {
-  // The slug reaches two different documents: YAML frontmatter, where it must stay raw between
-  // JSON quotes, and the Markdown body, where its significant characters must be escaped so the
-  // prose path cannot fabricate emphasis or structure.
-  const md = twinDocument(buildNotFoundMd({ slug: Option.some("*draft*") }));
-  const frontmatterBlock = md.split("\n\n")[0] ?? "";
+it("a 404 publishes one English message and a home link", () => {
+  // Step A5 collapsed the address/slug prose variants into one English message; the shared dead-end
+  // escape always points a reader back into the site.
+  const { body } = buildNotFoundMd();
 
-  assert.include(frontmatterBlock, '\\"*draft*\\"');
-  assert.notInclude(frontmatterBlock, "\\*draft");
-  assert.include(md, "No Markdown document exists for /\\*draft\\*.");
-});
-
-it("an unparseable twin address never quotes a fabricated slug", () => {
-  // The URL carried no decodable slug, so the document says so: an AI citation must never read
-  // back an identifier ("unknown") that was never requested
-  const md = twinDocument(buildNotFoundMd({ slug: Option.none() }));
-  assert.include(md, "No Markdown document exists for this address.");
-  assert.include(md, "No page for this address.");
-  assert.notInclude(md, "unknown");
+  assert.include(body, "No page for this address.");
+  assert.include(body, "[Home page](https://www.remiforge.dev/index.md)");
 });
 
 it("a 404 publishes only the identity facts it can honestly claim", () => {
   // A missing page has no canonical URL and no page type, so the AI reuse note names the facts a
   // page twin publishes, not facts every twin including this one carries.
-  const { facts } = buildNotFoundMd({ slug: Option.none() });
+  const { facts } = buildNotFoundMd();
 
   assert.deepStrictEqual(Object.keys(facts).sort(), ["author", "description", "lang", "title"]);
 });
 
 it("a 404 twin shares its branded title with the HTML head", () => {
-  const { facts, body } = buildNotFoundMd({ slug: Option.none() });
+  const { facts, body } = buildNotFoundMd();
   const { title } = NOT_FOUND_COPY.en;
 
   assert.strictEqual(facts.title, BRANDED_TITLE(title));

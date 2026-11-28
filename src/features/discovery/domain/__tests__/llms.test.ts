@@ -144,7 +144,7 @@ it("the unavailable twin publishes fixed English prose", () => {
 it("the index fallback body names the document and restates the reuse policy", () => {
   // The index is plain text, so its fallback is prose rather than an escaped Markdown document:
   // naming the document tells a fetcher which request failed, and the reuse policy is restated so
-  // a degraded read still learns what reuse is permitted. The note is the index's own first reuse
+  // a failed read still learns what reuse is permitted. The note is the index's own first reuse
   // note, so the two surfaces cannot state different policies.
   const body = unavailableIndexBody("llms.txt");
 

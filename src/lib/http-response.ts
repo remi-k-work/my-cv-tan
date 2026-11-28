@@ -42,7 +42,7 @@ const optionalHeader = (name: string, value: string | undefined): Readonly<Recor
 
 const txtHeaders = (contentLocation?: string) => ({ ...TXT_HEADERS, ...optionalHeader("Link", aiDiscoveryLinkHeader(contentLocation)) });
 
-// Base response headers for rendered HTML documents; degraded routes override the indexing policy
+// Base response headers for rendered HTML documents; error routes override the indexing policy
 export const documentHeaders = (preferredLanguage: PreferredLanguage, robots: string = INDEXABLE_ROBOTS) =>
   ({
     ...SHARED_HEADERS,
