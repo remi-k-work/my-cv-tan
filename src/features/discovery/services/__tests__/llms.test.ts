@@ -2,9 +2,9 @@ import { assert, it } from "@effect/vitest";
 import { Effect, Layer } from "effect";
 import { Datasets } from "@/features/data/services/datasets";
 import { RequiredDataError } from "@/features/data/domain/required";
-import { LLMS_FULL_TXT_INDEX, LLMS_TXT_INDEX } from "@/domain/discovery";
+import { LLMS_TXT_INDEX } from "@/domain/discovery";
 import { CACHEABLE_HEADERS } from "@/lib/http-response";
-import { buildLlmsFullTxt, buildLlmsTxt } from "@/features/discovery/domain/llms";
+import { buildLlmsTxt } from "@/features/discovery/domain/llms";
 import { NOINDEX_FOLLOW } from "@/domain/http";
 import { sampleEmployment } from "@/testing/fixtures";
 import { Discovery } from "../llms";
@@ -23,16 +23,12 @@ const availableDatasets = {
 
 const testLayer = (datasets: Datasets["Service"]) => Discovery.layer.pipe(Layer.provide(Layer.succeed(Datasets, datasets)));
 
-it.effect("Discovery AI indexes serve English source content with cacheable discovery envelopes", () =>
+it.effect("the Discovery AI index serves English source content with a cacheable discovery envelope", () =>
   Effect.gen(function* () {
     const discovery = yield* Discovery;
-    // Neither a language pin nor request negotiation may change these unilingual documents.
+    // Neither a language pin nor request negotiation may change this unilingual document.
     const index = yield* discovery.siteIndex(new Request(`${LLMS_TXT_INDEX.url}?lang=pl`));
-    const full = yield* discovery.siteIndexFull(new Request(`${LLMS_FULL_TXT_INDEX.url}?lang=pl`));
-    const documents = [
-      [index, LLMS_TXT_INDEX.url, buildLlmsTxt([sampleEmployment])],
-      [full, LLMS_FULL_TXT_INDEX.url, buildLlmsFullTxt({ experienceList: [sampleEmployment], educationList: [] })],
-    ] as const;
+    const documents = [[index, LLMS_TXT_INDEX.url, buildLlmsTxt([sampleEmployment])]] as const;
 
     for (const [response, contentLocation, expectedBody] of documents) {
       assert.strictEqual(response.status, 200);
@@ -47,7 +43,7 @@ it.effect("Discovery AI indexes serve English source content with cacheable disc
   }).pipe(Effect.provide(testLayer(availableDatasets)))
 );
 
-it.effect("Discovery indexes recover required-data failures as fresh non-cacheable 503 responses", () =>
+it.effect("the Discovery index recovers required-data failures as fresh non-cacheable 503 responses", () =>
   Effect.gen(function* () {
     const discovery = yield* Discovery;
     const firstIndex = yield* discovery.siteIndex(new Request(LLMS_TXT_INDEX.url));
@@ -57,7 +53,6 @@ it.effect("Discovery indexes recover required-data failures as fresh non-cacheab
     const responses = [
       [firstIndex, LLMS_TXT_INDEX.url],
       [secondIndex, LLMS_TXT_INDEX.url],
-      [yield* discovery.siteIndexFull(new Request(LLMS_FULL_TXT_INDEX.url)), LLMS_FULL_TXT_INDEX.url],
     ] as const;
 
     for (const [response, contentLocation] of responses) {

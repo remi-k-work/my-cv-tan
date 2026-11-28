@@ -31,7 +31,7 @@ it("robots.txt allows content, disallows API endpoints, and advertises the sitem
   // Permissive content reuse signal.
   assert.include(robots, "Content-Signal: search=yes, ai-input=yes, ai-train=yes");
   // Absolute discovery links remain actionable without resolving them against the request origin
-  assert.include(robots, "# AI discovery: https://www.remiforge.dev/llms.txt and https://www.remiforge.dev/llms-full.txt");
+  assert.include(robots, "# AI discovery: https://www.remiforge.dev/llms.txt");
   // Willing search and AI crawlers are not arbitrarily throttled by a non-standard delay.
   assert.notInclude(robots, "Crawl-delay");
   const userAgents = robots.match(/^User-agent: .*/gm) ?? [];
@@ -53,7 +53,6 @@ it("robots.txt allows content, disallows API endpoints, and advertises the sitem
   assert.strictEqual(response.headers.get("Content-Signal"), CONTENT_SIGNAL);
   // Advertises machine-readable AI indexes in Link header.
   assert.include(response.headers.get("Link") ?? "", "https://www.remiforge.dev/llms.txt");
-  assert.include(response.headers.get("Link") ?? "", "https://www.remiforge.dev/llms-full.txt");
 
   // Verifies each handler call constructs a fresh, unconsumed Response.
   const first = await robotsHandler({ request: new Request("https://www.remiforge.dev/robots.txt") });

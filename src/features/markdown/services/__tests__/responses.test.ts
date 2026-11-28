@@ -25,7 +25,7 @@ it("a Markdown twin is a fixed English source document", () => {
   assert.strictEqual(ok.headers.get("Content-Location"), "https://www.remiforge.dev/index.md");
   assert.strictEqual(
     ok.headers.get("Link"),
-    '<https://www.remiforge.dev/>; rel="canonical", <https://www.remiforge.dev/llms.txt>; rel="describedby"; type="text/plain"; title="llms.txt", <https://www.remiforge.dev/llms-full.txt>; rel="related"; type="text/plain"; title="llms-full.txt"'
+    '<https://www.remiforge.dev/>; rel="canonical", <https://www.remiforge.dev/llms.txt>; rel="describedby"; type="text/plain"; title="llms.txt"'
   );
   assert.strictEqual(ok.headers.get("Content-Signal"), "search=yes, ai-input=yes, ai-train=yes");
   assert.strictEqual(ok.headers.get("X-Content-Type-Options"), "nosniff");
@@ -41,16 +41,13 @@ it("error responses advertise the AI indexes and name the source document", () =
   assert.strictEqual(missing.headers.get("X-Robots-Tag"), "noindex, follow");
   assert.strictEqual(missing.headers.get("X-Content-Type-Options"), "nosniff");
   assert.isNull(missing.headers.get("Retry-After"));
-  assert.strictEqual(
-    missing.headers.get("Link"),
-    '<https://www.remiforge.dev/llms.txt>; rel="describedby"; type="text/plain"; title="llms.txt", <https://www.remiforge.dev/llms-full.txt>; rel="related"; type="text/plain"; title="llms-full.txt"'
-  );
+  assert.strictEqual(missing.headers.get("Link"), '<https://www.remiforge.dev/llms.txt>; rel="describedby"; type="text/plain"; title="llms.txt"');
 
   // Missing representation omits Content-Location.
   const unparseable = mdNotFoundResponse("# Gone", Option.none());
   assert.strictEqual(unparseable.status, 404);
   assert.isNull(unparseable.headers.get("Content-Location"));
-  assert.include(unparseable.headers.get("Link") ?? "", "llms-full.txt");
+  assert.include(unparseable.headers.get("Link") ?? "", "llms.txt");
 
   const unavailable = mdUnavailableResponse("# Temporarily unavailable", Option.some("/sample-role.md"));
   assert.strictEqual(unavailable.status, 503);
@@ -62,10 +59,7 @@ it("error responses advertise the AI indexes and name the source document", () =
   assert.strictEqual(unavailable.headers.get("X-Content-Type-Options"), "nosniff");
   // Transient failure retry timing.
   assert.strictEqual(unavailable.headers.get("Retry-After"), "300");
-  assert.strictEqual(
-    unavailable.headers.get("Link"),
-    '<https://www.remiforge.dev/llms.txt>; rel="describedby"; type="text/plain"; title="llms.txt", <https://www.remiforge.dev/llms-full.txt>; rel="related"; type="text/plain"; title="llms-full.txt"'
-  );
+  assert.strictEqual(unavailable.headers.get("Link"), '<https://www.remiforge.dev/llms.txt>; rel="describedby"; type="text/plain"; title="llms.txt"');
 });
 
 it("discovery text helpers set content types, indexing, cache, canonical, and discovery headers", () => {
@@ -86,8 +80,8 @@ it("discovery text helpers set content types, indexing, cache, canonical, and di
   assert.strictEqual(unavailableTxt.headers.get("Retry-After"), "300");
   assert.strictEqual(unavailableTxt.headers.get("Content-Signal"), CONTENT_SIGNAL);
   assert.strictEqual(unavailableTxt.headers.get("X-Content-Type-Options"), "nosniff");
-  assert.include(unavailableTxt.headers.get("Link") ?? "", "https://www.remiforge.dev/llms-full.txt");
-  assert.notInclude(unavailableTxt.headers.get("Link") ?? "", "<https://www.remiforge.dev/llms.txt>;");
+  // llms.txt is the only AI discovery index, so its own response advertises no sibling link
+  assert.isNull(unavailableTxt.headers.get("Link"));
 
   const discovery = txtResponse("# Index", absoluteUrl("/llms.txt"));
   assert.strictEqual(discovery.status, 200);
@@ -96,7 +90,7 @@ it("discovery text helpers set content types, indexing, cache, canonical, and di
   assert.strictEqual(discovery.headers.get("X-Robots-Tag"), NOINDEX_FOLLOW);
   assert.strictEqual(discovery.headers.get("X-Content-Type-Options"), "nosniff");
   assert.strictEqual(discovery.headers.get("Content-Location"), "https://www.remiforge.dev/llms.txt");
-  assert.strictEqual(discovery.headers.get("Link"), '<https://www.remiforge.dev/llms-full.txt>; rel="related"; type="text/plain"; title="llms-full.txt"');
+  assert.isNull(discovery.headers.get("Link"));
 });
 
 it.effect("a failed experience-list decode is an error, while a valid missing slug is a 404 candidate", () =>

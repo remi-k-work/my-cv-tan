@@ -15,8 +15,6 @@ it("buildHomeMd groups work and projects and links to .md twins", () => {
   // Every advertised twin names the single English source document
   assert.include(md, `https://www.remiforge.dev/sample-role.md`);
   assert.include(md, `https://www.remiforge.dev/education.md`);
-  // The single-request ingestion document is reachable from the twin itself, not only from llms.txt
-  assert.include(md, `https://www.remiforge.dev/llms-full.txt`);
   assert.strictEqual((md.match(/^# /gm) ?? []).length, 1);
   assert.strictEqual((md.match(/^## /gm) ?? []).length, 3);
   assert.notInclude(md, "Navigation");
@@ -128,12 +126,11 @@ it("the contact twin advertises the same social profiles as the HTML page", () =
   assert.include(md, "- Base: Rzeszów, Poland");
 });
 
-it("every static twin links its siblings and both AI indexes (the GEO crawl graph)", () => {
+it("every static twin links its siblings and the AI index (the GEO crawl graph)", () => {
   const twins = [homeTwin({ experienceList: [sampleEmployment] }), educationTwin({ educationList: [] }), contactTwin({})];
 
   for (const md of twins) {
     assert.include(md, `[llms.txt](https://www.remiforge.dev/llms.txt)`);
-    assert.include(md, `[llms-full.txt](https://www.remiforge.dev/llms-full.txt)`);
   }
 
   // A static twin never advertises itself; the home twin points at the two subpages, each

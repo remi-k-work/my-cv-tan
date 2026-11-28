@@ -3,8 +3,8 @@ import { initializeGT } from "gt-tanstack-start";
 import gtConfig from "../../../../../gt.config.json";
 import { loadTranslations } from "@/lib/gt-translations";
 import { absoluteUrl, experienceMarkdownPath, experiencePath } from "@/domain/urls";
-import { CONTENT_SIGNAL, LLMS_FULL_TXT_INDEX, LLMS_TXT_INDEX } from "@/domain/discovery";
-import { llmsFullTxtHandler, llmsTxtHandler, robotsHandler, sitemapHandler } from "../handlers";
+import { CONTENT_SIGNAL, LLMS_TXT_INDEX } from "@/domain/discovery";
+import { llmsTxtHandler, robotsHandler, sitemapHandler } from "../handlers";
 import { contactHandler, educationHandler, experienceHandler, homeHandler } from "@/features/markdown/services/handlers";
 import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import experienceEn from "@/assets/data/en/experience.json";
@@ -17,7 +17,7 @@ it("discovery document routes publish the visitor-state policy their responses n
   const pinnedRequest = (path: string) => new Request(`https://www.remiforge.dev${path}?lang=pl`);
 
   // AI discovery indexes and crawl policies are language-independent and omit visitor cookies.
-  for (const handler of [llmsTxtHandler, llmsFullTxtHandler]) {
+  for (const handler of [llmsTxtHandler]) {
     assert.isFalse(handler.keepsVisitorState(new Request("https://www.remiforge.dev/llms.txt")));
     assert.isFalse(handler.keepsVisitorState(pinnedRequest("/llms.txt")));
   }
@@ -42,7 +42,7 @@ const advertisedTwins: ReadonlyArray<readonly [twinUrl: string, canonical: strin
   ...slugs.values().map((slug: string) => [absoluteUrl(experienceMarkdownPath(slug)), absoluteUrl(experiencePath(slug))] as const),
 ];
 
-it("llms.txt serves the real portfolio assets as the AI index with the full discovery header set", async () => {
+it("llms.txt serves the real portfolio assets as the AI index with the discovery header set", async () => {
   const response = await llmsTxtHandler({ request: new Request(LLMS_TXT_INDEX.url) });
 
   assert.strictEqual(response.status, 200);
@@ -50,8 +50,8 @@ it("llms.txt serves the real portfolio assets as the AI index with the full disc
   assert.strictEqual(response.headers.get("Content-Language"), "en");
   assert.strictEqual(response.headers.get("Content-Signal"), CONTENT_SIGNAL);
   assert.strictEqual(response.headers.get("Content-Location"), LLMS_TXT_INDEX.url);
-  assert.include(response.headers.get("Link") ?? "", LLMS_FULL_TXT_INDEX.url);
-  assert.notInclude(response.headers.get("Link") ?? "", `<${LLMS_TXT_INDEX.url}>;`);
+  // llms.txt is the only AI discovery index, so it advertises no sibling and never links itself
+  assert.isNull(response.headers.get("Link"));
   assert.strictEqual(response.headers.get("X-Robots-Tag"), "noindex, follow");
 
   const txt = await response.text();
@@ -61,7 +61,7 @@ it("llms.txt serves the real portfolio assets as the AI index with the full disc
 });
 
 it("the GEO index documents answer every request with the same English document", async () => {
-  // Discovery indexes are unilingual English documents and ignore both query overrides and headers.
+  // The discovery index is a unilingual English document and ignores both query overrides and headers.
   const english = await llmsTxtHandler({ request: new Request(LLMS_TXT_INDEX.url) });
   const negotiated = await llmsTxtHandler({ request: new Request(LLMS_TXT_INDEX.url, { headers: { "Accept-Language": "pl" } }) });
   const pinned = await llmsTxtHandler({ request: new Request(`${LLMS_TXT_INDEX.url}?lang=pl`) });
@@ -73,34 +73,11 @@ it("the GEO index documents answer every request with the same English document"
   const englishBody = await english.text();
   assert.strictEqual(await negotiated.text(), englishBody);
   assert.strictEqual(await pinned.text(), englishBody);
-
-  const full = await llmsFullTxtHandler({
-    request: new Request(`${LLMS_FULL_TXT_INDEX.url}?lang=pl`, { headers: { "Accept-Language": "pl" } }),
-  });
-  assert.strictEqual(full.headers.get("Content-Language"), "en");
-  assert.isNull(full.headers.get("Vary"));
-  const englishFull = await llmsFullTxtHandler({ request: new Request(LLMS_FULL_TXT_INDEX.url) });
-  assert.strictEqual(await full.text(), await englishFull.text());
-});
-
-it("llms-full.txt concatenates every twin body beneath its canonical URL", async () => {
-  const response = await llmsFullTxtHandler({ request: new Request(LLMS_FULL_TXT_INDEX.url) });
-
-  assert.strictEqual(response.status, 200);
-  assert.strictEqual(response.headers.get("Content-Type"), "text/plain; charset=utf-8");
-  assert.strictEqual(response.headers.get("Content-Location"), LLMS_FULL_TXT_INDEX.url);
-
-  const txt = await response.text();
-  assert.strictEqual((txt.match(/^\[Source\]\(/gm) ?? []).length, 3 + slugs.size);
-  for (const slug of slugs) assert.include(txt, `[Source](https://www.remiforge.dev${experiencePath(slug)})`);
-  // Every retrieval link names the deterministic English representation served by the twin routes.
-  for (const [twinUrl] of advertisedTwins) assert.include(txt, `[Markdown](${twinUrl})`);
 });
 
 it("discovery document endpoints answer HEAD with GET metadata, an ETag, and no body", async () => {
   const documents = [
     [llmsTxtHandler, LLMS_TXT_INDEX.url],
-    [llmsFullTxtHandler, LLMS_FULL_TXT_INDEX.url],
     [robotsHandler, absoluteUrl("/robots.txt")],
     [sitemapHandler, absoluteUrl("/sitemap.xml")],
   ] as const;
@@ -116,22 +93,18 @@ it("discovery document endpoints answer HEAD with GET metadata, an ETag, and no 
   }
 });
 
-it("both AI discovery indexes revalidate without downloading an unchanged body", async () => {
-  for (const [handler, url] of [
-    [llmsTxtHandler, LLMS_TXT_INDEX.url],
-    [llmsFullTxtHandler, LLMS_FULL_TXT_INDEX.url],
-  ] as const) {
-    const initial = await handler({ request: new Request(url) });
-    const etag = initial.headers.get("ETag");
-    assert.isNotNull(etag);
+it("the AI discovery index revalidates without downloading an unchanged body", async () => {
+  const url = LLMS_TXT_INDEX.url;
+  const initial = await llmsTxtHandler({ request: new Request(url) });
+  const etag = initial.headers.get("ETag");
+  assert.isNotNull(etag);
 
-    const revalidated = await handler({ request: new Request(url, { headers: { "If-None-Match": etag! } }) });
+  const revalidated = await llmsTxtHandler({ request: new Request(url, { headers: { "If-None-Match": etag! } }) });
 
-    assert.strictEqual(revalidated.status, 304);
-    assert.strictEqual(revalidated.headers.get("ETag"), etag);
-    assert.strictEqual(revalidated.headers.get("Content-Location"), url);
-    assert.isNull(revalidated.body);
-  }
+  assert.strictEqual(revalidated.status, 304);
+  assert.strictEqual(revalidated.headers.get("ETag"), etag);
+  assert.strictEqual(revalidated.headers.get("Content-Location"), url);
+  assert.isNull(revalidated.body);
 });
 
 it("every twin URL the index advertises is the address the twin routes answer on", async () => {

@@ -34,7 +34,6 @@ it("rejects slugs reserved by routes, public assets or the Markdown twin suffix"
     "CONTACT",
     "exp",
     "llms.txt",
-    "llms-full.txt",
     "robots.txt",
     "sitemap.xml",
     "opengraph-image.jpg",
@@ -54,7 +53,17 @@ it("rejects slugs reserved by routes, public assets or the Markdown twin suffix"
     assert.deepStrictEqual(decodeExperience(experience(slug)), Option.none(), `${slug} is reserved`);
   }
 
-  for (const slug of ["education-tools", "index-tools", "report.mdx", "api.captcha", "api.rpc.data", "api.captcha-project", "api.rpc.data-export", "C# .NET", "a/b"]) {
+  for (const slug of [
+    "education-tools",
+    "index-tools",
+    "report.mdx",
+    "api.captcha",
+    "api.rpc.data",
+    "api.captcha-project",
+    "api.rpc.data-export",
+    "C# .NET",
+    "a/b",
+  ]) {
     assert.isTrue(Option.isSome(decodeExperience(experience(slug))), `${slug} remains a valid slug`);
   }
 });

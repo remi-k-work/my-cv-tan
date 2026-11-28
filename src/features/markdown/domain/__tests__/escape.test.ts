@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { escapeMd, escapeMdInline } from "../escape";
-import { fencedFacts, frontmatter, mdLink, twinDocument } from "../format";
+import { frontmatter, mdLink, twinDocument } from "../format";
 import type { MarkdownTwin } from "../models";
 
 it("escapeMd never deletes an authored character, whatever the input carries", () => {
@@ -103,17 +103,6 @@ it("frontmatter keeps YAML parseable by escaping the characters JSON quoting lea
     const block = frontmatter({ title: source });
     for (const character of ["\u007f", "\u0085", "\u2028", "\u2029"]) assert.notInclude(block, character);
     assert.include(block, `title: "bel\\u007f c1\\u0085 ls\\u2028 ps\\u2029"`);
-  }
-});
-
-it("fencedFacts survives a fact value carrying a backtick run of any length", () => {
-  for (const run of ["`", "``", "```", "````", "`````"]) {
-    const fenced = fencedFacts({ title: `a ${run} b` });
-
-    const fence = /^(`+)\w+/.exec(fenced)?.[1] ?? "";
-    assert.isAbove(fence.length, run.length, `fence of ${fence.length} could not hold a run of ${run.length}`);
-    assert.strictEqual((fenced.match(new RegExp(`^${fence}`, "gm")) ?? []).length, 2);
-    assert.include(fenced, `a ${run} b`);
   }
 });
 

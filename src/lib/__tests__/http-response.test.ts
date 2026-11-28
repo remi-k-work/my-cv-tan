@@ -19,7 +19,6 @@ it("document headers carry the reuse signal, AI-index advertisements and languag
   assert.strictEqual(polish["X-Robots-Tag"], INDEXABLE_ROBOTS);
   assert.strictEqual(documentHeaders("pl", NOINDEX_FOLLOW)["X-Robots-Tag"], NOINDEX_FOLLOW);
   assert.include(polish.Link, "https://www.remiforge.dev/llms.txt");
-  assert.include(polish.Link, "https://www.remiforge.dev/llms-full.txt");
   assert.strictEqual(Object.keys(polish).length, 7);
   // The two languages publish the same policy; only the negotiated Content-Language differs
   assert.deepStrictEqual(

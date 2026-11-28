@@ -17,7 +17,7 @@ import { documentHeaders } from "@/lib/http-response";
 import { DEFAULT_LANGUAGE } from "@/domain/constants";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { mdResponse } from "@/features/markdown/services/responses";
-import { buildLlmsFullTxt, buildLlmsTxt } from "@/features/discovery/domain/llms";
+import { buildLlmsTxt } from "@/features/discovery/domain/llms";
 import { buildContactMd, buildEducationMd, buildExperienceMd, buildHomeMd } from "@/features/markdown/domain/twins";
 import { twinDocument } from "@/features/markdown/domain/format";
 import { sampleEmployment } from "@/testing/fixtures";
@@ -167,22 +167,6 @@ it("each static page's head, JSON-LD graph and English twin publish one canonica
     );
     assert.include(/<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(visible)?.[1] ?? "", copy.heading, `${path} visible H1`);
   }
-});
-
-it("the full-content companion keeps one source link per embedded twin", () => {
-  const document = buildLlmsFullTxt({ experienceList: [sampleEmployment], educationList: [] });
-
-  assert.strictEqual((document.match(/\[Source\]\(/g) ?? []).length, STATIC_PAGE_PATHS.length + 1);
-  assert.notInclude(document, "[Canonical HTML]");
-});
-
-it("the full-content companion preserves each experience's queryable resource facts", () => {
-  const document = buildLlmsFullTxt({ experienceList: [sampleEmployment], educationList: [] });
-
-  assert.include(document, 'repository: "https://github.com/example/repo"');
-  assert.include(document, 'image: "https://www.remiforge.dev/images/01-a.webp"');
-  assert.include(document, 'image_alt: "Screenshot of Full-Stack Developer at Sample Co"');
-  assert.include(document, 'image_type: "image/webp"');
 });
 
 it("every advertised download is published by the sitemap, the AI index and the education twin alike", () => {

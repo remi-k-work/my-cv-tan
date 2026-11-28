@@ -254,9 +254,10 @@ describe("llms.txt keeps its current discovery structure", () => {
     assert.include(txt, "## Work Experience");
     assert.include(txt, "## Discovery");
     assert.include(txt, "## Optional");
-    assert.include(txt, "https://www.remiforge.dev/llms-full.txt");
-    // Step A3 removes the llms-full pointer; Step A4 trims the Discovery section.
+    // Step A3 removed the llms-full.txt pointer and the document itself.
+    assert.notInclude(txt, "llms-full.txt");
     assert.notInclude(txt, "?lang=");
+    // Step A4 trims the Discovery section.
   });
 });
 

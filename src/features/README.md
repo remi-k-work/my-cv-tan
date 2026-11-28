@@ -14,7 +14,7 @@ one page identity), and the integration tests that compare those surfaces. There
 src/
   domain/            shared site vocabulary — no feature imports
     site.ts          origin, names, descriptions, profiles, images, degraded copy
-    urls.ts          canonical URL math, slug codec, language pins
+    urls.ts          canonical URL math, slug codec
     pages.ts         STATIC_PAGES catalogue + staticPageCopy
     discovery.ts     llms/robots/sitemap/downloadable-document catalogue
     links.ts         LinkTag, Link header builders, representation links
@@ -29,7 +29,7 @@ src/
     experience/      experience data, UI, and its SEO projection (domain/seo.ts)
     jsonld/          schema.org graph types, serializer, node builders, page graphs
     document-head/   HTML document head only: social tags, page/root/route heads, fallback heads
-    discovery/       crawl + AI discovery outputs: robots, sitemap, llms.txt, llms-full.txt
+    discovery/       crawl + AI discovery outputs: robots, sitemap, llms.txt
     markdown/        Markdown representation: twins, catalogue, formatting, .md responses
     ...              captcha, contact-me, data, education, modals, typewriter
 ```
@@ -69,9 +69,10 @@ Forbidden:
 - `data` → `education`
 - `src/domain` → `src/features`
 
-`discovery → markdown` is intentional and one-way: `llms-full.txt` embeds the Markdown bodies, so
-`discovery` composes `markdown`. `markdown` must never import `discovery`; anything it needs from the
-discovery vocabulary comes from `src/domain/discovery`.
+`discovery → markdown` is intentional and one-way: `llms.txt` composes the Markdown format helpers
+and catalogue to render its file lists and index entries, so `discovery` composes `markdown`.
+`markdown` must never import `discovery`; anything it needs from the discovery vocabulary comes from
+`src/domain/discovery`.
 
 `EducationList` is shared by the data decoder, education UI, Markdown twin, document head, JSON-LD
 graph and discovery output, so its schema lives in `src/domain/models.ts`; those consumers must not

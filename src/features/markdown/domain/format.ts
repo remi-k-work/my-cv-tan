@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Number, Option, Predicate, Record, String, flow, pipe } from "effect";
+import { Array, Option, Predicate, Record, String, flow, pipe } from "effect";
 import { absoluteUrl, encodeDestination, httpUrlOption } from "@/domain/urls";
 import { escapeMdInline } from "./escape";
 
@@ -8,7 +8,6 @@ import type { MarkdownTwin } from "./models";
 
 // constants
 const FRONTMATTER_DELIMITER = "---";
-const DEMOTE_HEADINGS = /^(#+)(?= )/gm;
 
 // Escapes DEL, C1 controls, and Unicode line separators for YAML double-quoted scalars
 const YAML_UNSAFE_CHARACTERS = /[\u007f-\u009f\u2028\u2029]/g;
@@ -29,29 +28,6 @@ const yamlFields = (fields: Readonly<Record<string, string>>) =>
 
 export const frontmatter = (fields: Readonly<Record<string, string>>) => Array.join([FRONTMATTER_DELIMITER, yamlFields(fields), FRONTMATTER_DELIMITER], "\n");
 export const twinDocument = ({ facts, body }: MarkdownTwin) => mdDocument([frontmatter(facts), body]);
-
-// Demotes heading levels by 2 (e.g. H1 -> H3) for embedding inside concatenated companion documents
-export const demoteHeadings = (markdown: string) =>
-  // Markdown has no H7/H8: deep source headings clamp to H6 instead of publishing invalid structure
-  markdown.replace(DEMOTE_HEADINGS, (hashes) => pipe("#", String.repeat(Number.min(6, hashes.length + 2))));
-
-// Determines the minimum backtick fence length to avoid collisions with contained code
-const fenceFor = (content: string) => {
-  // A document with no backtick run at all fences at the minimum length
-  const longest = pipe(
-    content,
-    String.match(/`+/g),
-    Option.map(flow(Array.map(String.length), Array.reduce(0, Number.max))),
-    Option.getOrElse(() => 0)
-  );
-  return pipe("`", String.repeat(Number.max(3, longest + 1)));
-};
-
-export const fencedFacts = (facts: Readonly<Record<string, string>>) => {
-  const fields = yamlFields(facts);
-  const fence = fenceFor(fields);
-  return `${fence}yaml\n${fields}\n${fence}`;
-};
 
 // Shared inline prefix formatter: drops blank values so headings and blockquotes never emit stray markers
 const prefixedInline = (prefix: string, text: string) =>

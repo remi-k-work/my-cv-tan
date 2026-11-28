@@ -20,7 +20,7 @@ const ExperienceSlug = Schema.Trim.check(
   Schema.isPattern(/^(?!(?:index|education|contact|exp)$)[\s\S]+$/iu),
   // Discovery documents and public root assets outrank the dynamic detail route
   Schema.isPattern(
-    /^(?!(?:llms(?:-full)?\.txt|robots\.txt|sitemap\.xml|opengraph-image\.jpg|avatar\.jpg|my-cv(?:-pl)?\.pdf|my-certificates\.pdf|icon\.svg|layers(?:-2x)?\.png|marker-icon(?:-2x)?\.png|marker-shadow\.png)$)[\s\S]+$/iu
+    /^(?!(?:llms\.txt|robots\.txt|sitemap\.xml|opengraph-image\.jpg|avatar\.jpg|my-cv(?:-pl)?\.pdf|my-certificates\.pdf|icon\.svg|layers(?:-2x)?\.png|marker-icon(?:-2x)?\.png|marker-shadow\.png)$)[\s\S]+$/iu
   )
 );
 

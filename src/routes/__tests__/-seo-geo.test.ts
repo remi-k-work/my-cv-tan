@@ -9,13 +9,12 @@ import { Route as EducationMdRoute } from "@/routes/education[.]md";
 import { Route as ContactMdRoute } from "@/routes/contact[.]md";
 import { Route as ExperienceMdRoute } from "@/routes/{$slug}[.]md";
 import { Route as LlmsTxtRoute } from "@/routes/llms[.]txt";
-import { Route as LlmsFullTxtRoute } from "@/routes/llms-full[.]txt";
 import { Route as RobotsRoute } from "@/routes/robots[.]txt";
 import { Route as SitemapRoute } from "@/routes/sitemap[.]xml";
 import { Route as LegacyExperienceRoute } from "@/routes/exp.$";
 import { Route as LegacyExperienceIndexRoute } from "@/routes/exp.index";
 import { contactHandler, educationHandler, experienceHandler, homeHandler } from "@/features/markdown/services/handlers";
-import { llmsFullTxtHandler, llmsTxtHandler, robotsHandler, sitemapHandler } from "@/features/discovery/services/handlers";
+import { llmsTxtHandler, robotsHandler, sitemapHandler } from "@/features/discovery/services/handlers";
 import { absoluteUrl, experiencePath } from "@/domain/urls";
 import { BRANDED_TITLE, HOME_URL } from "@/domain/site";
 import { STATIC_PAGES } from "@/domain/pages";
@@ -224,7 +223,6 @@ it("every public machine-readable route supports GET and HEAD through the same h
     [ContactMdRoute, contactHandler],
     [ExperienceMdRoute, experienceHandler],
     [LlmsTxtRoute, llmsTxtHandler],
-    [LlmsFullTxtRoute, llmsFullTxtHandler],
     [RobotsRoute, robotsHandler],
     [SitemapRoute, sitemapHandler],
   ] as const;

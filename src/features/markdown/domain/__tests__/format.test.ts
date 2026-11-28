@@ -1,8 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { escapeMd, escapeMdInline } from "../escape";
 import {
-  demoteHeadings,
-  fencedFacts,
   frontmatter,
   mdBody,
   mdBulletList,
@@ -154,17 +152,6 @@ it("mdLink publishes only absolute HTTP(S) destinations and degrades unsafe inpu
   assert.strictEqual(mdLink("Padded", " https://x.test/a "), "Padded");
 });
 
-it("demoteHeadings appends two levels without exceeding Markdown's H6 limit", () => {
-  // The companion document wraps twins under a site H1, so each twin heading is demoted by two
-  // (H1 document title → H3, H2 section → H4, etc.) to keep a single-document hierarchy.
-  assert.strictEqual(demoteHeadings("# Home\n## Section\n### Deep"), "### Home\n#### Section\n##### Deep");
-  // Deep source headings cannot become invalid H7/H8 markers; clamp them to the deepest valid level.
-  assert.strictEqual(demoteHeadings("#### Four\n##### Five\n###### Six"), "###### Four\n###### Five\n###### Six");
-  assert.strictEqual(demoteHeadings("####### Seven\n######## Eight"), "###### Seven\n###### Eight");
-  assert.strictEqual(demoteHeadings("\\# Authored text\n## Authored heading"), "\\# Authored text\n#### Authored heading");
-  assert.strictEqual(demoteHeadings("no headings here"), "no headings here");
-});
-
 it("mdBody drops empty and whitespace-only blocks and joins the rest with blank lines", () => {
   assert.strictEqual(mdBody(["a", "", " \n\t ", "b", "c"]), "a\n\nb\n\nc");
   assert.strictEqual(mdBody(["only"]), "only");
@@ -184,27 +171,6 @@ it("frontmatter escapes YAML-unsafe control characters that JSON.stringify leave
   assert.notInclude(block, "\u2028");
   assert.notInclude(block, "\u2029");
   assert.include(block, `title: "bel\\u007f c1\\u0085 ls\\u2028 ps\\u2029"`);
-});
-
-it("fencedFacts widens its fence past any backtick run the facts themselves carry", () => {
-  // A value carrying a run as long as the fence would close the block early, and every line after
-  // it would publish as ordinary companion prose an indexer reads as structure rather than as data.
-  assert.strictEqual(
-    fencedFacts({ title: "Use ```code``` blocks", canonical: "https://www.remiforge.dev/x" }),
-    '````yaml\ntitle: "Use ```code``` blocks"\ncanonical: "https://www.remiforge.dev/x"\n````'
-  );
-
-  // A shorter run never could close the fence, so it keeps the three-backtick block every other
-  // surface pins
-  assert.strictEqual(fencedFacts({ title: "Use `inline` code" }), '```yaml\ntitle: "Use `inline` code"\n```');
-});
-
-it("fencedFacts measures the longest run, not the number of runs", () => {
-  // The width is the longest run plus one, never the count of runs: Array.reduce also passes its
-  // index to the callback, and Math.max absorbed it — so a value carrying N backtick runs widened
-  // its fence by the run count instead of by its longest run (eight single-backtick runs once
-  // produced an eight-backtick fence).
-  assert.strictEqual(fencedFacts({ title: "a `1` b `2` c `3` d `4` e `5`" }), '```yaml\ntitle: "a `1` b `2` c `3` d `4` e `5`"\n```');
 });
 
 it("escapeMd neutralizes structure-building characters everywhere", () => {

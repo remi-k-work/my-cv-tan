@@ -15,7 +15,7 @@ import {
   markdownRepresentationLink,
   SITEMAP_LINK,
 } from "@/domain/links";
-import { LLMS_FULL_TXT_INDEX, LLMS_TXT_INDEX } from "@/domain/discovery";
+import { LLMS_TXT_INDEX } from "@/domain/discovery";
 
 // --- The Link header ---
 // The HTML <head> and the HTTP Link header are two projections of one declaration. These tests pin
@@ -27,8 +27,8 @@ it("a link serializes as a URI-reference with its parameters in a fixed order", 
   // The order is rel, type, title whether or not the declaring literal listed them in it,
   // so two responses advertising the same links are byte-equal regardless of how each was written
   assert.strictEqual(
-    joinLinkHeader([{ rel: "alternate", type: "text/markdown", href: "https://www.remiforge.dev/index.md?lang=en" }]),
-    '<https://www.remiforge.dev/index.md?lang=en>; rel="alternate"; type="text/markdown"'
+    joinLinkHeader([{ rel: "alternate", type: "text/markdown", href: "https://www.remiforge.dev/index.md" }]),
+    '<https://www.remiforge.dev/index.md>; rel="alternate"; type="text/markdown"'
   );
   assert.strictEqual(
     joinLinkHeader([{ rel: "alternate", type: "text/plain", title: "llms.txt", href: "https://www.remiforge.dev/llms.txt" }]),
@@ -69,22 +69,13 @@ it("link builders name the canonical and author documents", () => {
 });
 
 it("the AI discovery links project into the head and Link header with spec-compliant relations", () => {
-  assert.strictEqual(
-    AI_DISCOVERY_LINK_HEADER,
-    '<https://www.remiforge.dev/llms.txt>; rel="describedby"; type="text/plain"; title="llms.txt", <https://www.remiforge.dev/llms-full.txt>; rel="related"; type="text/plain"; title="llms-full.txt"'
-  );
+  assert.strictEqual(AI_DISCOVERY_LINK_HEADER, '<https://www.remiforge.dev/llms.txt>; rel="describedby"; type="text/plain"; title="llms.txt"');
   assert.strictEqual(AI_DISCOVERY_LINK_HEADER, joinLinkHeader(AI_DISCOVERY_LINKS));
 });
 
 it("discovery response headers omit the document currently being served", () => {
-  assert.strictEqual(
-    aiDiscoveryLinkHeader(LLMS_TXT_INDEX.url),
-    '<https://www.remiforge.dev/llms-full.txt>; rel="related"; type="text/plain"; title="llms-full.txt"'
-  );
-  assert.strictEqual(
-    aiDiscoveryLinkHeader(LLMS_FULL_TXT_INDEX.url),
-    '<https://www.remiforge.dev/llms.txt>; rel="describedby"; type="text/plain"; title="llms.txt"'
-  );
+  // llms.txt is the only AI discovery document, so serving it advertises no sibling index
+  assert.strictEqual(aiDiscoveryLinkHeader(LLMS_TXT_INDEX.url), "");
 });
 
 it("discovery links declare the sitemap and the canonical llms index", () => {

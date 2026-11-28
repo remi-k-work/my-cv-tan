@@ -1,11 +1,10 @@
 import { assert, it } from "@effect/vitest";
-import { AI_NOTES, buildLlmsFullTxt, buildLlmsTxt, DISCOVERY_LINES, SITE_OPENING, unavailableIndexBody } from "../llms";
+import { AI_NOTES, buildLlmsTxt, DISCOVERY_LINES, SITE_OPENING, unavailableIndexBody } from "../llms";
 import { escapeMd } from "@/features/markdown/domain/escape";
 import { unavailableMarkdownBody } from "@/features/markdown/domain/fallback";
 import { buildExperienceMd, buildHomeMd } from "@/features/markdown/domain/twins";
 import { twinDocument } from "@/features/markdown/domain/format";
 import { CONTACT_EMAIL, PERSON_DESCRIPTION } from "@/domain/site";
-import { STATIC_PAGES } from "@/domain/pages";
 import { DISCOVERY_DOCUMENTS } from "@/domain/discovery";
 import { experienceSeo } from "@/features/experience/domain/seo";
 import { sampleEmployment } from "@/testing/fixtures";
@@ -13,8 +12,6 @@ import type { MarkdownTwin } from "@/features/markdown/domain/models";
 
 it("buildLlmsTxt indexes pages, about facts, and grouped experience", () => {
   const txt = buildLlmsTxt([{ ...sampleEmployment, slug: "my project" }]);
-  // Rendered alongside the index below, so the two documents are compared rather than re-stated
-  const fullDocument = buildLlmsFullTxt({ experienceList: [], educationList: [] });
   assert.include(txt, `# Remi Forge`);
   assert.include(txt, `## Pages`);
   assert.include(txt, `https://www.remiforge.dev/index.md`);
@@ -33,10 +30,6 @@ it("buildLlmsTxt indexes pages, about facts, and grouped experience", () => {
     `- [Full-Stack Developer at Sample Co](https://www.remiforge.dev/my%20project.md): Built things with \\*\\*care\\*\\* and #hashtags. (Mar 2026) [HTML](https://www.remiforge.dev/my%20project)`
   );
   assert.notInclude(txt, `## Notes for AI systems`);
-  // The single-fetch document has one labelled retrieval link in Pages; repeating its bare URL in
-  // the introductory guidance would spend context tokens without giving an agent another destination.
-  assert.include(txt, `- [Full site content](https://www.remiforge.dev/llms-full.txt): every page above in one document, for single-request ingestion.`);
-  assert.notInclude(txt, `single request: https://www.remiforge.dev/llms-full.txt`);
   assert.include(txt, `Always cite the clean canonical HTML URL from each document's frontmatter`);
   // The XML sitemap is advertised exactly once, under Discovery: repeating it elsewhere would
   // tell an AI reader two different sections are the retrieval surface
@@ -53,7 +46,6 @@ it("buildLlmsTxt indexes pages, about facts, and grouped experience", () => {
   // same shape the twins' "Pages" section already prints for these documents. The index omits
   // its own URL because fetching the current document again adds no information.
   assert.notInclude(txt, `- [llms.txt](https://www.remiforge.dev/llms.txt): this index.`);
-  assert.include(txt, `- [llms-full.txt](https://www.remiforge.dev/llms-full.txt): the complete site in one document.`);
   assert.include(txt, `- [robots.txt](https://www.remiforge.dev/robots.txt): crawl directives.`);
   // robots.txt carries the Content-Signal; repeating it here means a fetcher reading only this
   // file still learns what reuse is permitted
@@ -66,8 +58,6 @@ it("buildLlmsTxt indexes pages, about facts, and grouped experience", () => {
   // and you still have the site": PDF downloads are exactly that.
   assert.include(txt, `## Optional`);
   assert.strictEqual(txt.lastIndexOf("## Optional"), txt.lastIndexOf("## "));
-  // ...and the full-content companion carries the twins, not the skippable pointers
-  assert.notInclude(fullDocument, `## Optional`);
   // Every indexed twin URL names the single English source document
   for (const twin of ["index.md", "education.md", "contact.md", "my%20project.md"]) {
     assert.include(txt, twin);
@@ -184,240 +174,9 @@ it("the index and home twin share one experience listing, with canonical citatio
   assert.include(twin, "\\*\\*");
 });
 
-it("both AI indexes carry the same single-sourced reuse notes", () => {
-  const index = buildLlmsTxt([sampleEmployment]);
-  const full = buildLlmsFullTxt({
-    experienceList: [sampleEmployment],
-    educationList: [{ name: "Example School", year: "2020", location: "Poland", info: "Studied interaction design." }],
-  });
-
-  const note = "Reuse is permitted for search, AI input and AI training (`Content-Signal: search=yes, ai-input=yes, ai-train=yes`).";
-  assert.include(index, note);
-  assert.include(full, note);
-  // The notes land after the concatenated twins so a single-request ingestion is self-describing
-  assert.isTrue(full.lastIndexOf("Notes for AI systems") > full.lastIndexOf("[Source]("));
-});
-
-it("the index links the single-request companion without a duplicate bare pointer; the companion never points at itself", () => {
-  const index = buildLlmsTxt([sampleEmployment]);
-  const full = buildLlmsFullTxt({
-    experienceList: [sampleEmployment],
-    educationList: [{ name: "Example School", year: "2020", location: "Poland", info: "Studied interaction design." }],
-  });
-
-  // llms.txt is where the pointer earns its place: a fetcher that has not yet discovered the
-  // companion learns of it from the canonical index's labelled Pages link, without a second bare URL.
-  assert.include(index, "- [Full site content](https://www.remiforge.dev/llms-full.txt): every page above in one document, for single-request ingestion.");
-  assert.notInclude(index, "single request: https://www.remiforge.dev/llms-full.txt");
-  // llms-full.txt IS that companion: telling its reader to fetch the document they are already
-  // reading is noise an AI parser has to discard before it can cite anything
-  assert.notInclude(full, "single request: https://www.remiforge.dev/llms-full.txt");
-});
-
-it("the companion carries the retrieval-surface map, so a direct entry does not backtrack", () => {
-  // llms-full.txt is the single-request document a fetcher loads once and stops. Without the
-  // Discovery section it was the only AI-facing surface that could not be entered directly and
-  // still walked away knowing robots.txt and sitemap.xml exist, forcing a backtrack through the
-  // index for two URLs that are already declared once in the shared constants.
-  const full = buildLlmsFullTxt({ experienceList: [], educationList: [] });
-  const index = buildLlmsTxt([]);
-
-  assert.include(full, "## Discovery");
-  // Each document lists the other crawl surfaces, not a redundant link to itself.
-  for (const line of DISCOVERY_LINES) {
-    if (line.includes("[llms-full.txt]")) assert.notInclude(full, `- ${line}`);
-    else assert.include(full, `- ${line}`);
-  }
-  // The map lands before the reuse notes, so a fetcher reads the surface before the policy
-  assert.isTrue(full.indexOf("## Discovery") < full.indexOf("## Notes for AI systems"));
-  // The concise index links to its companion and the shared non-index surfaces, but not itself.
-  for (const line of DISCOVERY_LINES) {
-    if (line.includes("[llms.txt]")) assert.notInclude(index, `- ${line}`);
-    else assert.include(index, `- ${line}`);
-  }
-});
-
 it("the discovery list projects every crawl document from the shared catalogue", () => {
   assert.strictEqual(DISCOVERY_LINES.length, DISCOVERY_DOCUMENTS.length);
   for (const { name, summary, url } of DISCOVERY_DOCUMENTS) assert.include(DISCOVERY_LINES, `[${name}](${url}): ${summary}.`);
-});
-
-it("the full-content companion gives every concatenated document its own section heading", () => {
-  const txt = buildLlmsFullTxt({
-    experienceList: [sampleEmployment],
-    educationList: [{ name: "Example School", year: "2020", location: "Poland", info: "Studied interaction design." }],
-  });
-
-  // One `##` section per document: the companion then has a document-level hierarchy
-  // (# the site, ## one document) instead of a run of child H1s with no parent to hang from
-  for (const name of ["Home page", "Education \\& Certificates", "Contact", "Full-Stack Developer at Sample Co"]) {
-    assert.include(txt, `## ${name}`);
-  }
-  // The heading precedes the attribution block it introduces
-  assert.isTrue(txt.indexOf("## Home page") < txt.indexOf("[Source](https://www.remiforge.dev/)"));
-  assert.isTrue(txt.indexOf("## Full-Stack Developer at Sample Co") < txt.indexOf("[Source](https://www.remiforge.dev/sample-role)"));
-  // Each twin's own headline still reads as that document's headline, now nested under it
-  assert.include(txt, "### Full-Stack Developer at Sample Co");
-});
-
-it("buildLlmsFullTxt concatenates every twin behind its canonical URL", () => {
-  const txt = buildLlmsFullTxt({
-    experienceList: [sampleEmployment],
-    educationList: [{ name: "Example School", year: "2020", location: "Poland", info: "Studied interaction design." }],
-  });
-
-  // One Source marker per twin: the three pages plus the single experience, in catalogue order
-  // then portfolio order — the same order the table of contents advertises
-  const sources = [...txt.matchAll(/^\[Source\]\((.+)\)$/gm)].map(([, url]) => url);
-  assert.deepStrictEqual(sources, [
-    "https://www.remiforge.dev/",
-    "https://www.remiforge.dev/education",
-    "https://www.remiforge.dev/contact",
-    "https://www.remiforge.dev/sample-role",
-  ]);
-  // Every substantive block survives concatenation; only heading depth shifts. Standalone twins
-  // retain their crawl graph, while the companion's table of contents replaces repeated page nav.
-  assert.notInclude(txt, "#### Pages");
-  assert.include(txt, `### ${STATIC_PAGES["/"].copy.en.heading}`);
-  assert.include(txt, `### Full-Stack Developer at Sample Co`);
-  assert.include(txt, `type: "overview"`);
-  assert.include(txt, `type: "education"`);
-  assert.include(txt, `type: "contact"`);
-  assert.include(txt, `type: "work-experience"`);
-  // A table of contents names every document up front, before the content bodies
-  assert.include(txt, `## Table of Contents`);
-  // Pinned in full, not by prefix: the three index entry lists render one shape, and the
-  // summary-less table of contents is the variant no other assertion below covers
-  assert.include(txt, `- [Home page](https://www.remiforge.dev/index.md): [HTML](https://www.remiforge.dev/)`);
-  assert.include(txt, `- [Education \\& Certificates](https://www.remiforge.dev/education.md): [HTML](https://www.remiforge.dev/education)`);
-  assert.include(txt, `- [Full-Stack Developer at Sample Co](https://www.remiforge.dev/sample-role.md): [HTML](https://www.remiforge.dev/sample-role)`);
-  // Citations must land on canonical HTML URLs, never on the aggregation itself
-  assert.include(txt, `Cite the canonical HTML URL, not this file.`);
-  assert.include(txt, "with headings demoted to preserve one document hierarchy");
-  // Every document names both spellings of its identity: the canonical URL to cite above the
-  // Markdown twin URL to fetch, so a crawler never has to resolve one from the other
-  assert.include(txt, `[Markdown](https://www.remiforge.dev/education.md)`);
-  assert.include(txt, `[Markdown](https://www.remiforge.dev/sample-role.md)`);
-  // The concatenated twins stay UI-chrome free: only content and frontmatter are ingested
-  assert.notInclude(txt.toLowerCase(), "<nav");
-  assert.notInclude(txt.toLowerCase(), "<footer");
-});
-
-it("the full-content companion gives every concatenated document a distinct heading depth", () => {
-  // A document and a section of the document above it must never be the same depth, or a parser
-  // walking the companion's headings cannot tell one document from the next. The levels are:
-  // # the site, ## one document, ### its headline, #### its sections, ##### nested entries.
-  const txt = buildLlmsFullTxt({
-    experienceList: [sampleEmployment],
-    educationList: [{ name: "Example School", year: "2020", location: "Poland", info: "Studied interaction design." }],
-  });
-
-  assert.strictEqual((txt.match(/^# /gm) ?? []).length, 1, "the companion must keep exactly one H1");
-  // Documents are H2; their headline and sections sit strictly below them
-  for (const name of ["## Home page", "## Education \\& Certificates", "## Contact", "## Full-Stack Developer at Sample Co"]) {
-    assert.include(txt, `\n${name}\n`);
-  }
-  assert.include(txt, `\n### ${STATIC_PAGES["/"].copy.en.heading}\n`);
-  assert.include(txt, "\n#### Experience\n");
-  // A nested entry (one school) lands one level deeper still, never beside the page's own sections
-  assert.include(txt, "\n##### Example School\n");
-  assert.isFalse(/^#{6} /m.test(txt), "no heading may reach H6: the twin builders top out at H3");
-});
-
-it("a content-derived index label cannot fabricate a Markdown link destination", () => {
-  // A twin name sits inside a Markdown link label. The brackets are escaped, so the label stays one
-  // label and the real destination survives — an unescaped "]" would close the label early and hand
-  // a crawler a destination the site never published.
-  const txt = buildLlmsTxt([{ ...sampleEmployment, type: "p", slug: "evil", role: "Evil](https://evil.test)" }]);
-
-  assert.include(txt, "- [Evil\\](https://evil.test)](https://www.remiforge.dev/evil.md):");
-  // The escape is transparent, so the line still parses as one bullet with one destination
-  assert.notInclude(txt, "- [Evil](https://evil.test)](https");
-  assert.isFalse(txt.includes("](https://evil.test)("));
-});
-
-it("the companion fences each twin's identity facts instead of publishing a second frontmatter block", () => {
-  // A twin's own document opens with a `---`-delimited frontmatter block. Republishing that block
-  // verbatim inside the companion is not frontmatter any more: a `---` after a blank line is a
-  // thematic break, and the closing `---`, sitting directly under the last fact, is a setext
-  // underline — so `type: "overview"` became an H2 at the same depth as the `## Home page` section
-  // heading above it, breaking the hierarchy a concatenated document promises its reader.
-  const txt = buildLlmsFullTxt({ experienceList: [], educationList: [] });
-
-  // The facts survive, still YAML, still machine-readable — fenced so they cannot be structure
-  assert.include(txt, '```yaml\ntitle: "Remi Forge ● Web Developer in Rzeszów, Poland"');
-  assert.include(txt, 'type: "overview"\n```');
-  // One fenced block per concatenated document, counted rather than asserted present
-  assert.strictEqual((txt.match(/^```yaml$/gm) ?? []).length, 3);
-  // No document's own frontmatter delimiter reaches the companion as an unpaired `---`
-  assert.strictEqual(txt.split("\n").filter((line) => /^-+$/.test(line)).length, 0);
-});
-
-it("the companion's only H2s are its own document sections, never a concatenated twin's facts", () => {
-  // The heading depths the companion promises: # the site, ## one document, ### its headline,
-  // #### its sections, ##### nested entries. A twin's frontmatter leaking in as structure would add
-  // an H2 nobody declared, which is what the fenced facts prevent.
-  const txt = buildLlmsFullTxt({
-    experienceList: [sampleEmployment],
-    educationList: [{ name: "Example School", year: "2020", location: "Poland", info: "Studied interaction design." }],
-  });
-
-  const documentHeadings = txt
-    .split("\n")
-    .filter((line) => line.startsWith("## "))
-    .map((line) => line.slice(3));
-
-  assert.deepStrictEqual(documentHeadings, [
-    "About",
-    "Table of Contents",
-    "Discovery",
-    "Home page",
-    "Education \\& Certificates",
-    "Contact",
-    "Full-Stack Developer at Sample Co",
-    "Notes for AI systems",
-  ]);
-});
-
-it("index entries encode a paren-bearing slug so the twin destination survives", () => {
-  // encodeURIComponent leaves "(" and ")" raw, but a Markdown destination ends at the first ")".
-  // The twin URL is an embedded destination exactly like the canonical link beside it, so both take
-  // the paren encoding and a slug that would truncate one entry renders as one whole entry.
-  const txt = buildLlmsTxt([{ ...sampleEmployment, slug: "role (senior)" }]);
-
-  assert.include(txt, "](https://www.remiforge.dev/role%20%28senior%29)");
-  assert.include(txt, "](https://www.remiforge.dev/role%20%28senior%29.md)");
-  // No raw parenthesis reaches either destination
-  assert.notInclude(txt, "(senior)");
-});
-
-it("the companion encodes every slug-derived twin URL exactly as its table of contents does", () => {
-  const txt = buildLlmsFullTxt({
-    experienceList: [{ ...sampleEmployment, slug: "role (senior)" }],
-    educationList: [],
-  });
-
-  for (const [, url] of txt.matchAll(/^\[Markdown\]\((\S+)\)$/gm)) {
-    assert.isAtLeast(txt.split(url!).length - 1, 2, `${url} must match in the contents and attribution links`);
-    assert.notInclude(url, "(", "a raw parenthesis would close the destination early");
-  }
-
-  const encoded = "role%20%28senior%29.md";
-  assert.isAbove((txt.match(new RegExp(encoded, "g")) ?? []).length, 1);
-  assert.notInclude(txt, "(senior)");
-});
-
-it("the companion's Source and Markdown links preserve slug characters as destinations", () => {
-  const underscore = { ...sampleEmployment, slug: "_role_" };
-  const paren = { ...sampleEmployment, slug: "role (senior)" };
-
-  const doc = buildLlmsFullTxt({ experienceList: [underscore], educationList: [] });
-  assert.include(doc, `[Source](https://www.remiforge.dev/_role_)`);
-  assert.include(doc, `[Markdown](https://www.remiforge.dev/_role_.md)`);
-  assert.notInclude(doc, "\\_role\\_");
-
-  const encoded = buildLlmsFullTxt({ experienceList: [paren], educationList: [] });
-  assert.include(encoded, "[Source](https://www.remiforge.dev/role%20%28senior%29)");
 });
 
 it("the unavailable twin publishes fixed English prose", () => {
@@ -428,13 +187,13 @@ it("the unavailable twin publishes fixed English prose", () => {
 });
 
 it("the index fallback body names the document and restates the reuse policy", () => {
-  // The indexes are plain text, so their fallback is prose rather than an escaped Markdown
-  // document: naming the document tells a fetcher which of the two requests failed, and the
-  // reuse policy is restated so a degraded read still learns what reuse is permitted. The note is
-  // the indexes' own first reuse note, so the two surfaces cannot state different policies.
-  const body = unavailableIndexBody("llms-full.txt");
+  // The index is plain text, so its fallback is prose rather than an escaped Markdown document:
+  // naming the document tells a fetcher which request failed, and the reuse policy is restated so
+  // a degraded read still learns what reuse is permitted. The note is the index's own first reuse
+  // note, so the two surfaces cannot state different policies.
+  const body = unavailableIndexBody("llms.txt");
 
-  assert.include(body, "llms-full.txt is temporarily unavailable");
+  assert.include(body, "llms.txt is temporarily unavailable");
   assert.include(body, "required portfolio content could not be loaded");
   assert.include(body, AI_NOTES[0]);
   assert.isTrue(body.endsWith("\n"));

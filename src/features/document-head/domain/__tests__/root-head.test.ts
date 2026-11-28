@@ -17,9 +17,8 @@ it("root metadata defaults to noindex and complete page heads explicitly allow i
   assert.include(JSON.stringify(ROOT_HEAD.links), '"rel":"me"');
   assert.include(JSON.stringify(ROOT_HEAD.links), "https://github.com/remi-k-work");
   assert.include(JSON.stringify(ROOT_HEAD.links), "https://linkedin.com/in/remi-k-work");
-  // Site-wide machine-readable discovery: every HTML page advertises the AI indexes
+  // Site-wide machine-readable discovery: every HTML page advertises the AI index
   assert.include(JSON.stringify(ROOT_HEAD.links), "https://www.remiforge.dev/llms.txt");
-  assert.include(JSON.stringify(ROOT_HEAD.links), "https://www.remiforge.dev/llms-full.txt");
   // llms.txt auto-discovery link relation
   assert.include(JSON.stringify(ROOT_HEAD.links), '"rel":"describedby"');
   // Author attribution as a followable link

@@ -90,7 +90,6 @@ it("the home twin serves the full indexable envelope as an English document", as
   const link = response.headers.get("Link") ?? "";
   assert.include(link, '<https://www.remiforge.dev/>; rel="canonical"');
   assert.include(link, "llms.txt");
-  assert.include(link, "llms-full.txt");
   assert.notInclude(link, 'type="text/markdown"');
   assert.notInclude(link, "hreflang");
 

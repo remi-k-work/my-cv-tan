@@ -16,7 +16,6 @@ import type { PreferredLanguage } from "./models";
 export const CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=yes";
 
 const LLMS_TXT_HREF = "/llms.txt";
-const LLMS_FULL_TXT_HREF = "/llms-full.txt";
 const SITEMAP_HREF = "/sitemap.xml";
 const ROBOTS_TXT_HREF = "/robots.txt";
 
@@ -36,8 +35,7 @@ export const cvPdfHref = (preferredLanguage: PreferredLanguage) => matchPreferre
 
 // One crawl catalogue feeds HTML links, HTTP headers, robots.txt and the Markdown discovery lists
 export const LLMS_TXT_INDEX = { name: "llms.txt", summary: "this index", url: absoluteUrl(LLMS_TXT_HREF) } as const;
-export const LLMS_FULL_TXT_INDEX = { name: "llms-full.txt", summary: "the complete site in one document", url: absoluteUrl(LLMS_FULL_TXT_HREF) } as const;
 export const ROBOTS_TXT_INDEX = { name: "robots.txt", summary: "crawl directives", url: absoluteUrl(ROBOTS_TXT_HREF) } as const;
 export const SITEMAP_INDEX = { name: "sitemap.xml", summary: "sitemap", url: absoluteUrl(SITEMAP_HREF) } as const;
-export const AI_INDEXES = [LLMS_TXT_INDEX, LLMS_FULL_TXT_INDEX] as const;
+export const AI_INDEXES = [LLMS_TXT_INDEX] as const;
 export const DISCOVERY_DOCUMENTS = [...AI_INDEXES, ROBOTS_TXT_INDEX, SITEMAP_INDEX] as const;

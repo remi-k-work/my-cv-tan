@@ -1,12 +1,8 @@
 // services, features, and other libraries
 import { Array, Record, pipe } from "effect";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
-import { experienceSeo } from "@/features/experience/domain/seo";
 import { absoluteUrl } from "@/domain/urls";
 import {
-  demoteHeadings,
-  fencedFacts,
-  mdBody,
   mdBulletList,
   mdDocument,
   mdDocumentLinks,
@@ -19,22 +15,14 @@ import {
   mdTitledSection,
 } from "@/features/markdown/domain/format";
 import { escapeMd } from "@/features/markdown/domain/escape";
-import { experienceEntry, experienceLines, pageEntry, PAGE_ENTRIES } from "@/features/markdown/domain/catalogue";
-import { buildExperienceMd, buildPageDocument } from "@/features/markdown/domain/twins";
+import { experienceLines, PAGE_ENTRIES } from "@/features/markdown/domain/catalogue";
 
 // types
 import type { ExperienceList } from "@/features/experience/domain/models";
 import type { IndexEntry } from "@/features/markdown/domain/catalogue";
-import type { MarkdownTwin, PageContent } from "@/features/markdown/domain/models";
-
-interface SourceDocument {
-  readonly entry: IndexEntry;
-  readonly twin: MarkdownTwin;
-  readonly markdownUrl: string;
-}
 
 // constants
-import { CONTENT_SIGNAL, DISCOVERY_DOCUMENTS, DOWNLOADABLE_DOCUMENTS, LLMS_FULL_TXT_INDEX, LLMS_TXT_INDEX } from "@/domain/discovery";
+import { CONTENT_SIGNAL, DISCOVERY_DOCUMENTS, DOWNLOADABLE_DOCUMENTS, LLMS_TXT_INDEX } from "@/domain/discovery";
 import {
   CONTACT_EMAIL,
   HOME_COUNTRY,
@@ -47,13 +35,12 @@ import {
   SITE_URL,
   SOCIAL_PROFILES,
 } from "@/domain/site";
-import { DEFAULT_LANGUAGE, SITE_LANGUAGE_NAMES } from "@/domain/constants";
-import { STATIC_PAGE_PATHS } from "@/domain/pages";
+import { SITE_LANGUAGE_NAMES } from "@/domain/constants";
 
 export const AI_NOTES = [
   `Reuse is permitted for search, AI input and AI training (\`Content-Signal: ${CONTENT_SIGNAL}\`).`,
   "Every Markdown twin is an English source document; it does not change with the request's language preferences.",
-  "Every page has a machine-readable Markdown twin; fetch one linked `.md` page at a time, or the single-request full-content document for everything at once.",
+  "Every page has a machine-readable Markdown twin; fetch one linked `.md` page at a time.",
   "Always cite the clean canonical HTML URL from each document's frontmatter (`canonical:`), not the `.md` URL.",
   "Structured data (JSON-LD) is embedded in every page head.",
   "Every published page twin states its headline facts as frontmatter (`title`, `description`, `author`, `canonical`, `lang`, `type`), so a document can be indexed without reading the body.",
@@ -70,12 +57,9 @@ const ABOUT_DETAILS = mdBulletList([
   mdFact("Focus", Array.join(KNOWS_ABOUT, ", ")),
 ]);
 
-const ABOUT_SECTION = mdTitledSection("About", ABOUT_DETAILS);
-
 // Background and guidance belong before the first H2 in llms.txt: every H2 in that discovery
-// document is reserved for a file list; the full-content companion is free to use headed sections
+// document is reserved for a file list
 const INDEX_NOTES = mdBulletList(AI_NOTES);
-const COMPANION_NOTES_SECTION = mdTitledSection("Notes for AI systems", INDEX_NOTES);
 
 const discoveryLines = (documents: ReadonlyArray<(typeof DISCOVERY_DOCUMENTS)[number]>) =>
   Array.map(documents, ({ name, summary, url }) => `${mdLink(name, url)}: ${summary}.`);
@@ -86,16 +70,10 @@ const discoverySection = (selfUrl: string) =>
   mdTitledSection("Discovery", mdBulletList(discoveryLines(Array.filter(DISCOVERY_DOCUMENTS, ({ url }) => url !== selfUrl))));
 export const SITE_OPENING: ReadonlyArray<string> = [mdHeading(1, SITE_NAME), mdQuote(HOME_TITLE), escapeMd(PERSON_DESCRIPTION)];
 const entryTwinUrl = (entry: IndexEntry) => absoluteUrl(entry.mdHref);
-const sourceDocument = (entry: IndexEntry, twin: MarkdownTwin): SourceDocument => ({ entry, twin, markdownUrl: entryTwinUrl(entry) });
 
 const PAGES_SECTION = mdTitledSection(
   "Pages",
-  mdBulletList([
-    // The twin URL comes from the same helper the full document's table of contents and its
-    // attribution block use, so the three spellings of "where this page's twin lives" cannot drift
-    ...Array.map(PAGE_ENTRIES, (entry) => mdIndexEntry(entry.name, entry.canonical, entryTwinUrl(entry), entry.summary)),
-    `${mdLink("Full site content", LLMS_FULL_TXT_INDEX.url)}: every page above in one document, for single-request ingestion.`,
-  ])
+  mdBulletList(Array.map(PAGE_ENTRIES, (entry) => mdIndexEntry(entry.name, entry.canonical, entryTwinUrl(entry), entry.summary)))
 );
 
 const OPTIONAL_SECTION = mdTitledSection("Optional", mdDocumentLinks(DOWNLOADABLE_DOCUMENTS));
@@ -108,16 +86,6 @@ const experienceSection = (title: string, experiences: ExperienceList) =>
     onEmpty: () => "",
     onNonEmpty: () => mdTitledSection(title, experienceLines({ experiences, mode: "index" })),
   });
-
-const COMPANION_CONTEXT = { includeNavigation: false } as const;
-
-const sourceDocuments = (content: PageContent): ReadonlyArray<SourceDocument> => [
-  ...Array.map(STATIC_PAGE_PATHS, (pagePath) => sourceDocument(pageEntry(pagePath), buildPageDocument(pagePath, content, COMPANION_CONTEXT))),
-  ...Array.map(content.experienceList, (experience) => {
-    const experienceDocument = experienceSeo({ experience, preferredLanguage: DEFAULT_LANGUAGE });
-    return sourceDocument(experienceEntry(experienceDocument), buildExperienceMd({ seo: experienceDocument, ...COMPANION_CONTEXT }));
-  }),
-];
 
 // Builds the concise llms.txt discovery index
 export const buildLlmsTxt = (experienceList: ExperienceList) => {
@@ -133,26 +101,6 @@ export const buildLlmsTxt = (experienceList: ExperienceList) => {
     PROFILES_SECTION,
     discoverySection(LLMS_TXT_INDEX.url),
     OPTIONAL_SECTION,
-  ]);
-};
-
-// Builds the full concatenated llms-full.txt document for single-request ingestion
-export const buildLlmsFullTxt = (content: PageContent) => {
-  const documents = sourceDocuments(content);
-
-  return mdDocument([
-    ...SITE_OPENING,
-    `Complete Markdown content of every page, concatenated for single-request ingestion. Each section begins with Source and Markdown links and its identity facts as YAML, then includes the twin content with headings demoted to preserve one document hierarchy and without its repeated navigation section. Cite the canonical HTML URL, not this file.`,
-    ABOUT_SECTION,
-    mdTitledSection(
-      "Table of Contents",
-      mdBulletList(Array.map(documents, ({ entry, markdownUrl }) => mdIndexEntry(entry.name, entry.canonical, markdownUrl)))
-    ),
-    discoverySection(LLMS_FULL_TXT_INDEX.url),
-    ...Array.map(documents, ({ entry, twin, markdownUrl }) =>
-      mdBody([mdHeading(2, entry.name), mdLink("Source", entry.canonical), mdLink("Markdown", markdownUrl), fencedFacts(twin.facts), demoteHeadings(twin.body)])
-    ),
-    COMPANION_NOTES_SECTION,
   ]);
 };
 

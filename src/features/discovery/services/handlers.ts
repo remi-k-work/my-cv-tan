@@ -9,4 +9,3 @@ export const sitemapHandler = documentRoute(() => Sitemap.use((sitemap) => sitem
 
 // Discovery indexes are language-independent and never carry visitor cookies
 export const llmsTxtHandler = documentRoute((request) => Discovery.use((discovery) => discovery.siteIndex(request)));
-export const llmsFullTxtHandler = documentRoute((request) => Discovery.use((discovery) => discovery.siteIndexFull(request)));
