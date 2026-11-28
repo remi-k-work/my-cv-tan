@@ -4,6 +4,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Option, Predicate, Record, Schema } from "effect";
 import { initializeGT } from "gt-tanstack-start";
+import { getGTInternal } from "gt-i18n/internal";
 import gtConfig from "../../../gt.config.json";
 import { loadTranslations } from "@/lib/gt-translations";
 import { preferredLanguageFromLocale } from "@/domain/helpers";
@@ -71,4 +72,53 @@ it("the locale vocabulary every dictionary is selected through is limited to the
   for (const locale of ["en", "pl-PL", "de", "", "polski"]) {
     assert.include(["en", "pl"], preferredLanguageFromLocale(locale));
   }
+});
+
+// Step B0 feasibility spike: `head()` and the JSON-LD builders are synchronous, but the committed
+// dictionaries load asynchronously. These tests prove the sync path server-side — that a plain
+// source string can be resolved to a known translation for a chosen language, cached, and read back
+// synchronously — before any builder is wired to it.
+describe("per-locale synchronous translate (Step B0 spike)", () => {
+  // gt exposes three resolution shapes over one committed dictionary:
+  //   - `t(source)` / `gt(source)`: translate a plain source string (the site's `Translate` shape)
+  //   - `m(msg(source))`: resolve a message registered with `msg(...)`, decoding its options first
+  //   - `t(id)` via `getTranslations`: a dictionary lookup by an explicit id
+  // The builders need the plain-string shape, so this spike resolves it per locale through
+  // `getGTInternal`, the condition-store-agnostic resolver. `gt-i18n` exports no `translateForLanguage`
+  // helper; this is that primitive (B1 wraps it as the cached `translateFor`).
+  const translateForLanguage = (locale: string) => getGTInternal({ locale, enableI18n: true });
+
+  it("resolves a known registered source to its committed translation", async () => {
+    const en = await translateForLanguage("en");
+    const pl = await translateForLanguage("pl");
+
+    // English is the source of truth, so its dictionary maps every entry back to itself
+    assert.strictEqual(en("Home"), "Home");
+    // A committed Polish entry: "Home" is "Dom" (see src/_gt/pl.json)
+    assert.strictEqual(pl("Home"), "Dom");
+    assert.strictEqual(pl("Contact"), "Kontakt");
+  });
+
+  it("falls back to the source string for an unregistered message", async () => {
+    const pl = await translateForLanguage("pl");
+
+    // No dictionary entry means no translation, so the source passes through unchanged
+    assert.strictEqual(pl("__not_a_registered_source__"), "__not_a_registered_source__");
+  });
+
+  it("reads back a cached translate and stays identity for an unprimed language", async () => {
+    // The shape B1 will hold: one resolved Translate per language, read synchronously
+    const cache = new Map<string, (source: string) => string>();
+    const identity = (source: string) => source;
+
+    const resolved = await translateForLanguage("pl");
+    cache.set("pl", resolved);
+
+    // The cached value is the very function that was resolved, not a re-derived copy
+    assert.strictEqual(cache.get("pl"), resolved);
+    assert.strictEqual((cache.get("pl") ?? identity)("Home"), "Dom");
+    // An unprimed language reads as identity — i.e. the English source — the same safe fallback
+    // `headLanguage` already applies when the root loader has not resolved a locale
+    assert.strictEqual((cache.get("de") ?? identity)("Home"), "Home");
+  });
 });
