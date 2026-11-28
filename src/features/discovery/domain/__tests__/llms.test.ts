@@ -1,14 +1,11 @@
 import { assert, it } from "@effect/vitest";
-import { AI_NOTES, buildLlmsTxt, DISCOVERY_LINES, SITE_OPENING, unavailableIndexBody } from "../llms";
+import { AI_NOTES, buildLlmsTxt, SITE_OPENING, unavailableIndexBody } from "../llms";
 import { escapeMd } from "@/features/markdown/domain/escape";
 import { unavailableMarkdownBody } from "@/features/markdown/domain/fallback";
-import { buildExperienceMd, buildHomeMd } from "@/features/markdown/domain/twins";
+import { buildHomeMd } from "@/features/markdown/domain/twins";
 import { twinDocument } from "@/features/markdown/domain/format";
 import { CONTACT_EMAIL, PERSON_DESCRIPTION } from "@/domain/site";
-import { DISCOVERY_DOCUMENTS } from "@/domain/discovery";
-import { experienceSeo } from "@/features/experience/domain/seo";
 import { sampleEmployment } from "@/testing/fixtures";
-import type { MarkdownTwin } from "@/features/markdown/domain/models";
 
 it("buildLlmsTxt indexes pages, about facts, and grouped experience", () => {
   const txt = buildLlmsTxt([{ ...sampleEmployment, slug: "my project" }]);
@@ -31,25 +28,13 @@ it("buildLlmsTxt indexes pages, about facts, and grouped experience", () => {
   );
   assert.notInclude(txt, `## Notes for AI systems`);
   assert.include(txt, `Always cite the clean canonical HTML URL from each document's frontmatter`);
-  // The XML sitemap is advertised exactly once, under Discovery: repeating it elsewhere would
-  // tell an AI reader two different sections are the retrieval surface
-  assert.include(txt, `- [sitemap.xml](https://www.remiforge.dev/sitemap.xml): sitemap.`);
-  assert.strictEqual((txt.match(/sitemap\.xml\]/gm) ?? []).length, 1);
+  // The reuse signal rides in the index notes, so a fetcher reading only this file still learns
+  // what reuse is permitted
+  assert.include(txt, "search=yes, ai-input=yes, ai-train=yes");
   // Profiles use the same labelled source declaration as the contact twin, projected as the
   // Markdown links every llms.txt file-list item requires.
   assert.include(txt, "- [GitHub](https://github.com/remi-k-work)");
   assert.include(txt, "- [LinkedIn](https://linkedin.com/in/remi-k-work)");
-  // The other machine-readable entry points are collected in one section, so a crawler that
-  // fetched nothing else still learns the retrieval surface without a redundant self-link.
-  assert.include(txt, `## Discovery`);
-  // Discovery entries are markdown links, the shape llms.txt specifies for list items and the
-  // same shape the twins' "Pages" section already prints for these documents. The index omits
-  // its own URL because fetching the current document again adds no information.
-  assert.notInclude(txt, `- [llms.txt](https://www.remiforge.dev/llms.txt): this index.`);
-  assert.include(txt, `- [robots.txt](https://www.remiforge.dev/robots.txt): crawl directives.`);
-  // robots.txt carries the Content-Signal; repeating it here means a fetcher reading only this
-  // file still learns what reuse is permitted
-  assert.include(txt, "search=yes, ai-input=yes, ai-train=yes");
   // The downloadable documents are links, the same shape the education twin renders them in, so
   // the two surfaces describe the same files with one list rule
   assert.include(txt, `- [CV (English)](https://www.remiforge.dev/my-cv.pdf)`);
@@ -116,31 +101,6 @@ it("the index opening escapes its bio the way every other content string is esca
   assert.include(buildLlmsTxt([]), PERSON_DESCRIPTION);
 });
 
-it("the reuse note names the frontmatter facts every published page twin actually publishes", () => {
-  // The note is the one place an AI reader is told which keys to read a document's facts from.
-  // A key it names that no page twin publishes guides the reader to a field that is not there, and a
-  // key every page twin publishes that the note omits is never read at all — so the claim in the
-  // note and the facts the builders emit are compared rather than trusted to agree. (The 404 twin
-  // is deliberately outside the claim: it has no canonical URL or page type to publish.)
-  const factsNote = AI_NOTES.find((note) => note.startsWith("Every published page twin states its headline facts"));
-  assert.isDefined(factsNote, "the reuse notes say nothing about frontmatter");
-
-  const claimedKeys = factsNote!.match(/`([^`]+)`/g)!.map((key) => key.slice(1, -1));
-  // The set both kinds of twin share: a static twin's own kind and the detail twin's role, company,
-  // year and skills are this document's own extras, not the headline facts the note describes.
-  const twins: ReadonlyArray<MarkdownTwin> = [
-    buildHomeMd({ experienceList: [sampleEmployment] }),
-    buildExperienceMd({ seo: experienceSeo({ experience: sampleEmployment, preferredLanguage: "en" }) }),
-  ];
-
-  for (const key of claimedKeys) {
-    for (const twin of twins) assert.isTrue(key in twin.facts, `no twin publishes a "${key}" fact the note names`);
-  }
-
-  const sharedKeys = Object.keys(twins[0]!.facts).filter((key) => key in twins[1]!.facts);
-  assert.deepStrictEqual([...claimedKeys].sort(), [...sharedKeys].sort());
-});
-
 it("the index and home twin share one experience listing, with canonical citations only in the index", () => {
   // Both surfaces lead with the same Markdown twin and summary. The index alone adds the clean HTML
   // citation target, keeping its retrieval and citation roles explicit without duplicating list logic.
@@ -172,11 +132,6 @@ it("the index and home twin share one experience listing, with canonical citatio
   assert.notInclude(twin, "**");
   assert.include(index, "\\*\\*");
   assert.include(twin, "\\*\\*");
-});
-
-it("the discovery list projects every crawl document from the shared catalogue", () => {
-  assert.strictEqual(DISCOVERY_LINES.length, DISCOVERY_DOCUMENTS.length);
-  for (const { name, summary, url } of DISCOVERY_DOCUMENTS) assert.include(DISCOVERY_LINES, `[${name}](${url}): ${summary}.`);
 });
 
 it("the unavailable twin publishes fixed English prose", () => {

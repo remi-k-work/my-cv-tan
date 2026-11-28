@@ -1,9 +1,9 @@
 // services, features, and other libraries
 import { Context, Effect, Layer } from "effect";
 import { txtResponse } from "@/lib/http-response";
+import { absoluteUrl } from "@/domain/urls";
 
 // constants
-import { ROBOTS_TXT_INDEX } from "@/domain/discovery";
 import { ROBOTS_TXT } from "@/features/discovery/domain/robots";
 
 // Encapsulates robots.txt response construction as a service for runtime composition and testability
@@ -16,7 +16,7 @@ export class Robots extends Context.Service<
   static readonly layer = Layer.succeed(
     Robots,
     Robots.of({
-      document: Effect.sync(() => txtResponse(ROBOTS_TXT, ROBOTS_TXT_INDEX.url)).pipe(Effect.withSpan("Robots.document")),
+      document: Effect.sync(() => txtResponse(ROBOTS_TXT, absoluteUrl("/robots.txt"))).pipe(Effect.withSpan("Robots.document")),
     })
   );
 }

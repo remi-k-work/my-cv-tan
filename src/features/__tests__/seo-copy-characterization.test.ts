@@ -252,12 +252,12 @@ describe("llms.txt keeps its current discovery structure", () => {
     assert.include(txt, "- Website: https://www.remiforge.dev");
     assert.include(txt, "- Based in: Rzeszów, Poland (PL)");
     assert.include(txt, "## Work Experience");
-    assert.include(txt, "## Discovery");
     assert.include(txt, "## Optional");
-    // Step A3 removed the llms-full.txt pointer and the document itself.
+    // Step A3 removed the llms-full.txt pointer and the document itself; Step A4 trimmed the
+    // Discovery section that listed robots.txt and sitemap.xml.
+    assert.notInclude(txt, "## Discovery");
     assert.notInclude(txt, "llms-full.txt");
     assert.notInclude(txt, "?lang=");
-    // Step A4 trims the Discovery section.
   });
 });
 

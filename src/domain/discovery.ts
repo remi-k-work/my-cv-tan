@@ -1,7 +1,6 @@
 // Everything the site advertises to crawlers and AI fetchers as data: the reuse signal, the
-// discovery document hrefs (robots, sitemap, llms indexes, downloadable documents) and the
-// catalogues every surface reads; the `<link>` and `Link:` header projections built from them
-// live in ./links
+// discovery document hrefs (llms, sitemap, downloadable documents) and the catalogues every surface
+// reads; the `<link>` and `Link:` header projections built from them live in ./links
 
 // services, features, and other libraries
 import { Array } from "effect";
@@ -17,7 +16,6 @@ export const CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=yes";
 
 const LLMS_TXT_HREF = "/llms.txt";
 const SITEMAP_HREF = "/sitemap.xml";
-const ROBOTS_TXT_HREF = "/robots.txt";
 
 const CV_EN_HREF = "/my-cv.pdf";
 const CV_PL_HREF = "/my-cv-pl.pdf";
@@ -33,9 +31,7 @@ export const DOWNLOADABLE_DOCUMENT_PATHS = Array.map(DOWNLOADABLE_DOCUMENTS, ({ 
 
 export const cvPdfHref = (preferredLanguage: PreferredLanguage) => matchPreferredLanguage(preferredLanguage, CV_EN_HREF, CV_PL_HREF);
 
-// One crawl catalogue feeds HTML links, HTTP headers, robots.txt and the Markdown discovery lists
+// One crawl catalogue feeds HTML links, HTTP headers and the Markdown discovery lists
 export const LLMS_TXT_INDEX = { name: "llms.txt", summary: "this index", url: absoluteUrl(LLMS_TXT_HREF) } as const;
-export const ROBOTS_TXT_INDEX = { name: "robots.txt", summary: "crawl directives", url: absoluteUrl(ROBOTS_TXT_HREF) } as const;
 export const SITEMAP_INDEX = { name: "sitemap.xml", summary: "sitemap", url: absoluteUrl(SITEMAP_HREF) } as const;
 export const AI_INDEXES = [LLMS_TXT_INDEX] as const;
-export const DISCOVERY_DOCUMENTS = [...AI_INDEXES, ROBOTS_TXT_INDEX, SITEMAP_INDEX] as const;

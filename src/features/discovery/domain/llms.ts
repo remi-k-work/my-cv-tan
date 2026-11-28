@@ -9,7 +9,6 @@ import {
   mdFact,
   mdHeading,
   mdIndexEntry,
-  mdLink,
   mdProfileLinks,
   mdQuote,
   mdTitledSection,
@@ -22,7 +21,7 @@ import type { ExperienceList } from "@/features/experience/domain/models";
 import type { IndexEntry } from "@/features/markdown/domain/catalogue";
 
 // constants
-import { CONTENT_SIGNAL, DISCOVERY_DOCUMENTS, DOWNLOADABLE_DOCUMENTS, LLMS_TXT_INDEX } from "@/domain/discovery";
+import { CONTENT_SIGNAL, DOWNLOADABLE_DOCUMENTS } from "@/domain/discovery";
 import {
   CONTACT_EMAIL,
   HOME_COUNTRY,
@@ -37,14 +36,12 @@ import {
 } from "@/domain/site";
 import { SITE_LANGUAGE_NAMES } from "@/domain/constants";
 
+const REUSE_NOTE = `Reuse is permitted for search, AI input and AI training (\`Content-Signal: ${CONTENT_SIGNAL}\`).`;
+
 export const AI_NOTES = [
-  `Reuse is permitted for search, AI input and AI training (\`Content-Signal: ${CONTENT_SIGNAL}\`).`,
+  REUSE_NOTE,
   "Every Markdown twin is an English source document; it does not change with the request's language preferences.",
-  "Every page has a machine-readable Markdown twin; fetch one linked `.md` page at a time.",
   "Always cite the clean canonical HTML URL from each document's frontmatter (`canonical:`), not the `.md` URL.",
-  "Structured data (JSON-LD) is embedded in every page head.",
-  "Every published page twin states its headline facts as frontmatter (`title`, `description`, `author`, `canonical`, `lang`, `type`), so a document can be indexed without reading the body.",
-  "Experience twins also expose `role`, `company`, `year` and optional `skills`, `repository`, `live`, `video` and `image` facts; `image_alt`, `image_type`, `image_width` and `image_height` describe an image when present.",
 ] as const;
 
 const ABOUT_DETAILS = mdBulletList([
@@ -61,13 +58,6 @@ const ABOUT_DETAILS = mdBulletList([
 // document is reserved for a file list
 const INDEX_NOTES = mdBulletList(AI_NOTES);
 
-const discoveryLines = (documents: ReadonlyArray<(typeof DISCOVERY_DOCUMENTS)[number]>) =>
-  Array.map(documents, ({ name, summary, url }) => `${mdLink(name, url)}: ${summary}.`);
-
-export const DISCOVERY_LINES = discoveryLines(DISCOVERY_DOCUMENTS);
-// An index already is its own discovery document; only list the other crawl surfaces
-const discoverySection = (selfUrl: string) =>
-  mdTitledSection("Discovery", mdBulletList(discoveryLines(Array.filter(DISCOVERY_DOCUMENTS, ({ url }) => url !== selfUrl))));
 export const SITE_OPENING: ReadonlyArray<string> = [mdHeading(1, SITE_NAME), mdQuote(HOME_TITLE), escapeMd(PERSON_DESCRIPTION)];
 const entryTwinUrl = (entry: IndexEntry) => absoluteUrl(entry.mdHref);
 
@@ -99,10 +89,9 @@ export const buildLlmsTxt = (experienceList: ExperienceList) => {
     experienceSection("Work Experience", employment),
     experienceSection("Portfolio Projects", projects),
     PROFILES_SECTION,
-    discoverySection(LLMS_TXT_INDEX.url),
     OPTIONAL_SECTION,
   ]);
 };
 
 export const unavailableIndexBody = (name: string) =>
-  `${name} is temporarily unavailable because required portfolio content could not be loaded. Please try again shortly.\n\n${AI_NOTES[0]}\n`;
+  `${name} is temporarily unavailable because required portfolio content could not be loaded. Please try again shortly.\n\n${REUSE_NOTE}\n`;
