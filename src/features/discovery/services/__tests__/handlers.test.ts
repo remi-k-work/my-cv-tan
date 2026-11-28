@@ -75,7 +75,7 @@ it("the GEO index documents answer every request with the same English document"
   assert.strictEqual(await pinned.text(), englishBody);
 });
 
-it("discovery document endpoints answer HEAD with GET metadata, an ETag, and no body", async () => {
+it("discovery document endpoints answer HEAD with GET metadata and no body", async () => {
   const documents = [
     [llmsTxtHandler, LLMS_TXT_INDEX.url],
     [robotsHandler, absoluteUrl("/robots.txt")],
@@ -88,23 +88,8 @@ it("discovery document endpoints answer HEAD with GET metadata, an ETag, and no 
 
     assert.strictEqual(head.status, get.status, url);
     assert.deepStrictEqual(Object.fromEntries(head.headers), Object.fromEntries(get.headers), url);
-    assert.match(head.headers.get("ETag") ?? "", /^"[a-f0-9]{64}"$/, url);
     assert.strictEqual(await head.text(), "", url);
   }
-});
-
-it("the AI discovery index revalidates without downloading an unchanged body", async () => {
-  const url = LLMS_TXT_INDEX.url;
-  const initial = await llmsTxtHandler({ request: new Request(url) });
-  const etag = initial.headers.get("ETag");
-  assert.isNotNull(etag);
-
-  const revalidated = await llmsTxtHandler({ request: new Request(url, { headers: { "If-None-Match": etag! } }) });
-
-  assert.strictEqual(revalidated.status, 304);
-  assert.strictEqual(revalidated.headers.get("ETag"), etag);
-  assert.strictEqual(revalidated.headers.get("Content-Location"), url);
-  assert.isNull(revalidated.body);
 });
 
 it("every twin URL the index advertises is the address the twin routes answer on", async () => {

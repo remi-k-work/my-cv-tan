@@ -1,5 +1,5 @@
 // The plumbing every machine-readable document route shares: run its Effect pipeline on the server
-// runtime, attach its cache validator, then strip visitor state from public documents
+// runtime, then strip visitor state from public documents
 // Kept out of both features so the server runtime is entered in exactly one place
 
 // tanstack
@@ -8,7 +8,6 @@ import { removeResponseHeader } from "@tanstack/react-start/server";
 // services, features, and other libraries
 import { Effect } from "effect";
 import { RuntimeServer } from "./runtime-server";
-import { EntityTags } from "./entity-tags";
 
 // types
 import type { ServerServices } from "./runtime-server";
@@ -46,7 +45,6 @@ export const documentRoute = (
       // interrupts it — the same guarantee try/finally gave at the promise boundary
       RuntimeServer.runPromise(
         document(request).pipe(
-          Effect.flatMap((response) => EntityTags.pipe(Effect.flatMap(({ apply }) => apply(request, response)))),
           Effect.map((response) => headResponse(request, response)),
           Effect.ensuring(
             Effect.sync(() => {

@@ -171,7 +171,7 @@ it("markdown document routes never preserve visitor state", () => {
   }
 });
 
-it("markdown document endpoints answer HEAD with GET metadata, an ETag, and no body", async () => {
+it("markdown document endpoints answer HEAD with GET metadata and no body", async () => {
   const documents = [
     [homeHandler, absoluteUrl("/index.md")],
     [educationHandler, absoluteUrl("/education.md")],
@@ -185,24 +185,6 @@ it("markdown document endpoints answer HEAD with GET metadata, an ETag, and no b
 
     assert.strictEqual(head.status, get.status, url);
     assert.deepStrictEqual(Object.fromEntries(head.headers), Object.fromEntries(get.headers), url);
-    assert.match(head.headers.get("ETag") ?? "", /^"[a-f0-9]{64}"$/, url);
     assert.strictEqual(await head.text(), "", url);
   }
-});
-
-it("public machine-readable documents revalidate without downloading an unchanged body", async () => {
-  const url = absoluteUrl("/index.md");
-  const initial = await homeHandler({ request: new Request(url) });
-  const etag = initial.headers.get("ETag");
-
-  assert.strictEqual(initial.status, 200);
-  assert.match(etag ?? "", /^"[a-f0-9]{64}"$/);
-
-  const revalidated = await homeHandler({ request: new Request(url, { headers: { "If-None-Match": etag! } }) });
-
-  assert.strictEqual(revalidated.status, 304);
-  assert.strictEqual(revalidated.headers.get("ETag"), etag);
-  assert.strictEqual(revalidated.headers.get("Content-Location"), url);
-  assert.strictEqual(revalidated.headers.get("Cache-Control"), CACHEABLE_HEADERS["Cache-Control"]);
-  assert.isNull(revalidated.body);
 });
