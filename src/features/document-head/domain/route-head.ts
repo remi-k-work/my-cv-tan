@@ -62,10 +62,11 @@ export const routeHead = <TData>({ loaderData, matches, matchStatus, fallbackPat
     Match.when(false, () => {
       const preferredLanguage = headLanguage(matches);
 
-      // Guard before Option.map so stale leaf loaderData never builds an indexable head from an incomplete chain
+      // The one indexability check headRobots shares, so the HTML and HTTP directives cannot drift:
+      // a stale leaf (pending/error) or an unresolved loader keeps the fail-closed noindex head
       return pipe(
         Option.fromNullishOr(loaderData),
-        Option.filter(() => matchStatus === "success" && isIndexableMatchChain(matches)),
+        Option.filter(() => isIndexableMatchChain(matches)),
         Option.map((data) => build(data, preferredLanguage)),
         Option.getOrElse(() => unavailableHead(fallbackPath, preferredLanguage))
       );
