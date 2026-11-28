@@ -108,29 +108,26 @@ describe("experience heads and graphs keep their EN/PL identity", () => {
     const head = experienceHead({ experience: sampleEmployment, preferredLanguage: "en" });
     const graph = graphOf(head.scripts?.[0]?.children);
     const page = nodeOf(graph, "WebPage");
-    const article = nodeOf(graph, "Article");
     const role = nodeOf(graph, "EmployeeRole");
 
     assert.strictEqual(metaContent(head, "property", "og:title"), "Full-Stack Developer at Sample Co");
     assert.strictEqual(metaContent(head, "name", "description"), "Built things with **care** and #hashtags.");
     assert.strictEqual(page?.["name"], "Full-Stack Developer at Sample Co");
     assert.strictEqual(page?.["inLanguage"], "en");
-    // Step A7 removes the duplicate Article node and its articleBody/articleSection.
-    assert.strictEqual(article?.["headline"], "Full-Stack Developer at Sample Co");
-    assert.strictEqual(article?.["articleBody"], "Built things with **care** and #hashtags.");
-    assert.strictEqual(article?.["articleSection"], "employment");
+    // Step A7 removed the duplicate Article node and the employer Organization node; the page's
+    // subject is the EmployeeRole itself.
     assert.strictEqual(role?.["@type"], "EmployeeRole");
+    assert.isUndefined(nodeOf(graph, "Article"));
+    assert.isUndefined(nodeOf(graph, "Organization", "#organization"));
   });
 
   it("employment PL", () => {
     const head = experienceHead({ experience: sampleEmployment, preferredLanguage: "pl" });
     const graph = graphOf(head.scripts?.[0]?.children);
     const page = nodeOf(graph, "WebPage");
-    const article = nodeOf(graph, "Article");
 
     assert.strictEqual(metaContent(head, "property", "og:title"), "Full-Stack Developer w Sample Co");
     assert.strictEqual(page?.["inLanguage"], "pl");
-    assert.strictEqual(article?.["headline"], "Full-Stack Developer w Sample Co");
     assert.strictEqual(metaContent(head, "property", "og:image:alt"), "Zrzut ekranu przedstawiający Full-Stack Developer w Sample Co");
   });
 

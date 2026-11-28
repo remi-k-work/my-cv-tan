@@ -122,7 +122,7 @@ it("contactJsonLd assembles a ContactPage with a ContactPoint and person edge", 
   assert.deepStrictEqual(person?.contactPoint, { "@id": "https://www.remiforge.dev/contact#contact-point" });
 });
 
-it("experienceJsonLd assembles WebPage, Article and the item node for a project", () => {
+it("experienceJsonLd assembles WebPage and the item node for a project", () => {
   const nodes = experienceJsonLd({
     experience: sampleExperience,
     preferredLanguage: language,
@@ -133,17 +133,13 @@ it("experienceJsonLd assembles WebPage, Article and the item node for a project"
   });
 
   const page = findByType(nodes, "WebPage");
-  const article = findByType(nodes, "Article");
   const project = findByType(nodes, "SoftwareSourceCode");
 
   assert.isDefined(page);
-  assert.isDefined(article);
   assert.isDefined(project);
 
-  assert.deepStrictEqual(page?.mainEntity, { "@id": "https://www.remiforge.dev/sample-role#article" });
-  assert.deepStrictEqual(article?.about, { "@id": "https://www.remiforge.dev/sample-role#project" });
-  assert.strictEqual(article?.articleBody, sampleExperience.txt);
-  assert.strictEqual(article?.url, page?.url);
+  // The page's subject is the item node itself: no intermediate Article duplicates it
+  assert.deepStrictEqual(page?.mainEntity, { "@id": "https://www.remiforge.dev/sample-role#project" });
   assert.deepStrictEqual(project?.mainEntityOfPage, { "@id": "https://www.remiforge.dev/sample-role" });
   assert.deepStrictEqual(project?.creator, { "@id": "https://www.remiforge.dev/#person" });
   assert.strictEqual(project?.codeRepository, "https://github.com/example/repo");
@@ -155,9 +151,6 @@ it("experienceJsonLd assembles WebPage, Article and the item node for a project"
     width: 1600,
     height: 900,
   });
-  // The Article points at the same verified picture, so a reader that only extracts Article
-  // markup still learns the page's image without resolving the page's mainEntity
-  assert.deepStrictEqual(article?.image, project?.image);
 });
 
 it("experienceJsonLd drops a repository URL that is not http(s)", () => {
@@ -209,11 +202,9 @@ it("experienceJsonLd publishes only validated, distinct project resources", () =
   });
   const page = findByType(nodes, "WebPage");
   const project = findByType(nodes, "SoftwareSourceCode");
-  const article = findByType(nodes, "Article");
 
   assert.deepStrictEqual(page?.relatedLink, ["https://example.com/demo"]);
   assert.isUndefined(project?.relatedLink);
-  assert.strictEqual(article?.keywords, "TypeScript, React");
   assert.notInclude(JSON.stringify(nodes), "javascript:");
 });
 
@@ -228,18 +219,15 @@ it("experienceJsonLd uses EmployeeRole without claiming historical employment is
     screenshot: Option.none(),
   });
 
+  const page = findByType(nodes, "WebPage");
   const role = findByType(nodes, "EmployeeRole");
-  const organization = findByType(nodes, "Organization", "#organization");
-  const article = findByType(nodes, "Article");
 
   assert.isDefined(role);
-  assert.isDefined(organization);
-  assert.isDefined(article);
+  // The page's subject is the role itself rather than a separate Article or employer node
+  assert.deepStrictEqual(page?.mainEntity, { "@id": "https://www.remiforge.dev/sample-job#organization-role" });
   assert.deepStrictEqual(role?.member, { "@id": "https://www.remiforge.dev/#person" });
-  // Schema.org's OrganizationRole pattern connects the employer to the historical role, then the role to the person.
-  assert.deepStrictEqual(organization?.member, { "@id": "https://www.remiforge.dev/sample-job#organization-role" });
   assert.isUndefined(role?.inLanguage);
-  assert.deepStrictEqual(article?.about, { "@id": "https://www.remiforge.dev/sample-job#organization-role" });
+  // The employee role is not claimed as current: no worksFor edge appears
   assert.isUndefined(findByType(nodes, "Person")?.worksFor);
 });
 
@@ -481,10 +469,9 @@ it("experienceJsonLd deduplicates repeated skills in keywords", () => {
   });
 
   assert.strictEqual(findByType(nodes, "SoftwareSourceCode")?.keywords, "TypeScript, React");
-  assert.strictEqual(findByType(nodes, "Article")?.keywords, "TypeScript, React");
 });
 
-it("experienceJsonLd exposes validated gitHubLink on employment WebPage.relatedLink and normalizes entity names", () => {
+it("experienceJsonLd exposes validated gitHubLink on employment WebPage.relatedLink and normalizes the role name", () => {
   const nodes = experienceJsonLd({
     experience: {
       ...sampleExperience,
@@ -505,13 +492,9 @@ it("experienceJsonLd exposes validated gitHubLink on employment WebPage.relatedL
 
   const page = findByType(nodes, "WebPage");
   const role = findByType(nodes, "EmployeeRole");
-  const organization = findByType(nodes, "Organization", "#organization");
-  const article = findByType(nodes, "Article");
 
   assert.deepStrictEqual(page?.relatedLink, ["https://github.com/example/repo", "https://example.com/live"]);
   assert.strictEqual(role?.roleName, "Full-Stack Developer");
-  assert.strictEqual(organization?.name, "Sample Co");
-  assert.strictEqual(article?.keywords, "TypeScript, React");
 });
 
 it("schoolSubgraph preserves full unabridged descriptions with normalized whitespace", () => {

@@ -1,16 +1,14 @@
 // services, features, and other libraries
-import { Array, Match, Option, pipe } from "effect";
+import { Array, Option, pipe } from "effect";
 import { isEmployment, partitionExperiences } from "@/features/experience/domain/helpers";
 import { matchPreferredLanguage } from "@/domain/helpers";
-import { experienceIdentity, experienceKeywords, experienceLinks, experienceSection, inlineText } from "@/features/experience/domain/seo";
+import { experienceIdentity, experienceKeywords, experienceLinks, inlineText } from "@/features/experience/domain/seo";
 import {
-  articleNode,
   breadcrumb,
   collectionNode,
   collectionPartNode,
   contactPointNode,
   educationalOrganizationNode,
-  employerOrganizationNode,
   experienceItemNode,
   imageObject,
   personEdge,
@@ -163,12 +161,11 @@ export const contactJsonLd = ({ title, description, canonical: url, preferredLan
 };
 
 export const experienceJsonLd = ({ experience, preferredLanguage, canonical: url, title, description, screenshot }: ExperienceGraphInput): JsonLdNodes => {
-  const { role, company, txt } = experience;
+  const { role } = experience;
 
   const employment = isEmployment(experience);
 
   const itemId = `${url}#${employment ? "organization-role" : "project"}`;
-  const articleId = `${url}#article`;
 
   const image = pipe(
     screenshot,
@@ -193,30 +190,6 @@ export const experienceJsonLd = ({ experience, preferredLanguage, canonical: url
     repository,
   });
 
-  const itemNodes: JsonLdNodes = Match.value(employment).pipe(
-    Match.when(true, () => [
-      // The employer-to-role-to-person path also represents historical employment honestly
-      employerOrganizationNode(`${url}#organization`, inlineText(company), itemId),
-      item,
-    ]),
-    Match.when(false, () => [item]),
-    Match.exhaustive
-  );
-
-  // Publish the full narrative on Article.articleBody so JSON-LD extractors receive complete context beyond the 160-char snippet
-  const article = articleNode({
-    id: articleId,
-    headline: title,
-    description,
-    articleBody: txt,
-    preferredLanguage,
-    keywords,
-    articleSection: experienceSection(experience),
-    about: itemId,
-    mainEntityOfPage: url,
-    image,
-  });
-
   return [
     ...pageGraph({
       type: "WebPage",
@@ -224,13 +197,13 @@ export const experienceJsonLd = ({ experience, preferredLanguage, canonical: url
       name: title,
       description,
       preferredLanguage,
-      mainEntity: { "@id": articleId },
+      // The page's subject is the item node itself; the item carries the role/project identity
+      mainEntity: { "@id": itemId },
       // The social cards fall back to the global banner; the page node must name that same image
       primaryImageOfPage: image ?? STATIC_PRIMARY_IMAGE,
       relatedLinks,
     }),
-    article,
-    ...itemNodes,
+    item,
   ];
 };
 

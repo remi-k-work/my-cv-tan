@@ -4,13 +4,11 @@
 
 import { assert, it } from "@effect/vitest";
 import {
-  articleNode,
   breadcrumb,
   collectionNode,
   collectionPartNode,
   contactPointNode,
   educationalOrganizationNode,
-  employerOrganizationNode,
   experienceItemNode,
   imageObject,
   personEdge,
@@ -28,67 +26,6 @@ const baseWebPageInput = {
   description: "A test page.",
   preferredLanguage: language,
 };
-
-it("articleNode builds an Article with author, publisher, about and mainEntityOfPage", () => {
-  const node = articleNode({
-    id: "https://www.remiforge.dev/#article",
-    headline: "Headline",
-    description: "Description.",
-    preferredLanguage: language,
-    keywords: ["TypeScript", "React"],
-    about: "https://www.remiforge.dev/#item",
-    mainEntityOfPage: "https://www.remiforge.dev/test",
-  });
-
-  assert.deepStrictEqual(node, {
-    "@type": "Article",
-    "@id": "https://www.remiforge.dev/#article",
-    headline: "Headline",
-    description: "Description.",
-    inLanguage: language,
-    keywords: "TypeScript, React",
-    url: "https://www.remiforge.dev/test",
-    author: { "@id": PERSON_ID },
-    publisher: { "@id": PUBLISHER_ID },
-    about: { "@id": "https://www.remiforge.dev/#item" },
-    mainEntityOfPage: { "@id": "https://www.remiforge.dev/test" },
-  });
-  assert.isUndefined(node.image);
-});
-
-it("articleNode omits an empty keyword list instead of publishing an empty string", () => {
-  const node = articleNode({
-    id: "https://www.remiforge.dev/#article",
-    headline: "Headline",
-    description: "Description.",
-    preferredLanguage: language,
-    keywords: [],
-    about: "https://www.remiforge.dev/#item",
-    mainEntityOfPage: "https://www.remiforge.dev/test",
-  });
-
-  assert.isUndefined(node.keywords);
-});
-
-it("articleNode publishes the page image, section and full articleBody when provided", () => {
-  const image = imageObject("https://www.remiforge.dev/images/01-a.webp", 1600, 900);
-  const node = articleNode({
-    id: "https://www.remiforge.dev/#article",
-    headline: "Headline",
-    description: "Description.",
-    articleBody: "Full narrative body for extractors.",
-    preferredLanguage: language,
-    keywords: ["TypeScript", "React"],
-    articleSection: "portfolio",
-    about: "https://www.remiforge.dev/#item",
-    mainEntityOfPage: "https://www.remiforge.dev/test",
-    image,
-  });
-
-  assert.deepStrictEqual(node.image, image);
-  assert.strictEqual(node.articleSection, "portfolio");
-  assert.strictEqual(node.articleBody, "Full narrative body for extractors.");
-});
 
 it("webPageNode builds a WebPage node with optional fields conditionally included", () => {
   const node = webPageNode({
@@ -266,7 +203,7 @@ it("experienceItemNode builds an EmployeeRole without a url, language or image",
   });
 
   // schema.org Role has no inLanguage and carries no url: the WebPage node states the language,
-  // and the role is reached through the Article's subject rather than fetched directly
+  // and the role itself is the page node's mainEntity
   assert.deepStrictEqual(node, {
     "@type": "EmployeeRole",
     "@id": "https://www.remiforge.dev/sample-job#organization-role",
@@ -277,7 +214,7 @@ it("experienceItemNode builds an EmployeeRole without a url, language or image",
   });
 });
 
-it("domain node builders emit canonical EducationalOrganization, Organization, ContactPoint, and WebPage stubs", () => {
+it("domain node builders emit canonical EducationalOrganization, ContactPoint, and WebPage stubs", () => {
   assert.deepStrictEqual(
     educationalOrganizationNode({
       id: "https://www.remiforge.dev/education#school-1",
@@ -294,13 +231,6 @@ it("domain node builders emit canonical EducationalOrganization, Organization, C
       alumni: { "@id": PERSON_ID },
     }
   );
-
-  assert.deepStrictEqual(employerOrganizationNode("https://www.remiforge.dev/job#org", "Acme", "https://www.remiforge.dev/job#role"), {
-    "@type": "Organization",
-    "@id": "https://www.remiforge.dev/job#org",
-    name: "Acme",
-    member: { "@id": "https://www.remiforge.dev/job#role" },
-  });
 
   assert.deepStrictEqual(contactPointNode("https://www.remiforge.dev/contact#cp", "https://www.remiforge.dev/contact"), {
     "@type": "ContactPoint",

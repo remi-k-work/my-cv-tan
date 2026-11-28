@@ -4,24 +4,10 @@ import { matchPreferredLanguage } from "@/domain/helpers";
 
 // types
 import type { PreferredLanguage } from "@/domain/models";
-import type { ExperienceSection } from "@/features/experience/domain/models";
 import type { JsonLdNode, JsonLdNodes, JsonLdObject } from "./models";
 
 // The page-node vocabulary this module's builders share with the graph assemblers
 export type PageNodeType = "WebPage" | "ContactPage" | "CollectionPage" | "ProfilePage";
-
-interface ArticleNodeInput {
-  readonly id: string;
-  readonly headline: string;
-  readonly description: string;
-  readonly articleBody?: string;
-  readonly preferredLanguage: PreferredLanguage;
-  readonly keywords: ReadonlyArray<string>;
-  readonly articleSection?: ExperienceSection;
-  readonly about: string;
-  readonly mainEntityOfPage: string;
-  readonly image?: JsonLdNode;
-}
 
 interface WebPageNodeInput {
   readonly type: PageNodeType;
@@ -73,35 +59,6 @@ const nonEmptyOrUndefined = <A>(items: ReadonlyArray<A> | undefined): ReadonlyAr
 // Schema.org keywords is a comma-separated text field; an empty list must vanish, not publish ""
 const keywordsText = (keywords: ReadonlyArray<string>): string | undefined =>
   pipe(nonEmptyItems(keywords), Option.map(Array.join(", ")), Option.getOrUndefined);
-
-export const articleNode = ({
-  id,
-  headline,
-  description,
-  articleBody,
-  preferredLanguage,
-  keywords,
-  articleSection,
-  about,
-  mainEntityOfPage,
-  image,
-}: ArticleNodeInput): JsonLdNode =>
-  definedNode({
-    "@type": "Article",
-    "@id": id,
-    headline,
-    description,
-    articleBody,
-    inLanguage: preferredLanguage,
-    keywords: keywordsText(keywords),
-    articleSection,
-    url: mainEntityOfPage,
-    author: { "@id": PERSON_ID },
-    publisher: { "@id": PUBLISHER_ID },
-    about: { "@id": about },
-    mainEntityOfPage: { "@id": mainEntityOfPage },
-    image,
-  });
 
 export const webPageNode = ({
   type,
@@ -221,13 +178,6 @@ export const educationalOrganizationNode = ({
   description,
   address,
   alumni: { "@id": PERSON_ID },
-});
-
-export const employerOrganizationNode = (id: string, name: string, roleId: string): JsonLdNode => ({
-  "@type": "Organization",
-  "@id": id,
-  name,
-  member: { "@id": roleId },
 });
 
 export const contactPointNode = (id: string, url: string, email?: string): JsonLdNode =>

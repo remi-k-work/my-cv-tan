@@ -303,30 +303,18 @@ it("project details use SoftwareSourceCode linked to the canonical WebPage, pers
   const parsed = graphOf(graph?.children);
   const page = nodeOf(parsed, "WebPage");
   const project = nodeOf(parsed, "SoftwareSourceCode");
-  const article = nodeOf(parsed, "Article");
   assert.isDefined(page);
   assert.isDefined(project);
-  assert.isDefined(article);
-  // The page's mainEntity is now the Article node: the page describes an article about one subject,
-  // and the Article in turn names the project as its subject. This gives AI crawlers an
-  // article-shaped entry point they can cite without parsing body prose.
-  assert.deepStrictEqual(page?.mainEntity, { "@id": "https://www.remiforge.dev/sample-role#article" });
+  // The page's subject is the project node itself: the canonical WebPage and the item stay one graph
+  assert.deepStrictEqual(page?.mainEntity, { "@id": "https://www.remiforge.dev/sample-role#project" });
   assert.deepStrictEqual(page?.breadcrumb, { "@id": "https://www.remiforge.dev/sample-role#breadcrumb" });
   assert.deepStrictEqual(nodeOf(parsed, "BreadcrumbList")?.["@id"], "https://www.remiforge.dev/sample-role#breadcrumb");
   assert.deepStrictEqual(project?.mainEntityOfPage, { "@id": "https://www.remiforge.dev/sample-role" });
-  assert.deepStrictEqual(article?.about, { "@id": "https://www.remiforge.dev/sample-role#project" });
-  // The Article carries the author and publisher edges for authoritative attribution
-  assert.deepStrictEqual(article?.author, { "@id": "https://www.remiforge.dev/#person" });
-  assert.deepStrictEqual(article?.publisher, { "@id": "https://www.remiforge.dev/#publisher" });
-  assert.deepStrictEqual(article?.mainEntityOfPage, { "@id": "https://www.remiforge.dev/sample-role" });
   assert.deepStrictEqual(project?.creator, { "@id": "https://www.remiforge.dev/#person" });
+  // The project node carries the author and publisher edges for authoritative attribution
+  assert.deepStrictEqual(project?.publisher, { "@id": "https://www.remiforge.dev/#publisher" });
   assert.strictEqual(project?.inLanguage, "pl");
   assert.strictEqual(project?.keywords, "TypeScript, React");
-  assert.strictEqual(article?.keywords, project?.keywords);
-  // Article.articleSection matches og:article:section so JSON-LD and Open Graph agree
-  assert.strictEqual(article?.articleSection, "portfolio");
-  // Article.articleBody carries the unabridged narrative even when meta description is truncated
-  assert.strictEqual(article?.articleBody, samplePortfolio.txt);
   // Schema.org's link to the source repository, single-sourced from the content's GitHub URL
   assert.strictEqual(project?.codeRepository, "https://github.com/example/repo");
   // The image is a sized ImageObject: scrapers learn the dimensions without fetching the file
@@ -336,9 +324,6 @@ it("project details use SoftwareSourceCode linked to the canonical WebPage, pers
     width: 1600,
     height: 900,
   });
-  // The Article carries the same verified picture, so an extractor that reads only Article
-  // markup still finds a page image without following the mainEntity reference
-  assert.deepStrictEqual(article?.image, project?.image);
   assert.isDefined(nodeOf(parsed, "BreadcrumbList"));
 });
 
@@ -348,24 +333,15 @@ it("employment details use EmployeeRole linked to the person and canonical WebPa
   const parsed = graphOf(head.scripts?.[0]?.children);
   const page = nodeOf(parsed, "WebPage");
   const role = nodeOf(parsed, "EmployeeRole");
-  const organization = nodeOf(parsed, "Organization", "#organization");
-  const article = nodeOf(parsed, "Article");
 
   assert.isDefined(role);
-  assert.isDefined(article);
-  assert.strictEqual(article?.articleSection, "employment");
   // schema.org Role has no inLanguage; the WebPage node carries the page language instead
   assert.isUndefined(role?.inLanguage);
   assert.strictEqual(page?.inLanguage, "en");
-  // The page's mainEntity is the Article node; the Article references the role as its subject
-  assert.deepStrictEqual(page?.mainEntity, { "@id": "https://www.remiforge.dev/sample-job#article" });
-  assert.deepStrictEqual(article?.mainEntityOfPage, { "@id": "https://www.remiforge.dev/sample-job" });
-  assert.deepStrictEqual(article?.about, { "@id": "https://www.remiforge.dev/sample-job#organization-role" });
+  // The page's subject is the role node itself, so no Article or employer Organization intervenes
+  assert.deepStrictEqual(page?.mainEntity, { "@id": "https://www.remiforge.dev/sample-job#organization-role" });
   assert.deepStrictEqual(role?.member, { "@id": "https://www.remiforge.dev/#person" });
   assert.deepStrictEqual(role?.mainEntityOfPage, { "@id": "https://www.remiforge.dev/sample-job" });
-  assert.strictEqual(organization?.name, "Sample Co");
-  // The employer points at the role, whose member edge above points back to the person.
-  assert.deepStrictEqual(organization?.member, { "@id": "https://www.remiforge.dev/sample-job#organization-role" });
   // A dated role is historical data; worksFor would incorrectly claim that every job is current.
   assert.isUndefined(nodeOf(parsed, "Person")?.worksFor);
   assert.notInclude(JSON.stringify(role), "startDate");
@@ -398,7 +374,6 @@ it("experience page images stay aligned with social cards, with or without a scr
     height: GLOBAL_SOCIAL_IMAGE.height,
   });
   assert.isUndefined(nodeOf(bareGraph, "SoftwareSourceCode")?.image);
-  assert.isUndefined(nodeOf(bareGraph, "Article")?.image);
   assert.strictEqual(tagContent(metaOf(bareHead), "property", "og:image"), GLOBAL_SOCIAL_IMAGE.src);
 });
 
