@@ -4,17 +4,14 @@ import { escapeMd } from "@/features/markdown/domain/escape";
 import { unavailableMarkdownBody } from "@/features/markdown/domain/fallback";
 import { buildExperienceMd, buildHomeMd } from "@/features/markdown/domain/twins";
 import { twinDocument } from "@/features/markdown/domain/format";
-import { SOURCE_CONTEXT } from "@/features/markdown/domain/models";
 import { CONTACT_EMAIL, PERSON_DESCRIPTION } from "@/domain/site";
-import { LANG_PARAM } from "@/domain/urls";
 import { STATIC_PAGES } from "@/domain/pages";
 import { DISCOVERY_DOCUMENTS } from "@/domain/discovery";
 import { experienceSeo } from "@/features/experience/domain/seo";
-import { SITE_LANGUAGE_NAMES, SITE_LANGUAGES } from "@/domain/constants";
-import { sampleEmployment, translateEn } from "@/testing/fixtures";
+import { sampleEmployment } from "@/testing/fixtures";
 import type { MarkdownTwin } from "@/features/markdown/domain/models";
 
-it("buildLlmsTxt indexes pages, about facts, grouped experience and negotiated language guidance", () => {
+it("buildLlmsTxt indexes pages, about facts, and grouped experience", () => {
   const txt = buildLlmsTxt([{ ...sampleEmployment, slug: "my project" }]);
   // Rendered alongside the index below, so the two documents are compared rather than re-stated
   const fullDocument = buildLlmsFullTxt({ experienceList: [], educationList: [] });
@@ -33,27 +30,13 @@ it("buildLlmsTxt indexes pages, about facts, grouped experience and negotiated l
   // keeps the canonical HTML URL beside it as the citation target — the same entry shape everywhere.
   assert.include(
     txt,
-    `- [Full-Stack Developer at Sample Co](https://www.remiforge.dev/my%20project.md?lang=en): Built things with \\*\\*care\\*\\* and #hashtags. (Mar 2026) [HTML](https://www.remiforge.dev/my%20project)`
+    `- [Full-Stack Developer at Sample Co](https://www.remiforge.dev/my%20project.md): Built things with \\*\\*care\\*\\* and #hashtags. (Mar 2026) [HTML](https://www.remiforge.dev/my%20project)`
   );
   assert.notInclude(txt, `## Notes for AI systems`);
   // The single-fetch document has one labelled retrieval link in Pages; repeating its bare URL in
   // the introductory guidance would spend context tokens without giving an agent another destination.
   assert.include(txt, `- [Full site content](https://www.remiforge.dev/llms-full.txt): every page above in one document, for single-request ingestion.`);
   assert.notInclude(txt, `single request: https://www.remiforge.dev/llms-full.txt`);
-  assert.include(
-    txt,
-    `Use \`?lang=pl\` on a \`.md\` URL to request Polish explicitly; replace any existing \`lang\` value rather than appending a second parameter`
-  );
-  assert.include(txt, "Markdown page twins follow the request's language preferences.");
-  assert.include(txt, "English is the fallback when no supported preference is present.");
-  assert.include(txt, "The llms.txt indexes are English discovery documents.");
-  // The language-variants line is pinned in full: mdBulletList owns the bullet prefix, and a
-  // caller that hand-prefixed its item as well would publish a nested `- -` bullet an AI parser
-  // reads as a list inside a list
-  assert.include(
-    txt,
-    "- Polish: every listed page is also available at its twin URL with `?lang=pl` (e.g. https://www.remiforge.dev/index.md?lang=pl). Replace any existing `lang` value; English is the source language."
-  );
   assert.include(txt, `Always cite the clean canonical HTML URL from each document's frontmatter`);
   // The XML sitemap is advertised exactly once, under Discovery: repeating it elsewhere would
   // tell an AI reader two different sections are the retrieval surface
@@ -85,23 +68,22 @@ it("buildLlmsTxt indexes pages, about facts, grouped experience and negotiated l
   assert.strictEqual(txt.lastIndexOf("## Optional"), txt.lastIndexOf("## "));
   // ...and the full-content companion carries the twins, not the skippable pointers
   assert.notInclude(fullDocument, `## Optional`);
-  // Every indexed twin URL carries the ?lang= pin, so a crawler never lands on a negotiated variant
-  for (const twin of ["index.md?lang=en", "education.md?lang=en", "contact.md?lang=en", "my%20project.md?lang=en"]) {
+  // Every indexed twin URL names the single English source document
+  for (const twin of ["index.md", "education.md", "contact.md", "my%20project.md"]) {
     assert.include(txt, twin);
   }
   // Each page entry leads with its Markdown twin and names the canonical HTML citation target beside
   // it, so a fetcher can retrieve clean content without first fetching and converting the HTML page.
   assert.include(
     txt,
-    `- [Home page](https://www.remiforge.dev/index.md?lang=en): portfolio overview with experience and project lists. [HTML](https://www.remiforge.dev/)`
+    `- [Home page](https://www.remiforge.dev/index.md): portfolio overview with experience and project lists. [HTML](https://www.remiforge.dev/)`
   );
   assert.include(
     txt,
-    `- [Education \\& Certificates](https://www.remiforge.dev/education.md?lang=en): schools, courses and certificates. [HTML](https://www.remiforge.dev/education)`
+    `- [Education \\& Certificates](https://www.remiforge.dev/education.md): schools, courses and certificates. [HTML](https://www.remiforge.dev/education)`
   );
   // Summaries are authored sentences: the entry adds no second full stop
   assert.notInclude(txt, ".. [Markdown]");
-  assert.notInclude(txt, ".md)");
 });
 
 it("llms.txt reserves every H2 section for a non-empty Markdown-link file list", () => {
@@ -129,21 +111,8 @@ it("buildLlmsTxt places project entries in the portfolio file list", () => {
 
   assert.notInclude(txt, "## Work Experience");
   assert.include(txt, "## Portfolio Projects");
-  assert.include(txt, "- [Full-Stack Developer](https://www.remiforge.dev/sample-project.md?lang=en):");
+  assert.include(txt, "- [Full-Stack Developer](https://www.remiforge.dev/sample-project.md):");
   assert.include(txt, "[HTML](https://www.remiforge.dev/sample-project)");
-});
-
-it("the index's language guidance covers every language the site publishes and no others", () => {
-  // The guidance names the `?lang=` pin and the languages it selects, and the twin builder and its
-  // parser both read the same vocabulary. Pinning the two against each other is what stops a
-  // language from being published without being advertised, or advertised without being published.
-  const txt = buildLlmsTxt([sampleEmployment]);
-  const pinned = new Set([...txt.matchAll(/\?lang=([a-z]+)/g)].map(([, language]) => language));
-
-  assert.deepStrictEqual([...pinned].sort(), [...SITE_LANGUAGES].sort());
-  for (const language of SITE_LANGUAGES) assert.include(txt, SITE_LANGUAGE_NAMES[language]);
-  // The parameter the guidance spells is the one the twin parser reads back
-  assert.include(txt, `?${LANG_PARAM}=`);
 });
 
 it("the index opening escapes its bio the way every other content string is escaped", () => {
@@ -170,8 +139,8 @@ it("the reuse note names the frontmatter facts every published page twin actuall
   // The set both kinds of twin share: a static twin's own kind and the detail twin's role, company,
   // year and skills are this document's own extras, not the headline facts the note describes.
   const twins: ReadonlyArray<MarkdownTwin> = [
-    buildHomeMd({ ...SOURCE_CONTEXT, experienceList: [sampleEmployment] }),
-    buildExperienceMd({ seo: experienceSeo({ experience: sampleEmployment, preferredLanguage: "en" }), translate: translateEn }),
+    buildHomeMd({ experienceList: [sampleEmployment] }),
+    buildExperienceMd({ seo: experienceSeo({ experience: sampleEmployment, preferredLanguage: "en" }) }),
   ];
 
   for (const key of claimedKeys) {
@@ -187,10 +156,10 @@ it("the index and home twin share one experience listing, with canonical citatio
   // citation target, keeping its retrieval and citation roles explicit without duplicating list logic.
   const experienceList = [{ ...sampleEmployment, type: "e" as const, slug: "sample-job", role: "Backend Developer", company: "Sample Co" }];
   const index = buildLlmsTxt(experienceList);
-  const twin = twinDocument(buildHomeMd({ ...SOURCE_CONTEXT, experienceList }));
+  const twin = twinDocument(buildHomeMd({ experienceList }));
   const entry = "Backend Developer at Sample Co";
   const canonical = "https://www.remiforge.dev/sample-job";
-  const twinRoute = "https://www.remiforge.dev/sample-job.md?lang=en";
+  const twinRoute = "https://www.remiforge.dev/sample-job.md";
   const retrievalLink = `[${entry}](${twinRoute})`;
 
   // Read the index's own entry back and require the twin to carry the very same escaped summary,
@@ -319,16 +288,16 @@ it("buildLlmsFullTxt concatenates every twin behind its canonical URL", () => {
   assert.include(txt, `## Table of Contents`);
   // Pinned in full, not by prefix: the three index entry lists render one shape, and the
   // summary-less table of contents is the variant no other assertion below covers
-  assert.include(txt, `- [Home page](https://www.remiforge.dev/index.md?lang=en): [HTML](https://www.remiforge.dev/)`);
-  assert.include(txt, `- [Education \\& Certificates](https://www.remiforge.dev/education.md?lang=en): [HTML](https://www.remiforge.dev/education)`);
-  assert.include(txt, `- [Full-Stack Developer at Sample Co](https://www.remiforge.dev/sample-role.md?lang=en): [HTML](https://www.remiforge.dev/sample-role)`);
+  assert.include(txt, `- [Home page](https://www.remiforge.dev/index.md): [HTML](https://www.remiforge.dev/)`);
+  assert.include(txt, `- [Education \\& Certificates](https://www.remiforge.dev/education.md): [HTML](https://www.remiforge.dev/education)`);
+  assert.include(txt, `- [Full-Stack Developer at Sample Co](https://www.remiforge.dev/sample-role.md): [HTML](https://www.remiforge.dev/sample-role)`);
   // Citations must land on canonical HTML URLs, never on the aggregation itself
   assert.include(txt, `Cite the canonical HTML URL, not this file.`);
   assert.include(txt, "with headings demoted to preserve one document hierarchy");
   // Every document names both spellings of its identity: the canonical URL to cite above the
   // Markdown twin URL to fetch, so a crawler never has to resolve one from the other
-  assert.include(txt, `[Markdown](https://www.remiforge.dev/education.md?lang=en)`);
-  assert.include(txt, `[Markdown](https://www.remiforge.dev/sample-role.md?lang=en)`);
+  assert.include(txt, `[Markdown](https://www.remiforge.dev/education.md)`);
+  assert.include(txt, `[Markdown](https://www.remiforge.dev/sample-role.md)`);
   // The concatenated twins stay UI-chrome free: only content and frontmatter are ingested
   assert.notInclude(txt.toLowerCase(), "<nav");
   assert.notInclude(txt.toLowerCase(), "<footer");
@@ -361,7 +330,7 @@ it("a content-derived index label cannot fabricate a Markdown link destination",
   // a crawler a destination the site never published.
   const txt = buildLlmsTxt([{ ...sampleEmployment, type: "p", slug: "evil", role: "Evil](https://evil.test)" }]);
 
-  assert.include(txt, "- [Evil\\](https://evil.test)](https://www.remiforge.dev/evil.md?lang=en):");
+  assert.include(txt, "- [Evil\\](https://evil.test)](https://www.remiforge.dev/evil.md):");
   // The escape is transparent, so the line still parses as one bullet with one destination
   assert.notInclude(txt, "- [Evil](https://evil.test)](https");
   assert.isFalse(txt.includes("](https://evil.test)("));
@@ -417,7 +386,7 @@ it("index entries encode a paren-bearing slug so the twin destination survives",
   const txt = buildLlmsTxt([{ ...sampleEmployment, slug: "role (senior)" }]);
 
   assert.include(txt, "](https://www.remiforge.dev/role%20%28senior%29)");
-  assert.include(txt, "](https://www.remiforge.dev/role%20%28senior%29.md?lang=en)");
+  assert.include(txt, "](https://www.remiforge.dev/role%20%28senior%29.md)");
   // No raw parenthesis reaches either destination
   assert.notInclude(txt, "(senior)");
 });
@@ -444,22 +413,18 @@ it("the companion's Source and Markdown links preserve slug characters as destin
 
   const doc = buildLlmsFullTxt({ experienceList: [underscore], educationList: [] });
   assert.include(doc, `[Source](https://www.remiforge.dev/_role_)`);
-  assert.include(doc, `[Markdown](https://www.remiforge.dev/_role_.md?lang=en)`);
+  assert.include(doc, `[Markdown](https://www.remiforge.dev/_role_.md)`);
   assert.notInclude(doc, "\\_role\\_");
 
   const encoded = buildLlmsFullTxt({ experienceList: [paren], educationList: [] });
   assert.include(encoded, "[Source](https://www.remiforge.dev/role%20%28senior%29)");
 });
 
-it("the unavailable twin escapes its prose the way every other body string does", () => {
-  // Dictionary copy is authored data: an escaped value starting with "#" or "-" would fabricate
-  // structure in the one document an indexer reads while the site is degraded.
-  const hostile = (source: string): string =>
-    source === "The required portfolio content could not be loaded. Please try again shortly." ? "- not really" : source;
+it("the unavailable twin publishes fixed English prose", () => {
+  const body = unavailableMarkdownBody();
 
-  assert.include(unavailableMarkdownBody(hostile), "\\- not really");
-  // The escape is transparent for the copy the site ships today, so no reachable prose changed
-  assert.include(unavailableMarkdownBody(translateEn), "The required portfolio content could not be loaded. Please try again shortly.");
+  assert.include(body, "# Content temporarily unavailable");
+  assert.include(body, "The required portfolio content could not be loaded. Please try again shortly.");
 });
 
 it("the index fallback body names the document and restates the reuse policy", () => {

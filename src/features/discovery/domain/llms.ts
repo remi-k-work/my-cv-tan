@@ -2,7 +2,7 @@
 import { Array, Record, pipe } from "effect";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
 import { experienceSeo } from "@/features/experience/domain/seo";
-import { markdownTwinUrl } from "@/domain/urls";
+import { absoluteUrl } from "@/domain/urls";
 import {
   demoteHeadings,
   fencedFacts,
@@ -47,21 +47,12 @@ import {
   SITE_URL,
   SOCIAL_PROFILES,
 } from "@/domain/site";
-import { DEFAULT_LANGUAGE, HOME_PATH, SITE_LANGUAGE_NAMES, SITE_LANGUAGES } from "@/domain/constants";
-import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
-import { SOURCE_CONTEXT } from "@/features/markdown/domain/models";
-import { LANG_PARAM } from "@/domain/urls";
-
-const PINNABLE_LANGUAGES = Array.filter(SITE_LANGUAGES, (language) => language !== DEFAULT_LANGUAGE);
-const LANGUAGE_PINS = Array.map(
-  PINNABLE_LANGUAGES,
-  (language) =>
-    `Use \`?${LANG_PARAM}=${language}\` on a \`.md\` URL to request ${SITE_LANGUAGE_NAMES[language]} explicitly; replace any existing \`${LANG_PARAM}\` value rather than appending a second parameter`
-);
+import { DEFAULT_LANGUAGE, SITE_LANGUAGE_NAMES } from "@/domain/constants";
+import { STATIC_PAGE_PATHS } from "@/domain/pages";
 
 export const AI_NOTES = [
   `Reuse is permitted for search, AI input and AI training (\`Content-Signal: ${CONTENT_SIGNAL}\`).`,
-  `Markdown page twins follow the request's language preferences. ${Array.join(LANGUAGE_PINS, "; ")}; ${SITE_LANGUAGE_NAMES[DEFAULT_LANGUAGE]} is the fallback when no supported preference is present. The llms.txt indexes are English discovery documents.`,
+  "Every Markdown twin is an English source document; it does not change with the request's language preferences.",
   "Every page has a machine-readable Markdown twin; fetch one linked `.md` page at a time, or the single-request full-content document for everything at once.",
   "Always cite the clean canonical HTML URL from each document's frontmatter (`canonical:`), not the `.md` URL.",
   "Structured data (JSON-LD) is embedded in every page head.",
@@ -94,7 +85,7 @@ export const DISCOVERY_LINES = discoveryLines(DISCOVERY_DOCUMENTS);
 const discoverySection = (selfUrl: string) =>
   mdTitledSection("Discovery", mdBulletList(discoveryLines(Array.filter(DISCOVERY_DOCUMENTS, ({ url }) => url !== selfUrl))));
 export const SITE_OPENING: ReadonlyArray<string> = [mdHeading(1, SITE_NAME), mdQuote(HOME_TITLE), escapeMd(PERSON_DESCRIPTION)];
-const entryTwinUrl = (entry: IndexEntry) => markdownTwinUrl(entry.mdHref, SOURCE_CONTEXT.preferredLanguage);
+const entryTwinUrl = (entry: IndexEntry) => absoluteUrl(entry.mdHref);
 const sourceDocument = (entry: IndexEntry, twin: MarkdownTwin): SourceDocument => ({ entry, twin, markdownUrl: entryTwinUrl(entry) });
 
 const PAGES_SECTION = mdTitledSection(
@@ -107,26 +98,18 @@ const PAGES_SECTION = mdTitledSection(
   ])
 );
 
-const OPTIONAL_SECTION = mdTitledSection("Optional", mdDocumentLinks(DOWNLOADABLE_DOCUMENTS, SOURCE_CONTEXT.translate));
+const OPTIONAL_SECTION = mdTitledSection("Optional", mdDocumentLinks(DOWNLOADABLE_DOCUMENTS));
 const PROFILES_SECTION = mdTitledSection("Profiles", mdBulletList(mdProfileLinks(SOCIAL_PROFILES)));
-
-const LANGUAGE_VARIANTS = mdBulletList(
-  Array.map(
-    PINNABLE_LANGUAGES,
-    (language) =>
-      `${SITE_LANGUAGE_NAMES[language]}: every listed page is also available at its twin URL with \`?${LANG_PARAM}=${language}\` (e.g. ${markdownTwinUrl(STATIC_PAGES[HOME_PATH].mdHref, language)}). Replace any existing \`${LANG_PARAM}\` value; ${SITE_LANGUAGE_NAMES[DEFAULT_LANGUAGE]} is the source language.`
-  )
-);
 
 const experienceSection = (title: string, experiences: ExperienceList) =>
   Array.match(experiences, {
     // An empty file list has no discovery value; omit its section rather than publishing a bullet
     // without the link every llms.txt file-list item requires
     onEmpty: () => "",
-    onNonEmpty: () => mdTitledSection(title, experienceLines({ experiences, ...SOURCE_CONTEXT, mode: "index" })),
+    onNonEmpty: () => mdTitledSection(title, experienceLines({ experiences, mode: "index" })),
   });
 
-const COMPANION_CONTEXT = { ...SOURCE_CONTEXT, includeNavigation: false } as const;
+const COMPANION_CONTEXT = { includeNavigation: false } as const;
 
 const sourceDocuments = (content: PageContent): ReadonlyArray<SourceDocument> => [
   ...Array.map(STATIC_PAGE_PATHS, (pagePath) => sourceDocument(pageEntry(pagePath), buildPageDocument(pagePath, content, COMPANION_CONTEXT))),
@@ -144,7 +127,6 @@ export const buildLlmsTxt = (experienceList: ExperienceList) => {
     ...SITE_OPENING,
     ABOUT_DETAILS,
     INDEX_NOTES,
-    LANGUAGE_VARIANTS,
     PAGES_SECTION,
     experienceSection("Work Experience", employment),
     experienceSection("Portfolio Projects", projects),

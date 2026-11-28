@@ -2,12 +2,11 @@ import { assert, it } from "@effect/vitest";
 import { initializeGT } from "gt-tanstack-start";
 import gtConfig from "../../../../../gt.config.json";
 import { loadTranslations } from "@/lib/gt-translations";
-import { absoluteUrl, experienceMarkdownPath, experiencePath, markdownTwinUrl } from "@/domain/urls";
+import { absoluteUrl, experienceMarkdownPath, experiencePath } from "@/domain/urls";
 import { CONTENT_SIGNAL, LLMS_FULL_TXT_INDEX, LLMS_TXT_INDEX } from "@/domain/discovery";
 import { llmsFullTxtHandler, llmsTxtHandler, robotsHandler, sitemapHandler } from "../handlers";
 import { contactHandler, educationHandler, experienceHandler, homeHandler } from "@/features/markdown/services/handlers";
 import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
-import { DEFAULT_LANGUAGE } from "@/domain/constants";
 import experienceEn from "@/assets/data/en/experience.json";
 import experiencePl from "@/assets/data/pl/experience.json";
 
@@ -39,8 +38,8 @@ const STATIC_TWIN_HANDLERS: Readonly<Record<string, (event: { request: Request }
 const twinHandlerFor = (pathname: string) => STATIC_TWIN_HANDLERS[pathname] ?? experienceHandler;
 
 const advertisedTwins: ReadonlyArray<readonly [twinUrl: string, canonical: string]> = [
-  ...STATIC_PAGE_PATHS.map((path) => [markdownTwinUrl(STATIC_PAGES[path].mdHref, DEFAULT_LANGUAGE), absoluteUrl(path)] as const),
-  ...slugs.values().map((slug: string) => [markdownTwinUrl(experienceMarkdownPath(slug), DEFAULT_LANGUAGE), absoluteUrl(experiencePath(slug))] as const),
+  ...STATIC_PAGE_PATHS.map((path) => [absoluteUrl(STATIC_PAGES[path].mdHref), absoluteUrl(path)] as const),
+  ...slugs.values().map((slug: string) => [absoluteUrl(experienceMarkdownPath(slug)), absoluteUrl(experiencePath(slug))] as const),
 ];
 
 it("llms.txt serves the real portfolio assets as the AI index with the full discovery header set", async () => {
@@ -58,7 +57,7 @@ it("llms.txt serves the real portfolio assets as the AI index with the full disc
   const txt = await response.text();
   assert.include(txt, "# Remi Forge");
   for (const slug of slugs) assert.include(txt, `](https://www.remiforge.dev${experiencePath(slug)})`);
-  for (const twin of ["index.md?lang=en", "education.md?lang=en", "contact.md?lang=en"]) assert.include(txt, twin);
+  for (const twin of ["index.md", "education.md", "contact.md"]) assert.include(txt, twin);
 });
 
 it("the GEO index documents answer every request with the same English document", async () => {
@@ -137,7 +136,7 @@ it("both AI discovery indexes revalidate without downloading an unchanged body",
 
 it("every twin URL the index advertises is the address the twin routes answer on", async () => {
   const txt = await (await llmsTxtHandler({ request: new Request(LLMS_TXT_INDEX.url) })).text();
-  const advertised = [...txt.matchAll(/\]\((https:\/\/www\.remiforge\.dev\/[^)\s]+\.md\?lang=en)\)/g)].map(([, url]) => url!);
+  const advertised = [...txt.matchAll(/\]\((https:\/\/www\.remiforge\.dev\/[^)\s]+\.md)\)/g)].map(([, url]) => url!);
 
   assert.deepStrictEqual([...new Set(advertised)].sort(), advertisedTwins.map(([twinUrl]) => twinUrl).sort());
 

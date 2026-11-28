@@ -41,7 +41,7 @@ export const pageHead = ({ social, markdownPath, graph }: PageHeadSpec): PageHea
   ],
   // The canonical leads, then the current-language Markdown twin: it is pinned so the twin answers
   // the representation this HTML response advertises, while the negotiated HTML URL stays canonical
-  links: [...canonicalAndDiscoveryLinks(social.canonical), markdownRepresentationLink(markdownPath, social.preferredLanguage)],
+  links: [...canonicalAndDiscoveryLinks(social.canonical), markdownRepresentationLink(markdownPath)],
   scripts: [jsonLdGraph([...SITE_NODES, ...graph])],
 });
 

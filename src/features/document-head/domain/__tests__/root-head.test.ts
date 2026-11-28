@@ -190,7 +190,7 @@ const SERIALIZABLE_PARAMETERS = { type: "type", title: "title" } as const;
 // the AI-index advertisements, one Markdown representation, and the page-level builders.
 const publishedLinks: ReadonlyArray<LinkTag> = [
   ...ROOT_HEAD.links,
-  markdownRepresentationLink("/index.md", "en"),
+  markdownRepresentationLink("/index.md"),
   canonicalLink("https://www.remiforge.dev/education"),
   authorLink("https://www.remiforge.dev/"),
   SITEMAP_LINK,

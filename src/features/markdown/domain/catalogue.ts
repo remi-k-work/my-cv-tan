@@ -2,7 +2,7 @@
 import { Array, Match } from "effect";
 import { excerpt } from "@/features/experience/domain/helpers";
 import { experienceIdentity, inlineText } from "@/features/experience/domain/seo";
-import { absoluteUrl, markdownTwinUrl } from "@/domain/urls";
+import { absoluteUrl } from "@/domain/urls";
 import { escapeMdInline } from "./escape";
 import { mdBulletList, mdEmptyMarker, mdIndexEntry, mdLink } from "./format";
 
@@ -10,9 +10,8 @@ import { mdBulletList, mdEmptyMarker, mdIndexEntry, mdLink } from "./format";
 import type { PagePath } from "@/domain/models";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 import type { ExperienceIdentity } from "@/features/experience/domain/models";
-import type { TwinContext } from "./models";
 
-// The metadata every indexed document carries; URLs are computed with an explicit language at use
+// The metadata every indexed document carries; every twin URL names the single English document
 export interface IndexEntry {
   readonly name: string;
   readonly canonical: string;
@@ -20,12 +19,13 @@ export interface IndexEntry {
   readonly summary?: string;
 }
 
-interface ExperienceLinesInput extends TwinContext {
+interface ExperienceLinesInput {
   readonly experiences: ExperienceList;
   readonly mode: "twin" | "index";
 }
 
 // constants
+import { DEFAULT_LANGUAGE } from "@/domain/constants";
 import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 
 const LIST_EXCERPT_LENGTH = 140;
@@ -44,10 +44,10 @@ export const experienceEntry = (identity: ExperienceIdentity): IndexEntry => ({
   mdHref: identity.markdownPath,
 });
 
-const experienceLine = (experience: Experience, preferredLanguage: TwinContext["preferredLanguage"], mode: ExperienceLinesInput["mode"]) => {
-  const identity = experienceIdentity({ experience, preferredLanguage });
+const experienceLine = (experience: Experience, mode: ExperienceLinesInput["mode"]) => {
+  const identity = experienceIdentity({ experience, preferredLanguage: DEFAULT_LANGUAGE });
   const summary = `${excerpt(inlineText(experience.txt), LIST_EXCERPT_LENGTH)} (${inlineText(experience.year)})`;
-  const twin = markdownTwinUrl(identity.markdownPath, preferredLanguage);
+  const twin = absoluteUrl(identity.markdownPath);
 
   return Match.value(mode).pipe(
     Match.when("twin", () => `${mdLink(identity.title, twin)}: ${escapeMdInline(summary)}`),
@@ -57,8 +57,8 @@ const experienceLine = (experience: Experience, preferredLanguage: TwinContext["
 };
 
 // One projection shared by the index and home twin; only the index adds the canonical citation link
-export const experienceLines = ({ experiences, mode, translate, preferredLanguage }: ExperienceLinesInput) =>
+export const experienceLines = ({ experiences, mode }: ExperienceLinesInput) =>
   Array.match(experiences, {
-    onEmpty: () => mdEmptyMarker(translate),
-    onNonEmpty: (entries) => mdBulletList(Array.map(entries, (experience) => experienceLine(experience, preferredLanguage, mode))),
+    onEmpty: () => mdEmptyMarker(),
+    onNonEmpty: (entries) => mdBulletList(Array.map(entries, (experience) => experienceLine(experience, mode))),
   });

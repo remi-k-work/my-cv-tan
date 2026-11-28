@@ -1,6 +1,5 @@
 // services, features, and other libraries
 import { Array, Option, Record, String, pipe } from "effect";
-import { msg } from "gt-i18n";
 import { isEmployment, partitionExperiences } from "@/features/experience/domain/helpers";
 import { staticPageCopy } from "@/domain/pages";
 import { experienceImageAlt, experienceKeywords, experienceLinks, inlineText } from "@/features/experience/domain/seo";
@@ -11,24 +10,24 @@ import { pageFacts, twinIdentity } from "./models";
 import { canonicalSourceLink, detailPagesSection, pagesSection } from "./twin-nav";
 
 // types
-import type { EducationList, PagePath, Translate } from "@/domain/models";
+import type { EducationList, PagePath } from "@/domain/models";
 import type { ExperienceList } from "@/features/experience/domain/models";
 import type { StaticPageCopy } from "@/domain/pages";
 import type { ExperienceSeo } from "@/features/experience/domain/models";
-import type { MarkdownTwin, PageDocumentContent, TwinContext } from "./models";
+import type { MarkdownTwin, PageDocumentContent, TwinOptions } from "./models";
 
-export type HomeMdInput = TwinContext & { readonly experienceList: ExperienceList };
-export type EducationMdInput = TwinContext & { readonly educationList: EducationList };
-export type ContactMdInput = TwinContext;
+export type HomeMdInput = TwinOptions & { readonly experienceList: ExperienceList };
+export type EducationMdInput = TwinOptions & { readonly educationList: EducationList };
+export type ContactMdInput = TwinOptions;
 
-interface ExperienceMdInput extends Pick<TwinContext, "translate" | "includeNavigation"> {
+interface ExperienceMdInput extends TwinOptions {
   readonly seo: ExperienceSeo;
 }
 
-type PageDocumentBuilder<P extends PagePath> = (content: PageDocumentContent[P], context: TwinContext) => MarkdownTwin;
+type PageDocumentBuilder<P extends PagePath> = (content: PageDocumentContent[P], options: TwinOptions) => MarkdownTwin;
 
 // constants
-import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
+import { CONTACT_PATH, DEFAULT_LANGUAGE, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/discovery";
 import { CONTACT_EMAIL, HOME_LOCATION, SOCIAL_PROFILES } from "@/domain/site";
 
@@ -44,52 +43,48 @@ const optionalFacts = (fields: ReadonlyArray<readonly [string, Option.Option<str
     Record.fromEntries
   );
 
-const screenshotFacts = (screenshot: ExperienceSeo["screenshot"], title: string, preferredLanguage: ExperienceSeo["preferredLanguage"]) =>
+const screenshotFacts = (screenshot: ExperienceSeo["screenshot"], title: string) =>
   Option.match(screenshot, {
     onNone: Record.empty<string, string>,
     onSome: ({ src, mime, width, height }) => ({
       image: src,
-      image_alt: experienceImageAlt(title, preferredLanguage),
+      image_alt: experienceImageAlt(title, DEFAULT_LANGUAGE),
       image_type: mime,
       image_width: `${width}`,
       image_height: `${height}`,
     }),
   });
 
-const profileLinks = (translate: Translate) => [...mdProfileLinks(SOCIAL_PROFILES), mdFact(translate(msg("Base")), translate(HOME_LOCATION))];
+const profileLinks = [...mdProfileLinks(SOCIAL_PROFILES), mdFact("Base", HOME_LOCATION)];
 
-const schoolSections = (educationList: EducationList, translate: Translate) =>
+const schoolSections = (educationList: EducationList) =>
   mdTitledSection(
-    translate(msg("Education")),
+    "Education",
     Array.match(educationList, {
-      onEmpty: () => mdEmptyMarker(translate),
+      onEmpty: () => mdEmptyMarker(),
       onNonEmpty: (entries) =>
         mdBody(
           Array.map(entries, ({ name, year, location, info }) =>
-            mdBody([mdHeading(3, name), mdBulletList([mdFact(translate(msg("Years")), year), mdFact(translate(msg("Location")), location)]), escapeMd(info)])
+            mdBody([mdHeading(3, name), mdBulletList([mdFact("Years", year), mdFact("Location", location)]), escapeMd(info)])
           )
         ),
     })
   );
 
-const documentsSection = (translate: Translate) => mdTitledSection(translate(msg("Documents")), mdDocumentLinks(DOWNLOADABLE_DOCUMENTS, translate));
+const documentsSection = () => mdTitledSection("Documents", mdDocumentLinks(DOWNLOADABLE_DOCUMENTS));
 
-const contactChannels = (canonical: string, translate: Translate) =>
+const contactChannels = (canonical: string) =>
   mdTitledSection(
-    translate(msg("Channels")),
-    mdBulletList([
-      `${mdLink(translate(msg("Contact Form")), canonical)} (${escapeMdInline(translate(msg("same page in HTML")))})`,
-      mdFact("Email", CONTACT_EMAIL),
-      ...profileLinks(translate),
-    ])
+    "Channels",
+    mdBulletList([`${mdLink("Contact Form", canonical)} (${escapeMdInline("same page in HTML")})`, mdFact("Email", CONTACT_EMAIL), ...profileLinks])
   );
 
 const staticTwinDocument = (
-  { preferredLanguage, translate, includeNavigation = true }: TwinContext,
+  { includeNavigation = true }: TwinOptions,
   pagePath: PagePath,
   sections: (copy: StaticPageCopy) => ReadonlyArray<string>
 ): MarkdownTwin => {
-  const copy = staticPageCopy(pagePath, preferredLanguage);
+  const copy = staticPageCopy(pagePath, DEFAULT_LANGUAGE);
 
   return {
     facts: pageFacts(copy),
@@ -99,46 +94,43 @@ const staticTwinDocument = (
       navBlock(includeNavigation, () => canonicalSourceLink(copy.canonical)),
       escapeMd(copy.intro),
       ...sections(copy),
-      navBlock(includeNavigation, () => pagesSection(copy.path, copy.preferredLanguage, translate)),
+      navBlock(includeNavigation, () => pagesSection(copy.path)),
     ]),
   };
 };
 
 export const buildHomeMd = (input: HomeMdInput): MarkdownTwin => {
-  const { translate, experienceList, preferredLanguage } = input;
+  const { experienceList } = input;
   const [employment, projects] = partitionExperiences(experienceList);
 
   return staticTwinDocument(input, HOME_PATH, () => [
-    mdTitledSection(translate(msg("Experience")), experienceLines({ experiences: employment, translate, preferredLanguage, mode: "twin" })),
-    mdTitledSection(translate(msg("Portfolio Projects")), experienceLines({ experiences: projects, translate, preferredLanguage, mode: "twin" })),
+    mdTitledSection("Experience", experienceLines({ experiences: employment, mode: "twin" })),
+    mdTitledSection("Portfolio Projects", experienceLines({ experiences: projects, mode: "twin" })),
   ]);
 };
 
 export const buildEducationMd = (input: EducationMdInput): MarkdownTwin => {
-  const { translate, educationList } = input;
-  return staticTwinDocument(input, EDUCATION_PATH, () => [schoolSections(educationList, translate), documentsSection(translate)]);
+  const { educationList } = input;
+  return staticTwinDocument(input, EDUCATION_PATH, () => [schoolSections(educationList), documentsSection()]);
 };
 
-export const buildContactMd = (input: ContactMdInput): MarkdownTwin => {
-  const { translate } = input;
-  return staticTwinDocument(input, CONTACT_PATH, (copy) => [contactChannels(copy.canonical, translate)]);
-};
+export const buildContactMd = (input: ContactMdInput): MarkdownTwin => staticTwinDocument(input, CONTACT_PATH, (copy) => [contactChannels(copy.canonical)]);
 
 // Builds the Markdown twin for an experience detail page
-export const buildExperienceMd = ({ seo, translate, includeNavigation = true }: ExperienceMdInput): MarkdownTwin => {
-  const { experience, preferredLanguage, canonical, title, description } = seo;
+export const buildExperienceMd = ({ seo, includeNavigation = true }: ExperienceMdInput): MarkdownTwin => {
+  const { experience, canonical, title, description } = seo;
   const { role, company, txt, year } = experience;
   const skills = experienceKeywords(experience);
   const { repository, live, video } = experienceLinks(experience);
 
   const resources = [
-    ["repository", msg("GitHub Repo"), repository],
-    ["live", msg("Live Link"), live],
-    ["video", msg("Watch Video"), video],
+    ["repository", "GitHub Repo", repository],
+    ["live", "Live Link", live],
+    ["video", "Watch Video", video],
   ] as const;
   const links = pipe(
     resources,
-    Array.map(([, label, href]) => Option.map(href, (url) => mdLink(translate(label), url))),
+    Array.map(([, label, href]) => Option.map(href, (url) => mdLink(label, url))),
     Array.getSomes
   );
   const skillsText = Array.join(skills, ", ");
@@ -154,36 +146,33 @@ export const buildExperienceMd = ({ seo, translate, includeNavigation = true }: 
         ["skills", pipe(skillsText, Option.liftPredicate(String.isNonEmpty))],
         ...Array.map(resources, ([key, , href]) => [key, href] as const),
       ]),
-      ...screenshotFacts(seo.screenshot, title, preferredLanguage),
+      ...screenshotFacts(seo.screenshot, title),
     },
     body: mdBody([
       mdHeading(1, title),
       mdQuote(description),
       navBlock(includeNavigation, () => canonicalSourceLink(canonical)),
-      mdTitledSection(translate(msg("Overview")), escapeMd(txt)),
-      mdTitledSection(
-        translate(msg("Details")),
-        mdBulletList([mdFact(translate(msg("Role")), role), mdFact(translate(msg("Company")), company), mdFact(translate(msg("Year")), year)])
-      ),
+      mdTitledSection("Overview", escapeMd(txt)),
+      mdTitledSection("Details", mdBulletList([mdFact("Role", role), mdFact("Company", company), mdFact("Year", year)])),
       Array.match(skills, {
         onEmpty: () => "",
-        onNonEmpty: (entries) => mdTitledSection(translate(msg("Skills Used")), mdBulletList(Array.map(entries, escapeMdInline))),
+        onNonEmpty: (entries) => mdTitledSection("Skills Used", mdBulletList(Array.map(entries, escapeMdInline))),
       }),
       // An experience with no publishable link gets no Links section at all, rather than an empty one
       Array.match(links, {
         onEmpty: () => "",
-        onNonEmpty: (entries) => mdTitledSection(translate(msg("Links")), mdBulletList(entries)),
+        onNonEmpty: (entries) => mdTitledSection("Links", mdBulletList(entries)),
       }),
-      navBlock(includeNavigation, () => detailPagesSection(preferredLanguage, translate)),
+      navBlock(includeNavigation, () => detailPagesSection()),
     ]),
   };
 };
 
 const PAGE_DOCUMENT_BUILDERS: { readonly [P in PagePath]: PageDocumentBuilder<P> } = {
-  [HOME_PATH]: (content, context) => buildHomeMd({ ...content, ...context }),
-  [EDUCATION_PATH]: (content, context) => buildEducationMd({ ...content, ...context }),
-  [CONTACT_PATH]: (content, context) => buildContactMd({ ...content, ...context }),
+  [HOME_PATH]: (content, options) => buildHomeMd({ ...content, ...options }),
+  [EDUCATION_PATH]: (content, options) => buildEducationMd({ ...content, ...options }),
+  [CONTACT_PATH]: (content, options) => buildContactMd({ ...content, ...options }),
 };
 
-export const buildPageDocument = <P extends PagePath>(pagePath: P, content: PageDocumentContent[P], context: TwinContext): MarkdownTwin =>
-  PAGE_DOCUMENT_BUILDERS[pagePath](content, context);
+export const buildPageDocument = <P extends PagePath>(pagePath: P, content: PageDocumentContent[P], options: TwinOptions = {}): MarkdownTwin =>
+  PAGE_DOCUMENT_BUILDERS[pagePath](content, options);

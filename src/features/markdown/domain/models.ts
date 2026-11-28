@@ -1,8 +1,7 @@
 // services, features, and other libraries
-import { translateSource } from "@/domain/helpers";
 
 // types
-import type { EducationList, PageIdentity, PreferredLanguage, Translate } from "@/domain/models";
+import type { EducationList, PageIdentity } from "@/domain/models";
 import type { ExperienceList } from "@/features/experience/domain/models";
 import type { StaticPageCopy } from "@/domain/pages";
 
@@ -16,11 +15,8 @@ export interface MarkdownTwin {
   readonly body: string;
 }
 
-// Everything a twin builder needs to resolve copy for one reader
-export interface TwinContext {
-  readonly preferredLanguage: PreferredLanguage;
-  readonly translate: Translate;
-  // Aggregated documents own discovery links, so embedded twins omit their repeated navigation
+// Aggregated documents own discovery links, so embedded twins omit their repeated navigation
+export interface TwinOptions {
   readonly includeNavigation?: boolean;
 }
 
@@ -36,21 +32,18 @@ export interface PageDocumentContent {
   readonly [CONTACT_PATH]: Record<never, never>;
 }
 
-// The source-language context every English-only surface (llms.txt, llms-full.txt) renders with
-export const SOURCE_CONTEXT = { preferredLanguage: DEFAULT_LANGUAGE, translate: translateSource } as const satisfies TwinContext;
-
-// Even a 404 carries the site's identity, but only a real page may add a canonical or type
-export const twinBaseFacts = (title: string, description: string, preferredLanguage: PreferredLanguage) =>
+// Every Markdown twin is an English source document: its `lang` fact names the source language
+export const twinBaseFacts = (title: string, description: string) =>
   ({
     title: BRANDED_TITLE(title),
     description,
     author: SITE_NAME,
-    lang: preferredLanguage,
+    lang: DEFAULT_LANGUAGE,
   }) as const;
 
 // The identity facts every published twin shares with its HTML head
-export const twinIdentity = ({ title, description, canonical, preferredLanguage }: PageIdentity) => ({
-  ...twinBaseFacts(title, description, preferredLanguage),
+export const twinIdentity = ({ title, description, canonical }: PageIdentity) => ({
+  ...twinBaseFacts(title, description),
   canonical,
 });
 

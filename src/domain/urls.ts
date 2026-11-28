@@ -1,17 +1,11 @@
 // Canonical URL math shared by every surface: validating authored links, resolving site paths,
-// pinning the language parameter, and encoding experience routes
+// and encoding experience routes
 
 // services, features, and other libraries
 import { Option, Schema, String, pipe } from "effect";
 
-// types
-import type { PreferredLanguage } from "./models";
-
 // constants
 import { SITE_URL } from "./site";
-
-// Query parameter used for explicit language override in markdown twins
-export const LANG_PARAM = "lang";
 
 // `decodeOption` rather than `decodeUnknownOption`: every caller hands this a URL string, so the
 // narrower input type makes a non-string a compile error instead of a runtime None
@@ -31,20 +25,6 @@ export const httpUrlOption = (value: string) =>
 export const validatedHref = (value: string | undefined) => pipe(Option.fromNullishOr(value), Option.flatMap(httpUrlOption));
 
 export const absoluteUrl = (path: string) => `${SITE_URL}${path}`;
-
-// Appends or updates the ?lang= parameter on a URL
-export const withLanguageParam = (url: string, preferredLanguage: PreferredLanguage) =>
-  pipe(
-    decodeUrlOption(url),
-    Option.map((parsed) => {
-      // Each call decodes a fresh URL, so this mutation cannot leak into another variant
-      parsed.searchParams.set(LANG_PARAM, preferredLanguage);
-      return parsed.href;
-    }),
-    Option.getOrElse(() => url)
-  );
-
-export const markdownTwinUrl = (mdPath: string, preferredLanguage: PreferredLanguage) => withLanguageParam(absoluteUrl(mdPath), preferredLanguage);
 
 // Percent-encodes parentheses which encodeURIComponent leaves raw
 export const encodeParens = (value: string) => pipe(value, String.replaceAll("(", "%28"), String.replaceAll(")", "%29"));

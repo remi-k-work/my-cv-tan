@@ -2,7 +2,6 @@
 import { Layer, Logger, ManagedRuntime } from "effect";
 import { Datasets } from "@/features/data/services/datasets";
 import { Markdown } from "@/features/markdown/services/markdown";
-import { Translation } from "@/features/markdown/services/translation";
 import { Robots } from "@/features/discovery/services/robots";
 import { Sitemap } from "@/features/discovery/services/sitemap";
 import { Discovery } from "@/features/discovery/services/llms";
@@ -13,7 +12,7 @@ const LoggerLayer = Logger.layer([Logger.consolePretty()]);
 // The services the runtime composes. Datasets resolves Data when its own layer is built and
 // publishes it alongside itself, so listing it here is enough: Markdown and Sitemap require
 // Datasets, the HTML loaders require Data, and all resolve to the instances that one layer built
-const BaseLayer = Layer.mergeAll(LoggerLayer, Datasets.layer, EntityTags.layer, Robots.layer, Translation.layer);
+const BaseLayer = Layer.mergeAll(LoggerLayer, Datasets.layer, EntityTags.layer, Robots.layer);
 const MainLayer = Layer.mergeAll(Markdown.layer, Sitemap.layer, Discovery.layer).pipe(Layer.provideMerge(BaseLayer));
 
 export const RuntimeServer = ManagedRuntime.make(MainLayer);

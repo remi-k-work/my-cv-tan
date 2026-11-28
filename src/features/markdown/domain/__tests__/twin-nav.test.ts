@@ -2,13 +2,12 @@ import { assert, it } from "@effect/vitest";
 import { Record } from "effect";
 import { AI_INDEX_MARKDOWN_LINKS, deadEndEscapeLine, detailPagesSection, pagesSection } from "../twin-nav";
 import { STATIC_PAGES } from "@/domain/pages";
-import { translateEn, translatePl } from "@/testing/fixtures";
 
 it("pagesSection excludes the linking page itself", () => {
-  const links = pagesSection("/", "en", translateEn);
+  const links = pagesSection("/");
   assert.notInclude(links, "index.md");
-  assert.include(links, "education.md?lang=en");
-  assert.include(links, "contact.md?lang=en");
+  assert.include(links, "education.md");
+  assert.include(links, "contact.md");
 });
 
 it("the twin graph enumerates the static pages from the one declaration every surface reads", () => {
@@ -18,40 +17,33 @@ it("the twin graph enumerates the static pages from the one declaration every su
   const staticPaths = Record.keys(STATIC_PAGES);
 
   for (const path of staticPaths) {
-    const links = pagesSection(path, "en", translateEn);
+    const links = pagesSection(path);
     // Every other static page plus the two AI indexes — nothing else, exactly once
     assert.strictEqual((links.match(/^- \[/gm) ?? []).length, staticPaths.length - 1 + AI_INDEX_MARKDOWN_LINKS.length);
     // The two indexes are exactly the advertised links, not a longer or shorter list
     for (const index of AI_INDEX_MARKDOWN_LINKS) assert.include(links, `- ${index}`);
     // No twin advertises itself, in any location
-    assert.notInclude(links, `${STATIC_PAGES[path].mdHref}?lang=en`);
-    // Every sibling is pinned to the reader's own language, not a negotiated variant
+    assert.notInclude(links, STATIC_PAGES[path].mdHref);
+    // Every sibling names the single English source document
     for (const sibling of staticPaths.filter((other) => other !== path)) {
-      assert.include(links, `${STATIC_PAGES[sibling].mdHref}?lang=en`);
+      assert.include(links, STATIC_PAGES[sibling].mdHref);
     }
   }
 });
 
-it("every twin closes with the one shared Pages section, translated with the reader's language", () => {
+it("every twin closes with the one shared Pages section", () => {
   // The section is the twin's only outbound crawl-graph edge set, and it is the same section both
   // the static twins and the detail twin print: one heading key, one sibling rule, one link list.
-  const home = pagesSection("/", "pl", translatePl);
-  assert.include(home, "## Strony");
-  assert.notInclude(home, `${STATIC_PAGES["/"].mdHref}?lang=pl`);
+  const home = pagesSection("/");
+  assert.include(home, "## Pages");
+  assert.notInclude(home, STATIC_PAGES["/"].mdHref);
 
-  const detail = detailPagesSection("pl", translatePl);
-  assert.include(detail, "## Strony");
-  assert.include(detail, "[Strona główna](https://www.remiforge.dev/index.md?lang=pl)");
+  const detail = detailPagesSection();
+  assert.include(detail, "## Pages");
+  assert.include(detail, "[Home page](https://www.remiforge.dev/index.md)");
   for (const index of AI_INDEX_MARKDOWN_LINKS) assert.include(detail, `- ${index}`);
-
-  // A polish twin's own chapter never labels the section in English
-  assert.notInclude(home, "## Pages");
-  assert.notInclude(detail, "## Pages");
 });
 
-it("a dead-end twin links back to the localized home twin and the AI index", () => {
-  assert.strictEqual(
-    deadEndEscapeLine("pl", translatePl),
-    "Zobacz [Strona główna](https://www.remiforge.dev/index.md?lang=pl) lub [llms.txt](https://www.remiforge.dev/llms.txt)."
-  );
+it("a dead-end twin links back to the home twin and the AI index", () => {
+  assert.strictEqual(deadEndEscapeLine(), "See [Home page](https://www.remiforge.dev/index.md) or [llms.txt](https://www.remiforge.dev/llms.txt).");
 });

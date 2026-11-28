@@ -4,10 +4,7 @@
 
 // services, features, and other libraries
 import { Array, Option, String, pipe } from "effect";
-import { markdownTwinUrl } from "./urls";
-
-// types
-import type { PreferredLanguage } from "./models";
+import { absoluteUrl } from "./urls";
 
 // constants
 import { SOCIAL_LINKS } from "./site";
@@ -43,10 +40,9 @@ const markdownLink = (href: string): LinkTag => ({
   href,
 });
 
-// An HTML page advertises only the pinned Markdown representation for the language it currently serves
+// Every HTML page advertises the single English Markdown twin, whatever language the page serves
 // hreflang belongs on distinct localized HTML URLs, not on this alternate media type
-export const markdownRepresentationLink = (markdownPath: string, preferredLanguage: PreferredLanguage): LinkTag =>
-  markdownLink(markdownTwinUrl(markdownPath, preferredLanguage));
+export const markdownRepresentationLink = (markdownPath: string): LinkTag => markdownLink(absoluteUrl(markdownPath));
 
 // Link headers for a representation point to its canonical HTML page and shared discovery documents
 export const canonicalAndDiscoveryLinks = (canonical: string, discovery: ReadonlyArray<LinkTag> = []): ReadonlyArray<LinkTag> => [

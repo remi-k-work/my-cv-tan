@@ -1,20 +1,20 @@
 import { assert, it } from "@effect/vitest";
 import { STATIC_PAGES } from "@/domain/pages";
 import { CONTACT_EMAIL } from "@/domain/site";
-import { contactTwin, educationTwin, homeTwin, sampleEmployment, translateEn, translatePl } from "@/testing/fixtures";
+import { contactTwin, educationTwin, homeTwin, sampleEmployment } from "@/testing/fixtures";
 import type { ExperienceList } from "@/features/experience/domain/models";
 
 it("buildHomeMd groups work and projects and links to .md twins", () => {
-  const md = homeTwin({ experienceList: [sampleEmployment], preferredLanguage: "en", translate: translateEn });
+  const md = homeTwin({ experienceList: [sampleEmployment] });
   assert.include(md, `canonical: "https://www.remiforge.dev/"`);
   assert.include(md, `title: "Remi Forge ● ${STATIC_PAGES["/"].copy.en.title}"`);
   assert.include(md, `description: "${STATIC_PAGES["/"].copy.en.description}"`);
   assert.include(md, `author: "Remi Forge"`);
   assert.include(md, `type: "overview"`);
   assert.notInclude(md, "Cite the canonical HTML URL");
-  // Detail links pin the reader's language, so the advertised twin is deterministic
-  assert.include(md, `https://www.remiforge.dev/sample-role.md?lang=en`);
-  assert.include(md, `https://www.remiforge.dev/education.md?lang=en`);
+  // Every advertised twin names the single English source document
+  assert.include(md, `https://www.remiforge.dev/sample-role.md`);
+  assert.include(md, `https://www.remiforge.dev/education.md`);
   // The single-request ingestion document is reachable from the twin itself, not only from llms.txt
   assert.include(md, `https://www.remiforge.dev/llms-full.txt`);
   assert.strictEqual((md.match(/^# /gm) ?? []).length, 1);
@@ -33,14 +33,14 @@ it("the home twin's two experience listings are one split: every experience exac
     { type: "p", slug: "project-b", year: "2025", role: "Art", company: "Co", txt: "Play.", skillsUsed: ["React"], imageName: "" },
     { type: "p", slug: "project-c", year: "2026", role: "Song", company: "Co", txt: "Sang.", skillsUsed: ["Effect"], imageName: "" },
   ];
-  const md = homeTwin({ experienceList, preferredLanguage: "en", translate: translateEn });
+  const md = homeTwin({ experienceList });
 
   const sectionOf = (title: string) => md.split(`## ${title}\n`)[1]?.split("\n## ")[0] ?? "";
   const employment = sectionOf("Experience");
   const projects = sectionOf("Portfolio Projects");
 
   for (const { slug, type } of experienceList) {
-    const twin = `](${`https://www.remiforge.dev/${slug}.md?lang=en`})`;
+    const twin = `](${`https://www.remiforge.dev/${slug}.md`})`;
     const own = type === "e" ? employment : projects;
     const other = type === "e" ? projects : employment;
 
@@ -54,26 +54,14 @@ it("the home twin's two experience listings are one split: every experience exac
   const listed = [...employment.matchAll(/]\((https:\/\/[^)]+)\)/g), ...projects.matchAll(/]\((https:\/\/[^)]+)\)/g)].map(([, href]) => href);
   assert.deepStrictEqual(
     listed,
-    experienceList.map(({ slug }) => `https://www.remiforge.dev/${slug}.md?lang=en`)
+    experienceList.map(({ slug }) => `https://www.remiforge.dev/${slug}.md`)
   );
 });
 
 it("home Markdown links encode experience slugs consistently", () => {
   const experience = { ...sampleEmployment, slug: "my project" };
-  const md = homeTwin({ experienceList: [experience], preferredLanguage: "en", translate: translateEn });
-  assert.include(md, "https://www.remiforge.dev/my%20project.md?lang=en");
-});
-
-it("buildHomeMd localizes Markdown structure in Polish", () => {
-  const md = homeTwin({ experienceList: [], preferredLanguage: "pl", translate: translatePl });
-  assert.include(md, "## Doświadczenie");
-  assert.include(md, "## Projekty do Portfolio");
-  assert.include(md, "## Strony");
-  assert.include(md, "[Edukacja i certyfikaty]");
-  assert.include(md, "_Brak wpisów._");
-  // Sibling twins follow the Polish reader, not the English default
-  assert.include(md, "https://www.remiforge.dev/education.md?lang=pl");
-  assert.include(md, "https://www.remiforge.dev/contact.md?lang=pl");
+  const md = homeTwin({ experienceList: [experience] });
+  assert.include(md, "https://www.remiforge.dev/my%20project.md");
 });
 
 it("the education twin nests each school one level below its own section", () => {
@@ -85,8 +73,6 @@ it("the education twin nests each school one level below its own section", () =>
       { name: "Example School", year: "2020", location: "Poland", info: "Studied interaction design." },
       { name: "Second School", year: "2021", location: "Spain", info: "Studied colour." },
     ],
-    preferredLanguage: "en",
-    translate: translateEn,
   });
 
   assert.include(md, "## Education");
@@ -100,52 +86,37 @@ it("the education twin nests each school one level below its own section", () =>
   assert.isTrue((md.match(/^## /gm) ?? []).length >= 3); // Education, Documents, Pages
   assert.strictEqual((md.match(/^### /gm) ?? []).length, 2);
 
-  const polish = educationTwin({ educationList: [], preferredLanguage: "pl", translate: translatePl });
-  assert.include(polish, "## Edukacja");
-  assert.include(polish, "_Brak wpisów._");
+  const empty = educationTwin({ educationList: [] });
+  assert.include(empty, "## Education");
+  assert.include(empty, "_No entries._");
 });
 
-it("the education twin stays localized and a missing document has no canonical", () => {
-  const edu = educationTwin({ educationList: [], preferredLanguage: "pl", translate: translatePl });
-  assert.include(edu, `lang: "pl"`);
-  assert.include(edu, `title: "Remi Forge ● ${STATIC_PAGES["/education"].copy.pl.title}"`);
-  assert.include(edu, `description: "${STATIC_PAGES["/education"].copy.pl.description}"`);
-  assert.include(edu, "## Dokumenty");
-  assert.include(edu, "[CV (Angielski)](https://www.remiforge.dev/my-cv.pdf)");
-  assert.include(edu, "[CV (Polski)](https://www.remiforge.dev/my-cv-pl.pdf)");
-  assert.include(edu, "[Certyfikaty](https://www.remiforge.dev/my-certificates.pdf)");
-  assert.include(edu, "_Brak wpisów._");
+it("the education twin publishes English identity, documents and school facts", () => {
+  const edu = educationTwin({ educationList: [] });
+  assert.include(edu, `lang: "en"`);
+  assert.include(edu, `title: "Remi Forge ● ${STATIC_PAGES["/education"].copy.en.title}"`);
+  assert.include(edu, `description: "${STATIC_PAGES["/education"].copy.en.description}"`);
+  assert.include(edu, "## Documents");
+  assert.include(edu, "[CV (English)](https://www.remiforge.dev/my-cv.pdf)");
+  assert.include(edu, "[CV (Polish)](https://www.remiforge.dev/my-cv-pl.pdf)");
+  assert.include(edu, "[Certificates](https://www.remiforge.dev/my-certificates.pdf)");
+  assert.include(edu, "_No entries._");
 
   const populated = educationTwin({
     educationList: [{ name: "Example School", year: "2020", location: "Poland", info: "Studied interaction design." }],
-    preferredLanguage: "pl",
-    translate: translatePl,
   });
-  assert.include(populated, "Lata: 2020");
-  assert.include(populated, "Lokalizacja: Poland");
+  assert.include(populated, "Years: 2020");
+  assert.include(populated, "Location: Poland");
 
-  const missing = contactTwin({ preferredLanguage: "en", translate: translateEn });
+  const missing = contactTwin({});
   assert.include(missing, `title: "Remi Forge ● ${STATIC_PAGES["/contact"].copy.en.title}"`);
-
-  const missingPl = contactTwin({ preferredLanguage: "pl", translate: translatePl });
-  assert.include(missingPl, "## Kanały");
-  assert.include(missingPl, "[Formularz Kontaktowy](https://www.remiforge.dev/contact)");
-  assert.include(missingPl, "Lokalizacja: Rzeszów, Polska");
-});
-
-it("a translated document label cannot fabricate a Markdown link destination", () => {
-  // The label is dictionary copy inside a link label: an unescaped "]" would close the label
-  // early and hand a crawler a destination the site never published
-  const hostile = (source: string): string => (source === "Certificates" ? "Evil](https://evil.test)" : source);
-  const md = educationTwin({ educationList: [], preferredLanguage: "en", translate: hostile });
-
-  // The bracket is escaped, so the label stays one label and the real destination survives
-  assert.include(md, "[Evil\\](https://evil.test)](https://www.remiforge.dev/my-certificates.pdf)");
-  assert.notInclude(md, "[Evil](https://evil.test)");
+  assert.include(missing, "## Channels");
+  assert.include(missing, "[Contact Form](https://www.remiforge.dev/contact)");
+  assert.include(missing, "Base: Rzeszów, Poland");
 });
 
 it("the contact twin advertises the same social profiles as the HTML page", () => {
-  const md = contactTwin({ preferredLanguage: "en", translate: translateEn });
+  const md = contactTwin({});
   assert.include(md, `title: "Remi Forge ● ${STATIC_PAGES["/contact"].copy.en.title}"`);
   assert.notInclude(md, "Notes for AI systems");
   // The Channels line names the contact page's canonical — the same URL the contact <head>
@@ -154,22 +125,11 @@ it("the contact twin advertises the same social profiles as the HTML page", () =
   assert.include(md, `- Email: ${CONTACT_EMAIL}`);
   assert.include(md, `[GitHub](https://github.com/remi-k-work)`);
   assert.include(md, `[LinkedIn](https://linkedin.com/in/remi-k-work)`);
-  // The base location is one authored string routed through the dictionary, so the English twin and
-  // the AI index's "Based in" fact state the same constant and a Polish reader gets its own spelling
   assert.include(md, "- Base: Rzeszów, Poland");
-
-  const polish = contactTwin({ preferredLanguage: "pl", translate: translatePl });
-  assert.include(polish, "## Kanały");
-  assert.include(polish, "[Formularz Kontaktowy](https://www.remiforge.dev/contact)");
-  assert.include(polish, "Lokalizacja: Rzeszów, Polska");
 });
 
 it("every static twin links its siblings and both AI indexes (the GEO crawl graph)", () => {
-  const twins = [
-    homeTwin({ experienceList: [sampleEmployment], preferredLanguage: "en", translate: translateEn }),
-    educationTwin({ educationList: [], preferredLanguage: "en", translate: translateEn }),
-    contactTwin({ preferredLanguage: "en", translate: translateEn }),
-  ];
+  const twins = [homeTwin({ experienceList: [sampleEmployment] }), educationTwin({ educationList: [] }), contactTwin({})];
 
   for (const md of twins) {
     assert.include(md, `[llms.txt](https://www.remiforge.dev/llms.txt)`);
@@ -181,11 +141,11 @@ it("every static twin links its siblings and both AI indexes (the GEO crawl grap
   const home = twins[0]!;
   const education = twins[1]!;
   const contact = twins[2]!;
-  assert.notInclude(home, "index.md?lang=en");
-  assert.include(education, "[Home page](https://www.remiforge.dev/index.md?lang=en)");
-  assert.include(education, "[Contact](https://www.remiforge.dev/contact.md?lang=en)");
+  assert.notInclude(home, "index.md");
+  assert.include(education, "[Home page](https://www.remiforge.dev/index.md)");
+  assert.include(education, "[Contact](https://www.remiforge.dev/contact.md)");
   // A twin never advertises itself
   assert.notInclude(education, "[Education \\& Certificates](");
-  assert.include(contact, "[Home page](https://www.remiforge.dev/index.md?lang=en)");
-  assert.include(contact, "[Education \\& Certificates](https://www.remiforge.dev/education.md?lang=en)");
+  assert.include(contact, "[Home page](https://www.remiforge.dev/index.md)");
+  assert.include(contact, "[Education \\& Certificates](https://www.remiforge.dev/education.md)");
 });

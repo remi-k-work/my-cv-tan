@@ -43,20 +43,20 @@ it("quoted Link parameters cannot escape their values", () => {
   );
 });
 
-it("HTML representation links add the current-language Markdown twin after canonical and discovery links", () => {
+it("HTML representation links add the single English Markdown twin after canonical and discovery links", () => {
   const canonical = "https://www.remiforge.dev/";
 
   // A page head composes these two declarations: canonical (plus any discovery) first, then its twin
   assert.deepStrictEqual(canonicalAndDiscoveryLinks(canonical, AI_DISCOVERY_LINKS), [canonicalLink(canonical), ...AI_DISCOVERY_LINKS]);
-  assert.deepStrictEqual([...canonicalAndDiscoveryLinks(canonical), markdownRepresentationLink("/index.md", "pl")], [
-    canonicalLink(canonical),
-    markdownRepresentationLink("/index.md", "pl"),
-  ]);
+  assert.deepStrictEqual(
+    [...canonicalAndDiscoveryLinks(canonical), markdownRepresentationLink("/index.md")],
+    [canonicalLink(canonical), markdownRepresentationLink("/index.md")]
+  );
 });
 
-it("a Markdown alternate is pinned to the current page language without claiming hreflang", () => {
-  const link = markdownRepresentationLink("/index.md", "pl");
-  assert.deepStrictEqual(link, { rel: "alternate", type: "text/markdown", href: "https://www.remiforge.dev/index.md?lang=pl" });
+it("a Markdown alternate names the English source document without claiming hreflang", () => {
+  const link = markdownRepresentationLink("/index.md");
+  assert.deepStrictEqual(link, { rel: "alternate", type: "text/markdown", href: "https://www.remiforge.dev/index.md" });
   assert.notInclude(joinLinkHeader([link]), "hreflang");
 });
 

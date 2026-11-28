@@ -1,19 +1,6 @@
 // services, features, and other libraries
-import { Option, Predicate, String, flow, pipe } from "effect";
-import { decodePreferredLanguage } from "@/domain/models";
+import { Option, Predicate, String, pipe } from "effect";
 import { decodeExperienceSlug, decodeUrlOption } from "@/domain/urls";
-
-// constants
-import { LANG_PARAM } from "@/domain/urls";
-
-// Parses and validates the ?lang= query parameter from a request URL
-export const parseLangParam = (url: string) =>
-  pipe(
-    decodeUrlOption(url),
-    Option.flatMapNullishOr(({ searchParams }) => searchParams.get(LANG_PARAM)),
-    Option.map(flow(String.trim, String.toLowerCase)),
-    Option.flatMap(decodePreferredLanguage)
-  );
 
 // Extracts the experience slug from a markdown route pathname (e.g., /my-experience.md -> "my-experience")
 export const slugFromMdPathname = (url: string) =>

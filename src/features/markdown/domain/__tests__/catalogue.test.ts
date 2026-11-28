@@ -1,10 +1,9 @@
 import { assert, it } from "@effect/vitest";
 import { PAGE_ENTRIES, experienceEntry, experienceLines, pageEntry } from "../catalogue";
 import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
-import { absoluteUrl, markdownTwinUrl } from "@/domain/urls";
+import { absoluteUrl } from "@/domain/urls";
 import { experienceSeo } from "@/features/experience/domain/seo";
 import { sampleEmployment } from "@/testing/fixtures";
-import { SOURCE_CONTEXT } from "../models";
 
 it("the catalogue declares every static page exactly once", () => {
   assert.deepStrictEqual(
@@ -22,18 +21,16 @@ it("the catalogue declares every static page exactly once", () => {
   }
 });
 
-it("page entries advertise the canonical HTML URL and compute their twin URL with an explicit language", () => {
+it("page entries advertise the canonical HTML URL and their single English twin", () => {
   for (const entry of PAGE_ENTRIES) {
     assert.isFalse(entry.canonical.includes(".md"), `canonical advertised a twin: ${entry.canonical}`);
     assert.include(entry.mdHref, ".md");
-
-    const twin = markdownTwinUrl(entry.mdHref, "en");
-    assert.include(twin, ".md?lang=en");
+    assert.include(absoluteUrl(entry.mdHref), ".md");
     assert.isString(entry.summary);
   }
 });
 
-it("experience entries carry only index metadata; the renderer chooses the language", () => {
+it("experience entries carry only index metadata for the English source document", () => {
   const seo = experienceSeo({ experience: sampleEmployment, preferredLanguage: "en" });
   const entry = experienceEntry(seo);
 
@@ -41,12 +38,11 @@ it("experience entries carry only index metadata; the renderer chooses the langu
   assert.strictEqual(entry.canonical, seo.canonical);
   assert.strictEqual(entry.mdHref, seo.markdownPath);
   assert.isUndefined(entry.summary);
-  assert.strictEqual(markdownTwinUrl(entry.mdHref, "pl"), `${seo.canonical}.md?lang=pl`);
+  assert.strictEqual(absoluteUrl(entry.mdHref), `${seo.canonical}.md`);
 });
 
 it("experience index summaries collapse authored whitespace before truncation", () => {
   const line = experienceLines({
-    ...SOURCE_CONTEXT,
     experiences: [{ ...sampleEmployment, txt: "First line.\n\tSecond   line." }],
     mode: "index",
   });
@@ -56,9 +52,9 @@ it("experience index summaries collapse authored whitespace before truncation", 
   assert.notInclude(line, "Second   line.");
 });
 
-it("experience twin lines link the localized Markdown without a redundant HTML citation", () => {
-  const line = experienceLines({ ...SOURCE_CONTEXT, preferredLanguage: "pl", experiences: [sampleEmployment], mode: "twin" });
+it("experience twin lines link the English Markdown without a redundant HTML citation", () => {
+  const line = experienceLines({ experiences: [sampleEmployment], mode: "twin" });
 
-  assert.include(line, "](https://www.remiforge.dev/sample-role.md?lang=pl):");
+  assert.include(line, "](https://www.remiforge.dev/sample-role.md):");
   assert.notInclude(line, "[HTML]");
 });

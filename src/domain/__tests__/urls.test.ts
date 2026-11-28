@@ -1,16 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { Option } from "effect";
-import {
-  absoluteUrl,
-  decodeExperienceSlug,
-  encodeParens,
-  experienceMarkdownPath,
-  experiencePath,
-  httpUrlOption,
-  markdownTwinUrl,
-  validatedHref,
-  withLanguageParam,
-} from "@/domain/urls";
+import { absoluteUrl, decodeExperienceSlug, encodeParens, experienceMarkdownPath, experiencePath, httpUrlOption, validatedHref } from "@/domain/urls";
 
 // These tests pin the URL math the HTML heads, Markdown twins, discovery documents and HTTP
 // responses share. The Link-header serialization itself is covered in links.test.ts.
@@ -41,30 +31,6 @@ it("validatedHref folds an absent authored field into the same None as a refused
   assert.deepStrictEqual(validatedHref("https://github.com/example/repo"), Option.some("https://github.com/example/repo"));
   assert.deepStrictEqual(validatedHref("javascript:alert(1)"), Option.none());
   assert.deepStrictEqual(validatedHref("/relative"), Option.none());
-});
-
-it("withLanguageParam pins the lang parameter without disturbing the rest of the URL", () => {
-  assert.strictEqual(withLanguageParam("https://www.remiforge.dev/index.md", "pl"), "https://www.remiforge.dev/index.md?lang=pl");
-  // An existing pin is updated in place rather than appended as a duplicate
-  assert.strictEqual(withLanguageParam("https://www.remiforge.dev/index.md?lang=en", "pl"), "https://www.remiforge.dev/index.md?lang=pl");
-  // Unrelated parameters and the fragment survive the rewrite
-  assert.strictEqual(
-    withLanguageParam("https://www.remiforge.dev/index.md?view=full&lang=en#top", "pl"),
-    "https://www.remiforge.dev/index.md?view=full&lang=pl#top"
-  );
-  // An input that is not a URL is returned untouched, so callers never publish a half-built href
-  assert.strictEqual(withLanguageParam("not a url", "pl"), "not a url");
-  // Repeated calls answer the same URL every time: each one derives a fresh URL rather than
-  // mutating a decoded one, so a pin can never survive into a later call's result
-  const twin = "https://www.remiforge.dev/index.md?view=full";
-  assert.strictEqual(withLanguageParam(twin, "en"), "https://www.remiforge.dev/index.md?view=full&lang=en");
-  assert.strictEqual(withLanguageParam(twin, "pl"), "https://www.remiforge.dev/index.md?view=full&lang=pl");
-  assert.strictEqual(withLanguageParam(twin, "en"), "https://www.remiforge.dev/index.md?view=full&lang=en");
-});
-
-it("markdownTwinUrl resolves a site-relative twin route to an absolute, language-pinned URL", () => {
-  assert.strictEqual(markdownTwinUrl("/index.md", "en"), "https://www.remiforge.dev/index.md?lang=en");
-  assert.strictEqual(markdownTwinUrl("/education.md", "pl"), "https://www.remiforge.dev/education.md?lang=pl");
 });
 
 it("experience paths encode one URL segment, including parentheses that would close a Markdown destination", () => {

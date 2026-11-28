@@ -52,6 +52,15 @@ export const documentHeaders = (preferredLanguage: PreferredLanguage, robots: st
     Vary: Array.join(NEGOTIATION_VARY_TOKENS, ", "),
   }) as const;
 
+// Machine-readable source documents are English-only, so they never vary on the visitor's locale
+export const sourceDocumentHeaders = (robots: string = INDEXABLE_ROBOTS) =>
+  ({
+    ...SHARED_HEADERS,
+    "Cache-Control": NEGOTIATED_DOCUMENT_CACHE,
+    "X-Robots-Tag": robots,
+    "Content-Language": DEFAULT_LANGUAGE,
+  }) as const;
+
 export const locationHeader = (contentLocation?: string): Readonly<Record<string, string>> => optionalHeader("Content-Location", contentLocation);
 
 export const responseEnvelope = (status: 200 | 404 | 503, body: string, headers: Readonly<Record<string, string>>) => new Response(body, { status, headers });

@@ -1,12 +1,11 @@
-// The translation boundary every Polish machine-readable document reads its copy through: the
-// committed locale dictionaries GT's cache loads each locale with, and the sync translate function
-// a pinned ?lang= document resolves its registered msg() sources with.
+// The translation boundary every localized HTML document reads its copy through: the committed
+// locale dictionaries GT's cache loads each locale with.
 
 import { assert, describe, it } from "@effect/vitest";
-import { Effect, Option, Predicate, Record, Schema } from "effect";
+import { Option, Predicate, Record, Schema } from "effect";
 import { initializeGT } from "gt-tanstack-start";
 import gtConfig from "../../../gt.config.json";
-import { loadTranslations, translateForLanguage } from "@/lib/gt-translations";
+import { loadTranslations } from "@/lib/gt-translations";
 import { preferredLanguageFromLocale } from "@/domain/helpers";
 import { DEFAULT_LANGUAGE } from "@/domain/constants";
 
@@ -63,33 +62,6 @@ describe("committed dictionaries", () => {
       []
     );
   });
-});
-
-describe("translateForLanguage", () => {
-  it.effect("resolves the requested language's copy from its hashed dictionary", () =>
-    Effect.map(translateForLanguage("pl"), (translate) => {
-      // The source strings the Markdown twins publish as section headings and link labels; each
-      // resolves only if the hash is computed the way the runtime dictionary keys it
-      assert.strictEqual(translate("Experience"), "Doświadczenie");
-      assert.strictEqual(translate("Portfolio Projects"), "Projekty do Portfolio");
-      assert.strictEqual(translate("Channels"), "Kanały");
-    })
-  );
-
-  it.effect("returns a source string the dictionary has no entry for unchanged", () =>
-    Effect.map(translateForLanguage("pl"), (translate) => {
-      // A string no msg() registered is not a key the dictionary can carry, so the document keeps
-      // its source copy rather than publishing an empty or fabricated heading
-      assert.strictEqual(translate("Not a registered source string"), "Not a registered source string");
-    })
-  );
-
-  it.effect("is the identity for the source language, which never consults a dictionary", () =>
-    Effect.map(translateForLanguage("en"), (translate) => {
-      assert.strictEqual(translate("Experience"), "Experience");
-      assert.strictEqual(translate("Anything at all"), "Anything at all");
-    })
-  );
 });
 
 it("the locale vocabulary every dictionary is selected through is limited to the site's languages", () => {

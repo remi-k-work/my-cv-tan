@@ -10,14 +10,14 @@ import {
   mdEmptyMarker,
   mdHeading,
   mdDocumentLinks,
+  mdFact,
   mdIndexEntry,
   mdLink,
   mdProfileLinks,
   mdQuote,
   mdTitledSection,
-  translatedLink,
 } from "../format";
-import { educationTwin, homeTwin, sampleEmployment, translateEn } from "@/testing/fixtures";
+import { homeTwin, sampleEmployment } from "@/testing/fixtures";
 
 it("mdHeading renders one level with the text escaped inline", () => {
   assert.strictEqual(mdHeading(1, "Hello *world*"), "# Hello \\*world\\*");
@@ -70,12 +70,8 @@ it("mdDocument joins blocks with blank lines and ends with a newline", () => {
   assert.strictEqual(mdDocument(["", " \n\t "]), "");
 });
 
-it("mdEmptyMarker wraps the translated text in emphasis after escaping", () => {
-  assert.strictEqual(mdEmptyMarker(translateEn), "_No entries._");
-  assert.strictEqual(
-    mdEmptyMarker((source) => (source === "No entries." ? "Brak wpisów_" : source)),
-    "_Brak wpisów\\__"
-  );
+it("mdEmptyMarker wraps the fixed English marker in emphasis after escaping", () => {
+  assert.strictEqual(mdEmptyMarker(), "_No entries._");
 });
 
 it("mdProfileLinks renders one explicit Markdown link per profile", () => {
@@ -87,20 +83,14 @@ it("mdProfileLinks renders one explicit Markdown link per profile", () => {
   assert.deepStrictEqual(lines, ["[GitHub](https://github.com/remi-k-work)", "[LinkedIn](https://linkedin.com/in/remi-k-work)"]);
 });
 
-it("mdDocumentLinks makes every href absolute and translates labels", () => {
+it("mdDocumentLinks makes every href absolute", () => {
   const docs = [
     { label: "CV (English)", href: "/my-cv.pdf" },
     { label: "Certificates", href: "/my-certificates.pdf" },
   ];
-  const pl = (source: string) => (source === "CV (English)" ? "CV (po angielsku)" : source);
-  const result = mdDocumentLinks(docs, pl);
+  const result = mdDocumentLinks(docs);
   // mdDocumentLinks returns one joined bullet-list string
-  assert.strictEqual(result, "- [CV (po angielsku)](https://www.remiforge.dev/my-cv.pdf)\n- [Certificates](https://www.remiforge.dev/my-certificates.pdf)");
-});
-
-it("translatedLink translates the label before building the link", () => {
-  const pl = (source: string) => (source === "Home page" ? "Strona główna" : source);
-  assert.strictEqual(translatedLink("Home page", "https://www.remiforge.dev/index.md", pl), "[Strona główna](https://www.remiforge.dev/index.md)");
+  assert.strictEqual(result, "- [CV (English)](https://www.remiforge.dev/my-cv.pdf)\n- [Certificates](https://www.remiforge.dev/my-certificates.pdf)");
 });
 
 it("mdIndexEntry leads with its Markdown twin and retains the canonical citation link", () => {
@@ -274,29 +264,22 @@ it("escapeMd neutralizes only a real GFM delimiter row, never prose that starts 
 });
 
 it("a fact label or value cannot fabricate markup from inside a bullet", () => {
-  // Every `Label: value` line runs through mdFact, so a translated label and a content value are
-  // the two halves that must both stay inline text: an unescaped "]" would close a link label early
-  // and hand a parser structure the site never authored
-  const md = educationTwin({
-    educationList: [{ name: "Example School", year: "2020", location: "Poland", info: "Studied interaction design." }],
-    preferredLanguage: "en",
-    translate: (source: string) => (source === "Years" ? "Evil]_# [" : source),
-  });
+  // Every `Label: value` line runs through mdFact, so the label and the content value are the two
+  // halves that must both stay inline text: an unescaped "]" would close a link label early and
+  // hand a parser structure the site never authored
+  const md = mdBulletList([mdFact("Evil]_# [", "2020")]);
 
   // The brackets that could close a link label, and the emphasis marker that could open a span,
   // are both neutralized — while the bullet stays one bullet
-  assert.include(md, "- Evil\\]\\_# \\[: 2020");
-  assert.notInclude(md, "- Evil]");
+  assert.strictEqual(md, "- Evil\\]\\_# \\[: 2020");
   // The emphasis marker is escaped too, so a label cannot open a span the document never closes
   assert.notInclude(md, "- _");
-  // The document keeps exactly one H1: no label ever reached the heading level
-  assert.strictEqual((md.match(/^# /gm) ?? []).length, 1);
 });
 
 it("experience twin links percent-encode parentheses that would otherwise close a Markdown destination", () => {
   // encodeURIComponent leaves "(" and ")" raw, but Markdown reads ")" as the end of a link
   // destination, so every slug-derived path is percent-encoded before it is embedded.
   const experience = { ...sampleEmployment, slug: "role (senior)" };
-  const home = homeTwin({ experienceList: [experience], preferredLanguage: "en", translate: translateEn });
-  assert.include(home, "(https://www.remiforge.dev/role%20%28senior%29.md?lang=en)");
+  const home = homeTwin({ experienceList: [experience] });
+  assert.include(home, "(https://www.remiforge.dev/role%20%28senior%29.md)");
 });

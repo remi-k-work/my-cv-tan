@@ -1,20 +1,16 @@
 // services, features, and other libraries
 import { Option } from "effect";
-import { msg } from "gt-i18n";
 import { experiencePath } from "@/domain/urls";
 import { deadEndEscapeLine } from "./twin-nav";
 import { twinBaseFacts } from "./models";
 import { mdBody, mdDocument, mdHeading } from "./format";
 import { escapeMd, escapeMdInline } from "./escape";
 
-// types
-import type { PreferredLanguage, Translate } from "@/domain/models";
-import type { TwinContext } from "./models";
-
 // constants
+import { DEFAULT_LANGUAGE } from "@/domain/constants";
 import { NOT_FOUND_COPY } from "@/domain/site";
 
-interface NotFoundMdInput extends TwinContext {
+interface NotFoundMdInput {
   readonly slug: Option.Option<string>;
 }
 
@@ -25,8 +21,7 @@ interface NotFoundCopy {
   readonly missingPath: (path: string) => string;
 }
 
-// 404 prose is not dictionary copy: it is resolved from this exhaustive record so a new language
-// cannot silently fall through to another language's message
+// 404 prose belongs to the English source document, so it never depends on the visitor's locale
 const NOT_FOUND_PROSE = {
   en: {
     address: "No page for this address.",
@@ -40,26 +35,23 @@ const NOT_FOUND_PROSE = {
     slug: (slug) => `Nie znaleziono strony dla identyfikatora "${slug}".`,
     missingPath: (path) => `Dokument Markdown dla adresu ${path} nie istnieje.`,
   },
-} as const satisfies Record<PreferredLanguage, NotFoundCopy>;
+} as const satisfies Record<string, NotFoundCopy>;
 
 const detailOf = (slug: Option.Option<string>) => Option.map(slug, (value) => ({ slug: value, path: escapeMdInline(experiencePath(value)) }));
 
-export const buildNotFoundMd = ({ slug, preferredLanguage, translate }: NotFoundMdInput) => {
-  const { title } = NOT_FOUND_COPY[preferredLanguage];
-  const copy = NOT_FOUND_PROSE[preferredLanguage];
+export const buildNotFoundMd = ({ slug }: NotFoundMdInput) => {
+  const { title } = NOT_FOUND_COPY[DEFAULT_LANGUAGE];
+  const copy = NOT_FOUND_PROSE[DEFAULT_LANGUAGE];
   const { description, missing } = Option.match(detailOf(slug), {
     onNone: () => ({ description: copy.address, missing: copy.missingAddress }),
     onSome: ({ slug, path }) => ({ description: copy.slug(slug), missing: copy.missingPath(path) }),
   });
 
   return {
-    facts: twinBaseFacts(title, description, preferredLanguage),
-    body: mdBody([mdHeading(1, title), missing, deadEndEscapeLine(preferredLanguage, translate)]),
+    facts: twinBaseFacts(title, description),
+    body: mdBody([mdHeading(1, title), missing, deadEndEscapeLine()]),
   };
 };
 
-export const unavailableMarkdownBody = (translate: Translate) =>
-  mdDocument([
-    mdHeading(1, translate(msg("Content temporarily unavailable"))),
-    escapeMd(translate(msg("The required portfolio content could not be loaded. Please try again shortly."))),
-  ]);
+export const unavailableMarkdownBody = () =>
+  mdDocument([mdHeading(1, "Content temporarily unavailable"), escapeMd("The required portfolio content could not be loaded. Please try again shortly.")]);

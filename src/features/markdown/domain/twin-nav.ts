@@ -1,12 +1,11 @@
 // services, features, and other libraries
 import { Array } from "effect";
-import { msg } from "gt-i18n";
-import { mdBulletList, mdLink, mdTitledSection, translatedLink } from "./format";
+import { mdBulletList, mdLink, mdTitledSection } from "./format";
 import { escapeMdInline } from "./escape";
-import { markdownTwinUrl } from "@/domain/urls";
+import { absoluteUrl } from "@/domain/urls";
 
 // types
-import type { PagePath, PreferredLanguage, Translate } from "@/domain/models";
+import type { PagePath } from "@/domain/models";
 
 // constants
 import { HOME_PATH } from "@/domain/constants";
@@ -18,31 +17,27 @@ export const AI_INDEX_MARKDOWN_LINKS: ReadonlyArray<string> = Array.map(AI_INDEX
 // Standalone twins carry their citation target in the body; aggregated documents provide their own Source link
 export const canonicalSourceLink = (canonical: string) => mdLink("Canonical HTML", canonical);
 
-const staticTwinLink = (path: PagePath, preferredLanguage: PreferredLanguage, translate: Translate) =>
-  translatedLink(STATIC_PAGES[path].label, markdownTwinUrl(STATIC_PAGES[path].mdHref, preferredLanguage), translate);
+const staticTwinLink = (path: PagePath) => mdLink(STATIC_PAGES[path].label, absoluteUrl(STATIC_PAGES[path].mdHref));
 
 // Sibling twins for a static page, plus AI indexes (excludes self)
-const twinIndexLinks = (pagePath: PagePath, preferredLanguage: PreferredLanguage, translate: Translate) =>
+const twinIndexLinks = (pagePath: PagePath) =>
   mdBulletList([
     ...Array.map(
       Array.filter(STATIC_PAGE_PATHS, (path) => path !== pagePath),
-      (path) => staticTwinLink(path, preferredLanguage, translate)
+      staticTwinLink
     ),
     ...AI_INDEX_MARKDOWN_LINKS,
   ]);
 
-const detailIndexLinks = (preferredLanguage: PreferredLanguage, translate: Translate) =>
-  mdBulletList([staticTwinLink(HOME_PATH, preferredLanguage, translate), ...AI_INDEX_MARKDOWN_LINKS]);
+const detailIndexLinks = () => mdBulletList([staticTwinLink(HOME_PATH), ...AI_INDEX_MARKDOWN_LINKS]);
 
-const navigationSection = (links: string, translate: Translate) => mdTitledSection(translate(msg("Pages")), links);
+const navigationSection = (links: string) => mdTitledSection("Pages", links);
 
-export const pagesSection = (pagePath: PagePath, preferredLanguage: PreferredLanguage, translate: Translate) =>
-  navigationSection(twinIndexLinks(pagePath, preferredLanguage, translate), translate);
+export const pagesSection = (pagePath: PagePath) => navigationSection(twinIndexLinks(pagePath));
 
-export const detailPagesSection = (preferredLanguage: PreferredLanguage, translate: Translate) =>
-  navigationSection(detailIndexLinks(preferredLanguage, translate), translate);
+export const detailPagesSection = () => navigationSection(detailIndexLinks());
 
-export const deadEndEscapeLine = (preferredLanguage: PreferredLanguage, translate: Translate) => {
+export const deadEndEscapeLine = () => {
   const indexLink = mdLink(LLMS_TXT_INDEX.name, LLMS_TXT_INDEX.url);
-  return `${escapeMdInline(translate(msg("See")))} ${staticTwinLink(HOME_PATH, preferredLanguage, translate)} ${escapeMdInline(translate(msg("or")))} ${indexLink}.`;
+  return `${escapeMdInline("See")} ${staticTwinLink(HOME_PATH)} ${escapeMdInline("or")} ${indexLink}.`;
 };

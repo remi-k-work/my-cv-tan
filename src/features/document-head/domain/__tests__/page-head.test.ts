@@ -10,7 +10,6 @@ import { globalSocialImage } from "../social";
 import { BRANDED_TITLE, GLOBAL_SOCIAL_IMAGE, HOME_URL, SITE_NAME, AUTHOR_URL } from "@/domain/site";
 import { INDEXABLE_ROBOTS } from "@/domain/http";
 import { STATIC_PAGES } from "@/domain/pages";
-import { withLanguageParam } from "@/domain/urls";
 import { canonicalLink } from "@/domain/links";
 import { LANGUAGE, metaOf, tagContent } from "./readers";
 import { sampleEducation, samplePortfolio } from "@/testing/fixtures";
@@ -46,28 +45,29 @@ it("pageHead builds a flat head with title, description, robots and social tags"
   }
 });
 
-it("pageHead publishes the page's canonical and its current-language Markdown representation", () => {
+it("pageHead publishes the page's canonical and its single English Markdown representation", () => {
   const head = pageHead({ social, markdownPath: "/test.md", graph });
 
   assert.deepStrictEqual(head.links, [
     { rel: "canonical", href: "https://www.remiforge.dev/test" },
-    { rel: "alternate", type: "text/markdown", href: "https://www.remiforge.dev/test.md?lang=en" },
+    { rel: "alternate", type: "text/markdown", href: "https://www.remiforge.dev/test.md" },
   ]);
   // Site-wide discovery and identity links live on the root head; the leaf adds nothing site-wide
   assert.notInclude(JSON.stringify(head.links), '"rel":"describedby"');
   assert.notInclude(JSON.stringify(head.links), '"rel":"author"');
 });
 
-it("pageHead pins its Markdown representation to the language the HTML page serves", () => {
+it("pageHead advertises the same English Markdown representation whatever HTML language it serves", () => {
   const linksFor = (preferredLanguage: PreferredLanguage) => pageHead({ social: { ...social, preferredLanguage }, markdownPath: "/test.md", graph }).links;
 
   assert.deepStrictEqual(linksFor("en"), [
     { rel: "canonical", href: "https://www.remiforge.dev/test" },
-    { rel: "alternate", type: "text/markdown", href: "https://www.remiforge.dev/test.md?lang=en" },
+    { rel: "alternate", type: "text/markdown", href: "https://www.remiforge.dev/test.md" },
   ]);
+  // The English source document is the one Markdown representation for every served language.
   assert.deepStrictEqual(linksFor("pl"), [
     { rel: "canonical", href: "https://www.remiforge.dev/test" },
-    { rel: "alternate", type: "text/markdown", href: "https://www.remiforge.dev/test.md?lang=pl" },
+    { rel: "alternate", type: "text/markdown", href: "https://www.remiforge.dev/test.md" },
   ]);
 });
 
@@ -120,7 +120,7 @@ it("static page heads share the layout, each supplying its own canonical and Mar
   assert.strictEqual(tagContent(tags, "name", "robots"), INDEXABLE_ROBOTS);
   assert.strictEqual(tagContent(tags, "property", "og:type"), "website");
   assert.strictEqual(head.links?.[0]?.href, "https://www.remiforge.dev/contact");
-  assert.strictEqual(head.links?.[1]?.href, "https://www.remiforge.dev/contact.md?lang=en");
+  assert.strictEqual(head.links?.[1]?.href, "https://www.remiforge.dev/contact.md");
   assert.strictEqual(head.scripts?.length, 1);
 });
 
@@ -255,7 +255,7 @@ it("og:locale:alternate lists every other supported locale as its own tag (ogp.m
   assert.deepStrictEqual(localesOf("pl"), { own: ["pl_PL"], alternate: ["en_US"] });
 });
 
-it("localized metadata uses authored SEO copy and emits the current-language Markdown representation", () => {
+it("localized metadata uses authored SEO copy and emits the English Markdown representation", () => {
   assert.deepStrictEqual(canonicalLink("https://www.remiforge.dev/education"), { rel: "canonical", href: "https://www.remiforge.dev/education" });
 
   const head = homeHead({ experienceList: [], preferredLanguage: "pl" });
@@ -272,7 +272,7 @@ it("localized metadata uses authored SEO copy and emits the current-language Mar
     ["canonical", "alternate"]
   );
   assert.strictEqual(head.links[0]?.href, "https://www.remiforge.dev/");
-  assert.strictEqual(head.links.find(({ type }) => type === "text/markdown")?.href, "https://www.remiforge.dev/index.md?lang=pl");
+  assert.strictEqual(head.links.find(({ type }) => type === "text/markdown")?.href, "https://www.remiforge.dev/index.md");
 });
 
 it("og:url is byte-equal to the canonical link on every page kind", () => {
@@ -295,16 +295,6 @@ it("og:url is byte-equal to the canonical link on every page kind", () => {
     // Both are absolute, so a scraper never has to resolve an origin
     assert.isTrue((ogUrlOf(head) ?? "").startsWith("https://"));
   }
-});
-
-it("language-pinned Markdown URLs attach ?lang= and survive values the URL parser rejects", () => {
-  assert.strictEqual(withLanguageParam("https://www.remiforge.dev/index.md", "pl"), "https://www.remiforge.dev/index.md?lang=pl");
-  assert.strictEqual(withLanguageParam("https://www.remiforge.dev/index.md", "en"), "https://www.remiforge.dev/index.md?lang=en");
-  // An existing variant is replaced rather than duplicated, so each language still pins the document
-  assert.strictEqual(withLanguageParam("https://www.remiforge.dev/index.md?lang=en", "pl"), "https://www.remiforge.dev/index.md?lang=pl");
-  // A relative path is a bad canonical, not a crash: it is passed through untouched
-  assert.strictEqual(withLanguageParam("/index.md", "pl"), "/index.md");
-  assert.strictEqual(withLanguageParam("not a url", "pl"), "not a url");
 });
 
 it("project details use SoftwareSourceCode linked to the canonical WebPage, person and breadcrumb", () => {

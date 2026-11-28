@@ -24,8 +24,8 @@ import { experienceSeo } from "@/features/experience/domain/seo";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/discovery";
 import { absoluteUrl } from "@/domain/urls";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/http";
-import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
-import { sampleEducation, sampleEmployment, samplePortfolio, translateEn, translatePl } from "@/testing/fixtures";
+import { CONTACT_PATH, DEFAULT_LANGUAGE, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
+import { sampleEducation, sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 
 // types
 import type { PageHead } from "@/features/document-head/domain/models";
@@ -90,8 +90,8 @@ describe("static page heads keep their authored EN/PL copy", () => {
 
         const canonical = absoluteUrl(pagePath);
         assert.strictEqual(head.links.find(({ rel }) => rel === "canonical")?.href, canonical);
-        // Step A2 drops the `?lang=` pin and advertises the single English twin instead.
-        assert.strictEqual(markdownLinkOf(head), `${absoluteUrl(STATIC_PAGES[pagePath].mdHref)}?lang=${language}`);
+        // Every head advertises the single English twin, whatever language the page serves.
+        assert.strictEqual(markdownLinkOf(head), absoluteUrl(STATIC_PAGES[pagePath].mdHref));
 
         const graph = graphOf(head.scripts?.[0]?.children);
         const pageNode = graph.find((node) => node["url"] === canonical && ["ProfilePage", "CollectionPage", "ContactPage"].includes(String(node["@type"])));
@@ -176,80 +176,68 @@ describe("error heads (404/503) keep their EN/PL envelope", () => {
   });
 });
 
-describe(".md twins keep their current EN/PL copy and language pin", () => {
-  for (const language of ["en", "pl"] as const) {
-    const translate = language === "en" ? translateEn : translatePl;
+describe(".md twins are English source documents", () => {
+  it("home twin", () => {
+    const copy = staticPageCopy(HOME_PATH, DEFAULT_LANGUAGE);
+    const twin = twinDocument(buildHomeMd({ experienceList: [sampleEmployment] }));
 
-    it(`home twin (${language})`, () => {
-      const copy = staticPageCopy(HOME_PATH, language);
-      const twin = twinDocument(buildHomeMd({ experienceList: [sampleEmployment], preferredLanguage: language, translate }));
+    assert.include(twin, `# ${escapeMdInline(copy.heading)}`);
+    assert.include(twin, `> ${escapeMdInline(copy.description)}`);
+    assert.include(twin, escapeMd(copy.intro));
+    assert.include(twin, `lang: ${JSON.stringify(DEFAULT_LANGUAGE)}`);
+    assert.include(twin, `canonical: ${JSON.stringify(copy.canonical)}`);
+    assert.include(twin, `type: "overview"`);
+    assert.include(twin, `## ${escapeMdInline("Pages")}`);
+    assert.strictEqual(copy.intro, STATIC_PAGES[HOME_PATH].copy.en.intro);
+  });
 
-      assert.include(twin, `# ${escapeMdInline(copy.heading)}`);
-      assert.include(twin, `> ${escapeMdInline(copy.description)}`);
-      assert.include(twin, escapeMd(copy.intro));
-      assert.include(twin, `lang: ${JSON.stringify(language)}`);
-      assert.include(twin, `canonical: ${JSON.stringify(copy.canonical)}`);
-      assert.include(twin, `type: "overview"`);
-      assert.include(twin, `## ${escapeMdInline(translate("Pages"))}`);
-      // Step A1 removed the rotating authored intro; the twin now reads the catalogue intro.
-      assert.strictEqual(copy.intro, STATIC_PAGES[HOME_PATH].copy[language].intro);
-    });
+  it("education twin", () => {
+    const copy = staticPageCopy(EDUCATION_PATH, DEFAULT_LANGUAGE);
+    const twin = twinDocument(buildEducationMd({ educationList: sampleEducation }));
 
-    it(`education twin (${language})`, () => {
-      const copy = staticPageCopy(EDUCATION_PATH, language);
-      const twin = twinDocument(buildEducationMd({ educationList: sampleEducation, preferredLanguage: language, translate }));
+    assert.include(twin, `# ${escapeMdInline(copy.heading)}`);
+    assert.include(twin, `type: "education"`);
+    assert.include(twin, `## ${escapeMdInline("Documents")}`);
+    assert.include(twin, "Pratt Institute");
+  });
 
-      assert.include(twin, `# ${escapeMdInline(copy.heading)}`);
-      assert.include(twin, `type: "education"`);
-      assert.include(twin, `## ${escapeMdInline(translate("Documents"))}`);
-      assert.include(twin, "Pratt Institute");
-    });
+  it("contact twin", () => {
+    const copy = staticPageCopy(CONTACT_PATH, DEFAULT_LANGUAGE);
+    const twin = twinDocument(buildContactMd({}));
 
-    it(`contact twin (${language})`, () => {
-      const copy = staticPageCopy(CONTACT_PATH, language);
-      const twin = twinDocument(buildContactMd({ preferredLanguage: language, translate }));
+    assert.include(twin, `# ${escapeMdInline(copy.heading)}`);
+    assert.include(twin, `type: "contact"`);
+    assert.include(twin, `## ${escapeMdInline("Channels")}`);
+    assert.include(twin, "Email: remi.k.work@proton.me");
+  });
 
-      assert.include(twin, `# ${escapeMdInline(copy.heading)}`);
-      assert.include(twin, `type: "contact"`);
-      assert.include(twin, `## ${escapeMdInline(translate("Channels"))}`);
-      assert.include(twin, "Email: remi.k.work@proton.me");
-    });
+  it("experience twin", () => {
+    const seo = experienceSeo({ experience: sampleEmployment, preferredLanguage: DEFAULT_LANGUAGE });
+    const twin = twinDocument(buildExperienceMd({ seo }));
 
-    it(`experience twin (${language})`, () => {
-      const seo = experienceSeo({ experience: sampleEmployment, preferredLanguage: language });
-      const twin = twinDocument(buildExperienceMd({ seo, translate }));
-
-      assert.include(twin, `# ${escapeMdInline(seo.title)}`);
-      assert.include(twin, `lang: ${JSON.stringify(language)}`);
-      assert.include(twin, `type: "work-experience"`);
-      assert.include(twin, `## ${escapeMdInline(translate("Overview"))}`);
-    });
-  }
-
-  // Step A2 makes every twin English-only: this block disappears and a head advertises the same
-  // single English twin regardless of the HTML language it serves.
+    assert.include(twin, `# ${escapeMdInline(seo.title)}`);
+    assert.include(twin, `lang: ${JSON.stringify(DEFAULT_LANGUAGE)}`);
+    assert.include(twin, `type: "work-experience"`);
+    assert.include(twin, `## ${escapeMdInline("Overview")}`);
+  });
 });
 
 describe("error Markdown keeps its current prose", () => {
   it("not-found body keeps its four branches", () => {
-    const noSlug = buildNotFoundMd({ slug: Option.none(), preferredLanguage: "en", translate: translateEn });
+    const noSlug = buildNotFoundMd({ slug: Option.none() });
     assert.include(noSlug.body, "# Not Found");
     assert.strictEqual(noSlug.facts.description, "No page for this address.");
     assert.include(noSlug.body, "No Markdown document exists for this address.");
 
-    const withSlug = buildNotFoundMd({ slug: Option.some("missing"), preferredLanguage: "en", translate: translateEn });
+    const withSlug = buildNotFoundMd({ slug: Option.some("missing") });
     assert.strictEqual(withSlug.facts.description, `No page for slug "missing".`);
     assert.include(withSlug.body, "No Markdown document exists for /missing.");
-
-    const pl = buildNotFoundMd({ slug: Option.none(), preferredLanguage: "pl", translate: translatePl });
-    assert.include(pl.body, "# Nie znaleziono");
-    assert.strictEqual(pl.facts.description, "Nie znaleziono strony dla tego adresu.");
 
     // Step A5 collapses the four variants to one message plus a home link.
   });
 
   it("unavailable body keeps its EN message", () => {
-    const body = unavailableMarkdownBody(translateEn);
+    const body = unavailableMarkdownBody();
     assert.include(body, "# Content temporarily unavailable");
     assert.include(body, "The required portfolio content could not be loaded. Please try again shortly.");
   });
@@ -267,9 +255,8 @@ describe("llms.txt keeps its current discovery structure", () => {
     assert.include(txt, "## Discovery");
     assert.include(txt, "## Optional");
     assert.include(txt, "https://www.remiforge.dev/llms-full.txt");
-    // Step A3 removes the llms-full pointer; Step A4 trims the Discovery section and language pins.
-    assert.include(txt, "?lang=pl");
-    assert.include(txt, "?lang=en");
+    // Step A3 removes the llms-full pointer; Step A4 trims the Discovery section.
+    assert.notInclude(txt, "?lang=");
   });
 });
 
