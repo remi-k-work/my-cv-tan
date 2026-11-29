@@ -1,6 +1,11 @@
 // services, features, and other libraries
-import { Schema } from "effect";
-import { preferredLanguageFromLocale } from "@/domain/helpers";
+import { Effect, Option, Schema } from "effect";
+import { getGTInternal } from "gt-i18n/internal";
+import { preferredLanguageFromLocale, translateSource } from "@/domain/helpers";
+
+// types
+import type { Cause } from "effect";
+import type { PreferredLanguage, Translate } from "@/domain/models";
 
 // An explicit map of allowed dictionaries: each import stays statically analyzable, so the
 // bundler knows exactly which locale files exist instead of widening the glob to the folder
@@ -17,3 +22,25 @@ const decodeTranslationDictionary = Schema.decodeUnknownSync(TranslationDictiona
 export async function loadTranslations(locale: string) {
   return decodeTranslationDictionary((await TRANSLATION_LOADERS[preferredLanguageFromLocale(locale)]()).default);
 }
+
+// One resolved Translate per language. The committed dictionaries are static, so a resolved
+// function is safe to reuse for the life of the process: `head()` and the JSON-LD builders read it
+// synchronously through `translateFor`, which cannot yield an Effect
+const TRANSLATE_CACHE = new Map<PreferredLanguage, Translate>();
+
+// Resolves and caches the plain source-string translate for a language; the root loader primes
+// this inside a request before any synchronous `head()` runs; `gt-i18n` has no
+// `translateForLanguage` helper; `getGTInternal` is the condition-store-agnostic resolver (see the
+// Step B0 spike in gt-translations.test.ts)
+export const resolveTranslate = (preferredLanguage: PreferredLanguage): Effect.Effect<Translate, Cause.UnknownError> =>
+  Option.match(Option.fromNullishOr(TRANSLATE_CACHE.get(preferredLanguage)), {
+    onSome: Effect.succeed,
+    onNone: () =>
+      Effect.tryPromise(() => getGTInternal({ locale: preferredLanguage, enableI18n: true })).pipe(
+        Effect.tap((translate) => Effect.sync(() => TRANSLATE_CACHE.set(preferredLanguage, translate)))
+      ),
+  });
+
+// The synchronous read for `head()` and JSON-LD; an unprimed language reads as identity — the
+// English source — matching `headLanguage`'s fallback when the root loader has not resolved a locale
+export const translateFor = (preferredLanguage: PreferredLanguage): Translate => TRANSLATE_CACHE.get(preferredLanguage) ?? translateSource;
