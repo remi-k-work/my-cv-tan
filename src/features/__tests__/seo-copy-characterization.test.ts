@@ -58,7 +58,7 @@ const STATIC_HEAD_EXPECTED = {
       title: "Programista Stron Internetowych w Rzeszowie",
       // Kept under the 160-character meta-description cap the catalogue test enforces
       description:
-        "Remi Forge to twórca stron internetowych z Rzeszowa, który buduje nowoczesne aplikacje webowe z użyciem React, TypeScript i narzędzi full-stack.",
+        "Remi Forge to twórca stron internetowych z Rzeszowa, który zajmuje się budowaniem aplikacji webowych przy użyciu React, TypeScript i narzędzi full-stack.",
     },
   },
   [EDUCATION_PATH]: {

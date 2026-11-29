@@ -1,7 +1,8 @@
 // services, features, and other libraries
 import { Array, Option, pipe } from "effect";
+import { msg } from "gt-i18n";
 import { isEmployment, partitionExperiences } from "@/features/experience/domain/helpers";
-import { matchPreferredLanguage } from "@/domain/helpers";
+import { translateFor } from "@/lib/gt-translations";
 import { experienceIdentity, experienceKeywords, experienceLinks, inlineText } from "@/features/experience/domain/seo";
 import {
   breadcrumb,
@@ -91,15 +92,19 @@ const experienceCollection = ({
       ),
   });
 
-export const experienceCollections = (employment: ExperienceList, projects: ExperienceList, preferredLanguage: PreferredLanguage): JsonLdNodes =>
-  pipe(
+export const experienceCollections = (employment: ExperienceList, projects: ExperienceList, preferredLanguage: PreferredLanguage): JsonLdNodes => {
+  // One translator for both collection names; each part keeps its own translated headline
+  const localize = translateFor(preferredLanguage);
+
+  return pipe(
     [
-      [EXPERIENCE_LIST_ID, matchPreferredLanguage(preferredLanguage, "Experience", "Doświadczenie"), employment],
-      [PORTFOLIO_LIST_ID, matchPreferredLanguage(preferredLanguage, "Portfolio Projects", "Projekty do Portfolio"), projects],
+      [EXPERIENCE_LIST_ID, localize(msg("Experience")), employment],
+      [PORTFOLIO_LIST_ID, localize(msg("Portfolio Projects")), projects],
     ] as const,
     Array.map(([id, name, experiences]) => experienceCollection({ id, name, experiences, preferredLanguage })),
     Array.getSomes
   );
+};
 
 export const schoolSubgraph = (url: string, educationList: EducationList): JsonLdNodes =>
   Array.match(educationList, {

@@ -1,6 +1,6 @@
 // services, features, and other libraries
 import { Array, Match, Option, Predicate, Record, pipe } from "effect";
-import { matchPreferredLanguage } from "@/domain/helpers";
+import { translateFor } from "@/lib/gt-translations";
 
 // types
 import type { PreferredLanguage } from "@/domain/models";
@@ -44,8 +44,9 @@ interface ExperienceItemNodeInput {
 }
 
 // constants
-import { SITE_LANGUAGES } from "@/domain/constants";
+import { HOME_PATH, SITE_LANGUAGES } from "@/domain/constants";
 import { HOME_URL, PERSON_ID, PUBLISHER_ID, WEBSITE_ID } from "@/domain/site";
+import { STATIC_PAGES } from "@/domain/pages";
 
 // Strip undefined properties so JSON-LD nodes never publish unset optional keys
 export const definedNode = <T extends JsonLdObject>(node: T): JsonLdNode => Record.filter(node, Predicate.isNotUndefined);
@@ -106,7 +107,14 @@ export const breadcrumb = (preferredLanguage: PreferredLanguage, url: string, na
     "@type": "BreadcrumbList",
     "@id": `${url}#breadcrumb`,
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: matchPreferredLanguage(preferredLanguage, "Home", "Strona główna"), item: HOME_URL },
+      {
+        "@type": "ListItem",
+        position: 1,
+        // The root crumb names the page the header links to, so it reads that page's catalogue label
+        // instead of inventing a second English source for "home"
+        name: translateFor(preferredLanguage)(STATIC_PAGES[HOME_PATH].label),
+        item: HOME_URL,
+      },
       { "@type": "ListItem", position: 2, name, item: url },
     ],
   }) as const;

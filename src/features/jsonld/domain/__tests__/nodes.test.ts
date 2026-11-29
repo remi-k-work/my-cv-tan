@@ -15,7 +15,13 @@ import {
   webPageNode,
 } from "../nodes";
 import { HOME_URL, PERSON_ID, PUBLISHER_ID, WEBSITE_ID } from "@/domain/site";
+import { STATIC_PAGES } from "@/domain/pages";
+import { HOME_PATH } from "@/domain/constants";
+import { initializeTranslations } from "@/testing/translations";
 import type { PreferredLanguage } from "@/domain/models";
+
+// The breadcrumb's root label reads the primed catalogue, so prime the dictionaries first
+await initializeTranslations();
 
 const language: PreferredLanguage = "en";
 
@@ -106,14 +112,16 @@ it("imageObject builds a sized ImageObject", () => {
   });
 });
 
-it("breadcrumb builds a two-item trail with translated home label", () => {
+it("breadcrumb builds a two-item trail with the catalogue home label", () => {
   const trail = breadcrumb(language, "https://www.remiforge.dev/test", "Test Page");
 
   assert.deepStrictEqual(trail, {
     "@type": "BreadcrumbList",
     "@id": "https://www.remiforge.dev/test#breadcrumb",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: HOME_URL },
+      // The root crumb reuses the home page's catalogue label, so the trail and the header nav
+      // name the same destination exactly alike
+      { "@type": "ListItem", position: 1, name: STATIC_PAGES[HOME_PATH].label, item: HOME_URL },
       { "@type": "ListItem", position: 2, name: "Test Page", item: "https://www.remiforge.dev/test" },
     ],
   });

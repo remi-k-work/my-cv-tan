@@ -9,6 +9,10 @@ import { SocialImage, SocialMetaInput } from "../models";
 import { LANGUAGE, metaTagsOf, tagContent } from "./readers";
 import type { PreferredLanguage } from "@/domain/models";
 import { SITE_LANGUAGE_NAMES } from "@/domain/constants";
+import { initializeTranslations } from "@/testing/translations";
+
+// The global image alt reads the primed dictionary, so prime both languages before asserting it
+await initializeTranslations();
 
 const language: PreferredLanguage = LANGUAGE;
 
@@ -44,7 +48,10 @@ it("socialMeta publishes the Open Graph core tags for a website", () => {
 it("socialMeta publishes one HTTPS image with its structured properties", () => {
   const tags = tagsOf(input);
 
-  assert.deepStrictEqual(tags.filter((tag) => tag.property === "og:image"), [{ property: "og:image", content: "https://www.remiforge.dev/images/01-a.webp" }]);
+  assert.deepStrictEqual(
+    tags.filter((tag) => tag.property === "og:image"),
+    [{ property: "og:image", content: "https://www.remiforge.dev/images/01-a.webp" }]
+  );
   assert.strictEqual(tagContent(tags, "property", "og:image:alt"), "Screenshot of Full-Stack Developer");
   assert.strictEqual(tagContent(tags, "property", "og:image:type"), "image/webp");
   assert.strictEqual(tagContent(tags, "property", "og:image:width"), "1600");

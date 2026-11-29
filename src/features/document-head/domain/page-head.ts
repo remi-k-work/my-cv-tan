@@ -7,6 +7,7 @@ import { globalSocialImage, socialMeta } from "./social";
 import { staticPageCopy } from "@/domain/pages";
 import { canonicalAndDiscoveryLinks, markdownRepresentationLink } from "@/domain/links";
 import { translateFor } from "@/lib/gt-translations";
+import { siteNodes } from "@/features/jsonld/domain/site-nodes";
 
 // types
 import type { JsonLdNodes } from "@/features/jsonld/domain/models";
@@ -31,20 +32,25 @@ interface StaticPageHeadInput {
 import { INDEXABLE_ROBOTS } from "@/domain/http";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 import { BRANDED_TITLE } from "@/domain/site";
-import { SITE_NODES } from "@/features/jsonld/domain/site-nodes";
 
-export const pageHead = ({ social, markdownPath, graph }: PageHeadSpec): PageHead => ({
-  meta: [
-    { title: BRANDED_TITLE(social.title) },
-    { name: "description", content: social.description },
-    { name: "robots", content: INDEXABLE_ROBOTS },
-    ...socialMeta(social),
-  ],
-  // The canonical leads, then the current-language Markdown twin: it is pinned so the twin answers
-  // the representation this HTML response advertises, while the negotiated HTML URL stays canonical
-  links: [...canonicalAndDiscoveryLinks(social.canonical), markdownRepresentationLink(markdownPath)],
-  scripts: [jsonLdGraph([...SITE_NODES, ...graph])],
-});
+export const pageHead = ({ social, markdownPath, graph }: PageHeadSpec): PageHead => {
+  // The site entities publish prose in the reader's language; the page's own graph was already built
+  // from that same translated copy, so one head carries one language throughout
+  const localize = translateFor(social.preferredLanguage);
+
+  return {
+    meta: [
+      { title: BRANDED_TITLE(social.title) },
+      { name: "description", content: social.description },
+      { name: "robots", content: INDEXABLE_ROBOTS },
+      ...socialMeta(social),
+    ],
+    // The canonical leads, then the current-language Markdown twin: it is pinned so the twin answers
+    // the representation this HTML response advertises, while the negotiated HTML URL stays canonical
+    links: [...canonicalAndDiscoveryLinks(social.canonical), markdownRepresentationLink(markdownPath)],
+    scripts: [jsonLdGraph([...siteNodes(localize), ...graph])],
+  };
+};
 
 const experienceCardImage = (title: string, image: Option.Option<ImageFacts>, preferredLanguage: PreferredLanguage): SocialImage =>
   Option.match(image, {
