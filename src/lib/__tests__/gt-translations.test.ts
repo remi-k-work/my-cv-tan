@@ -9,6 +9,7 @@ import gtConfig from "../../../gt.config.json";
 import { loadTranslations } from "@/lib/gt-translations";
 import { preferredLanguageFromLocale } from "@/domain/helpers";
 import { DEFAULT_LANGUAGE } from "@/domain/constants";
+import { KNOWS_ABOUT, SITE_NAME, SOCIAL_PROFILES } from "@/domain/site";
 
 // Initializes the GT runtime the way the router does, so the translate function reads the same
 // cached dictionary a route does.
@@ -41,8 +42,10 @@ describe("loadTranslations", () => {
 });
 
 describe("committed dictionaries", () => {
-  // A term both languages spell the same is not a missing translation
-  const IDENTICAL_BY_DESIGN = new Set(["Captcha", "Email"]);
+  // A term both languages spell the same is not a missing translation. The site declares which
+  // vocabulary is deliberately identical — the brand, the topic labels and the profile names — and
+  // everything else must be real Polish.
+  const IDENTICAL_BY_DESIGN = new Set<string>(["Captcha", "Email", SITE_NAME, ...KNOWS_ABOUT, ...SOCIAL_PROFILES.map(({ name }) => name)]);
 
   it("carries the same keys in every locale", async () => {
     const en = await loadTranslations("en");
