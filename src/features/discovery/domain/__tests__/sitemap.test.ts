@@ -131,7 +131,7 @@ it("sitemap publishes verified experience screenshots and omits pages without on
 
   assert.include(xml, 'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"');
   assert.include(xml, "<image:loc>https://www.remiforge.dev/images/01-a.webp</image:loc>");
-  assert.include(xml, "<image:title>Full-Stack Developer</image:title>");
+  assert.include(xml, "<image:title>Personal project: Full-Stack Developer</image:title>");
   // One page-specific screenshot in addition to each static page's global share image
   assert.strictEqual((xml.match(/<image:image>/g) ?? []).length, STATIC_PAGE_PATHS.length + 1);
 });
@@ -139,13 +139,13 @@ it("sitemap publishes verified experience screenshots and omits pages without on
 it("sitemap escapes image titles with the same XML boundary as URLs", () => {
   const xml = buildSitemapXml([{ ...sampleExperience, role: `<Role> & "Studio"` }]);
 
-  assert.include(xml, "<image:title>&lt;Role&gt; &amp; &quot;Studio&quot;</image:title>");
+  assert.include(xml, "<image:title>Personal project: &lt;Role&gt; &amp; &quot;Studio&quot;</image:title>");
 });
 
 it("sitemap drops XML-invalid controls without damaging valid Unicode", () => {
   const xml = buildSitemapXml([{ ...sampleExperience, role: "Bad\u0000\u000B Role 🚀" }]);
 
-  assert.include(xml, "<image:title>Bad Role 🚀</image:title>");
+  assert.include(xml, "<image:title>Personal project: Bad Role 🚀</image:title>");
   // oxlint-disable-next-line no-control-regex -- assert the same XML 1.0 character production as the serializer
   assert.notMatch(xml, /[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/u);
 });

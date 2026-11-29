@@ -1,13 +1,14 @@
 // services, features, and other libraries
-import { Context, Layer, Option, pipe } from "effect";
+import { Context, Layer, Option, pipe, Schema } from "effect";
 import { RpcClient, RpcGroup, RpcSerialization, RpcServer } from "effect/rpc";
 import { FetchHttpClient, HttpRouter, HttpServer } from "effect/http";
+import { gtFallback } from "gt-i18n";
 import { RpcLogger } from "@/services/rpc-logger";
-import { decodePreferredLanguage } from "./models";
+import { PreferredLanguage } from "./models";
 
 // types
 import type { Rpc } from "effect/rpc";
-import type { PreferredLanguage, Translate } from "./models";
+import type { Translate } from "./models";
 
 // constants
 import { DEFAULT_LANGUAGE } from "./constants";
@@ -46,8 +47,7 @@ export const routeHandler =
   ({ request }: { request: Request }) =>
     webHandler.handler(request);
 
-// Selects the branch for the resolved language
-export const matchPreferredLanguage = <T>(preferredLanguage: PreferredLanguage, en: T, pl: T): T => (preferredLanguage === "pl" ? pl : en);
+const decodePreferredLanguage = Schema.decodeUnknownOption(PreferredLanguage);
 
 // Normalizes any locale string a caller can hand us onto the site's supported languages
 export const preferredLanguageFromLocale = (locale: string): PreferredLanguage =>
@@ -56,4 +56,7 @@ export const preferredLanguageFromLocale = (locale: string): PreferredLanguage =
     Option.getOrElse(() => DEFAULT_LANGUAGE)
   );
 
-export const translateSource: Translate = (source) => source;
+// The identity translator the English-only surfaces render with, and the fallback when the root
+// loader has not primed a locale; a source with `{placeholders}` still interpolates, so an unprimed
+// request shows the English sentence with its data filled in rather than the raw template
+export const translateSource: Translate = (source, variables) => (variables ? gtFallback(source, variables) : source);

@@ -3,7 +3,8 @@
 
 // services, features, and other libraries
 import { Array, Option, String, pipe } from "effect";
-import { matchPreferredLanguage } from "@/domain/helpers";
+import { msg } from "gt-i18n";
+import { translateFor } from "@/lib/gt-translations";
 import { absoluteUrl, experienceMarkdownPath, experiencePath, validatedHref } from "@/domain/urls";
 import { excerpt, experienceHeadline, experienceImagePath, isEmployment } from "./helpers";
 
@@ -29,9 +30,11 @@ export const experienceScreenshot = (imageName: string): Option.Option<ImageFact
     }))
   );
 
-// Social cards and Markdown image facts share the same localized alternative text
+// Social cards and Markdown image facts share the same localized alternative text, written once in
+// English and interpolated with the headline the card already shows
+const SCREENSHOT_ALT = msg("Screenshot of {title}");
 export const experienceImageAlt = (title: string, preferredLanguage: ExperienceIdentity["preferredLanguage"]) =>
-  matchPreferredLanguage(preferredLanguage, `Screenshot of ${title}`, `Zrzut ekranu przedstawiający ${title}`);
+  translateFor(preferredLanguage)(SCREENSHOT_ALT, { title });
 
 // Single source of truth for experience section classification shared across Open Graph and JSON-LD
 export const experienceSection = (experience: Pick<Experience, "type">): ExperienceSection => (isEmployment(experience) ? "employment" : "portfolio");

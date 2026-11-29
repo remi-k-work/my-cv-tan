@@ -6,6 +6,7 @@
 
 // services, features, and other libraries
 import { assert, describe, it } from "@effect/vitest";
+import { gtFallback } from "gt-i18n";
 import { translateFor } from "@/lib/gt-translations";
 import { initializeTranslations } from "@/testing/translations";
 import en from "../../_gt/en.json";
@@ -17,6 +18,16 @@ await initializeTranslations();
 const english = en as Readonly<Record<string, string>>;
 const polish = pl as Readonly<Record<string, string>>;
 const sources = Object.entries(english);
+
+// A source that carries placeholders only resolves once it is given the data to fill in. These
+// samples are representative, not exhaustive: the lookup is what is under test, and `gtFallback` is
+// GT's own interpolator, so the expected value never re-implements the placeholder syntax
+const INTERPOLATION_SAMPLES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  "{role} at {company}": { role: "Developer", company: "Acme" },
+  "Personal project: {role}": { role: "Developer" },
+  "Screenshot of {title}": { title: "Developer" },
+};
+const variablesFor = (source: string) => INTERPOLATION_SAMPLES[source] ?? {};
 
 // The Polish dictionary may reproduce a source only when the source is not prose: brands, product
 // names, formats and loanwords Polish leaves as authored. Listing them here means a newly registered
@@ -57,11 +68,15 @@ describe("the primed translator resolves every source", () => {
     // A stale hash is the failure this catches: the key stays in git, the code's source changes, the
     // lookup misses, and the Polish page quietly renders English (the B4 contact-intro bug)
     for (const [id, source] of sources) {
-      assert.strictEqual(translateFor("pl")(source), polish[id], `${JSON.stringify(source)} (${id})`);
+      const variables = variablesFor(source);
+      assert.strictEqual(translateFor("pl")(source, variables), gtFallback(polish[id], variables), `${JSON.stringify(source)} (${id})`);
     }
   });
 
   it("English returns the source itself", () => {
-    for (const [, source] of sources) assert.strictEqual(translateFor("en")(source), source);
+    for (const [, source] of sources) {
+      const variables = variablesFor(source);
+      assert.strictEqual(translateFor("en")(source, variables), gtFallback(source, variables));
+    }
   });
 });

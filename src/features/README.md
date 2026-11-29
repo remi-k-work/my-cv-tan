@@ -118,14 +118,19 @@ A helper that translates an arbitrary string must **not** name its parameter `tr
 `gt generate` reads `translate(<expr>)` as a translation call and fails on a non-literal. The
 existing helpers call it `localize`.
 
+A source may carry `{placeholders}` for authored data, e.g. `msg("Screenshot of {title}")`. The
+builder passes the values when it translates (`translateFor(language)(source, { title })`), so the
+English sentence and its Polish translation share one dictionary entry and the data is interpolated
+in both. `Translate` is GT's own `GTFunctionType`, which is exactly that source-plus-variables shape.
+
 ### Translating a synchronous surface
 
-| Consumer | API | Why |
-|---|---|---|
-| React UI | `useGT()` from `gt-tanstack-start` | renders inside the GT provider, re-renders on locale change |
-| `head()` / JSON-LD | `translateFor(preferredLanguage)` | synchronous, outside React |
-| root loader / browser boot | `primeLocalizedCopy(preferredLanguage)` | an Effect that warms the cache before any `head()` |
-| Effect code | `LocalizedCopy` service | `resolve`/`translate` when a builder is effectful |
+| Consumer                   | API                                     | Why                                                         |
+| -------------------------- | --------------------------------------- | ----------------------------------------------------------- |
+| React UI                   | `useGT()` from `gt-tanstack-start`      | renders inside the GT provider, re-renders on locale change |
+| `head()` / JSON-LD         | `translateFor(preferredLanguage)`       | synchronous, outside React                                  |
+| root loader / browser boot | `primeLocalizedCopy(preferredLanguage)` | an Effect that warms the cache before any `head()`          |
+| Effect code                | `LocalizedCopy` service                 | `resolve`/`translate` when a builder is effectful           |
 
 `translateFor` reads a process-local cache. The root loader primes it with
 `getTranslationsSnapshot(locale)` + `primeLocalizedCopy(preferredLanguage)` before any `head()` runs;

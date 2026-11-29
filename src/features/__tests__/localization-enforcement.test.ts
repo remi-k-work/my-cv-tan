@@ -21,7 +21,7 @@ import { STATIC_PAGES, STATIC_PAGE_PATHS, staticPageCopy } from "@/domain/pages"
 import { translateSource } from "@/domain/helpers";
 import { DEFAULT_LANGUAGE, SITE_LANGUAGES } from "@/domain/constants";
 import { initializeTranslations } from "@/testing/translations";
-import { sampleEmployment } from "@/testing/fixtures";
+import { sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 
 // types
 import type { PagePath } from "@/domain/models";
@@ -46,17 +46,19 @@ const plHeads: Readonly<Record<PagePath, PageHead>> = {
 
 // Production modules only: a feature's own tests may translate freely, because comparing languages
 // is what they are for. The scan mirrors boundaries.test.ts, the other rule enforced against source
-const productionSources = (feature: string): ReadonlyArray<{ readonly path: string; readonly source: string }> => {
-  const walk = (dir: string): ReadonlyArray<{ readonly path: string; readonly source: string }> =>
-    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-      const path = join(dir, entry.name);
+const productionSourcesIn = (dir: string): ReadonlyArray<{ readonly path: string; readonly source: string }> => {
+  const walk = (current: string): ReadonlyArray<{ readonly path: string; readonly source: string }> =>
+    readdirSync(current, { withFileTypes: true }).flatMap((entry) => {
+      const path = join(current, entry.name);
       if (entry.isDirectory()) return walk(path);
       const isTest = path.includes(`${sep}__tests__${sep}`) || /\.test\.tsx?$/.test(path);
       return /\.tsx?$/.test(entry.name) && !isTest ? [{ path, source: readFileSync(path, "utf8") }] : [];
     });
 
-  return walk(join(process.cwd(), "src", "features", feature));
+  return walk(dir);
 };
+
+const productionSources = (feature: string) => productionSourcesIn(join(process.cwd(), "src", "features", feature));
 
 describe("a Polish document is Polish all the way through", () => {
   it("the sentinels are real: they do appear when the language is English", () => {
@@ -85,6 +87,24 @@ describe("a Polish document is Polish all the way through", () => {
     for (const sentinel of POLISH_SENTINELS) assert.include(serialized, sentinel);
     // The role and company are data, not site copy: the head publishes them exactly as stored
     assert.include(serialized, sampleEmployment.role);
+  });
+
+  it("interpolated experience copy resolves through the dictionary in both languages", () => {
+    // The headline and image alt carry authored data inside a dictionary sentence. Both languages
+    // must render the sentence, interpolate the data, and never leak the raw `{placeholder}` template
+    const en = JSON.stringify(experienceHead({ experience: samplePortfolio, preferredLanguage: "en" }));
+    const pl = JSON.stringify(experienceHead({ experience: samplePortfolio, preferredLanguage: "pl" }));
+
+    for (const serialized of [en, pl]) {
+      assert.include(serialized, samplePortfolio.role);
+      assert.notInclude(serialized, "{role}");
+      assert.notInclude(serialized, "{company}");
+      assert.notInclude(serialized, "{title}");
+    }
+
+    assert.include(en, "Personal project: Full-Stack Developer");
+    assert.include(pl, "Projekt osobisty: Full-Stack Developer");
+    assert.include(pl, "Zrzut ekranu przedstawiający Projekt osobisty: Full-Stack Developer");
   });
 
   it("the error heads are localized too, and publish no structured data", () => {
@@ -161,6 +181,21 @@ describe("the machine-readable surfaces stay English", () => {
           assert.notMatch(source, pattern, `${path} must not translate: the surface is English by design`);
         }
       }
+    }
+  });
+});
+
+describe("no production module branches on the reader's language for copy", () => {
+  it("`matchPreferredLanguage` has no callers left", () => {
+    // This helper was the last place Polish prose lived in TypeScript: `experienceHeadline` and
+    // `experienceImageAlt` chose between an English and a Polish template with it. Both are now one
+    // `msg` source resolved through the dictionary, so a reintroduced branch must fail here instead
+    // of quietly shipping a second copy of the copy
+    const files = productionSourcesIn(join(process.cwd(), "src"));
+    assert.isAbove(files.length, 100);
+
+    for (const { path, source } of files) {
+      assert.notMatch(source, /\bmatchPreferredLanguage\b/u, `${path} branches on the reader's language`);
     }
   });
 });

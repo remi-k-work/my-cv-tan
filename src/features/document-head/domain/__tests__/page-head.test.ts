@@ -204,7 +204,7 @@ it("each card's alt describes the picture that card actually shows", () => {
 
   const head = experienceHead({ experience: samplePortfolio, preferredLanguage: "en" });
   assert.include(srcOf(head, "og:image") ?? "", "01-a.webp");
-  assert.strictEqual(contentOf(head, "og:image:alt"), "Screenshot of Full-Stack Developer");
+  assert.strictEqual(contentOf(head, "og:image:alt"), "Screenshot of Personal project: Full-Stack Developer");
   assert.strictEqual(srcOf(head, "twitter:image"), srcOf(head, "og:image"));
   assert.strictEqual(contentOf(head, "twitter:image:alt"), contentOf(head, "og:image:alt"));
 
@@ -405,7 +405,12 @@ it("home structured data is a first-party ProfilePage linking site entities plus
   assert.strictEqual(portfolio?.name, "Portfolio Projects");
   // Each part references the detail page (by @id and URL) with the same translated headline the page shows, in slider order
   assert.deepStrictEqual(collectionParts(portfolio), [
-    { "@type": "WebPage", "@id": "https://www.remiforge.dev/sample-role", url: "https://www.remiforge.dev/sample-role", name: "Full-Stack Developer" },
+    {
+      "@type": "WebPage",
+      "@id": "https://www.remiforge.dev/sample-role",
+      url: "https://www.remiforge.dev/sample-role",
+      name: "Personal project: Full-Stack Developer",
+    },
   ]);
 
   // An empty portfolio still emits the ProfilePage graph, never a misleading empty Collection

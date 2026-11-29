@@ -7,9 +7,13 @@ import { Option } from "effect";
 import { SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "../constants";
 import { experienceKeywords, experienceLinks, experienceScreenshot, experienceSection, experienceSeo } from "../seo";
 import { META_DESCRIPTION_LENGTH } from "@/domain/constants";
+import { initializeTranslations } from "@/testing/translations";
 
 // types
 import type { Experience } from "../models";
+
+// The headline is dictionary source, so the Polish assertion below needs the primed translator
+await initializeTranslations();
 
 // A representative portfolio-kind experience for the SEO projection; kept local to this suite.
 const sampleExperience: Experience = {
@@ -30,7 +34,7 @@ it("derives canonical, path, markdownPath, title and description from one experi
   assert.strictEqual(seo.path, "/sample-role");
   assert.strictEqual(seo.canonical, "https://www.remiforge.dev/sample-role");
   assert.strictEqual(seo.markdownPath, "/sample-role.md");
-  assert.strictEqual(seo.title, "Full-Stack Developer");
+  assert.strictEqual(seo.title, "Personal project: Full-Stack Developer");
   assert.strictEqual(seo.description, "Built things with care.");
   assert.strictEqual(seo.preferredLanguage, "en");
   assert.deepStrictEqual(seo.experience, sampleExperience);

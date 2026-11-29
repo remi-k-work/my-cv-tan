@@ -145,7 +145,10 @@ describe("experience heads and graphs keep their EN/PL identity", () => {
     const en = experienceHead({ experience: samplePortfolio, preferredLanguage: "en" });
     const pl = experienceHead({ experience: samplePortfolio, preferredLanguage: "pl" });
 
-    assert.strictEqual(metaContent(en, "property", "og:title"), "Full-Stack Developer");
+    // Step C4 intentionally changed the English portfolio headline from the bare role to the
+    // sentence the Polish page always showed: the headline is now one `msg` source in both
+    // languages, with the role interpolated, instead of an English/Polish branch in TypeScript.
+    assert.strictEqual(metaContent(en, "property", "og:title"), "Personal project: Full-Stack Developer");
     assert.strictEqual(metaContent(en, "property", "article:section"), "portfolio");
     assert.strictEqual(metaContent(pl, "property", "og:title"), "Projekt osobisty: Full-Stack Developer");
     assert.strictEqual(metaContent(pl, "property", "og:image:alt"), "Zrzut ekranu przedstawiający Projekt osobisty: Full-Stack Developer");

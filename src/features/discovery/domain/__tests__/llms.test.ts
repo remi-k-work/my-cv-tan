@@ -86,7 +86,7 @@ it("buildLlmsTxt places project entries in the portfolio file list", () => {
 
   assert.notInclude(txt, "## Work Experience");
   assert.include(txt, "## Portfolio Projects");
-  assert.include(txt, "- [Full-Stack Developer](https://www.remiforge.dev/sample-project.md):");
+  assert.include(txt, "- [Personal project: Full-Stack Developer](https://www.remiforge.dev/sample-project.md):");
   assert.include(txt, "[HTML](https://www.remiforge.dev/sample-project)");
 });
 

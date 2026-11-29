@@ -1,8 +1,8 @@
-// The pure, cross-feature helpers in src/domain/helpers.ts: language normalization and language
-// selection, which every surface resolves the site language through
+// The pure, cross-feature helpers in src/domain/helpers.ts: language normalization and the identity
+// translator, which every surface resolves the site language through
 
 import { assert, describe, it } from "@effect/vitest";
-import { matchPreferredLanguage, preferredLanguageFromLocale, translateSource } from "../helpers";
+import { preferredLanguageFromLocale, translateSource } from "../helpers";
 
 describe("preferredLanguageFromLocale", () => {
   it("keeps Polish only for the exact configured locale and resolves everything else to English", () => {
@@ -24,25 +24,6 @@ describe("preferredLanguageFromLocale", () => {
   });
 });
 
-describe("matchPreferredLanguage", () => {
-  it("selects the branch that names the language it was resolved for, not a default", () => {
-    // The two branches are deliberately distinguishable values, so a helper that always answered
-    // with one of them could not pass
-    assert.strictEqual(matchPreferredLanguage("en", "English", "Polish"), "English");
-    assert.strictEqual(matchPreferredLanguage("pl", "English", "Polish"), "Polish");
-  });
-
-  it("carries any value type through uncoerced", () => {
-    assert.deepStrictEqual(matchPreferredLanguage("pl", [1, 2], [3, 4]), [3, 4]);
-    // The selected branch is returned exactly as authored, so a caller may hand either branch the
-    // full value type it wants — including `null` — without a truthiness check swallowing it
-    const english: number | null = matchPreferredLanguage("en", 1, null);
-    const polish: number | null = matchPreferredLanguage("pl", 1, null);
-    assert.strictEqual(english, 1);
-    assert.isNull(polish);
-  });
-});
-
 it("translateSource is the identity function the source-language surfaces render with", () => {
   assert.strictEqual(translateSource("Experience"), "Experience");
   assert.strictEqual(translateSource(""), "");
@@ -50,4 +31,11 @@ it("translateSource is the identity function the source-language surfaces render
   // value here would mean a dictionary leaked into a surface that declares English
   assert.strictEqual(translateSource("Rzeszów, Poland"), "Rzeszów, Poland");
   assert.strictEqual(translateSource("Already translated"), translateSource("Already translated"));
+});
+
+it("translateSource interpolates a source that carries placeholders", () => {
+  // The fallback must fill in authored data rather than publish a raw `{role}` template when the
+  // root loader has not primed a locale yet
+  assert.strictEqual(translateSource("Screenshot of {title}", { title: "Full-Stack Developer" }), "Screenshot of Full-Stack Developer");
+  assert.strictEqual(translateSource("{role} at {company}", { role: "Developer", company: "Acme" }), "Developer at Acme");
 });

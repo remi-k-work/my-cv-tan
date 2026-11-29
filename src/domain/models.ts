@@ -2,6 +2,8 @@
 import { Schema } from "effect";
 
 // types
+import type { GTFunctionType } from "gt-i18n/types";
+
 export type PreferredLanguage = typeof PreferredLanguage.Type;
 export type PagePath = typeof PagePath.Type;
 export type PageHighlights = typeof PageHighlights.Type;
@@ -9,8 +11,9 @@ export type PageHighlightsList = typeof PageHighlightsList.Type;
 export type EducationList = typeof EducationList.Type;
 
 // Resolves a msg()-registered source string into the requested language; injected so the
-// pure builders stay testable while the service decides where translations come from
-export type Translate = (source: string) => string;
+// pure builders stay testable while the service decides where translations come from; this is GT's
+// own signature, so a source carrying `{placeholders}` resolves and interpolates in one step
+export type Translate = GTFunctionType;
 
 // Written facts about a published image. Shared by social cards, JSON-LD and the sitemap so every
 // surface describes the same file with the same dimensions and MIME type
@@ -35,7 +38,6 @@ export interface PageIdentity {
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH, SITE_LANGUAGES } from "./constants";
 
 export const PreferredLanguage = Schema.Literals(SITE_LANGUAGES);
-export const decodePreferredLanguage = Schema.decodeUnknownOption(PreferredLanguage);
 
 // The route list above is the vocabulary, so a path the schema accepted but no constant names would be a page no surface could address
 const PagePath = Schema.Literals([HOME_PATH, EDUCATION_PATH, CONTACT_PATH]);

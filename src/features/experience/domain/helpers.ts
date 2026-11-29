@@ -1,6 +1,7 @@
 // services, features, and other libraries
 import { Array, HashSet, Number, Option, pipe, Result, String } from "effect";
-import { matchPreferredLanguage } from "@/domain/helpers";
+import { msg } from "gt-i18n";
+import { translateFor } from "@/lib/gt-translations";
 
 // types
 import type { PreferredLanguage } from "@/domain/models";
@@ -47,12 +48,18 @@ export const haveSameExperienceSlugs = (left: ReadonlyArray<Pick<Experience, "sl
 export const partitionExperiences = (experienceList: ExperienceList) =>
   Array.partition(experienceList, (experience) => (isEmployment(experience) ? Result.succeed(experience) : Result.fail(experience)));
 
-// Keep translated headlines consistent across route metadata, JSON-LD, and Markdown twins;
+// The headline is one English source per kind, registered with `msg`; the dictionary carries the
+// translation and GT interpolates the authored role and company back in, so no surface branches on
+// the language and Polish never has to be spelled in TypeScript
+const EMPLOYMENT_HEADLINE = msg("{role} at {company}");
+const PORTFOLIO_HEADLINE = msg("Personal project: {role}");
+
+// Keep headlines consistent across route metadata, JSON-LD, and Markdown twins;
 // the kind switch reads the shared predicate so every surface branches the same way
 export const experienceHeadline = (experience: Pick<Experience, "type" | "role" | "company">, preferredLanguage: PreferredLanguage) =>
   isEmployment(experience)
-    ? matchPreferredLanguage(preferredLanguage, `${experience.role} at ${experience.company}`, `${experience.role} w ${experience.company}`)
-    : matchPreferredLanguage(preferredLanguage, experience.role, `Projekt osobisty: ${experience.role}`);
+    ? translateFor(preferredLanguage)(EMPLOYMENT_HEADLINE, { role: experience.role, company: experience.company })
+    : translateFor(preferredLanguage)(PORTFOLIO_HEADLINE, { role: experience.role });
 
 // The page and its social card use the same encoded frame path, so an image name stays one URL segment on both surfaces.
 export const experienceImagePath = (imageName: string, suffix: "a" | "b" | "c") => `/images/${encodeURIComponent(imageName)}-${suffix}.webp`;
