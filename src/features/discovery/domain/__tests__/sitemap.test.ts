@@ -94,7 +94,7 @@ it("sitemap publishes the verified global social image for every static page", (
   for (const path of STATIC_PAGE_PATHS) {
     const entry = xml.split(`<loc>https://www.remiforge.dev${path}</loc>`)[1]?.split("</url>")[0] ?? "";
     assert.include(entry, `<image:loc>${GLOBAL_SOCIAL_IMAGE.src}</image:loc>`, `${path} image`);
-    const escapedTitle = STATIC_PAGES[path].copy.en.title.replaceAll("&", "&amp;");
+    const escapedTitle = STATIC_PAGES[path].copy.title.replaceAll("&", "&amp;");
     assert.include(entry, `<image:title>${escapedTitle}</image:title>`, `${path} image title`);
   }
 

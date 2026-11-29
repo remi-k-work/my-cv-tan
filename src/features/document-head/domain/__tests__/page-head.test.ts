@@ -14,9 +14,15 @@ import { canonicalLink } from "@/domain/links";
 import { LANGUAGE, metaOf, tagContent } from "./readers";
 import { sampleEducation, samplePortfolio } from "@/testing/fixtures";
 import { contextOf, graphOf, nodeOf, nodesOf, textOf } from "@/features/jsonld/domain/__tests__/fixtures";
+import { translateFor } from "@/lib/gt-translations";
+import { initializeTranslations } from "@/testing/translations";
 import type { JsonLdNodes } from "@/features/jsonld/domain/models";
 import type { PageHead, SocialMetaInput } from "../models";
 import type { PreferredLanguage } from "@/domain/models";
+
+// The static heads resolve copy through the primed dictionary, exactly as a request's root loader
+// primes it before `head()` runs
+await initializeTranslations();
 
 const language: PreferredLanguage = LANGUAGE;
 
@@ -260,9 +266,14 @@ it("localized metadata uses authored SEO copy and emits the English Markdown rep
 
   const head = homeHead({ experienceList: [], preferredLanguage: "pl" });
   const html = JSON.stringify(head);
-  assert.include(html, STATIC_PAGES["/"].copy.pl.title);
-  assert.include(html, STATIC_PAGES["/"].copy.pl.description);
-  assert.include(html, `Remi Forge ● ${STATIC_PAGES["/"].copy.pl.title}`);
+  const pl = translateFor("pl");
+  const { title, description } = STATIC_PAGES["/"].copy;
+  // The dictionary, not the source, supplies these strings; proving they differ keeps this test
+  // from passing trivially against the English fallback
+  assert.notStrictEqual(pl(title), title);
+  assert.include(html, pl(title));
+  assert.include(html, pl(description));
+  assert.include(html, `Remi Forge ● ${pl(title)}`);
   assert.include(html, '"content":"pl_PL"');
   assert.include(html, "https://www.remiforge.dev/index.md");
   // The HTML page remains language-negotiated at one URL; its alternate link names the matching
@@ -452,7 +463,7 @@ it("education structured data links its page to the Person and the Person to att
   // The reciprocal edge on the person fragment makes "studied at" extractable from either direction
   assert.deepStrictEqual(nodeOf(graph, "Person")?.alumniOf, [{ "@id": "https://www.remiforge.dev/education#school-1" }]);
   assert.notInclude(JSON.stringify(graph), "EducationalOccupationalCredential");
-  assert.strictEqual(listItems(nodeOf(graph, "BreadcrumbList"))?.[1]?.name, STATIC_PAGES["/education"].copy.en.title);
+  assert.strictEqual(listItems(nodeOf(graph, "BreadcrumbList"))?.[1]?.name, STATIC_PAGES["/education"].copy.title);
 
   // An empty education list keeps the page and trail without referencing a missing collection
   const empty = graphOf(educationHead({ educationList: [], preferredLanguage: "en" }).scripts?.[0]?.children);
@@ -469,7 +480,8 @@ it("contact structured data uses the catalogue identity", () => {
   const script = head.scripts?.[0]?.children ?? "{}";
   const graph = graphOf(script);
   const contact = nodeOf(graph, "ContactPage");
-  assert.strictEqual(contact?.name, STATIC_PAGES["/contact"].copy.pl.title);
+  const contactTitle = translateFor("pl")(STATIC_PAGES["/contact"].copy.title);
+  assert.strictEqual(contact?.name, contactTitle);
   assert.strictEqual(contact?.description, "Skontaktuj się z Remim Forge w sprawie tworzenia stron internetowych, współpracy lub projektów.");
   assert.deepStrictEqual(contact?.isPartOf, { "@id": "https://www.remiforge.dev/#website" });
   assert.deepStrictEqual(contact?.mainEntity, { "@id": "https://www.remiforge.dev/#person" });
@@ -489,7 +501,7 @@ it("contact structured data uses the catalogue identity", () => {
   assert.deepStrictEqual(listItems(trail)?.[1], {
     "@type": "ListItem",
     position: 2,
-    name: STATIC_PAGES["/contact"].copy.pl.title,
+    name: contactTitle,
     item: "https://www.remiforge.dev/contact",
   });
 });

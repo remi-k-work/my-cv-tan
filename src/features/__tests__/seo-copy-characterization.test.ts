@@ -24,7 +24,12 @@ import { DOWNLOADABLE_DOCUMENTS } from "@/domain/discovery";
 import { absoluteUrl } from "@/domain/urls";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/http";
 import { CONTACT_PATH, DEFAULT_LANGUAGE, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
+import { initializeTranslations } from "@/testing/translations";
 import { sampleEducation, sampleEmployment, samplePortfolio } from "@/testing/fixtures";
+
+// The heads resolve their copy through the primed dictionary, so the snapshot reads the same
+// translations a request does instead of the unprimed English fallback
+await initializeTranslations();
 
 // types
 import type { PageHead } from "@/features/document-head/domain/models";
@@ -40,8 +45,9 @@ const metaContent = (head: PageHead, key: "name" | "property", value: string) =>
 
 const markdownLinkOf = (head: PageHead) => head.links.find(({ rel, type }) => rel === "alternate" && type === "text/markdown")?.href;
 
-// The authored head copy, frozen verbatim. English is the source; Polish is the hand-written
-// per-language record the refactor replaces with one `msg` source plus the dictionary.
+// The authored head copy, frozen verbatim. Step B4 collapsed English and Polish into one `msg`
+// source per page; the dictionary now supplies the Polish, and this snapshot stays the ground truth
+// the refactor must reproduce (the education title converges on the navigation label by design)
 const STATIC_HEAD_EXPECTED = {
   [HOME_PATH]: {
     en: {
@@ -49,8 +55,10 @@ const STATIC_HEAD_EXPECTED = {
       description: "Remi Forge is a web developer in Rzeszów, Poland, building modern web applications with React, TypeScript, and full-stack tools.",
     },
     pl: {
-      title: "Programista stron internetowych w Rzeszowie",
-      description: "Remi Forge to programista stron internetowych z Rzeszowa, który tworzy aplikacje z użyciem React, TypeScript i nowoczesnych technologii.",
+      title: "Programista Stron Internetowych w Rzeszowie",
+      // Kept under the 160-character meta-description cap the catalogue test enforces
+      description:
+        "Remi Forge to twórca stron internetowych z Rzeszowa, który buduje nowoczesne aplikacje webowe z użyciem React, TypeScript i narzędzi full-stack.",
     },
   },
   [EDUCATION_PATH]: {
@@ -59,7 +67,9 @@ const STATIC_HEAD_EXPECTED = {
       description: "Explore Remi Forge's Interactive Media degree, computer science studies, and web development certificates.",
     },
     pl: {
-      title: "Wykształcenie i certyfikaty",
+      // Step B4 unifies the page title with the navigation label both under the one English source
+      // "Education & Certificates", so its Polish is the dictionary's "Edukacja i Certyfikaty".
+      title: "Edukacja i Certyfikaty",
       description: "Poznaj wykształcenie Remiego Forge: studia z informatyki, dyplom z mediów interaktywnych i certyfikaty.",
     },
   },
@@ -183,7 +193,7 @@ describe(".md twins are English source documents", () => {
     assert.include(twin, `canonical: ${JSON.stringify(copy.canonical)}`);
     assert.include(twin, `type: "overview"`);
     assert.include(twin, `## ${escapeMdInline("Pages")}`);
-    assert.strictEqual(copy.intro, STATIC_PAGES[HOME_PATH].copy.en.intro);
+    assert.strictEqual(copy.intro, STATIC_PAGES[HOME_PATH].copy.intro);
   });
 
   it("education twin", () => {

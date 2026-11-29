@@ -21,8 +21,14 @@ import { STATIC_PAGES } from "@/domain/pages";
 import { INDEXABLE_ROBOTS, NEGOTIATED_DOCUMENT_CACHE, NOINDEX_FOLLOW } from "@/domain/http";
 import { HOME_PATH } from "@/domain/constants";
 import { pageHighlights, sampleEducation, samplePortfolio } from "@/testing/fixtures";
+import { initializeTranslations } from "@/testing/translations";
+import { translateFor } from "@/lib/gt-translations";
 import type { PageHead } from "@/features/document-head/domain/models";
 import type { MatchChain, RouteStatus } from "@/features/document-head/domain/route-head";
+
+// Route heads resolve static copy synchronously through the primed dictionary; the root loader
+// primes it in production, so the test primes both languages before calling any head()
+await initializeTranslations();
 
 interface HeadRoute {
   readonly options: {
@@ -74,7 +80,7 @@ it("the index route builds home and detail heads from their respective loader pa
     home.links.find(({ rel }) => rel === "canonical"),
     { rel: "canonical", href: HOME_URL }
   );
-  assert.include(JSON.stringify(home.meta), JSON.stringify({ title: BRANDED_TITLE(STATIC_PAGES[HOME_PATH].copy.pl.title) }));
+  assert.include(JSON.stringify(home.meta), JSON.stringify({ title: BRANDED_TITLE(translateFor("pl")(STATIC_PAGES[HOME_PATH].copy.title)) }));
 
   const detail = await headOf(IndexRoute, {
     loaderData: { type: "item", experience: samplePortfolio },
@@ -155,7 +161,7 @@ it("route heads fall back to English when the root locale is unsupported", async
 
   assert.strictEqual(metaContent(head, "property", "og:locale"), "en_US");
   assert.strictEqual(metaContent(head, "property", "og:locale:alternate"), "pl_PL");
-  assert.strictEqual(metaContent(head, "name", "description"), STATIC_PAGES["/contact"].copy.en.description);
+  assert.strictEqual(metaContent(head, "name", "description"), STATIC_PAGES["/contact"].copy.description);
 });
 
 it("legacy experience routes permanently redirect to the canonical home URL", () => {

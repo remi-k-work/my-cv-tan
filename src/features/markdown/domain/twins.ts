@@ -8,6 +8,7 @@ import { escapeMd, escapeMdInline } from "./escape";
 import { mdBody, mdBulletList, mdDocumentLinks, mdEmptyMarker, mdFact, mdHeading, mdLink, mdProfileLinks, mdQuote, mdTitledSection } from "./format";
 import { pageFacts, twinIdentity } from "./models";
 import { canonicalSourceLink, detailPagesSection, pagesSection } from "./twin-nav";
+import { translateSource } from "@/domain/helpers";
 
 // types
 import type { EducationList, PagePath } from "@/domain/models";
@@ -84,7 +85,7 @@ const staticTwinDocument = (
   pagePath: PagePath,
   sections: (copy: StaticPageCopy) => ReadonlyArray<string>
 ): MarkdownTwin => {
-  const copy = staticPageCopy(pagePath, DEFAULT_LANGUAGE);
+  const copy = staticPageCopy(pagePath, DEFAULT_LANGUAGE, translateSource);
 
   return {
     facts: pageFacts(copy),

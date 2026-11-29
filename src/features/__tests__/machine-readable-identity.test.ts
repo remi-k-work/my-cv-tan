@@ -21,11 +21,16 @@ import { buildLlmsTxt } from "@/features/discovery/domain/llms";
 import { buildContactMd, buildEducationMd, buildExperienceMd, buildHomeMd } from "@/features/markdown/domain/twins";
 import { twinDocument } from "@/features/markdown/domain/format";
 import { sampleEmployment } from "@/testing/fixtures";
+import { initializeTranslations } from "@/testing/translations";
+import { translateFor } from "@/lib/gt-translations";
 import { graphOf } from "@/features/jsonld/domain/__tests__/fixtures";
 import { metaOf } from "@/features/document-head/domain/__tests__/readers";
 import type { PagePath, PreferredLanguage } from "@/domain/models";
 import type { PageHead } from "@/features/document-head/domain/models";
 import { experienceImageAlt, experienceSeo } from "@/features/experience/domain/seo";
+
+// The static heads resolve copy through the primed dictionary, just as the root loader primes it
+await initializeTranslations();
 
 it("the head, JSON-LD, Markdown twin and visible detail heading share one experience identity", () => {
   const preferredLanguage = "pl";
@@ -103,7 +108,7 @@ it("each static page's head, JSON-LD graph and English twin publish one canonica
   const index = buildLlmsTxt([]);
 
   for (const { path, head: buildHead, twin: buildTwin } of pages) {
-    const copy = staticPageCopy(path, preferredLanguage);
+    const copy = staticPageCopy(path, preferredLanguage, translateFor(preferredLanguage));
     const source = staticPageCopy(path, DEFAULT_LANGUAGE);
     const head = buildHead({ experienceList: [], educationList: [], preferredLanguage });
     const twin = twinDocument(buildTwin({ experienceList: [], educationList: [] }));
@@ -156,13 +161,13 @@ it("each static page's head, JSON-LD graph and English twin publish one canonica
     // The visible H1 reads the served catalogue copy while the twin's H1 reads the English source;
     // nothing else pins the two together, so a drift between the rendered page and its
     // machine-readable twin would slip past every feature-local test.
-    assert.strictEqual(copy.heading, STATIC_PAGES[path].copy[preferredLanguage].heading, `${path} identity heading`);
+    assert.strictEqual(copy.heading, translateFor(preferredLanguage)(STATIC_PAGES[path].copy.heading), `${path} identity heading`);
     assert.include(twin, `# ${source.heading}`, `${path} twin H1`);
     const visible = renderToStaticMarkup(
       createElement(PageTitle, {
-        heading: STATIC_PAGES[path].copy[preferredLanguage].heading,
-        eyebrow: STATIC_PAGES[path].copy[preferredLanguage].heading,
-        intro: STATIC_PAGES[path].copy[preferredLanguage].intro,
+        heading: copy.heading,
+        eyebrow: copy.heading,
+        intro: copy.intro,
       })
     );
     assert.include(/<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(visible)?.[1] ?? "", copy.heading, `${path} visible H1`);

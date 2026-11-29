@@ -29,7 +29,7 @@ it.effect("Markdown.layer composes its dataset dependency and serves an English 
 
     assert.strictEqual(response.status, 200);
     assert.strictEqual(response.headers.get("Content-Language"), "en");
-    assert.include(yield* Effect.promise(() => response.text()), STATIC_PAGES[HOME_PATH].copy.en.heading);
+    assert.include(yield* Effect.promise(() => response.text()), STATIC_PAGES[HOME_PATH].copy.heading);
   }).pipe(Effect.provide(testLayer(availableDatasets)))
 );
 

@@ -42,12 +42,12 @@ it.effect("each page twin reads only the datasets its document declares", () =>
     // The unused accessors fail on read, so a page that quietly widened its data requirements
     // would fail the test instead of merely fetching more than it needs.
     const home = yield* PAGE_TWINS[HOME_PATH].document(datasets({ experienceList: true }));
-    assert.include(home.body, STATIC_PAGES[HOME_PATH].copy.en.heading);
+    assert.include(home.body, STATIC_PAGES[HOME_PATH].copy.heading);
 
     const education = yield* PAGE_TWINS[EDUCATION_PATH].document(datasets({ educationList: true }));
-    assert.include(education.body, STATIC_PAGES[EDUCATION_PATH].copy.en.heading);
+    assert.include(education.body, STATIC_PAGES[EDUCATION_PATH].copy.heading);
 
     const contact = yield* PAGE_TWINS[CONTACT_PATH].document(datasets({}));
-    assert.include(contact.body, STATIC_PAGES[CONTACT_PATH].copy.en.heading);
+    assert.include(contact.body, STATIC_PAGES[CONTACT_PATH].copy.heading);
   })
 );

@@ -6,6 +6,7 @@ import { contactJsonLd, educationJsonLd, experienceJsonLd, homeJsonLd } from "@/
 import { globalSocialImage, socialMeta } from "./social";
 import { staticPageCopy } from "@/domain/pages";
 import { canonicalAndDiscoveryLinks, markdownRepresentationLink } from "@/domain/links";
+import { translateFor } from "@/lib/gt-translations";
 
 // types
 import type { JsonLdNodes } from "@/features/jsonld/domain/models";
@@ -75,7 +76,9 @@ export const experienceHead = (input: ExperienceIdentityInput): PageHead => {
 // Resolves the page's copy once, then derives its graph from that same copy, so the head and the
 // graph can never name different descriptions, languages or canonical URLs
 const staticPageHead = (input: StaticPageHeadInput, path: PagePath, graph: (copy: StaticPageCopy) => JsonLdNodes): PageHead => {
-  const copy = staticPageCopy(path, input.preferredLanguage);
+  // The root loader primed this language, so the synchronous translate reads the dictionary the
+  // page is served with; the graph below is derived from that same translated copy
+  const copy = staticPageCopy(path, input.preferredLanguage, translateFor(input.preferredLanguage));
 
   return pageHead({
     social: {

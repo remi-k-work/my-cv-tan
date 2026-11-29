@@ -11,6 +11,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import gtConfig from "../../../../../gt.config.json";
 import { loadTranslations } from "@/lib/gt-translations";
+import { primeLocalizedCopy } from "@/services/localized-copy";
 import { contactHead, educationHead, experienceHead, homeHead } from "../page-head";
 import { rootHead } from "../root-head";
 import { routeHead } from "../route-head";
@@ -26,6 +27,9 @@ import type { MatchChain } from "../route-head";
 // The not-found page reads the request locale through GT, so the runtime has to be initialized
 // before it renders — exactly as the twin-localization tests do for the same reason.
 initializeGT({ ...gtConfig, loadTranslations, _reload: () => {} });
+// The leaf heads resolve static copy through the primed dictionary; prime Polish up front so the
+// home head below is built from the same copy a Polish request would serve
+await primeLocalizedCopy("pl");
 
 // The router's head merge (headContentUtils in @tanstack/react-router), replayed so the assertions
 // below read the merged document: matches are walked leaf-last, the first tag seen for each
