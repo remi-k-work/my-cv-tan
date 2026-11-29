@@ -1,0 +1,132 @@
+// The absence half of the localization contract. Every other SEO test asserts a value it expects;
+// these assert that English never leaks onto a Polish surface and that a translation never leaks
+// onto the English-only machine surfaces. That is the failure mode a value assertion cannot see: a
+// new builder branch or a re-added hardcoded pair quietly reintroduces one language
+
+// services, features, and other libraries
+import { assert, describe, it } from "@effect/vitest";
+import { Option } from "effect";
+import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/domain/page-head";
+import { notFoundHead, unavailableHead } from "@/features/document-head/domain/fallback";
+import { buildContactMd, buildEducationMd, buildHomeMd } from "@/features/markdown/domain/twins";
+import { twinDocument } from "@/features/markdown/domain/format";
+import { mdNotFoundResponse, mdResponse, mdUnavailableResponse } from "@/features/markdown/services/responses";
+import { buildLlmsTxt } from "@/features/discovery/domain/llms";
+import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
+import { documentHeaders, sitemapResponse, txtResponse } from "@/lib/http-response";
+import { translateFor } from "@/lib/gt-translations";
+import { STATIC_PAGES, STATIC_PAGE_PATHS, staticPageCopy } from "@/domain/pages";
+import { translateSource } from "@/domain/helpers";
+import { DEFAULT_LANGUAGE, SITE_LANGUAGES } from "@/domain/constants";
+import { initializeTranslations } from "@/testing/translations";
+import { sampleEmployment } from "@/testing/fixtures";
+
+// types
+import type { PagePath } from "@/domain/models";
+import type { PageHead } from "@/features/document-head/domain/models";
+
+// The dictionary is primed exactly as a request primes it before any synchronous head runs
+await initializeTranslations();
+
+// One distinctive English phrase from each identity source that must never survive onto a Polish
+// surface: the job title and a `knowsAbout` topic (site-wide), the person description and the place
+// name. Each is specific enough that data (a project title, a school name) cannot trip the check
+const ENGLISH_SENTINELS = ["Web Developer", "Web Development", "Passionate, self-taught", "Rzeszów, Poland"] as const;
+
+// Their Polish counterparts, which must appear instead on every localized head
+const POLISH_SENTINELS = ["Programista Stron Internetowych", "Tworzenie Stron Internetowych", "Rzeszów, Polska"] as const;
+
+const plHeads: Readonly<Record<PagePath, PageHead>> = {
+  "/": homeHead({ experienceList: [], preferredLanguage: "pl" }),
+  "/education": educationHead({ educationList: [], preferredLanguage: "pl" }),
+  "/contact": contactHead({ preferredLanguage: "pl" }),
+};
+
+describe("a Polish document is Polish all the way through", () => {
+  it("the sentinels are real: they do appear when the language is English", () => {
+    // Guards the checks below from going vacuous if an identity source is renamed: the same head in
+    // English must carry every English sentinel and none of the Polish ones
+    const english = JSON.stringify(homeHead({ experienceList: [], preferredLanguage: "en" }));
+
+    for (const sentinel of ENGLISH_SENTINELS) assert.include(english, sentinel);
+    for (const sentinel of POLISH_SENTINELS) assert.notInclude(english, sentinel);
+  });
+
+  it("every static page head and its JSON-LD carry Polish prose and no English identity copy", () => {
+    for (const [path, head] of Object.entries(plHeads)) {
+      const serialized = JSON.stringify(head);
+
+      for (const sentinel of ENGLISH_SENTINELS) assert.notInclude(serialized, sentinel, `${path}: leaked "${sentinel}"`);
+      for (const sentinel of POLISH_SENTINELS) assert.include(serialized, sentinel, `${path}: missing "${sentinel}"`);
+    }
+  });
+
+  it("an experience head is localized while the project's own words stay as authored", () => {
+    const head = experienceHead({ experience: sampleEmployment, preferredLanguage: "pl" });
+    const serialized = JSON.stringify(head);
+
+    for (const sentinel of ENGLISH_SENTINELS) assert.notInclude(serialized, sentinel);
+    for (const sentinel of POLISH_SENTINELS) assert.include(serialized, sentinel);
+    // The role and company are data, not site copy: the head publishes them exactly as stored
+    assert.include(serialized, sampleEmployment.role);
+  });
+
+  it("the error heads are localized too, and publish no structured data", () => {
+    for (const preferredLanguage of SITE_LANGUAGES) {
+      for (const head of [notFoundHead(preferredLanguage), unavailableHead("/contact", preferredLanguage)]) {
+        assert.deepStrictEqual(head.scripts, [], "an error document must publish no JSON-LD");
+        assert.notInclude(JSON.stringify(head), "application/ld+json");
+      }
+    }
+    // The error copy is dictionary source, so a Polish error document cannot fall back to English
+    assert.notInclude(JSON.stringify(notFoundHead("pl")), "Not Found");
+    assert.notInclude(JSON.stringify(unavailableHead("/contact", "pl")), "Page unavailable");
+  });
+});
+
+describe("the machine-readable surfaces stay English", () => {
+  it("the Markdown twins publish the English source while the Polish dictionary is primed", () => {
+    const twins: Readonly<Record<PagePath, string>> = {
+      "/": twinDocument(buildHomeMd({ experienceList: [] })),
+      "/education": twinDocument(buildEducationMd({ educationList: [] })),
+      "/contact": twinDocument(buildContactMd({})),
+    };
+    const polishLabels = STATIC_PAGE_PATHS.map((path) => translateFor("pl")(STATIC_PAGES[path].label));
+
+    for (const path of STATIC_PAGE_PATHS) {
+      const twin = twins[path];
+      const source = staticPageCopy(path, DEFAULT_LANGUAGE, translateSource);
+      const polish = staticPageCopy(path, "pl", translateFor("pl"));
+
+      assert.include(twin, `lang: ${JSON.stringify(DEFAULT_LANGUAGE)}`, `${path}: twin language`);
+      assert.include(twin, `# ${source.heading}`, `${path}: English heading`);
+      // A twin that resolved the reader's language would carry the Polish heading and nav labels
+      assert.notInclude(twin, `# ${polish.heading}`, `${path}: leaked the Polish heading`);
+      for (const label of polishLabels) assert.notInclude(twin, label, `${path}: leaked the Polish nav label "${label}"`);
+    }
+  });
+
+  it("every machine response pins Content-Language to English and never varies on locale", () => {
+    const responses = [
+      mdResponse({ body: "", canonical: "https://www.remiforge.dev/", markdownPath: "/index.md" }),
+      mdNotFoundResponse("", Option.none()),
+      mdUnavailableResponse("", Option.none()),
+      txtResponse(buildLlmsTxt([])),
+      sitemapResponse(buildSitemapXml([])),
+    ];
+
+    for (const response of responses) {
+      assert.strictEqual(response.headers.get("Content-Language"), DEFAULT_LANGUAGE);
+      // The bytes are identical for every visitor, so a cache must not key them on a locale header
+      assert.isNull(response.headers.get("Vary"));
+    }
+  });
+
+  it("an HTML document alone negotiates the visitor's language", () => {
+    // The contrast that gives the previous assertion meaning: only the localized surface varies
+    const headers = documentHeaders("pl");
+
+    assert.strictEqual(headers["Content-Language"], "pl");
+    assert.include(headers.Vary, "Accept-Language");
+  });
+});

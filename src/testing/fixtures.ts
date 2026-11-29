@@ -12,12 +12,11 @@
 // `@/features/document-head/domain/__tests__/readers`.
 
 // services, features, and other libraries
-import { Option, Record } from "effect";
 import { twinDocument } from "@/features/markdown/domain/format";
 import { buildContactMd, buildEducationMd, buildHomeMd } from "@/features/markdown/domain/twins";
 
 // types
-import type { EducationList, PageHighlights, Translate } from "@/domain/models";
+import type { EducationList, PageHighlights } from "@/domain/models";
 import type { Experience } from "@/features/experience/domain/models";
 import type { ContactMdInput, EducationMdInput, HomeMdInput } from "@/features/markdown/domain/twins";
 
@@ -51,43 +50,6 @@ export const pageHighlights: PageHighlights = {
   "/education": { eyebrow: "Education", intro: "Stable education description." },
   "/contact": { eyebrow: "Contact", intro: "Stable contact description." },
 };
-
-export const translateEn: Translate = (source) => source;
-
-const polishTranslations: Readonly<Record<string, string>> = {
-  Experience: "Doświadczenie",
-  "Portfolio Projects": "Projekty do Portfolio",
-  Education: "Edukacja",
-  Pages: "Strony",
-  "Home page": "Strona główna",
-  "Education & Certificates": "Edukacja i certyfikaty",
-  Contact: "Kontakt",
-  "No entries.": "Brak wpisów.",
-  Overview: "Opis",
-  Details: "Szczegóły",
-  Role: "Rola",
-  "Skills Used": "Wykorzystane Umiejętności",
-  Links: "Linki",
-  Documents: "Dokumenty",
-  "CV (English)": "CV (Angielski)",
-  "CV (Polish)": "CV (Polski)",
-  Certificates: "Certyfikaty",
-  Years: "Lata",
-  Location: "Lokalizacja",
-  Channels: "Kanały",
-  "Contact Form": "Formularz Kontaktowy",
-  Base: "Lokalizacja",
-  "Rzeszów, Poland": "Rzeszów, Polska",
-  "GitHub Repo": "Repozytorium GitHub",
-  "Live Link": "Link na Żywo",
-  "Watch Video": "Zobacz Video",
-  See: "Zobacz",
-  or: "lub",
-};
-
-// A miss in the dictionary is the source string itself, expressed as the same typed absence the
-// rest of the feature reads rather than an undefined index lookup
-export const translatePl: Translate = (source) => Option.getOrElse(Record.get(polishTranslations, source), () => source);
 
 // Builders return a twin; tests almost always want the serialized document.
 export const homeTwin = (input: HomeMdInput) => twinDocument(buildHomeMd(input));
