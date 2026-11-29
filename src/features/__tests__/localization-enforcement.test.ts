@@ -6,6 +6,8 @@
 // services, features, and other libraries
 import { assert, describe, it } from "@effect/vitest";
 import { Option } from "effect";
+import { readFileSync, readdirSync } from "node:fs";
+import { join, sep } from "node:path";
 import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/domain/page-head";
 import { notFoundHead, unavailableHead } from "@/features/document-head/domain/fallback";
 import { buildContactMd, buildEducationMd, buildHomeMd } from "@/features/markdown/domain/twins";
@@ -40,6 +42,20 @@ const plHeads: Readonly<Record<PagePath, PageHead>> = {
   "/": homeHead({ experienceList: [], preferredLanguage: "pl" }),
   "/education": educationHead({ educationList: [], preferredLanguage: "pl" }),
   "/contact": contactHead({ preferredLanguage: "pl" }),
+};
+
+// Production modules only: a feature's own tests may translate freely, because comparing languages
+// is what they are for. The scan mirrors boundaries.test.ts, the other rule enforced against source
+const productionSources = (feature: string): ReadonlyArray<{ readonly path: string; readonly source: string }> => {
+  const walk = (dir: string): ReadonlyArray<{ readonly path: string; readonly source: string }> =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) return walk(path);
+      const isTest = path.includes(`${sep}__tests__${sep}`) || /\.test\.tsx?$/.test(path);
+      return /\.tsx?$/.test(entry.name) && !isTest ? [{ path, source: readFileSync(path, "utf8") }] : [];
+    });
+
+  return walk(join(process.cwd(), "src", "features", feature));
 };
 
 describe("a Polish document is Polish all the way through", () => {
@@ -128,5 +144,23 @@ describe("the machine-readable surfaces stay English", () => {
 
     assert.strictEqual(headers["Content-Language"], "pl");
     assert.include(headers.Vary, "Accept-Language");
+  });
+
+  it("the English-only features never call the translator", () => {
+    // A translator call in `markdown` or `discovery` would register English-only copy in the
+    // dictionary and start re-localizing a machine surface. Nothing else can see a call that does
+    // not exist yet, so this rule is enforced against the source rather than the output
+    const translatorCall = [/\bmsg\s*\(/u, /\btranslate(?:For)?\s*\(/u, /\buseGT\s*\(/u, /\buseMessages\s*\(/u];
+
+    for (const feature of ["markdown", "discovery"]) {
+      const files = productionSources(feature);
+      assert.isAbove(files.length, 0, `${feature} has production modules to scan`);
+
+      for (const { path, source } of files) {
+        for (const pattern of translatorCall) {
+          assert.notMatch(source, pattern, `${path} must not translate: the surface is English by design`);
+        }
+      }
+    }
   });
 });
