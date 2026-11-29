@@ -1,7 +1,8 @@
 // services, features, and other libraries
 
 // types
-import type { EducationList, PageIdentity } from "@/domain/models";
+import type { PageIdentity } from "@/domain/models";
+import type { EducationList } from "@/features/education/domain/models";
 import type { ExperienceList } from "@/features/experience/domain/models";
 import type { StaticPageCopy } from "@/domain/pages";
 

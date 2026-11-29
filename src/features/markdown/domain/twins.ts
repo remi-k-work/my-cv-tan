@@ -11,7 +11,8 @@ import { canonicalSourceLink, detailPagesSection, pagesSection } from "./twin-na
 import { translateSource } from "@/domain/helpers";
 
 // types
-import type { EducationList, PagePath } from "@/domain/models";
+import type { PagePath } from "@/domain/models";
+import type { EducationList } from "@/features/education/domain/models";
 import type { ExperienceList } from "@/features/experience/domain/models";
 import type { StaticPageCopy } from "@/domain/pages";
 import type { ExperienceSeo } from "@/features/experience/domain/models";

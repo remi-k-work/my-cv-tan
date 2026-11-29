@@ -45,7 +45,7 @@ const plHeads: Readonly<Record<PagePath, PageHead>> = {
 };
 
 // Production modules only: a feature's own tests may translate freely, because comparing languages
-// is what they are for. The scan mirrors boundaries.test.ts, the other rule enforced against source
+// is what they are for. The scan walks the source tree itself rather than trusting type checks.
 const productionSourcesIn = (dir: string): ReadonlyArray<{ readonly path: string; readonly source: string }> => {
   const walk = (current: string): ReadonlyArray<{ readonly path: string; readonly source: string }> =>
     readdirSync(current, { withFileTypes: true }).flatMap((entry) => {

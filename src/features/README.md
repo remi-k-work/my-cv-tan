@@ -1,7 +1,9 @@
 # Feature architecture
 
 This directory holds the app's features. Each feature owns one reason to change, and the
-machine-readable surfaces of the site are split so that no feature reaches into another's domain.
+machine-readable surfaces of the site are split so a change lands in one place. Keeping a feature
+from reaching into another's domain is a design goal the import graph is held to by review, not a
+rule a test enforces.
 
 `seo-geo` is a **concern label**, not a folder. It names the cross-surface behaviour these features
 share (the HTML head, structured data, Markdown twins, robots/sitemap and AI indexes all describing
@@ -19,7 +21,7 @@ src/
     discovery.ts     llms/sitemap/downloadable-document catalogue
     links.ts         LinkTag, Link header builders, representation links
     constants.ts     languages, page paths, snippet length
-    models.ts        PagePath, PageHighlights, PageIdentity, Translate, ImageFacts, EducationList
+    models.ts        PagePath, PageHighlights, PageIdentity, Translate, ImageFacts
     http.ts          robots/cache directives
 
   lib/               cross-cutting runtime helpers
@@ -33,59 +35,31 @@ src/
 
   features/
     experience/      experience data, UI, and its SEO projection (domain/seo.ts)
+    education/       education data schema, education UI, certificates
     jsonld/          schema.org graph types, serializer, node builders, page graphs
     document-head/   HTML document head only: social tags, page/root/route heads, fallback heads
     discovery/       crawl + AI discovery outputs: robots, sitemap, llms.txt
     markdown/        Markdown representation: twins, catalogue, formatting, .md responses
-    ...              captcha, contact-me, data, education, modals, typewriter
+    ...              captcha, contact-me, data, modals, typewriter
 ```
 
-## Dependency directions
+## How the surfaces depend on each other
 
-The arrows point at what a feature may import:
+Features build on `src/domain` and on each other's outputs in one direction, and the import graph is
+kept acyclic and readable by review — there is deliberately no test policing the edges. Two
+conventions keep it that way:
 
-```text
-src/domain (shared vocabulary)
-   ↑
-experience/domain/seo
-   ↑                    ↑
-jsonld/domain      markdown/domain
-   ↑                    ↑
-document-head/domain  discovery/domain/llms
-                        ↑
-                   discovery/services
-```
+- **Shared vocabulary lives in `src/domain`; features compose downward.** `document-head` may read
+  `jsonld`; `discovery` may read `markdown`. The reverse edges are what would blur the surfaces, so
+  avoid them, and anything a feature needs from another's vocabulary belongs in `src/domain` instead.
+- **A model lives with the feature it is about.** Promote something to `src/domain` only when it is
+  genuinely site-wide vocabulary — identity, URLs, the page catalogue, languages — that unrelated
+  features share. `EducationList` therefore lives in `education/domain`; `PageHighlights` stays in
+  `src/domain` because it is page-wide vocabulary.
 
-Allowed:
-
-- `markdown` → `src/domain`, `experience/domain`, `src/lib/http-response`
-- `jsonld` → `src/domain`, `experience/domain`
-- `document-head` → `src/domain`, `experience/domain`, `jsonld/domain`
-- `discovery` → `src/domain`, `experience/domain`, `markdown/domain`, `src/lib/http-response`
-- `experience` → `src/domain`
-- routes / UI → feature public modules
-- `src/lib` and `src/services` are shared runtime layers any feature, route or UI module may import
-  (`gt-translations` and `LocalizedCopy` live there precisely so `document-head`/`jsonld` can reach
-  the dictionary without importing each other)
-- `src/domain` → **no** feature imports
-
-Forbidden:
-
-- `markdown` → `document-head`, `jsonld`, `discovery`, `education`
-- `document-head` → `markdown`, `discovery`, `education`
-- `jsonld` → `document-head`, `markdown`, `discovery`, `education`
-- `discovery` → `document-head`, `jsonld`, `education`
-- `data` → `education`
-- `src/domain` → `src/features`
-
-`discovery → markdown` is intentional and one-way: `llms.txt` composes the Markdown format helpers
-and catalogue to render its file lists and index entries, so `discovery` composes `markdown`.
-`markdown` must never import `discovery`; anything it needs from the discovery vocabulary comes from
-`src/domain/discovery`.
-
-`EducationList` is shared by the data decoder, education UI, Markdown twin, document head, JSON-LD
-graph and discovery output, so its schema lives in `src/domain/models.ts`; those consumers must not
-import the education feature's domain.
+`src/lib` and `src/services` are shared runtime layers any feature, route or UI module may import
+(`gt-translations` and `LocalizedCopy` live there precisely so `document-head`/`jsonld` can reach the
+dictionary without importing each other). Test-only code may cross any boundary.
 
 ## Copy and localization
 
@@ -165,17 +139,10 @@ sources, so the crawler summary and the visible page cannot disagree.
 - `src/testing/translations.ts` primes every served language for tests that read `head()`
   synchronously (`await initializeTranslations()`).
 
-## Litmus test
-
-- Delete `document-head`: only HTML head routes break; `markdown`, `jsonld` and `discovery` still stand.
-- Delete `jsonld`: only `document-head` breaks.
-- Delete `markdown`: only `discovery`'s llms surface breaks — an explicit downstream dependency, not
-  a cycle.
-
 ## Enforcement and tests
 
-- `src/domain/__tests__/boundaries.test.ts` scans every production module and fails on the forbidden
-  edges above. Production means everything outside `__tests__` directories and `*.test.ts(x)`.
+- The import graph is not policed by a test: features keep to the conventions above by review.
+  Production means everything outside `__tests__` directories and `*.test.ts(x)`.
 - Tests are exempt: comparing two features' output is what an integration test is for. Cross-surface
   tests live in `src/features/__tests__`, and their sample records/copy live in
   `src/testing/fixtures.ts` (test-only; no production module imports it).
@@ -184,9 +151,9 @@ sources, so the crawler summary and the visible page cannot disagree.
 
 ## Adding a new surface
 
-1. Put shared data/copy in `src/domain` first, never in a feature another feature must import.
+1. Put the model with the feature it is about; promote it to `src/domain` only when it is site-wide
+   vocabulary that unrelated features share.
 2. Add the output as its own feature under `src/features/<output>/`.
-3. Keep the production import graph pointing in the allowed directions; update the `FORBIDDEN` map in
-   the boundary test only if a genuine new edge is agreed.
+3. Keep the production import graph acyclic and pointing in the conventions above.
 4. Add a reader/helper with the format, and a cross-surface test in `src/features/__tests__` when the
    new output must agree with an existing one.

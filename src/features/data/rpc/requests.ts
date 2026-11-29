@@ -2,8 +2,9 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { Experience, ExperienceList } from "@/features/experience/domain/models";
-import { EducationList, PageHighlights } from "@/domain/models";
+import { PageHighlights } from "@/domain/models";
 import { RpcLogger } from "@/services/rpc-logger";
+import { EducationList } from "@/features/education/domain/models";
 
 export class RpcData extends RpcGroup.make(
   Rpc.make("randomPageHighlights", {
