@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { Record } from "effect";
-import { AI_INDEX_MARKDOWN_LINKS, deadEndEscapeLine, detailPagesSection, pagesSection } from "../twin-nav";
+import { AI_INDEX_MARKDOWN_LINKS, DEAD_END_ESCAPE_LINE, DETAIL_PAGES_SECTION, pagesSection } from "../twin-nav";
 import { STATIC_PAGES } from "@/domain/pages";
 
 it("pagesSection excludes the linking page itself", () => {
@@ -38,12 +38,12 @@ it("every twin closes with the one shared Pages section", () => {
   assert.include(home, "## Pages");
   assert.notInclude(home, STATIC_PAGES["/"].mdHref);
 
-  const detail = detailPagesSection();
+  const detail = DETAIL_PAGES_SECTION;
   assert.include(detail, "## Pages");
   assert.include(detail, "[Home page](https://www.remiforge.dev/index.md)");
   for (const index of AI_INDEX_MARKDOWN_LINKS) assert.include(detail, `- ${index}`);
 });
 
 it("a dead-end twin links back to the home twin and the AI index", () => {
-  assert.strictEqual(deadEndEscapeLine(), "See [Home page](https://www.remiforge.dev/index.md) or [llms.txt](https://www.remiforge.dev/llms.txt).");
+  assert.strictEqual(DEAD_END_ESCAPE_LINE, "See [Home page](https://www.remiforge.dev/index.md) or [llms.txt](https://www.remiforge.dev/llms.txt).");
 });

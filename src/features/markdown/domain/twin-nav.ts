@@ -29,15 +29,12 @@ const twinIndexLinks = (pagePath: PagePath) =>
     ...AI_INDEX_MARKDOWN_LINKS,
   ]);
 
-const detailIndexLinks = () => mdBulletList([staticTwinLink(HOME_PATH), ...AI_INDEX_MARKDOWN_LINKS]);
-
 const navigationSection = (links: string) => mdTitledSection("Pages", links);
 
 export const pagesSection = (pagePath: PagePath) => navigationSection(twinIndexLinks(pagePath));
 
-export const detailPagesSection = () => navigationSection(detailIndexLinks());
+// Detail twins share one Pages section: the home twin plus the AI indexes, never the detail page itself
+export const DETAIL_PAGES_SECTION = navigationSection(mdBulletList([staticTwinLink(HOME_PATH), ...AI_INDEX_MARKDOWN_LINKS]));
 
-export const deadEndEscapeLine = () => {
-  const indexLink = mdLink(LLMS_TXT_INDEX.name, LLMS_TXT_INDEX.url);
-  return `${escapeMdInline("See")} ${staticTwinLink(HOME_PATH)} ${escapeMdInline("or")} ${indexLink}.`;
-};
+// A dead-end (404/503) twin escapes back into the site through the home twin and the AI index
+export const DEAD_END_ESCAPE_LINE = `${escapeMdInline("See")} ${staticTwinLink(HOME_PATH)} ${escapeMdInline("or")} ${mdLink(LLMS_TXT_INDEX.name, LLMS_TXT_INDEX.url)}.`;

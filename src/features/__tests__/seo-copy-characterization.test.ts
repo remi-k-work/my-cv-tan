@@ -16,7 +16,7 @@ import { graphOf, nodeOf } from "@/features/jsonld/domain/__tests__/fixtures";
 import { buildContactMd, buildEducationMd, buildExperienceMd, buildHomeMd } from "@/features/markdown/domain/twins";
 import { twinDocument } from "@/features/markdown/domain/format";
 import { escapeMd, escapeMdInline } from "@/features/markdown/domain/escape";
-import { buildNotFoundMd, unavailableMarkdownBody } from "@/features/markdown/domain/fallback";
+import { NOT_FOUND_TWIN, UNAVAILABLE_MARKDOWN_BODY } from "@/features/markdown/domain/fallback";
 import { buildLlmsTxt } from "@/features/discovery/domain/llms";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { experienceSeo } from "@/features/experience/domain/seo";
@@ -234,7 +234,7 @@ describe("error Markdown keeps its current prose", () => {
   it("not-found body is one message plus a home link", () => {
     // Step A5 collapsed the four address/slug prose variants into one English message plus the
     // shared dead-end escape.
-    const { facts, body } = buildNotFoundMd();
+    const { facts, body } = NOT_FOUND_TWIN;
     assert.include(body, "# Not Found");
     assert.strictEqual(facts.description, "No page for this address.");
     assert.include(body, "No page for this address.");
@@ -242,7 +242,7 @@ describe("error Markdown keeps its current prose", () => {
   });
 
   it("unavailable body keeps its EN message and adds the home link", () => {
-    const body = unavailableMarkdownBody();
+    const body = UNAVAILABLE_MARKDOWN_BODY;
     assert.include(body, "# Content temporarily unavailable");
     assert.include(body, "The required portfolio content could not be loaded. Please try again shortly.");
     assert.include(body, "[Home page](https://www.remiforge.dev/index.md)");

@@ -5,7 +5,6 @@ import { recoverDataFailure } from "@/features/data/domain/required";
 import { experienceFromList } from "@/features/experience/domain/helpers";
 import { experienceMarkdownPath } from "@/domain/urls";
 import { experienceSeo } from "@/features/experience/domain/seo";
-import { buildNotFoundMd, unavailableMarkdownBody } from "@/features/markdown/domain/fallback";
 import { twinDocument } from "@/features/markdown/domain/format";
 import { buildExperienceMd } from "@/features/markdown/domain/twins";
 import { documentName, slugFromMdPathname } from "./request";
@@ -21,11 +20,12 @@ type Document = (request: Request) => Effect.Effect<Response>;
 
 // constants
 import { DEFAULT_LANGUAGE } from "@/domain/constants";
+import { NOT_FOUND_TWIN, UNAVAILABLE_MARKDOWN_BODY } from "@/features/markdown/domain/fallback";
 import { PAGE_TWINS } from "./pages";
 
 const respond = (twin: MarkdownTwin, canonical: string, markdownPath: string) => mdResponse({ body: twinDocument(twin), canonical, markdownPath });
 
-const notFoundTwin = (slug: Option.Option<string>) => mdNotFoundResponse(twinDocument(buildNotFoundMd()), Option.map(slug, experienceMarkdownPath));
+const notFoundTwin = (slug: Option.Option<string>) => mdNotFoundResponse(twinDocument(NOT_FOUND_TWIN), Option.map(slug, experienceMarkdownPath));
 
 // Resolve dependencies once; every document request still reads fresh data
 export class Markdown extends Context.Service<
@@ -45,7 +45,7 @@ export class Markdown extends Context.Service<
           return yield* render(request).pipe(
             recoverDataFailure(
               () => `[${documentName(request.url)}]`,
-              () => mdUnavailableResponse(unavailableMarkdownBody(), markdownPath(request))
+              () => mdUnavailableResponse(UNAVAILABLE_MARKDOWN_BODY, markdownPath(request))
             )
           );
         });

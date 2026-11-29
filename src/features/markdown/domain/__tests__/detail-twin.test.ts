@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { buildExperienceMd } from "../twins";
-import { buildNotFoundMd } from "../fallback";
+import { NOT_FOUND_TWIN } from "../fallback";
 import { twinDocument } from "../format";
 import { escapeMd } from "../escape";
 import { experienceSeo } from "@/features/experience/domain/seo";
@@ -104,7 +104,7 @@ it("experience link labels are fixed English labels", () => {
 it("a 404 publishes one English message and a home link", () => {
   // Step A5 collapsed the address/slug prose variants into one English message; the shared dead-end
   // escape always points a reader back into the site.
-  const { body } = buildNotFoundMd();
+  const { body } = NOT_FOUND_TWIN;
 
   assert.include(body, "No page for this address.");
   assert.include(body, "[Home page](https://www.remiforge.dev/index.md)");
@@ -113,13 +113,13 @@ it("a 404 publishes one English message and a home link", () => {
 it("a 404 publishes only the identity facts it can honestly claim", () => {
   // A missing page has no canonical URL and no page type, so the AI reuse note names the facts a
   // page twin publishes, not facts every twin including this one carries.
-  const { facts } = buildNotFoundMd();
+  const { facts } = NOT_FOUND_TWIN;
 
   assert.deepStrictEqual(Object.keys(facts).sort(), ["author", "description", "lang", "title"]);
 });
 
 it("a 404 twin shares its branded title with the HTML head", () => {
-  const { facts, body } = buildNotFoundMd();
+  const { facts, body } = NOT_FOUND_TWIN;
   const { title } = NOT_FOUND_COPY;
 
   assert.strictEqual(facts.title, BRANDED_TITLE(title));

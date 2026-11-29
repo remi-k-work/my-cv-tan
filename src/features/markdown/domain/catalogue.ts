@@ -4,7 +4,7 @@ import { excerpt } from "@/features/experience/domain/helpers";
 import { experienceIdentity, inlineText } from "@/features/experience/domain/seo";
 import { absoluteUrl } from "@/domain/urls";
 import { escapeMdInline } from "./escape";
-import { mdBulletList, mdEmptyMarker, mdIndexEntry, mdLink } from "./format";
+import { mdBulletList, mdIndexEntry, mdLink } from "./format";
 
 // types
 import type { PagePath } from "@/domain/models";
@@ -27,6 +27,7 @@ interface ExperienceLinesInput {
 // constants
 import { DEFAULT_LANGUAGE } from "@/domain/constants";
 import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
+import { MD_EMPTY_MARKER } from "./format";
 
 const LIST_EXCERPT_LENGTH = 140;
 
@@ -59,6 +60,6 @@ const experienceLine = (experience: Experience, mode: ExperienceLinesInput["mode
 // One projection shared by the index and home twin; only the index adds the canonical citation link
 export const experienceLines = ({ experiences, mode }: ExperienceLinesInput) =>
   Array.match(experiences, {
-    onEmpty: () => mdEmptyMarker(),
+    onEmpty: () => MD_EMPTY_MARKER,
     onNonEmpty: (entries) => mdBulletList(Array.map(entries, (experience) => experienceLine(experience, mode))),
   });

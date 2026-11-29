@@ -5,9 +5,9 @@ import { staticPageCopy } from "@/domain/pages";
 import { experienceImageAlt, experienceKeywords, experienceLinks, inlineText } from "@/features/experience/domain/seo";
 import { experienceLines } from "./catalogue";
 import { escapeMd, escapeMdInline } from "./escape";
-import { mdBody, mdBulletList, mdDocumentLinks, mdEmptyMarker, mdFact, mdHeading, mdLink, mdProfileLinks, mdQuote, mdTitledSection } from "./format";
+import { mdBody, mdBulletList, mdDocumentLinks, mdFact, mdHeading, mdLink, mdProfileLinks, mdQuote, mdTitledSection } from "./format";
 import { pageFacts, twinIdentity } from "./models";
-import { canonicalSourceLink, detailPagesSection, pagesSection } from "./twin-nav";
+import { canonicalSourceLink, pagesSection } from "./twin-nav";
 import { translateSource } from "@/domain/helpers";
 
 // types
@@ -32,6 +32,8 @@ type PageDocumentBuilder<P extends PagePath> = (content: PageDocumentContent[P],
 import { CONTACT_PATH, DEFAULT_LANGUAGE, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/discovery";
 import { CONTACT_EMAIL, HOME_LOCATION, SOCIAL_PROFILES } from "@/domain/site";
+import { MD_EMPTY_MARKER } from "./format";
+import { DETAIL_PAGES_SECTION } from "./twin-nav";
 
 // Standalone twins carry their canonical citation and sibling nav; embedded companion twins omit them
 const navBlock = (includeNavigation: boolean, render: () => string) => (includeNavigation ? render() : "");
@@ -63,7 +65,7 @@ const schoolSections = (educationList: EducationList) =>
   mdTitledSection(
     "Education",
     Array.match(educationList, {
-      onEmpty: () => mdEmptyMarker(),
+      onEmpty: () => MD_EMPTY_MARKER,
       onNonEmpty: (entries) =>
         mdBody(
           Array.map(entries, ({ name, year, location, info }) =>
@@ -73,7 +75,7 @@ const schoolSections = (educationList: EducationList) =>
     })
   );
 
-const documentsSection = () => mdTitledSection("Documents", mdDocumentLinks(DOWNLOADABLE_DOCUMENTS));
+const DOCUMENTS_SECTION = mdTitledSection("Documents", mdDocumentLinks(DOWNLOADABLE_DOCUMENTS));
 
 const contactChannels = (canonical: string) =>
   mdTitledSection(
@@ -113,7 +115,7 @@ export const buildHomeMd = (input: HomeMdInput): MarkdownTwin => {
 
 export const buildEducationMd = (input: EducationMdInput): MarkdownTwin => {
   const { educationList } = input;
-  return staticTwinDocument(input, EDUCATION_PATH, () => [schoolSections(educationList), documentsSection()]);
+  return staticTwinDocument(input, EDUCATION_PATH, () => [schoolSections(educationList), DOCUMENTS_SECTION]);
 };
 
 export const buildContactMd = (input: ContactMdInput): MarkdownTwin => staticTwinDocument(input, CONTACT_PATH, (copy) => [contactChannels(copy.canonical)]);
@@ -165,7 +167,7 @@ export const buildExperienceMd = ({ seo, includeNavigation = true }: ExperienceM
         onEmpty: () => "",
         onNonEmpty: (entries) => mdTitledSection("Links", mdBulletList(entries)),
       }),
-      navBlock(includeNavigation, () => detailPagesSection()),
+      navBlock(includeNavigation, () => DETAIL_PAGES_SECTION),
     ]),
   };
 };

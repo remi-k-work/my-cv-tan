@@ -5,7 +5,7 @@ import {
   mdBody,
   mdBulletList,
   mdDocument,
-  mdEmptyMarker,
+  MD_EMPTY_MARKER,
   mdHeading,
   mdDocumentLinks,
   mdFact,
@@ -68,8 +68,8 @@ it("mdDocument joins blocks with blank lines and ends with a newline", () => {
   assert.strictEqual(mdDocument(["", " \n\t "]), "");
 });
 
-it("mdEmptyMarker wraps the fixed English marker in emphasis after escaping", () => {
-  assert.strictEqual(mdEmptyMarker(), "_No entries._");
+it("MD_EMPTY_MARKER wraps the fixed English marker in emphasis after escaping", () => {
+  assert.strictEqual(MD_EMPTY_MARKER, "_No entries._");
 });
 
 it("mdProfileLinks renders one explicit Markdown link per profile", () => {

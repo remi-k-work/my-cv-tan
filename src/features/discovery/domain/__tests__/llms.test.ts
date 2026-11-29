@@ -1,7 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import { AI_NOTES, buildLlmsTxt, SITE_OPENING, unavailableIndexBody } from "../llms";
 import { escapeMd } from "@/features/markdown/domain/escape";
-import { unavailableMarkdownBody } from "@/features/markdown/domain/fallback";
+import { UNAVAILABLE_MARKDOWN_BODY } from "@/features/markdown/domain/fallback";
 import { buildHomeMd } from "@/features/markdown/domain/twins";
 import { twinDocument } from "@/features/markdown/domain/format";
 import { CONTACT_EMAIL, PERSON_DESCRIPTION } from "@/domain/site";
@@ -135,7 +135,7 @@ it("the index and home twin share one experience listing, with canonical citatio
 });
 
 it("the unavailable twin publishes fixed English prose", () => {
-  const body = unavailableMarkdownBody();
+  const body = UNAVAILABLE_MARKDOWN_BODY;
 
   assert.include(body, "# Content temporarily unavailable");
   assert.include(body, "The required portfolio content could not be loaded. Please try again shortly.");

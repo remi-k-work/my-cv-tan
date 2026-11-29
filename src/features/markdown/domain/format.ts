@@ -55,7 +55,7 @@ export const mdDocument = (blocks: ReadonlyArray<string>) => {
   // An empty block list is an empty representation, not a document containing one blank line
   return String.isEmpty(body) ? "" : `${body}\n`;
 };
-export const mdEmptyMarker = () => `_${escapeMdInline("No entries.")}_`;
+export const MD_EMPTY_MARKER = `_${escapeMdInline("No entries.")}_`;
 
 export const mdLink = (label: string, href: string) =>
   pipe(
