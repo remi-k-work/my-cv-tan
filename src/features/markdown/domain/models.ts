@@ -21,7 +21,7 @@ export interface TwinOptions {
   readonly includeNavigation?: boolean;
 }
 
-export interface PageContent {
+interface PageContent {
   readonly experienceList: ExperienceList;
   readonly educationList: EducationList;
 }

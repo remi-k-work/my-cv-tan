@@ -20,7 +20,7 @@ import type { PageIdentity, PagePath, PreferredLanguage, Translate } from "./mod
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "./constants";
 import { HOME_TITLE, PERSON_DESCRIPTION, SITE_DESCRIPTION } from "./site";
 
-export type StaticPageType = "overview" | "education" | "contact";
+type StaticPageType = "overview" | "education" | "contact";
 
 // A static page resolved for one reader: the localized copy the HTML head, Markdown twin and sitemap all publish
 export interface StaticPageCopy extends PageIdentity {

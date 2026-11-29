@@ -13,7 +13,7 @@ import { INDEXABLE_ROBOTS, NEGOTIATED_DOCUMENT_CACHE, NOINDEX_FOLLOW, NO_STORE, 
 import { CONTENT_SIGNAL, SITEMAP_INDEX } from "@/domain/discovery";
 
 // Pinned Markdown variants remove these tokens; every other negotiated document emits them.
-export const NEGOTIATION_VARY_TOKENS = ["Cookie", "Accept-Language"] as const;
+const NEGOTIATION_VARY_TOKENS = ["Cookie", "Accept-Language"] as const;
 
 const BASE_HEADERS = { "Content-Signal": CONTENT_SIGNAL, "X-Content-Type-Options": "nosniff" } as const;
 const SHARED_HEADERS = { ...BASE_HEADERS, Link: AI_DISCOVERY_LINK_HEADER } as const;

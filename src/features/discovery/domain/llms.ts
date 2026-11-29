@@ -69,7 +69,7 @@ const PAGES_SECTION = mdTitledSection(
 const OPTIONAL_SECTION = mdTitledSection("Optional", mdDocumentLinks(DOWNLOADABLE_DOCUMENTS));
 const PROFILES_SECTION = mdTitledSection("Profiles", mdBulletList(mdProfileLinks(SOCIAL_PROFILES)));
 
-const experienceSection = (title: string, experiences: ExperienceList) =>
+const experienceIndexSection = (title: string, experiences: ExperienceList) =>
   Array.match(experiences, {
     // An empty file list has no discovery value; omit its section rather than publishing a bullet
     // without the link every llms.txt file-list item requires
@@ -86,8 +86,8 @@ export const buildLlmsTxt = (experienceList: ExperienceList) => {
     ABOUT_DETAILS,
     INDEX_NOTES,
     PAGES_SECTION,
-    experienceSection("Work Experience", employment),
-    experienceSection("Portfolio Projects", projects),
+    experienceIndexSection("Work Experience", employment),
+    experienceIndexSection("Portfolio Projects", projects),
     PROFILES_SECTION,
     OPTIONAL_SECTION,
   ]);
