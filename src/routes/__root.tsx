@@ -9,6 +9,7 @@ import { getLocale, getTranslationsSnapshot, useGT } from "gt-tanstack-start";
 import { rootHead } from "@/features/document-head/domain/root-head";
 import { headLanguage, headRobots } from "@/features/document-head/domain/route-head";
 import { documentHeaders } from "@/lib/http-response";
+import { primeLocalizedCopy } from "@/services/localized-copy";
 import { preferredLanguageFromLocale } from "@/domain/helpers";
 
 // components
@@ -39,7 +40,13 @@ export const Route = createRootRoute({
   headers: ({ matches }) => documentHeaders(headLanguage(matches), headRobots(matches)),
   loader: async () => {
     const locale = getLocale();
-    return { locale, preferredLanguage: preferredLanguageFromLocale(locale), translations: await getTranslationsSnapshot(locale) } as const;
+    const preferredLanguage = preferredLanguageFromLocale(locale);
+    // Load the dictionary GTProvider hydrates with, then bind the synchronous translate that the
+    // head and JSON-LD builders read from; both resolve against the same committed dictionary, so
+    // priming here guarantees no `head()` can observe an unprimed language on this navigation
+    const translations = await getTranslationsSnapshot(locale);
+    await primeLocalizedCopy(preferredLanguage);
+    return { locale, preferredLanguage, translations } as const;
   },
   component: RootComponent,
   shellComponent: RootDocument,

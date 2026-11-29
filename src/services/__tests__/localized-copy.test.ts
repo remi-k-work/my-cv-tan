@@ -7,7 +7,7 @@ import { Effect } from "effect";
 import { initializeGT } from "gt-tanstack-start";
 import gtConfig from "../../../gt.config.json";
 import { loadTranslations, translateFor } from "@/lib/gt-translations";
-import { LocalizedCopy } from "@/services/localized-copy";
+import { LocalizedCopy, primeLocalizedCopy } from "@/services/localized-copy";
 
 // Initializes the GT runtime the way the router does, so resolving a language reads the same
 // committed dictionary a request does
@@ -19,27 +19,28 @@ it("reads the English source for a language that has not been resolved", () => {
   assert.strictEqual(translateFor("en")("Home"), "Home");
 });
 
+it("primeLocalizedCopy binds the synchronous read before any head() runs", async () => {
+  // The root loader awaits this for the language it negotiated, so the very function it gets back
+  // is the one every head and JSON-LD builder later reads synchronously
+  const primed = await primeLocalizedCopy("pl");
+
+  assert.strictEqual(translateFor("pl"), primed);
+  assert.strictEqual(primed("Home"), "Dom");
+  assert.strictEqual(primed("Contact"), "Kontakt");
+});
+
 describe("LocalizedCopy", () => {
-  it.effect("resolve primes the language and translate reads it back synchronously", () =>
-    Effect.gen(function* () {
-      const localized = yield* LocalizedCopy;
-      const resolved = yield* localized.resolve("pl");
-
-      assert.strictEqual(resolved("Home"), "Dom");
-      // The synchronous read is the very function resolve produced, so head() cannot diverge
-      assert.strictEqual(localized.translate("pl"), resolved);
-      assert.strictEqual(localized.translate("pl")("Contact"), "Kontakt");
-    }).pipe(Effect.provide(LocalizedCopy.layer))
-  );
-
-  it.effect("resolve reuses the cached translate instead of resolving again", () =>
+  it.effect("resolve hands back the primed translate instead of rebuilding it", () =>
     Effect.gen(function* () {
       const localized = yield* LocalizedCopy;
       const first = yield* localized.resolve("pl");
       const second = yield* localized.resolve("pl");
 
-      // The committed dictionaries are static, so the second resolve must not rebuild the function
+      // The committed dictionaries are static, so resolving again must reuse the same function
+      assert.strictEqual(first, translateFor("pl"));
       assert.strictEqual(second, first);
+      assert.strictEqual(localized.translate("pl"), first);
+      assert.strictEqual(first("Home"), "Dom");
     }).pipe(Effect.provide(LocalizedCopy.layer))
   );
 
