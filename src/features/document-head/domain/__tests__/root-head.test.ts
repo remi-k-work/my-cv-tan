@@ -4,9 +4,13 @@ import { rootHead } from "../root-head";
 import { homeHead, contactHead, educationHead, experienceHead } from "../page-head";
 import { AI_DISCOVERY_LINKS, authorLink, canonicalLink, joinLinkHeader, LLMS_DISCOVERY_LINK, markdownRepresentationLink, SITEMAP_LINK } from "@/domain/links";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/http";
+import { initializeTranslations } from "@/testing/translations";
 
 // types
 import type { LinkTag } from "@/domain/links";
+
+// The error heads resolve their copy through the primed dictionary, so prime before asserting Polish
+await initializeTranslations();
 
 it("root metadata defaults to noindex and complete page heads explicitly allow indexing", () => {
   assert.include(JSON.stringify(ROOT_HEAD.meta), `"content":"${NOINDEX_FOLLOW}"`);

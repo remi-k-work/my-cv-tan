@@ -120,7 +120,7 @@ it("a 404 publishes only the identity facts it can honestly claim", () => {
 
 it("a 404 twin shares its branded title with the HTML head", () => {
   const { facts, body } = buildNotFoundMd();
-  const { title } = NOT_FOUND_COPY.en;
+  const { title } = NOT_FOUND_COPY;
 
   assert.strictEqual(facts.title, BRANDED_TITLE(title));
   assert.include(body, `# ${title}`);

@@ -3,6 +3,10 @@
 import { assert, it } from "@effect/vitest";
 import { notFoundHead, unavailableHead } from "../fallback";
 import { NOINDEX_FOLLOW } from "@/domain/http";
+import { initializeTranslations } from "@/testing/translations";
+
+// The error copy now reads the primed dictionary, so prime both languages before asserting Polish
+await initializeTranslations();
 
 it("unavailableHead publishes a canonical noindex head with no JSON-LD", () => {
   const fallback = unavailableHead("/contact");

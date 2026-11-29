@@ -10,7 +10,7 @@ import { GTProvider, initializeGT } from "gt-tanstack-start";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import gtConfig from "../../../../../gt.config.json";
-import { loadTranslations } from "@/lib/gt-translations";
+import { loadTranslations, translateFor } from "@/lib/gt-translations";
 import { primeLocalizedCopy } from "@/services/localized-copy";
 import { contactHead, educationHead, experienceHead, homeHead } from "../page-head";
 import { rootHead } from "../root-head";
@@ -144,8 +144,8 @@ it("a not-found document carries the root's fallback copy and no canonical, whil
   const document = mergeHeads([rootHead(notFoundMatches), leaf]);
 
   assert.deepStrictEqual(leaf, { meta: [], links: [], scripts: [] });
-  assert.strictEqual(document.title, BRANDED_TITLE(NOT_FOUND_COPY.pl.title));
-  assert.strictEqual(document.tagsOf("name", "description"), NOT_FOUND_COPY.pl.description);
+  assert.strictEqual(document.title, BRANDED_TITLE(translateFor("pl")(NOT_FOUND_COPY.title)));
+  assert.strictEqual(document.tagsOf("name", "description"), translateFor("pl")(NOT_FOUND_COPY.description));
   assert.strictEqual(document.tagsOf("name", "robots"), NOINDEX_FOLLOW);
   // The fallback's copy wins the merge against the root's own defaults, which is what a browser reads
   assert.notStrictEqual(document.tagsOf("name", "description"), SITE_DESCRIPTION);
@@ -168,8 +168,8 @@ it("a page whose data is unavailable publishes its own fallback beside the site-
 
   const document = mergeHeads([rootHead(successMatches), unavailable]);
 
-  assert.strictEqual(document.title, BRANDED_TITLE(UNAVAILABLE_COPY.pl.title));
-  assert.strictEqual(document.tagsOf("name", "description"), UNAVAILABLE_COPY.pl.description);
+  assert.strictEqual(document.title, BRANDED_TITLE(translateFor("pl")(UNAVAILABLE_COPY.title)));
+  assert.strictEqual(document.tagsOf("name", "description"), translateFor("pl")(UNAVAILABLE_COPY.description));
   assert.strictEqual(document.tagsOf("name", "robots"), NOINDEX_FOLLOW);
   assert.deepStrictEqual(relsOf(document.links, "canonical"), [{ rel: "canonical", href: "https://www.remiforge.dev/contact" }]);
   // The root's discovery links survive, and the error head adds no structured data
@@ -178,11 +178,13 @@ it("a page whose data is unavailable publishes its own fallback beside the site-
 });
 
 it("the not-found head and the not-found page tell a crawler and a visitor the same story", () => {
-  // Both surfaces describe one document, and both read NOT_FOUND_COPY: a string re-authored on
-  // either side would hand the SERP summary one title and the reader another.
+  // Both surfaces describe one document, and both read the same English source through the
+  // dictionary: a string re-authored on either side would hand the SERP summary one title and the
+  // reader another.
   for (const preferredLanguage of ["en", "pl"] as const) {
     const head = notFoundHead(preferredLanguage);
-    const copy = NOT_FOUND_COPY[preferredLanguage];
+    const localize = translateFor(preferredLanguage);
+    const copy = { title: localize(NOT_FOUND_COPY.title), description: localize(NOT_FOUND_COPY.description) };
     // The page reads its language from the GT provider, the same way the document shell hands it one
     const page = renderToStaticMarkup(createElement(GTProvider, { locale: preferredLanguage, translations: {} }, createElement(NotFoundPage)));
 

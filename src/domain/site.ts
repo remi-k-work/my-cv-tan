@@ -10,9 +10,6 @@
 import { Array } from "effect";
 import { msg } from "gt-i18n";
 
-// types
-import type { PreferredLanguage } from "./models";
-
 export const SITE_URL = "https://www.remiforge.dev";
 export const HOME_URL = `${SITE_URL}/`;
 export const AUTHOR_URL = HOME_URL;
@@ -68,12 +65,15 @@ export const CONTACT_EMAIL = "remi.k.work@proton.me";
 export const GLOBAL_SOCIAL_IMAGE = { src: `${SITE_URL}/opengraph-image.jpg`, mime: "image/jpeg", width: 1200, height: 630 } as const;
 export const AVATAR = { src: `${SITE_URL}/avatar.jpg`, width: 288, height: 288 } as const;
 
+// The error documents are localized like any other surface: one English source per state, and the
+// dictionary decides the reader's language; the Markdown 404/503 twins publish the English source
+// directly, because they are English documents by design
 export const NOT_FOUND_COPY = {
-  en: { title: "Not Found", description: "The requested page could not be found." },
-  pl: { title: "Nie znaleziono", description: "Nie znaleziono żądanej strony." },
-} as const satisfies Readonly<Record<PreferredLanguage, { title: string; description: string }>>;
+  title: msg("Not Found"),
+  description: msg("The requested page could not be found."),
+} as const;
 
 export const UNAVAILABLE_COPY = {
-  en: { title: "Page unavailable", description: "This page is temporarily unavailable." },
-  pl: { title: "Strona niedostępna", description: "Ta strona jest tymczasowo niedostępna." },
-} as const satisfies Readonly<Record<PreferredLanguage, { title: string; description: string }>>;
+  title: msg("Page unavailable"),
+  description: msg("This page is temporarily unavailable."),
+} as const;

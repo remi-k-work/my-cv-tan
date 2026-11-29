@@ -3,9 +3,12 @@ import { useId } from "react";
 
 // services, features, and other libraries
 import { useLocale } from "gt-tanstack-start";
-import { matchPreferredLanguage, preferredLanguageFromLocale } from "@/domain/helpers";
+import { translateFor } from "@/lib/gt-translations";
+import { preferredLanguageFromLocale } from "@/domain/helpers";
 
 // constants
+import { HOME_PATH } from "@/domain/constants";
+import { STATIC_PAGES } from "@/domain/pages";
 import { NOT_FOUND_COPY } from "@/domain/site";
 
 export function NotFoundPage() {
@@ -13,11 +16,12 @@ export function NotFoundPage() {
   const preferredLanguage = preferredLanguageFromLocale(useLocale());
   // The <head> publishes the same two strings for this same document, so the page reads them from
   // the error-document declaration instead of restating them where a crawler cannot see them
-  const { title: heading, description: explanation } = NOT_FOUND_COPY[preferredLanguage];
-  // The link back home is nav chrome: it comes from the same static per-language copy the heading
-  // above reads, so the error document stays fully translated even when the GT dictionary is
-  // unavailable — the one moment a fallback document cannot rely on it
-  const homeLabel = matchPreferredLanguage(preferredLanguage, "Home page", "Strona główna");
+  const localize = translateFor(preferredLanguage);
+  const heading = localize(NOT_FOUND_COPY.title);
+  const explanation = localize(NOT_FOUND_COPY.description);
+  // The link back home is nav chrome: it reuses the home page's catalogue label, so the trail, the
+  // header nav and this escape link all name the same destination exactly alike
+  const homeLabel = localize(STATIC_PAGES[HOME_PATH].label);
 
   return (
     <section aria-labelledby={headingId} className="mx-auto flex max-w-4xl flex-col items-center gap-4 px-4 py-12 text-center">

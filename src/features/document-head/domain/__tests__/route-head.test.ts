@@ -3,8 +3,12 @@ import { headLanguage, headRobots, routeHead } from "../route-head";
 import { rootHead } from "../root-head";
 import { homeHead } from "../page-head";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/http";
+import { initializeTranslations } from "@/testing/translations";
 
 import type { PageHead } from "../models";
+
+// The error heads resolve their copy through the primed dictionary, so prime before asserting Polish
+await initializeTranslations();
 
 // The loader payload shapes headLanguage sees: a valid locale, an unsupported
 // one, and a missing match entry (404 / SSR shell renders before the root loader resolves)

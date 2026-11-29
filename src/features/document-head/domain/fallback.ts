@@ -3,6 +3,7 @@
 // document is noindex and has none
 
 // services, features, and other libraries
+import { translateFor } from "@/lib/gt-translations";
 import { absoluteUrl } from "@/domain/urls";
 import { canonicalLink } from "@/domain/links";
 
@@ -28,12 +29,14 @@ const errorHead = (title: string, description: string, links: Array<LinkTag>): P
 
 // A data-unavailable (503) document for a route that is still named: it keeps that route's canonical
 export const unavailableHead = (pagePath: string, preferredLanguage: PreferredLanguage = DEFAULT_LANGUAGE): PageHead => {
-  const { title, description } = UNAVAILABLE_COPY[preferredLanguage];
-  return errorHead(title, description, [canonicalLink(absoluteUrl(pagePath))]);
+  const localize = translateFor(preferredLanguage);
+
+  return errorHead(localize(UNAVAILABLE_COPY.title), localize(UNAVAILABLE_COPY.description), [canonicalLink(absoluteUrl(pagePath))]);
 };
 
 // A not-found (404) document with no route to name: it publishes no canonical
 export const notFoundHead = (preferredLanguage: PreferredLanguage = DEFAULT_LANGUAGE): PageHead => {
-  const { title, description } = NOT_FOUND_COPY[preferredLanguage];
-  return errorHead(title, description, []);
+  const localize = translateFor(preferredLanguage);
+
+  return errorHead(localize(NOT_FOUND_COPY.title), localize(NOT_FOUND_COPY.description), []);
 };

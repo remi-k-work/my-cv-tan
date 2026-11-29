@@ -5,7 +5,6 @@ import { mdBody, mdDocument, mdHeading } from "./format";
 import { escapeMd } from "./escape";
 
 // constants
-import { DEFAULT_LANGUAGE } from "@/domain/constants";
 import { NOT_FOUND_COPY } from "@/domain/site";
 
 // Error prose belongs to the English source document, so it never depends on the visitor's locale
@@ -15,7 +14,8 @@ const NOT_FOUND_MESSAGE = "No page for this address.";
 const UNAVAILABLE_MESSAGE = "The required portfolio content could not be loaded. Please try again shortly.";
 
 export const buildNotFoundMd = () => {
-  const { title } = NOT_FOUND_COPY[DEFAULT_LANGUAGE];
+  // The English twin publishes the English source, not a reader's translation
+  const { title } = NOT_FOUND_COPY;
 
   return {
     facts: twinBaseFacts(title, NOT_FOUND_MESSAGE),
