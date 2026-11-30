@@ -1,9 +1,9 @@
 // services, features, and other libraries
-import { Array, Match, Option, Predicate, Record, pipe } from "effect";
+import { Array, Option, Predicate, Record, pipe } from "effect";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
-import type { Translate } from "@/domain/models";
+import type { ImageFacts, Translate } from "@/domain/models";
 import type { JsonLdNode, JsonLdNodes, JsonLdObject } from "./models";
 
 // The page-node vocabulary this module's builders share with the graph assemblers
@@ -101,7 +101,10 @@ export const collectionNode = ({ id, name, language, parts, url }: CollectionNod
     hasPart: nonEmptyOrUndefined(parts),
   });
 
-export const imageObject = (url: string, width: number, height: number) => ({ "@type": "ImageObject", url, width, height }) as const;
+// One ImageObject shape fed straight from any image descriptor (global banner, avatar, screenshot),
+// so callers never destructure to positional arguments and no site re-spells the node by hand
+export const imageObject = ({ src, width, height }: Pick<ImageFacts, "src" | "width" | "height">) =>
+  ({ "@type": "ImageObject", url: src, width, height }) as const;
 
 export const breadcrumb = (translate: Translate, url: string, name: string) =>
   ({
@@ -132,21 +135,20 @@ export const experienceItemNode = ({
   image,
   repository,
 }: ExperienceItemNodeInput): JsonLdNode =>
-  Match.value(employment).pipe(
-    Match.when(true, () => ({
-      // EmployeeRole describes employment without implying that a historical role is current.
-      // Known limitation: the dataset carries no structured start/end dates, so the role is not
-      // date-bounded; a date-aware employment model is a separate content project.
-      "@type": "EmployeeRole",
-      "@id": id,
-      roleName: role,
-      description,
-      // The role's member edge records the person without claiming this historical job is current
-      member: { "@id": PERSON_ID },
-      mainEntityOfPage: { "@id": url },
-    })),
-    Match.when(false, () =>
-      definedNode({
+  employment
+    ? {
+        // EmployeeRole describes employment without implying that a historical role is current.
+        // Known limitation: the dataset carries no structured start/end dates, so the role is not
+        // date-bounded; a date-aware employment model is a separate content project.
+        "@type": "EmployeeRole",
+        "@id": id,
+        roleName: role,
+        description,
+        // The role's member edge records the person without claiming this historical job is current
+        member: { "@id": PERSON_ID },
+        mainEntityOfPage: { "@id": url },
+      }
+    : definedNode({
         "@type": Predicate.isUndefined(repository) ? "CreativeWork" : "SoftwareSourceCode",
         "@id": id,
         name: role,
@@ -160,10 +162,7 @@ export const experienceItemNode = ({
         // The same join the Markdown twin's `skills` fact publishes, so the two spellings cannot drift
         keywords: keywordsText(keywords),
         codeRepository: repository,
-      })
-    ),
-    Match.exhaustive
-  );
+      });
 
 // Extends the site Person without allowing edge data to redirect the shared entity's identity
 export const personEdge = (fields: JsonLdObject): JsonLdNode => ({

@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Match, Option, pipe } from "effect";
+import { Array, Option, pipe } from "effect";
 import { msg } from "gt-i18n";
 
 // types
@@ -23,20 +23,18 @@ export const globalSocialImage = (translate: Translate): SocialImage => ({
 });
 
 const articleTags = (ogType: "website" | "article", articleSection: SocialMetaInput["articleSection"]): ReadonlyArray<MetaTag> =>
-  Match.value(ogType).pipe(
-    Match.when("website", () => []),
-    // Only document-like detail pages claim article authorship and a section
-    Match.when("article", () => [
-      { property: "article:author", content: AUTHOR_URL },
-      { property: "article:publisher", content: PUBLISHER_URL },
-      ...pipe(
-        Option.fromUndefinedOr(articleSection),
-        Option.map((section) => ({ property: "article:section", content: section })),
-        Option.toArray
-      ),
-    ]),
-    Match.exhaustive
-  );
+  ogType === "website"
+    ? []
+    : [
+        // Only document-like detail pages claim article authorship and a section
+        { property: "article:author", content: AUTHOR_URL },
+        { property: "article:publisher", content: PUBLISHER_URL },
+        ...pipe(
+          Option.fromUndefinedOr(articleSection),
+          Option.map((section) => ({ property: "article:section", content: section })),
+          Option.toArray
+        ),
+      ];
 
 export const socialMeta = ({
   title,

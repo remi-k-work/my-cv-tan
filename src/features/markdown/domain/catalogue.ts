@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Match } from "effect";
+import { Array } from "effect";
 import { experienceDescription, experienceSourceIdentity, inlineText } from "@/features/experience/domain/seo";
 import { absoluteUrl } from "@/domain/urls";
 import { escapeMdInline } from "./escape";
@@ -39,11 +39,9 @@ const experienceLine = (experience: Experience, mode: ExperienceLinesInput["mode
   const summary = `${experienceDescription(experience)} (${inlineText(experience.year)})`;
   const twin = absoluteUrl(identity.markdownPath);
 
-  return Match.value(mode).pipe(
-    Match.when("twin", () => `${mdLink(identity.title, twin)}: ${escapeMdInline(summary)}`),
-    Match.when("index", () => mdIndexEntry(identity.title, identity.canonical, twin, summary)),
-    Match.exhaustive
-  );
+  return mode === "twin"
+    ? `${mdLink(identity.title, twin)}: ${escapeMdInline(summary)}`
+    : mdIndexEntry(identity.title, identity.canonical, twin, summary);
 };
 
 // One projection shared by the index and home twin; only the index adds the canonical citation link

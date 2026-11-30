@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, HashMap, Option, String, flow, pipe } from "effect";
+import { Array, Option, String, flow, pipe } from "effect";
 import { isCrawlablePath } from "./robots";
 import { experienceScreenshot, experienceSourceIdentity } from "@/features/experience/domain/seo";
 import { absoluteUrl } from "@/domain/urls";
@@ -13,7 +13,9 @@ import { DOWNLOADABLE_DOCUMENT_PATHS } from "@/domain/public-documents";
 import { STATIC_PAGE_PATHS, sourceStaticPage } from "@/domain/pages";
 import { GLOBAL_SOCIAL_IMAGE } from "@/domain/site";
 
-const XML_ENTITIES: HashMap.HashMap<string, string> = HashMap.fromIterable([
+// The five characters XML reserves, mapped to their entity references; a plain Map keeps the lookup
+// a direct `get ?? character` instead of a HashMap + Option round-trip
+const XML_ENTITIES = new Map([
   ["&", "&amp;"],
   ["<", "&lt;"],
   [">", "&gt;"],
@@ -24,8 +26,7 @@ const XML_ENTITIES: HashMap.HashMap<string, string> = HashMap.fromIterable([
 const XML_INVALID_CHARACTERS = /[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
 const XML_SPECIAL_CHARACTERS = /[&<>"']/g;
 
-const replaceXmlEntities = (value: string) =>
-  value.replace(XML_SPECIAL_CHARACTERS, (character) => Option.getOrElse(HashMap.get(XML_ENTITIES, character), () => character));
+const replaceXmlEntities = (value: string) => value.replace(XML_SPECIAL_CHARACTERS, (character) => XML_ENTITIES.get(character) ?? character);
 
 // XML 1.0 cannot represent these controls or lone surrogates, even as entity references
 const escapeXml = flow(String.replace(XML_INVALID_CHARACTERS, ""), replaceXmlEntities);

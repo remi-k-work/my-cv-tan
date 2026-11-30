@@ -3,6 +3,7 @@
 
 // services, features, and other libraries
 import { Array } from "effect";
+import { imageObject } from "./nodes";
 
 // types
 import type { Translate } from "@/domain/models";
@@ -31,7 +32,7 @@ import { SITE_LANGUAGES } from "@/domain/language";
 // The address is protocol data: locality and country code stay as authored, and only the human
 // readable `homeLocation.name` below goes through the dictionary
 const POSTAL_ADDRESS = { "@type": "PostalAddress", addressLocality: HOME_LOCALITY, addressCountry: HOME_COUNTRY } as const;
-const AVATAR_IMAGE_OBJECT = { "@type": "ImageObject", url: AVATAR.src, width: AVATAR.width, height: AVATAR.height } as const;
+const AVATAR_IMAGE_OBJECT = imageObject(AVATAR);
 
 const homePlace = (localize: Translate) => ({ "@type": "Place", name: localize(HOME_LOCATION), address: POSTAL_ADDRESS }) as const;
 

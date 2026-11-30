@@ -3,7 +3,7 @@
 // decide what a document says; this module decides how it travels on the wire.
 
 // services, features, and other libraries
-import { Array, Match, Option, Record, String, pipe } from "effect";
+import { Array, Option, Record, String, pipe } from "effect";
 import { aiDiscoveryLinkHeader, canonicalLink, joinLinkHeader, AI_DISCOVERY_LINK_HEADER, AI_DISCOVERY_LINKS } from "@/domain/links";
 
 // types
@@ -108,12 +108,7 @@ export const mdResponse = (input: { readonly body: string; readonly canonical: s
     ...locationHeader(absoluteUrl(input.markdownPath)),
   });
 
-const failureStatusHeaders = (status: 404 | 503) =>
-  Match.value(status).pipe(
-    Match.when(503, () => SERVICE_UNAVAILABLE_HEADERS),
-    Match.when(404, () => UNAVAILABLE_HEADERS),
-    Match.exhaustive
-  );
+const failureStatusHeaders = (status: 404 | 503) => (status === 503 ? SERVICE_UNAVAILABLE_HEADERS : UNAVAILABLE_HEADERS);
 
 const mdFailureResponse = (body: string, status: 404 | 503, contentLocation?: string) =>
   responseEnvelope(status, body, {

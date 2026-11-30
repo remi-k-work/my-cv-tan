@@ -37,7 +37,7 @@ interface PageGraphSpec extends Localizer {
 import { CONTACT_EMAIL, EXPERIENCE_LIST_ID, GLOBAL_SOCIAL_IMAGE, PERSON_ID, PORTFOLIO_LIST_ID } from "@/domain/site";
 
 // Matches the og:image published on static pages so JSON-LD extractors see the same sized asset
-const STATIC_PRIMARY_IMAGE = imageObject(GLOBAL_SOCIAL_IMAGE.src, GLOBAL_SOCIAL_IMAGE.width, GLOBAL_SOCIAL_IMAGE.height);
+const STATIC_PRIMARY_IMAGE = imageObject(GLOBAL_SOCIAL_IMAGE);
 
 // Builds the page node and its breadcrumb trail from the canonical identity every other surface cites
 const pageGraph = ({ type, url, name, description, language, translate, mainEntity, primaryImageOfPage, relatedLinks }: PageGraphSpec): JsonLdNodes => [
@@ -165,11 +165,7 @@ export const experienceJsonLd = ({ experience, language, translate, canonical: u
   const employment = isEmployment(experience);
   const itemId = `${url}#${employment ? "organization-role" : "project"}`;
 
-  const image = pipe(
-    screenshot,
-    Option.map(({ src, width, height }) => imageObject(src, width, height)),
-    Option.getOrUndefined
-  );
+  const image = pipe(screenshot, Option.map(imageObject), Option.getOrUndefined);
 
   const keywords = experienceKeywords(experience);
   const links = experienceLinks(experience);

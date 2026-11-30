@@ -105,7 +105,7 @@ it("collectionNode omits an empty parts list instead of publishing an empty arra
 });
 
 it("imageObject builds a sized ImageObject", () => {
-  assert.deepStrictEqual(imageObject("https://www.remiforge.dev/img.jpg", 100, 200), {
+  assert.deepStrictEqual(imageObject({ src: "https://www.remiforge.dev/img.jpg", width: 100, height: 200 }), {
     "@type": "ImageObject",
     url: "https://www.remiforge.dev/img.jpg",
     width: 100,
@@ -162,7 +162,7 @@ const itemInput = {
 } as const;
 
 it("experienceItemNode builds the project node with its verified repository and sized image", () => {
-  const image = imageObject("https://www.remiforge.dev/images/01-a.webp", 1600, 900);
+  const image = imageObject({ src: "https://www.remiforge.dev/images/01-a.webp", width: 1600, height: 900 });
   const node = experienceItemNode({
     ...itemInput,
     image,
