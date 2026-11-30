@@ -8,10 +8,8 @@ import {
   AI_DISCOVERY_LINKS,
   aiDiscoveryLinkHeader,
   authorLink,
-  canonicalAndDiscoveryLinks,
   canonicalLink,
   joinLinkHeader,
-  LLMS_DISCOVERY_LINK,
   markdownRepresentationLink,
   SITEMAP_LINK,
 } from "@/domain/links";
@@ -43,17 +41,6 @@ it("quoted Link parameters cannot escape their values", () => {
   );
 });
 
-it("HTML representation links add the single English Markdown twin after canonical and discovery links", () => {
-  const canonical = "https://www.remiforge.dev/";
-
-  // A page head composes these two declarations: canonical (plus any discovery) first, then its twin
-  assert.deepStrictEqual(canonicalAndDiscoveryLinks(canonical, AI_DISCOVERY_LINKS), [canonicalLink(canonical), ...AI_DISCOVERY_LINKS]);
-  assert.deepStrictEqual(
-    [...canonicalAndDiscoveryLinks(canonical), markdownRepresentationLink("/index.md")],
-    [canonicalLink(canonical), markdownRepresentationLink("/index.md")]
-  );
-});
-
 it("a Markdown alternate names the English source document without claiming hreflang", () => {
   const link = markdownRepresentationLink("/index.md");
   assert.deepStrictEqual(link, { rel: "alternate", type: "text/markdown", href: "https://www.remiforge.dev/index.md" });
@@ -78,12 +65,14 @@ it("discovery response headers omit the document currently being served", () => 
   assert.strictEqual(aiDiscoveryLinkHeader(LLMS_TXT_INDEX.url), "");
 });
 
-it("discovery links declare the sitemap and the canonical llms index", () => {
+it("discovery links declare the sitemap and every catalogued AI index", () => {
   assert.deepStrictEqual(SITEMAP_LINK, { rel: "sitemap", href: "https://www.remiforge.dev/sitemap.xml" });
-  assert.deepStrictEqual(LLMS_DISCOVERY_LINK, {
-    rel: "describedby",
-    type: "text/plain",
-    title: "llms.txt",
-    href: "https://www.remiforge.dev/llms.txt",
-  });
+  assert.deepStrictEqual(AI_DISCOVERY_LINKS, [
+    {
+      rel: "describedby",
+      type: "text/plain",
+      title: LLMS_TXT_INDEX.name,
+      href: LLMS_TXT_INDEX.url,
+    },
+  ]);
 });

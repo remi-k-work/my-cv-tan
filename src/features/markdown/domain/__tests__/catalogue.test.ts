@@ -1,8 +1,7 @@
 import { assert, it } from "@effect/vitest";
-import { PAGE_ENTRIES, experienceEntry, experienceLines, pageEntry } from "../catalogue";
+import { PAGE_ENTRIES, experienceLines, pageEntry } from "../catalogue";
 import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { absoluteUrl } from "@/domain/urls";
-import { experienceSeo } from "@/features/experience/domain/seo";
 import { sampleEmployment } from "@/testing/fixtures";
 
 it("the catalogue declares every static page exactly once", () => {
@@ -28,17 +27,6 @@ it("page entries advertise the canonical HTML URL and their single English twin"
     assert.include(absoluteUrl(entry.mdHref), ".md");
     assert.isString(entry.summary);
   }
-});
-
-it("experience entries carry only index metadata for the English source document", () => {
-  const seo = experienceSeo({ experience: sampleEmployment, preferredLanguage: "en" });
-  const entry = experienceEntry(seo);
-
-  assert.strictEqual(entry.name, seo.title);
-  assert.strictEqual(entry.canonical, seo.canonical);
-  assert.strictEqual(entry.mdHref, seo.markdownPath);
-  assert.isUndefined(entry.summary);
-  assert.strictEqual(absoluteUrl(entry.mdHref), `${seo.canonical}.md`);
 });
 
 it("experience index summaries collapse authored whitespace before truncation", () => {

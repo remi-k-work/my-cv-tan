@@ -18,7 +18,6 @@ import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { documentHeaders, sitemapResponse, txtResponse } from "@/lib/http-response";
 import { translateFor } from "@/lib/gt-translations";
 import { STATIC_PAGES, STATIC_PAGE_PATHS, staticPageCopy } from "@/domain/pages";
-import { translateSource } from "@/domain/helpers";
 import { DEFAULT_LANGUAGE, SITE_LANGUAGES } from "@/domain/constants";
 import { initializeTranslations } from "@/testing/translations";
 import { sampleEmployment, samplePortfolio } from "@/testing/fixtures";
@@ -131,8 +130,8 @@ describe("the machine-readable surfaces stay English", () => {
 
     for (const path of STATIC_PAGE_PATHS) {
       const twin = twins[path];
-      const source = staticPageCopy(path, DEFAULT_LANGUAGE, translateSource);
-      const polish = staticPageCopy(path, "pl", translateFor("pl"));
+      const source = staticPageCopy(path, DEFAULT_LANGUAGE);
+      const polish = staticPageCopy(path, "pl");
 
       assert.include(twin, `lang: ${JSON.stringify(DEFAULT_LANGUAGE)}`, `${path}: twin language`);
       assert.include(twin, `# ${source.heading}`, `${path}: English heading`);

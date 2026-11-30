@@ -1,22 +1,23 @@
 // services, features, and other libraries
 import { Match, Option, pipe } from "effect";
-import { locationHeader, responseEnvelope, sourceDocumentHeaders } from "@/lib/http-response";
+import { locationHeader, responseEnvelope } from "@/lib/http-response";
 import { absoluteUrl } from "@/domain/urls";
-import { canonicalAndDiscoveryLinks, joinLinkHeader } from "@/domain/links";
+import { canonicalLink, joinLinkHeader } from "@/domain/links";
 
 // constants
 import { AI_DISCOVERY_LINK_HEADER, AI_DISCOVERY_LINKS } from "@/domain/links";
 import { CACHEABLE_HEADERS, SERVICE_UNAVAILABLE_HEADERS, UNAVAILABLE_HEADERS } from "@/lib/http-response";
+import { SOURCE_DOCUMENT_HEADERS } from "@/lib/http-response";
 
 const MD_CONTENT_TYPE = "text/markdown; charset=utf-8";
 
 const markdownHeaders = (links: string) => ({
-  ...sourceDocumentHeaders(),
+  ...SOURCE_DOCUMENT_HEADERS,
   "Content-Type": MD_CONTENT_TYPE,
   Link: links,
 });
 
-const markdownLinks = (canonical: string) => joinLinkHeader(canonicalAndDiscoveryLinks(canonical, AI_DISCOVERY_LINKS));
+const markdownLinks = (canonical: string) => joinLinkHeader([canonicalLink(canonical), ...AI_DISCOVERY_LINKS]);
 
 // Every Markdown twin is a fixed English source document, whatever language the visitor prefers
 export const mdResponse = (input: { readonly body: string; readonly canonical: string; readonly markdownPath: string }) =>

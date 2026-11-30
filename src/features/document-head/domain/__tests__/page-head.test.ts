@@ -63,20 +63,6 @@ it("pageHead publishes the page's canonical and its single English Markdown repr
   assert.notInclude(JSON.stringify(head.links), '"rel":"author"');
 });
 
-it("pageHead advertises the same English Markdown representation whatever HTML language it serves", () => {
-  const linksFor = (preferredLanguage: PreferredLanguage) => pageHead({ social: { ...social, preferredLanguage }, markdownPath: "/test.md", graph }).links;
-
-  assert.deepStrictEqual(linksFor("en"), [
-    { rel: "canonical", href: "https://www.remiforge.dev/test" },
-    { rel: "alternate", type: "text/markdown", href: "https://www.remiforge.dev/test.md" },
-  ]);
-  // The English source document is the one Markdown representation for every served language.
-  assert.deepStrictEqual(linksFor("pl"), [
-    { rel: "canonical", href: "https://www.remiforge.dev/test" },
-    { rel: "alternate", type: "text/markdown", href: "https://www.remiforge.dev/test.md" },
-  ]);
-});
-
 it("pageHead publishes exactly one JSON-LD block merging site entities with the page graph", () => {
   const head = pageHead({ social, markdownPath: "/test.md", graph });
   assert.strictEqual(head.scripts?.length, 1);
@@ -349,7 +335,7 @@ it("employment details use EmployeeRole linked to the person and canonical WebPa
   // schema.org Role has no inLanguage; the WebPage node carries the page language instead
   assert.isUndefined(role?.inLanguage);
   assert.strictEqual(page?.inLanguage, "en");
-  // The page's subject is the role node itself, so no Article or employer Organization intervenes
+  // The page's subject is the role node itself; the employer Organization connects through member
   assert.deepStrictEqual(page?.mainEntity, { "@id": "https://www.remiforge.dev/sample-job#organization-role" });
   assert.deepStrictEqual(role?.member, { "@id": "https://www.remiforge.dev/#person" });
   assert.deepStrictEqual(role?.mainEntityOfPage, { "@id": "https://www.remiforge.dev/sample-job" });

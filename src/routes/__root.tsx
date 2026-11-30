@@ -80,9 +80,8 @@ function RootDocument({ children }: { children: ReactNode }) {
   const { locale, preferredLanguage, translations } = Route.useLoaderData();
 
   return (
-    // `lang` names the same normalized language the JSON-LD inLanguage fields and the Markdown
-    // twins' frontmatter publish, so a crawler reading either language signal resolves the same
-    // value instead of reconciling the GT locale ("en-US") against the schema.org code ("en")
+    // `lang` names the same normalized language as the HTTP header and JSON-LD inLanguage fields,
+    // avoiding a mismatch with GT's locale ("en-US"); English-only Markdown twins stay "en"
     <html lang={preferredLanguage} translate="no">
       <head>
         <HeadContent />

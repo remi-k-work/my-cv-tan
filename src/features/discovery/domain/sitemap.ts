@@ -11,7 +11,6 @@ import type { ImageFacts } from "@/domain/models";
 // constants
 import { DEFAULT_LANGUAGE } from "@/domain/constants";
 import { DOWNLOADABLE_DOCUMENT_PATHS } from "@/domain/discovery";
-import { translateSource } from "@/domain/helpers";
 import { STATIC_PAGE_PATHS, staticPageCopy } from "@/domain/pages";
 import { GLOBAL_SOCIAL_IMAGE } from "@/domain/site";
 
@@ -49,7 +48,7 @@ const experienceImages = (title: string, screenshot: Option.Option<ImageFacts>) 
 // Reuses each page's SEO identity so sitemap URLs and image metadata cannot drift from HTML or Markdown
 export const buildSitemapXml = (experiences: ExperienceList) => {
   const staticPageEntries = Array.map(STATIC_PAGE_PATHS, (path) => {
-    const { canonical: loc, title } = staticPageCopy(path, DEFAULT_LANGUAGE, translateSource);
+    const { canonical: loc, title } = staticPageCopy(path, DEFAULT_LANGUAGE);
     return {
       path,
       loc,

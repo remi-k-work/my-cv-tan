@@ -16,3 +16,6 @@ Copy is authored once in English and registered with `msg`; `src/_gt/` holds the
 (`npm run gt:generate` refreshes them). HTML and JSON-LD are localized; the Markdown twins,
 `llms.txt` and `sitemap.xml` stay English. Register only human-readable copy with `msg` — never
 protocol tokens, `@type`/`@id`, URLs or language codes. `src/features/__tests__` enforces all of this.
+
+Robots, sitemap and llms.txt services expose re-runnable `Effect<Response>` documents; their route
+handlers only adapt those effects to GET/HEAD and strip visitor state.

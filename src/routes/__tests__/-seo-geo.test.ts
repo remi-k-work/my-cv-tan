@@ -121,36 +121,29 @@ it("static HTML routes connect their loader data to the correct localized page h
   assert.include(JSON.stringify(contact.scripts), "ContactPoint");
 });
 
-it("the detail route derives its error canonical from current params, never stale loader data", async () => {
+it("every HTML route fails closed with its own canonical and no stale content", async () => {
   const slug = "role (senior) & more";
-  const head = await headOf(IndexRoute, {
-    loaderData: {
-      type: "list",
-      randomPageHighlights: pageHighlights,
-      experienceList: [samplePortfolio],
+  const homeData = { type: "list", randomPageHighlights: pageHighlights, experienceList: [samplePortfolio] } as const;
+  const cases = [
+    { route: IndexRoute, loaderData: homeData, params: {}, canonical: HOME_URL },
+    { route: IndexRoute, loaderData: homeData, params: { slug }, canonical: absoluteUrl(experiencePath(slug)) },
+    {
+      route: EducationRoute,
+      loaderData: { randomPageHighlights: pageHighlights, educationList: sampleEducation },
+      params: {},
+      canonical: absoluteUrl("/education"),
     },
-    params: { slug },
-    matchStatus: "error",
-  });
+    { route: ContactRoute, loaderData: { randomPageHighlights: pageHighlights }, params: {}, canonical: absoluteUrl("/contact") },
+  ] as const;
 
-  assert.strictEqual(metaContent(head, "name", "robots"), NOINDEX_FOLLOW);
-  assert.deepStrictEqual(head.links, [{ rel: "canonical", href: absoluteUrl(experiencePath(slug)) }]);
-  assert.notInclude(JSON.stringify(head), samplePortfolio.role);
-});
+  for (const { route, loaderData, params, canonical } of cases) {
+    const head = await headOf(route, { loaderData, params, matchStatus: "error" });
 
-it("the home route keeps its canonical and noindex directive when data is unavailable", async () => {
-  const head = await headOf(IndexRoute, {
-    loaderData: {
-      type: "list",
-      randomPageHighlights: pageHighlights,
-      experienceList: [samplePortfolio],
-    },
-    matchStatus: "error",
-  });
-
-  assert.strictEqual(metaContent(head, "name", "robots"), NOINDEX_FOLLOW);
-  assert.deepStrictEqual(head.links, [{ rel: "canonical", href: HOME_URL }]);
-  assert.notInclude(JSON.stringify(head), samplePortfolio.role);
+    assert.strictEqual(metaContent(head, "name", "robots"), NOINDEX_FOLLOW, canonical);
+    assert.deepStrictEqual(head.links, [{ rel: "canonical", href: canonical }], canonical);
+    assert.deepStrictEqual(head.scripts, [], canonical);
+    assert.notInclude(JSON.stringify(head), samplePortfolio.role, canonical);
+  }
 });
 
 it("route heads fall back to English when the root locale is unsupported", async () => {

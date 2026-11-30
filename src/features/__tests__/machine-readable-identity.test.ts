@@ -108,7 +108,7 @@ it("each static page's head, JSON-LD graph and English twin publish one canonica
   const index = buildLlmsTxt([]);
 
   for (const { path, head: buildHead, twin: buildTwin } of pages) {
-    const copy = staticPageCopy(path, preferredLanguage, translateFor(preferredLanguage));
+    const copy = staticPageCopy(path, preferredLanguage);
     const source = staticPageCopy(path, DEFAULT_LANGUAGE);
     const head = buildHead({ experienceList: [], educationList: [], preferredLanguage });
     const twin = twinDocument(buildTwin({ experienceList: [], educationList: [] }));

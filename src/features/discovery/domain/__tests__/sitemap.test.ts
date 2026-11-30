@@ -84,8 +84,9 @@ it("sitemap includes one negotiated canonical per static page and no language-sp
     const location = `<loc>https://www.remiforge.dev${path}</loc>`;
     assert.strictEqual(xml.split(location).length - 1, 1, `${path} must appear exactly once`);
   }
-  // HTML locales share a canonical and vary by request; only Markdown twins use ?lang= pins.
+  // HTML locales share one negotiated canonical; query variants and Markdown twins stay out.
   assert.notInclude(xml, "?lang=");
+  assert.notInclude(xml, ".md</loc>");
 });
 
 it("sitemap publishes the verified global social image for every static page", () => {
@@ -108,11 +109,6 @@ it("sitemap lists every advertised downloadable document", () => {
   for (const { href } of DOWNLOADABLE_DOCUMENTS) {
     assert.include(xml, `<loc>https://www.remiforge.dev${href}</loc>`);
   }
-});
-
-it("sitemap lists canonical site URLs only — never the Markdown twins", () => {
-  const xml = buildSitemapXml([sampleExperience]);
-  assert.notInclude(xml, ".md");
 });
 
 it("sitemap never advertises a crawl-disallowed URL", () => {

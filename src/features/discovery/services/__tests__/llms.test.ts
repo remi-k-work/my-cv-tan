@@ -8,6 +8,10 @@ import { buildLlmsTxt } from "@/features/discovery/domain/llms";
 import { NOINDEX_FOLLOW } from "@/domain/http";
 import { sampleEmployment } from "@/testing/fixtures";
 import { Discovery } from "../llms";
+import { DEFAULT_LANGUAGE } from "@/domain/constants";
+
+// types
+import type { PreferredLanguage } from "@/domain/models";
 
 const failed = (dataset: string) => Effect.fail(new RequiredDataError({ dataset, message: `test outage: ${dataset}` }));
 
@@ -16,50 +20,53 @@ const unavailableDatasets = {
   educationList: () => failed("education list"),
 };
 
-const availableDatasets = {
-  experienceList: () => Effect.succeed([sampleEmployment]),
+const availableDatasets = (reads: Array<PreferredLanguage>) => ({
+  experienceList: (language: PreferredLanguage) =>
+    Effect.sync(() => {
+      reads.push(language);
+      return [sampleEmployment];
+    }),
   educationList: () => Effect.succeed([]),
-};
+});
 
 const testLayer = (datasets: Datasets["Service"]) => Discovery.layer.pipe(Layer.provide(Layer.succeed(Datasets, datasets)));
 
-it.effect("the Discovery AI index serves English source content with a cacheable discovery envelope", () =>
-  Effect.gen(function* () {
-    const discovery = yield* Discovery;
-    // Neither a language pin nor request negotiation may change this unilingual document.
-    const index = yield* discovery.siteIndex(new Request(`${LLMS_TXT_INDEX.url}?lang=pl`));
-    const documents = [[index, LLMS_TXT_INDEX.url, buildLlmsTxt([sampleEmployment])]] as const;
+it.effect("the Discovery AI index re-reads English source content into fresh cacheable responses", () => {
+  const reads: Array<PreferredLanguage> = [];
 
-    for (const [response, contentLocation, expectedBody] of documents) {
+  return Effect.gen(function* () {
+    const discovery = yield* Discovery;
+    const first = yield* discovery.document;
+    const second = yield* discovery.document;
+
+    assert.notStrictEqual(first, second);
+    assert.deepStrictEqual(reads, [DEFAULT_LANGUAGE, DEFAULT_LANGUAGE]);
+
+    for (const response of [first, second]) {
       assert.strictEqual(response.status, 200);
       assert.strictEqual(response.headers.get("Content-Type"), "text/plain; charset=utf-8");
-      assert.strictEqual(response.headers.get("Content-Language"), "en");
-      assert.strictEqual(response.headers.get("Content-Location"), contentLocation);
+      assert.strictEqual(response.headers.get("Content-Language"), DEFAULT_LANGUAGE);
+      assert.strictEqual(response.headers.get("Content-Location"), LLMS_TXT_INDEX.url);
       assert.strictEqual(response.headers.get("Cache-Control"), CACHEABLE_HEADERS["Cache-Control"]);
       assert.strictEqual(response.headers.get("X-Robots-Tag"), NOINDEX_FOLLOW);
       assert.isNull(response.headers.get("Vary"));
-      assert.strictEqual(yield* Effect.promise(() => response.text()), expectedBody);
+      assert.strictEqual(yield* Effect.promise(() => response.text()), buildLlmsTxt([sampleEmployment]));
     }
-  }).pipe(Effect.provide(testLayer(availableDatasets)))
-);
+  }).pipe(Effect.provide(testLayer(availableDatasets(reads))));
+});
 
 it.effect("the Discovery index recovers required-data failures as fresh non-cacheable 503 responses", () =>
   Effect.gen(function* () {
     const discovery = yield* Discovery;
-    const firstIndex = yield* discovery.siteIndex(new Request(LLMS_TXT_INDEX.url));
-    const secondIndex = yield* discovery.siteIndex(new Request(LLMS_TXT_INDEX.url));
-    assert.notStrictEqual(firstIndex, secondIndex);
+    const first = yield* discovery.document;
+    const second = yield* discovery.document;
+    assert.notStrictEqual(first, second);
 
-    const responses = [
-      [firstIndex, LLMS_TXT_INDEX.url],
-      [secondIndex, LLMS_TXT_INDEX.url],
-    ] as const;
-
-    for (const [response, contentLocation] of responses) {
+    for (const response of [first, second]) {
       assert.strictEqual(response.status, 503);
       assert.strictEqual(response.headers.get("Cache-Control"), "no-store");
-      assert.strictEqual(response.headers.get("Content-Location"), contentLocation);
-      assert.strictEqual(response.headers.get("X-Robots-Tag"), "noindex, follow");
+      assert.strictEqual(response.headers.get("Content-Location"), LLMS_TXT_INDEX.url);
+      assert.strictEqual(response.headers.get("X-Robots-Tag"), NOINDEX_FOLLOW);
       assert.strictEqual(response.headers.get("Retry-After"), "300");
       assert.include(yield* Effect.promise(() => response.text()), "temporarily unavailable");
     }

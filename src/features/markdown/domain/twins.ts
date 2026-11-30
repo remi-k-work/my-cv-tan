@@ -8,7 +8,6 @@ import { escapeMd, escapeMdInline } from "./escape";
 import { mdBody, mdBulletList, mdDocumentLinks, mdFact, mdHeading, mdLink, mdProfileLinks, mdQuote, mdTitledSection } from "./format";
 import { pageFacts, twinIdentity } from "./models";
 import { canonicalSourceLink, pagesSection } from "./twin-nav";
-import { translateSource } from "@/domain/helpers";
 
 // types
 import type { PagePath } from "@/domain/models";
@@ -34,9 +33,6 @@ import { DOWNLOADABLE_DOCUMENTS } from "@/domain/discovery";
 import { CONTACT_EMAIL, HOME_LOCATION, SOCIAL_PROFILES } from "@/domain/site";
 import { MD_EMPTY_MARKER } from "./format";
 import { DETAIL_PAGES_SECTION } from "./twin-nav";
-
-// Standalone twins carry their canonical citation and sibling nav; embedded companion twins omit them
-const navBlock = (includeNavigation: boolean, render: () => string) => (includeNavigation ? render() : "");
 
 // Optional frontmatter stays absent instead of publishing empty values or fabricated resources
 const optionalFacts = (fields: ReadonlyArray<readonly [string, Option.Option<string>]>) =>
@@ -88,17 +84,17 @@ const staticTwinDocument = (
   pagePath: PagePath,
   sections: (copy: StaticPageCopy) => ReadonlyArray<string>
 ): MarkdownTwin => {
-  const copy = staticPageCopy(pagePath, DEFAULT_LANGUAGE, translateSource);
+  const copy = staticPageCopy(pagePath, DEFAULT_LANGUAGE);
 
   return {
     facts: pageFacts(copy),
     body: mdBody([
       mdHeading(1, copy.heading),
       mdQuote(copy.description),
-      navBlock(includeNavigation, () => canonicalSourceLink(copy.canonical)),
+      includeNavigation ? canonicalSourceLink(copy.canonical) : "",
       escapeMd(copy.intro),
       ...sections(copy),
-      navBlock(includeNavigation, () => pagesSection(copy.path)),
+      includeNavigation ? pagesSection(copy.path) : "",
     ]),
   };
 };
@@ -155,7 +151,7 @@ export const buildExperienceMd = ({ seo, includeNavigation = true }: ExperienceM
     body: mdBody([
       mdHeading(1, title),
       mdQuote(description),
-      navBlock(includeNavigation, () => canonicalSourceLink(canonical)),
+      includeNavigation ? canonicalSourceLink(canonical) : "",
       mdTitledSection("Overview", escapeMd(txt)),
       mdTitledSection("Details", mdBulletList([mdFact("Role", role), mdFact("Company", company), mdFact("Year", year)])),
       Array.match(skills, {
@@ -167,7 +163,7 @@ export const buildExperienceMd = ({ seo, includeNavigation = true }: ExperienceM
         onEmpty: () => "",
         onNonEmpty: (entries) => mdTitledSection("Links", mdBulletList(entries)),
       }),
-      navBlock(includeNavigation, () => DETAIL_PAGES_SECTION),
+      includeNavigation ? DETAIL_PAGES_SECTION : "",
     ]),
   };
 };

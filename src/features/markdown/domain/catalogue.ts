@@ -9,7 +9,6 @@ import { mdBulletList, mdIndexEntry, mdLink } from "./format";
 // types
 import type { PagePath } from "@/domain/models";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
-import type { ExperienceIdentity } from "@/features/experience/domain/models";
 
 // The metadata every indexed document carries; every twin URL names the single English document
 export interface IndexEntry {
@@ -38,12 +37,6 @@ export const pageEntry = (pagePath: PagePath): IndexEntry => {
 };
 
 export const PAGE_ENTRIES: ReadonlyArray<IndexEntry> = Array.map(STATIC_PAGE_PATHS, pageEntry);
-
-export const experienceEntry = (identity: ExperienceIdentity): IndexEntry => ({
-  name: identity.title,
-  canonical: identity.canonical,
-  mdHref: identity.markdownPath,
-});
 
 const experienceLine = (experience: Experience, mode: ExperienceLinesInput["mode"]) => {
   const identity = experienceIdentity({ experience, preferredLanguage: DEFAULT_LANGUAGE });

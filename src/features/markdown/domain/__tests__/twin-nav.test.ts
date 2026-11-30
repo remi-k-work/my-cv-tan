@@ -18,7 +18,7 @@ it("the twin graph enumerates the static pages from the one declaration every su
 
   for (const path of staticPaths) {
     const links = pagesSection(path);
-    // Every other static page plus the two AI indexes — nothing else, exactly once
+    // Every other static page plus every AI index — nothing else, exactly once
     assert.strictEqual((links.match(/^- \[/gm) ?? []).length, staticPaths.length - 1 + AI_INDEX_MARKDOWN_LINKS.length);
     // The two indexes are exactly the advertised links, not a longer or shorter list
     for (const index of AI_INDEX_MARKDOWN_LINKS) assert.include(links, `- ${index}`);

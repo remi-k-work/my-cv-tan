@@ -8,7 +8,7 @@ import { absoluteUrl } from "./urls";
 
 // constants
 import { SOCIAL_LINKS } from "./site";
-import { LLMS_TXT_INDEX, SITEMAP_INDEX } from "./discovery";
+import { AI_INDEXES, SITEMAP_INDEX } from "./discovery";
 
 export interface LinkTag {
   readonly rel: string;
@@ -34,27 +34,23 @@ export const joinLinkHeader = (links: ReadonlyArray<LinkTag>) => Array.join(Arra
 export const canonicalLink = (href: string): LinkTag => ({ rel: "canonical", href });
 export const authorLink = (href: string): LinkTag => ({ rel: "author", href });
 
-const markdownLink = (href: string): LinkTag => ({
-  rel: "alternate",
-  type: "text/markdown",
-  href,
-});
-
 // Every HTML page advertises the single English Markdown twin, whatever language the page serves
 // hreflang belongs on distinct localized HTML URLs, not on this alternate media type
-export const markdownRepresentationLink = (markdownPath: string): LinkTag => markdownLink(absoluteUrl(markdownPath));
-
-// Link headers for a representation point to its canonical HTML page and shared discovery documents
-export const canonicalAndDiscoveryLinks = (canonical: string, discovery: ReadonlyArray<LinkTag> = []): ReadonlyArray<LinkTag> => [
-  canonicalLink(canonical),
-  ...discovery,
-];
+export const markdownRepresentationLink = (markdownPath: string): LinkTag => ({
+  rel: "alternate",
+  type: "text/markdown",
+  href: absoluteUrl(markdownPath),
+});
 
 export const SITEMAP_LINK = { rel: "sitemap", href: SITEMAP_INDEX.url } as const;
 
-// llms.txt reserves `describedby` for its index and `alternate` for a page's own Markdown twin
-export const LLMS_DISCOVERY_LINK: LinkTag = { rel: "describedby", type: "text/plain", title: LLMS_TXT_INDEX.name, href: LLMS_TXT_INDEX.url };
-export const AI_DISCOVERY_LINKS: ReadonlyArray<LinkTag> = [LLMS_DISCOVERY_LINK];
+// The one AI-index catalogue also feeds Markdown navigation, so every projection discovers the same documents
+export const AI_DISCOVERY_LINKS: ReadonlyArray<LinkTag> = Array.map(AI_INDEXES, ({ name, url }) => ({
+  rel: "describedby",
+  type: "text/plain",
+  title: name,
+  href: url,
+}));
 
 // Discovery documents name other crawl surfaces, never a redundant reference to themselves
 export const aiDiscoveryLinkHeader = (selfUrl?: string) => joinLinkHeader(Array.filter(AI_DISCOVERY_LINKS, ({ href }) => href !== selfUrl));

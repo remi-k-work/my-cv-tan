@@ -124,11 +124,9 @@ describe("experience heads and graphs keep their EN/PL identity", () => {
     assert.strictEqual(metaContent(head, "name", "description"), "Built things with **care** and #hashtags.");
     assert.strictEqual(page?.["name"], "Full-Stack Developer at Sample Co");
     assert.strictEqual(page?.["inLanguage"], "en");
-    // Step A7 removed the duplicate Article node and the employer Organization node; the page's
-    // subject is the EmployeeRole itself.
     assert.strictEqual(role?.["@type"], "EmployeeRole");
     assert.isUndefined(nodeOf(graph, "Article"));
-    assert.isUndefined(nodeOf(graph, "Organization", "#organization"));
+    assert.strictEqual(nodeOf(graph, "Organization", "#organization")?.["name"], "Sample Co");
   });
 
   it("employment PL", () => {
@@ -276,7 +274,5 @@ describe("sitemap.xml keeps its current entries", () => {
     assert.include(xml, "<loc>https://www.remiforge.dev/sample-role</loc>");
     assert.include(xml, "<image:loc>https://www.remiforge.dev/images/01-a.webp</image:loc>");
     for (const { href } of DOWNLOADABLE_DOCUMENTS) assert.include(xml, `<loc>${absoluteUrl(href)}</loc>`);
-
-    // Step A8 may trim the PDF entries and/or the image extension.
   });
 });

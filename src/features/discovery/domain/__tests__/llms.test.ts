@@ -1,7 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { AI_NOTES, buildLlmsTxt, SITE_OPENING, unavailableIndexBody } from "../llms";
 import { escapeMd } from "@/features/markdown/domain/escape";
-import { UNAVAILABLE_MARKDOWN_BODY } from "@/features/markdown/domain/fallback";
 import { buildHomeMd } from "@/features/markdown/domain/twins";
 import { twinDocument } from "@/features/markdown/domain/format";
 import { CONTACT_EMAIL, PERSON_DESCRIPTION } from "@/domain/site";
@@ -132,13 +131,6 @@ it("the index and home twin share one experience listing, with canonical citatio
   assert.notInclude(twin, "**");
   assert.include(index, "\\*\\*");
   assert.include(twin, "\\*\\*");
-});
-
-it("the unavailable twin publishes fixed English prose", () => {
-  const body = UNAVAILABLE_MARKDOWN_BODY;
-
-  assert.include(body, "# Content temporarily unavailable");
-  assert.include(body, "The required portfolio content could not be loaded. Please try again shortly.");
 });
 
 it("the index fallback body names the document and restates the reuse policy", () => {

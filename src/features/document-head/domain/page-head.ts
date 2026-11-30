@@ -5,7 +5,7 @@ import { jsonLdGraph } from "@/features/jsonld/domain/serialize";
 import { contactJsonLd, educationJsonLd, experienceJsonLd, homeJsonLd } from "@/features/jsonld/domain/page-graphs";
 import { globalSocialImage, socialMeta } from "./social";
 import { staticPageCopy } from "@/domain/pages";
-import { canonicalAndDiscoveryLinks, markdownRepresentationLink } from "@/domain/links";
+import { canonicalLink, markdownRepresentationLink } from "@/domain/links";
 import { translateFor } from "@/lib/gt-translations";
 import { siteNodes } from "@/features/jsonld/domain/site-nodes";
 
@@ -46,9 +46,8 @@ export const pageHead = ({ social, markdownPath, graph }: PageHeadSpec): PageHea
       { name: "robots", content: INDEXABLE_ROBOTS },
       ...socialMeta(social),
     ],
-    // The canonical leads, then the current-language Markdown twin: it is pinned so the twin answers
-    // the representation this HTML response advertises, while the negotiated HTML URL stays canonical
-    links: [...canonicalAndDiscoveryLinks(social.canonical), markdownRepresentationLink(markdownPath)],
+    // The canonical leads, then the single English Markdown twin; the negotiated HTML URL stays canonical
+    links: [canonicalLink(social.canonical), markdownRepresentationLink(markdownPath)],
     scripts: [jsonLdGraph([...siteNodes(localize), ...graph])],
   };
 };
@@ -83,9 +82,8 @@ export const experienceHead = (input: ExperienceIdentityInput): PageHead => {
 // Resolves the page's copy once, then derives its graph from that same copy, so the head and the
 // graph can never name different descriptions, languages or canonical URLs
 const staticPageHead = (input: StaticPageHeadInput, path: PagePath, graph: (copy: StaticPageCopy) => JsonLdNodes): PageHead => {
-  // The root loader primed this language, so the synchronous translate reads the dictionary the
-  // page is served with; the graph below is derived from that same translated copy
-  const copy = staticPageCopy(path, input.preferredLanguage, translateFor(input.preferredLanguage));
+  // The root loader primed this language; the graph below derives from the same resolved copy
+  const copy = staticPageCopy(path, input.preferredLanguage);
 
   return pageHead({
     social: {

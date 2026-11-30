@@ -2,19 +2,17 @@
 // It is one declaration shared by HTML heads, Markdown twins, the sitemap and the AI indexes, so a
 // route added here is a route every surface picks up
 //
-// The copy is authored once in English and registered with `msg`; the dictionary decides every
-// translation; `staticPageCopy` takes the translate function to apply, so the HTML head can resolve
-// the reader's language while the Markdown twins and sitemap publish the English source
+// The copy is authored once in English and registered with `msg`; `staticPageCopy` resolves the
+// reader's language for HTML while the Markdown twins and sitemap explicitly request English source
 
 // services, features, and other libraries
 import { Record } from "effect";
 import { msg } from "gt-i18n";
 import { translateFor } from "@/lib/gt-translations";
-import { translateSource } from "./helpers";
 import { absoluteUrl } from "./urls";
 
 // types
-import type { PageIdentity, PagePath, PreferredLanguage, Translate } from "./models";
+import type { PageIdentity, PagePath, PreferredLanguage } from "./models";
 
 // constants
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "./constants";
@@ -22,7 +20,7 @@ import { HOME_TITLE, PERSON_DESCRIPTION, SITE_DESCRIPTION } from "./site";
 
 type StaticPageType = "overview" | "education" | "contact";
 
-// A static page resolved for one reader: the localized copy the HTML head, Markdown twin and sitemap all publish
+// A static page resolved for one surface: localized HTML copy or the English machine-readable source
 export interface StaticPageCopy extends PageIdentity {
   readonly path: PagePath;
   readonly mdHref: string;
@@ -90,12 +88,11 @@ export const STATIC_PAGE_PATHS = Record.keys(STATIC_PAGES);
 export const pageHeading = (pagePath: PagePath, preferredLanguage: PreferredLanguage): string =>
   translateFor(preferredLanguage)(STATIC_PAGES[pagePath].copy.heading);
 
-// Resolves static page copy straight from the catalogue, the one source every static page head,
-// Markdown twin and the sitemap read. The caller supplies the localization: the head localizes for
-// its reader, while the twins and sitemap keep the default English source
-export const staticPageCopy = (pagePath: PagePath, preferredLanguage: PreferredLanguage, localize: Translate = translateSource): StaticPageCopy => {
+// Resolves copy and language together so no caller can pair Polish metadata with English prose
+export const staticPageCopy = (pagePath: PagePath, preferredLanguage: PreferredLanguage): StaticPageCopy => {
   const { mdHref, type, copy } = STATIC_PAGES[pagePath];
   const { heading, intro, title, description } = copy;
+  const localize = translateFor(preferredLanguage);
 
   return {
     path: pagePath,

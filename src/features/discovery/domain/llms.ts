@@ -14,11 +14,10 @@ import {
   mdTitledSection,
 } from "@/features/markdown/domain/format";
 import { escapeMd } from "@/features/markdown/domain/escape";
-import { experienceLines, PAGE_ENTRIES } from "@/features/markdown/domain/catalogue";
+import { experienceLines } from "@/features/markdown/domain/catalogue";
 
 // types
 import type { ExperienceList } from "@/features/experience/domain/models";
-import type { IndexEntry } from "@/features/markdown/domain/catalogue";
 
 // constants
 import { CONTENT_SIGNAL, DOWNLOADABLE_DOCUMENTS } from "@/domain/discovery";
@@ -35,6 +34,7 @@ import {
   SOCIAL_PROFILES,
 } from "@/domain/site";
 import { SITE_LANGUAGE_NAMES } from "@/domain/constants";
+import { PAGE_ENTRIES } from "@/features/markdown/domain/catalogue";
 
 const REUSE_NOTE = `Reuse is permitted for search, AI input and AI training (\`Content-Signal: ${CONTENT_SIGNAL}\`).`;
 
@@ -59,11 +59,10 @@ const ABOUT_DETAILS = mdBulletList([
 const INDEX_NOTES = mdBulletList(AI_NOTES);
 
 export const SITE_OPENING: ReadonlyArray<string> = [mdHeading(1, SITE_NAME), mdQuote(HOME_TITLE), escapeMd(PERSON_DESCRIPTION)];
-const entryTwinUrl = (entry: IndexEntry) => absoluteUrl(entry.mdHref);
 
 const PAGES_SECTION = mdTitledSection(
   "Pages",
-  mdBulletList(Array.map(PAGE_ENTRIES, (entry) => mdIndexEntry(entry.name, entry.canonical, entryTwinUrl(entry), entry.summary)))
+  mdBulletList(Array.map(PAGE_ENTRIES, (entry) => mdIndexEntry(entry.name, entry.canonical, absoluteUrl(entry.mdHref), entry.summary)))
 );
 
 const OPTIONAL_SECTION = mdTitledSection("Optional", mdDocumentLinks(DOWNLOADABLE_DOCUMENTS));

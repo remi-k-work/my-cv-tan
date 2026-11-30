@@ -167,10 +167,8 @@ export const contactJsonLd = ({ title, description, canonical: url, preferredLan
 };
 
 export const experienceJsonLd = ({ experience, preferredLanguage, canonical: url, title, description, screenshot }: ExperienceGraphInput): JsonLdNodes => {
-  const { role } = experience;
-
+  const { role, company } = experience;
   const employment = isEmployment(experience);
-
   const itemId = `${url}#${employment ? "organization-role" : "project"}`;
 
   const image = pipe(
@@ -178,12 +176,14 @@ export const experienceJsonLd = ({ experience, preferredLanguage, canonical: url
     Option.map(({ src, width, height }) => imageObject(src, width, height)),
     Option.getOrUndefined
   );
+
   const keywords = experienceKeywords(experience);
   const links = experienceLinks(experience);
   const repository = Option.getOrUndefined(links.repository);
   // Projects publish gitHubLink on SoftwareSourceCode.codeRepository; employment roles carry no codeRepository so WebPage.relatedLink exposes it
   const relatedSources = employment ? [links.repository, links.live, links.video] : [links.live, links.video];
   const relatedLinks = pipe(relatedSources, Array.getSomes, Array.dedupe);
+
   const item = experienceItemNode({
     employment,
     id: itemId,
@@ -195,6 +195,11 @@ export const experienceJsonLd = ({ experience, preferredLanguage, canonical: url
     image,
     repository,
   });
+
+  // Organization.member attaches the historical role to its employer without claiming it is current
+  const employerNodes: JsonLdNodes = employment
+    ? [{ "@type": "Organization", "@id": `${url}#organization`, name: inlineText(company), member: { "@id": itemId } }]
+    : [];
 
   return [
     ...pageGraph({
@@ -209,6 +214,7 @@ export const experienceJsonLd = ({ experience, preferredLanguage, canonical: url
       primaryImageOfPage: image ?? STATIC_PRIMARY_IMAGE,
       relatedLinks,
     }),
+    ...employerNodes,
     item,
   ];
 };

@@ -221,11 +221,14 @@ it("experienceJsonLd uses EmployeeRole without claiming historical employment is
 
   const page = findByType(nodes, "WebPage");
   const role = findByType(nodes, "EmployeeRole");
+  const employer = findByType(nodes, "Organization", "#organization");
 
   assert.isDefined(role);
-  // The page's subject is the role itself rather than a separate Article or employer node
+  // The role stays the page's subject while Organization.member gives it the required employer context
   assert.deepStrictEqual(page?.mainEntity, { "@id": "https://www.remiforge.dev/sample-job#organization-role" });
   assert.deepStrictEqual(role?.member, { "@id": "https://www.remiforge.dev/#person" });
+  assert.strictEqual(employer?.name, "Sample Co");
+  assert.deepStrictEqual(employer?.member, { "@id": "https://www.remiforge.dev/sample-job#organization-role" });
   assert.isUndefined(role?.inLanguage);
   // The employee role is not claimed as current: no worksFor edge appears
   assert.isUndefined(findByType(nodes, "Person")?.worksFor);

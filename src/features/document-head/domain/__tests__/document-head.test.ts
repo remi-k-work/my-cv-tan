@@ -100,7 +100,7 @@ it("a successful page's merged document declares its own title, description, rob
     assert.strictEqual(document.tagsOf("name", "description"), description !== undefined && "content" in description ? description.content : undefined);
     assert.strictEqual(document.tagsOf("name", "robots"), INDEXABLE_ROBOTS);
 
-    // The current-language Markdown twin is the page's sole alternate; AI indexes use discovery relations.
+    // The English Markdown twin is the page's sole alternate; AI indexes use discovery relations.
     assert.strictEqual(relsOf(document.links, "canonical").length, 1);
     assert.strictEqual(relsOf(document.links, "alternate").length, 1);
     assert.strictEqual(document.scripts.length, 1);

@@ -1,9 +1,10 @@
 import { assert, it } from "@effect/vitest";
 import { ROOT_HEAD } from "../root-head";
 import { rootHead } from "../root-head";
-import { homeHead, contactHead, educationHead, experienceHead } from "../page-head";
-import { AI_DISCOVERY_LINKS, authorLink, canonicalLink, joinLinkHeader, LLMS_DISCOVERY_LINK, markdownRepresentationLink, SITEMAP_LINK } from "@/domain/links";
+import { homeHead, contactHead, educationHead } from "../page-head";
+import { AI_DISCOVERY_LINKS, authorLink, canonicalLink, joinLinkHeader, markdownRepresentationLink, SITEMAP_LINK } from "@/domain/links";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/http";
+import { SITE_DESCRIPTION } from "@/domain/site";
 import { initializeTranslations } from "@/testing/translations";
 
 // types
@@ -14,6 +15,7 @@ await initializeTranslations();
 
 it("root metadata defaults to noindex and complete page heads explicitly allow indexing", () => {
   assert.include(JSON.stringify(ROOT_HEAD.meta), `"content":"${NOINDEX_FOLLOW}"`);
+  assert.include(JSON.stringify(ROOT_HEAD.meta), SITE_DESCRIPTION);
   // iOS and high-DPI search previews resolve the touch icon site-wide, alongside the SVG favicon
   assert.include(JSON.stringify(ROOT_HEAD.links), '"rel":"apple-touch-icon"');
   assert.include(JSON.stringify(ROOT_HEAD.links), "https://www.remiforge.dev/avatar.jpg");
@@ -54,45 +56,6 @@ it("root metadata defaults to noindex and complete page heads explicitly allow i
 
   const contact = contactHead({ preferredLanguage: "en" });
   assert.include(JSON.stringify(contact.meta), INDEXABLE_ROBOTS);
-});
-
-it("root metadata carries the authored site description on every surface", () => {
-  assert.include(JSON.stringify(ROOT_HEAD.meta), "Remi Forge is a web developer in Rzeszów, Poland");
-  // The same bio feeds the Person node (see helpers.test.ts): one fact, many surfaces
-  assert.strictEqual("Passionate, self-taught web developer".length > 0, true);
-});
-
-it("the root head publishes the site-wide discovery and author links exactly once", () => {
-  // rel="describedby" lets AI crawlers find the index from HTTP headers alone (https://llmstxt.com).
-  // The root declares it once for the whole site; a leaf page that restated it would only emit a
-  // byte-identical duplicate the router then has to dedupe.
-  assert.include(JSON.stringify(ROOT_HEAD.links), '"rel":"describedby"');
-  assert.include(JSON.stringify(ROOT_HEAD.links), "https://www.remiforge.dev/llms.txt");
-  // rel="author" gives parsers that don't read OpenGraph a followable profile URL (GEO attribution)
-  assert.include(JSON.stringify(ROOT_HEAD.links), '"rel":"author"');
-  assert.include(JSON.stringify(ROOT_HEAD.links), "https://www.remiforge.dev/");
-
-  // Pages contribute only their own canonical and Markdown alternate; nothing site-wide is repeated
-  for (const head of [
-    homeHead({ experienceList: [], preferredLanguage: "en" }),
-    experienceHead({
-      experience: {
-        type: "p",
-        slug: "sample-role",
-        year: "Mar 2026",
-        role: "Full-Stack Developer",
-        company: "Sample Co",
-        txt: "Built things with care.",
-        gitHubLink: "https://github.com/example/repo",
-        imageName: "01",
-        skillsUsed: ["TypeScript", "React"],
-      },
-      preferredLanguage: "en",
-    }),
-  ]) {
-    assert.notInclude(JSON.stringify(head.links), '"rel":"describedby"');
-    assert.notInclude(JSON.stringify(head.links), '"rel":"author"');
-  }
 });
 
 it("root head carries no JSON-LD, so a page's single block is not duplicated", () => {
@@ -198,7 +161,7 @@ const publishedLinks: ReadonlyArray<LinkTag> = [
   canonicalLink("https://www.remiforge.dev/education"),
   authorLink("https://www.remiforge.dev/"),
   SITEMAP_LINK,
-  LLMS_DISCOVERY_LINK,
+  ...AI_DISCOVERY_LINKS,
 ];
 
 it("every link the site publishes carries only the two parameters the serializer knows", () => {

@@ -7,5 +7,5 @@ import { Discovery } from "./llms";
 export const robotsHandler = documentRoute(() => Robots.use((robots) => robots.document));
 export const sitemapHandler = documentRoute(() => Sitemap.use((sitemap) => sitemap.document));
 
-// Discovery indexes are language-independent and never carry visitor cookies
-export const llmsTxtHandler = documentRoute((request) => Discovery.use((discovery) => discovery.siteIndex(request)));
+// Discovery documents are language-independent and never carry visitor cookies
+export const llmsTxtHandler = documentRoute(() => Discovery.use((discovery) => discovery.document));

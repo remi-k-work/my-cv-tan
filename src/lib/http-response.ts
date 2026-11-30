@@ -2,7 +2,7 @@
 
 // services, features, and other libraries
 import { Array, Option, Record, String, pipe } from "effect";
-import { AI_DISCOVERY_LINK_HEADER, aiDiscoveryLinkHeader } from "@/domain/links";
+import { aiDiscoveryLinkHeader } from "@/domain/links";
 
 // types
 import type { PreferredLanguage } from "@/domain/models";
@@ -11,8 +11,9 @@ import type { PreferredLanguage } from "@/domain/models";
 import { DEFAULT_LANGUAGE } from "@/domain/constants";
 import { INDEXABLE_ROBOTS, NEGOTIATED_DOCUMENT_CACHE, NOINDEX_FOLLOW, NO_STORE, RETRY_AFTER } from "@/domain/http";
 import { CONTENT_SIGNAL, SITEMAP_INDEX } from "@/domain/discovery";
+import { AI_DISCOVERY_LINK_HEADER } from "@/domain/links";
 
-// Pinned Markdown variants remove these tokens; every other negotiated document emits them.
+// Localized HTML varies on these request inputs; fixed English source documents emit no Vary header
 const NEGOTIATION_VARY_TOKENS = ["Cookie", "Accept-Language"] as const;
 
 const BASE_HEADERS = { "Content-Signal": CONTENT_SIGNAL, "X-Content-Type-Options": "nosniff" } as const;
@@ -52,14 +53,12 @@ export const documentHeaders = (preferredLanguage: PreferredLanguage, robots: st
     Vary: Array.join(NEGOTIATION_VARY_TOKENS, ", "),
   }) as const;
 
-// Machine-readable source documents are English-only, so they never vary on the visitor's locale
-export const sourceDocumentHeaders = (robots: string = INDEXABLE_ROBOTS) =>
-  ({
-    ...SHARED_HEADERS,
-    "Cache-Control": NEGOTIATED_DOCUMENT_CACHE,
-    "X-Robots-Tag": robots,
-    "Content-Language": DEFAULT_LANGUAGE,
-  }) as const;
+// Cache policy belongs to each response's success/failure envelope, not this shared base
+export const SOURCE_DOCUMENT_HEADERS = {
+  ...SHARED_HEADERS,
+  "X-Robots-Tag": INDEXABLE_ROBOTS,
+  "Content-Language": DEFAULT_LANGUAGE,
+} as const;
 
 export const locationHeader = (contentLocation?: string): Readonly<Record<string, string>> => optionalHeader("Content-Location", contentLocation);
 
