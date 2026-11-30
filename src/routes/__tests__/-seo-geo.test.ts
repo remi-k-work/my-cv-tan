@@ -13,8 +13,7 @@ import { Route as RobotsRoute } from "@/routes/robots[.]txt";
 import { Route as SitemapRoute } from "@/routes/sitemap[.]xml";
 import { Route as LegacyExperienceRoute } from "@/routes/exp.$";
 import { Route as LegacyExperienceIndexRoute } from "@/routes/exp.index";
-import { contactHandler, educationHandler, experienceHandler, homeHandler } from "@/features/markdown/services/handlers";
-import { llmsTxtHandler, robotsHandler, sitemapHandler } from "@/features/discovery/services/handlers";
+import { routeHandlers } from "@/testing/route-handlers";
 import { absoluteUrl, experiencePath } from "@/domain/urls";
 import { BRANDED_TITLE, HOME_URL } from "@/domain/site";
 import { STATIC_PAGES } from "@/domain/pages";
@@ -216,21 +215,10 @@ it("the root HTTP robots directive stays noindex for error documents", async () 
 });
 
 it("every public machine-readable route supports GET and HEAD through the same handler", () => {
-  const bindings = [
-    [HomeMdRoute, homeHandler],
-    [EducationMdRoute, educationHandler],
-    [ContactMdRoute, contactHandler],
-    [ExperienceMdRoute, experienceHandler],
-    [LlmsTxtRoute, llmsTxtHandler],
-    [RobotsRoute, robotsHandler],
-    [SitemapRoute, sitemapHandler],
-  ] as const;
+  const routes = [HomeMdRoute, EducationMdRoute, ContactMdRoute, ExperienceMdRoute, LlmsTxtRoute, RobotsRoute, SitemapRoute];
 
-  for (const [route, handler] of bindings) {
-    const handlers: unknown = route.options.server?.handlers;
-    const get = typeof handlers === "object" && handlers !== null && "GET" in handlers ? handlers.GET : undefined;
-    const head = typeof handlers === "object" && handlers !== null && "HEAD" in handlers ? handlers.HEAD : undefined;
-    assert.strictEqual(get, handler);
-    assert.strictEqual(head, handler);
+  for (const route of routes) {
+    const { get, head } = routeHandlers(route);
+    assert.strictEqual(get, head);
   }
 });

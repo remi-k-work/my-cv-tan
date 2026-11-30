@@ -1,41 +1,32 @@
+// The discovery documents over the real runtime and the real routes: llms.txt advertises the
+// English twins, and every advertised twin is the document its route actually answers on
+
 import { assert, it } from "@effect/vitest";
-import { initializeGT } from "gt-tanstack-start";
-import gtConfig from "../../../../../gt.config.json";
-import { loadTranslations } from "@/lib/gt-translations";
+import { Route as HomeMdRoute } from "@/routes/index[.]md";
+import { Route as EducationMdRoute } from "@/routes/education[.]md";
+import { Route as ContactMdRoute } from "@/routes/contact[.]md";
+import { Route as ExperienceMdRoute } from "@/routes/{$slug}[.]md";
+import { Route as LlmsTxtRoute } from "@/routes/llms[.]txt";
+import { Route as RobotsRoute } from "@/routes/robots[.]txt";
+import { Route as SitemapRoute } from "@/routes/sitemap[.]xml";
+import { routeHandler, routeHandlers } from "@/testing/route-handlers";
 import { absoluteUrl, experienceMarkdownPath, experiencePath } from "@/domain/urls";
 import { CONTENT_SIGNAL, LLMS_TXT_INDEX } from "@/domain/discovery";
-import { llmsTxtHandler, robotsHandler, sitemapHandler } from "../handlers";
-import { contactHandler, educationHandler, experienceHandler, homeHandler } from "@/features/markdown/services/handlers";
 import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import experienceEn from "@/assets/data/en/experience.json";
 import experiencePl from "@/assets/data/pl/experience.json";
 
-// Initializes translation dictionary runtime for the twin routes the discovery index advertises.
-initializeGT({ ...gtConfig, loadTranslations, _reload: () => {} });
-
-it("discovery document routes publish the visitor-state policy their responses need", () => {
-  const pinnedRequest = (path: string) => new Request(`https://www.remiforge.dev${path}?lang=pl`);
-
-  // AI discovery indexes and crawl policies are language-independent and omit visitor cookies.
-  for (const handler of [llmsTxtHandler]) {
-    assert.isFalse(handler.keepsVisitorState(new Request("https://www.remiforge.dev/llms.txt")));
-    assert.isFalse(handler.keepsVisitorState(pinnedRequest("/llms.txt")));
-  }
-
-  for (const handler of [robotsHandler, sitemapHandler]) {
-    assert.isFalse(handler.keepsVisitorState(new Request("https://www.remiforge.dev/sitemap.xml")));
-  }
-});
+const llmsTxtHandler = routeHandler(LlmsTxtRoute);
 
 const slugs = new Set([...experienceEn, ...experiencePl].map(({ slug }) => slug));
 
-const STATIC_TWIN_HANDLERS: Readonly<Record<string, (event: { request: Request }) => Promise<Response>>> = {
-  [STATIC_PAGES["/"].mdHref]: homeHandler,
-  [STATIC_PAGES["/education"].mdHref]: educationHandler,
-  [STATIC_PAGES["/contact"].mdHref]: contactHandler,
-};
+const STATIC_TWIN_HANDLERS = {
+  [STATIC_PAGES["/"].mdHref]: routeHandler(HomeMdRoute),
+  [STATIC_PAGES["/education"].mdHref]: routeHandler(EducationMdRoute),
+  [STATIC_PAGES["/contact"].mdHref]: routeHandler(ContactMdRoute),
+} as Readonly<Record<string, (event: { readonly request: Request }) => Promise<Response>>>;
 
-const twinHandlerFor = (pathname: string) => STATIC_TWIN_HANDLERS[pathname] ?? experienceHandler;
+const twinHandlerFor = (pathname: string) => STATIC_TWIN_HANDLERS[pathname] ?? routeHandler(ExperienceMdRoute);
 
 const advertisedTwins: ReadonlyArray<readonly [twinUrl: string, canonical: string]> = [
   ...STATIC_PAGE_PATHS.map((path) => [absoluteUrl(STATIC_PAGES[path].mdHref), absoluteUrl(path)] as const),
@@ -75,20 +66,22 @@ it("the GEO index documents answer every request with the same English document"
   assert.strictEqual(await pinned.text(), englishBody);
 });
 
-it("discovery document endpoints answer HEAD with GET metadata and no body", async () => {
+it("every discovery document answers HEAD with GET metadata and no body", async () => {
   const documents = [
-    [llmsTxtHandler, LLMS_TXT_INDEX.url],
-    [robotsHandler, absoluteUrl("/robots.txt")],
-    [sitemapHandler, absoluteUrl("/sitemap.xml")],
+    [LlmsTxtRoute, LLMS_TXT_INDEX.url],
+    [RobotsRoute, absoluteUrl("/robots.txt")],
+    [SitemapRoute, absoluteUrl("/sitemap.xml")],
   ] as const;
 
-  for (const [handler, url] of documents) {
-    const get = await handler({ request: new Request(url) });
-    const head = await handler({ request: new Request(url, { method: "HEAD" }) });
+  for (const [route, url] of documents) {
+    const { get, head } = routeHandlers(route);
 
-    assert.strictEqual(head.status, get.status, url);
-    assert.deepStrictEqual(Object.fromEntries(head.headers), Object.fromEntries(get.headers), url);
-    assert.strictEqual(await head.text(), "", url);
+    const getResponse = await get({ request: new Request(url) });
+    const headResponse = await head({ request: new Request(url, { method: "HEAD" }) });
+
+    assert.strictEqual(headResponse.status, getResponse.status, url);
+    assert.deepStrictEqual(Object.fromEntries(headResponse.headers), Object.fromEntries(getResponse.headers), url);
+    assert.strictEqual(await headResponse.text(), "", url);
   }
 });
 

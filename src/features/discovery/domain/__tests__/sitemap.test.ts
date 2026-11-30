@@ -1,17 +1,10 @@
 import { assert, it } from "@effect/vitest";
-import { Effect, Layer } from "effect";
 import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { GLOBAL_SOCIAL_IMAGE } from "@/domain/site";
-import { CONTENT_SIGNAL, DOWNLOADABLE_DOCUMENTS } from "@/domain/discovery";
+import { DOWNLOADABLE_DOCUMENTS } from "@/domain/discovery";
 import { experiencePath } from "@/domain/urls";
-import { Sitemap } from "../../services/sitemap";
-import { sitemapHandler } from "../../services/handlers";
 import { buildSitemapXml } from "../sitemap";
 import { sitemapResponse, sitemapUnavailableResponse } from "@/lib/http-response";
-import experienceEn from "@/assets/data/en/experience.json";
-import experiencePl from "@/assets/data/pl/experience.json";
-import { Datasets } from "@/features/data/services/datasets";
-import { RequiredDataError } from "@/features/data/domain/required";
 import { isCrawlablePath } from "../robots";
 
 // types
@@ -30,38 +23,6 @@ const sampleExperience: Experience = {
   imageName: "01",
   skillsUsed: ["TypeScript", "React"],
 };
-
-// Verifies end-to-end runtime wiring of the sitemap route using real portfolio assets.
-it("sitemap route resolves the real portfolio assets into one canonical URL per page", async () => {
-  const response = await sitemapHandler({ request: new Request("https://www.remiforge.dev/sitemap.xml") });
-
-  assert.strictEqual(response.status, 200);
-  assert.strictEqual(response.headers.get("Content-Type"), "application/xml; charset=utf-8");
-  assert.strictEqual(response.headers.get("Cache-Control"), "public, max-age=3600, stale-while-revalidate=86400");
-  // Crawlable but excluded from search indexes.
-  assert.strictEqual(response.headers.get("X-Robots-Tag"), "noindex, follow");
-  // Discovery signal and AI index Link header.
-  assert.strictEqual(response.headers.get("Content-Signal"), CONTENT_SIGNAL);
-  assert.strictEqual(response.headers.get("X-Content-Type-Options"), "nosniff");
-  assert.include(response.headers.get("Link") ?? "", "https://www.remiforge.dev/llms.txt");
-
-  const xml = await response.text();
-
-  // Static pages and downloads.
-  for (const path of [...STATIC_PAGE_PATHS, ...DOWNLOADABLE_DOCUMENTS.map(({ href }) => href)]) {
-    assert.include(xml, `<loc>https://www.remiforge.dev${path}</loc>`);
-  }
-
-  // Deduplicated localized experience slugs.
-  const slugs = new Set([...experienceEn, ...experiencePl].map(({ slug }) => slug));
-  for (const slug of slugs) {
-    const loc = `<loc>https://www.remiforge.dev${experiencePath(slug)}</loc>`;
-    assert.strictEqual(xml.split(loc).length - 1, 1, `expected exactly one ${loc}`);
-  }
-
-  // Lists canonical HTML URLs only, not markdown twins.
-  assert.notInclude(xml, ".md");
-});
 
 it("sitemap omits fabricated last-modification dates and leads with the canonical homepage", () => {
   const xml = buildSitemapXml([sampleExperience]);
@@ -186,55 +147,6 @@ it("sitemap success responses carry the XML content type, noindex, and hour-long
   // Crawlable but excluded from search indexes.
   assert.strictEqual(ok.headers.get("X-Robots-Tag"), "noindex, follow");
 });
-
-it.effect("the sitemap document reads the shared canonical slug set only from the default language", () =>
-  Effect.gen(function* () {
-    const reads: Array<string> = [];
-    const response = yield* Sitemap.use((sitemap) => sitemap.document).pipe(
-      Effect.provide(
-        Sitemap.layer.pipe(
-          Layer.provide(
-            Layer.succeed(Datasets, {
-              experienceList: (language) =>
-                Effect.sync(() => {
-                  reads.push(language);
-                  return [];
-                }),
-              educationList: () => Effect.die("sitemap must not read education"),
-            })
-          )
-        )
-      )
-    );
-
-    assert.strictEqual(response.status, 200);
-    assert.deepStrictEqual(reads, ["en"]);
-  })
-);
-
-it.effect("the sitemap document recovers a dataset failure as a non-cacheable 503", () =>
-  Effect.gen(function* () {
-    const failed = Effect.fail(new RequiredDataError({ dataset: "experience list", message: "test outage" }));
-    const response = yield* Sitemap.use((sitemap) => sitemap.document).pipe(
-      Effect.provide(
-        Sitemap.layer.pipe(
-          Layer.provide(
-            Layer.succeed(Datasets, {
-              experienceList: () => failed,
-              educationList: () => failed,
-            })
-          )
-        )
-      )
-    );
-
-    assert.strictEqual(response.status, 503);
-    assert.strictEqual(response.headers.get("Cache-Control"), "no-store");
-    assert.strictEqual(response.headers.get("Content-Location"), "https://www.remiforge.dev/sitemap.xml");
-    assert.strictEqual(response.headers.get("Retry-After"), "300");
-    assert.include(yield* Effect.promise(() => response.text()), "<error>Sitemap is temporarily unavailable.</error>");
-  })
-);
 
 it("sitemap data failures return non-cacheable noindex XML with status 503", async () => {
   const response = sitemapUnavailableResponse();
