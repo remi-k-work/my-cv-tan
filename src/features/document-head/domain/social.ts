@@ -3,7 +3,7 @@ import { Array, Match, Option, pipe } from "effect";
 import { msg } from "gt-i18n";
 
 // types
-import type { PreferredLanguage } from "@/domain/language";
+import type { SiteLanguage } from "@/domain/language";
 import type { Translate } from "@/domain/models";
 import type { MetaTag, SocialImage, SocialMetaInput } from "./models";
 
@@ -12,7 +12,7 @@ import { AUTHOR_URL, GLOBAL_SOCIAL_IMAGE, PUBLISHER_URL, SITE_NAME } from "@/dom
 import { SITE_LANGUAGES } from "@/domain/language";
 
 // Open Graph locale identifiers are not the site's language codes (en -> en_US)
-const OPEN_GRAPH_LOCALES = { en: "en_US", pl: "pl_PL" } as const satisfies Record<PreferredLanguage, string>;
+const OPEN_GRAPH_LOCALES = { en: "en_US", pl: "pl_PL" } as const satisfies Record<SiteLanguage, string>;
 
 // One English source; the dictionary decides how each language describes the same collage
 const GLOBAL_SOCIAL_IMAGE_ALT = msg("Portfolio collage showing web development skills and project screenshots");
@@ -43,7 +43,7 @@ export const socialMeta = ({
   description,
   canonical,
   image,
-  preferredLanguage,
+  language,
   ogType = "website",
   articleSection,
 }: SocialMetaInput): ReadonlyArray<MetaTag> => [
@@ -58,11 +58,11 @@ export const socialMeta = ({
   { property: "og:type", content: ogType },
   { property: "og:url", content: canonical },
   { property: "og:site_name", content: SITE_NAME },
-  { property: "og:locale", content: OPEN_GRAPH_LOCALES[preferredLanguage] },
+  { property: "og:locale", content: OPEN_GRAPH_LOCALES[language] },
   ...pipe(
     SITE_LANGUAGES,
-    Array.filter((language) => language !== preferredLanguage),
-    Array.map((language) => ({ property: "og:locale:alternate", content: OPEN_GRAPH_LOCALES[language] }))
+    Array.filter((candidate) => candidate !== language),
+    Array.map((candidate) => ({ property: "og:locale:alternate", content: OPEN_GRAPH_LOCALES[candidate] }))
   ),
   ...articleTags(ogType, articleSection),
   { name: "twitter:card", content: "summary_large_image" },

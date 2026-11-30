@@ -1,7 +1,7 @@
 // services, features, and other libraries
 import { Array, Option, Record, String, pipe } from "effect";
 import { isEmployment, partitionExperiences } from "@/features/experience/domain/helpers";
-import { staticPageSource } from "@/domain/pages";
+import { sourceStaticPage } from "@/domain/pages";
 import { experienceImageAltSource, experienceKeywords, experienceLinks, inlineText } from "@/features/experience/domain/seo";
 import { experienceLines } from "./catalogue";
 import { escapeMd, escapeMdInline } from "./escape";
@@ -13,7 +13,7 @@ import { canonicalSourceLink, pagesSection, DETAIL_PAGES_SECTION } from "./twin-
 import type { PagePath } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
 import type { ExperienceList, ExperienceSeo } from "@/features/experience/domain/models";
-import type { StaticPageCopy } from "@/domain/pages";
+import type { StaticPageProjection } from "@/domain/pages";
 import type { MarkdownTwin, PageDocumentContent, TwinOptions } from "./models";
 
 export type HomeMdInput = TwinOptions & { readonly experienceList: ExperienceList };
@@ -79,9 +79,9 @@ const contactChannels = (canonical: string) =>
 const staticTwinDocument = (
   { includeNavigation = true }: TwinOptions,
   pagePath: PagePath,
-  sections: (copy: StaticPageCopy) => ReadonlyArray<string>
+  sections: (copy: StaticPageProjection) => ReadonlyArray<string>
 ): MarkdownTwin => {
-  const copy = staticPageSource(pagePath);
+  const copy = sourceStaticPage(pagePath);
 
   return {
     facts: pageFacts(copy),

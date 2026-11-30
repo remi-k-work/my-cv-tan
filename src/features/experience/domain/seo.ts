@@ -4,14 +4,14 @@
 // services, features, and other libraries
 import { Array, Option, String, pipe } from "effect";
 import { msg } from "gt-i18n";
-import { translateSource } from "@/lib/gt-translations";
+import { sourceTranslate } from "@/lib/gt-translations";
 import { absoluteUrl, experienceMarkdownPath, experiencePath, validatedHref } from "@/domain/urls";
 import { excerpt, experienceHeadlineSource, experienceHeadlineWith, experienceImagePath, isEmployment } from "./helpers";
 
 // types
-import type { ImageFacts, Translate } from "@/domain/models";
-import type { PreferredLanguage } from "@/domain/language";
-import type { Experience, ExperienceIdentity, ExperienceIdentityInput, ExperienceSection, ExperienceSeo } from "./models";
+import type { ImageFacts, Localized, Translate } from "@/domain/models";
+import type { SiteLanguage } from "@/domain/language";
+import type { Experience, ExperienceIdentity, ExperienceSection, ExperienceSeo } from "./models";
 
 // constants
 import { SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "./constants";
@@ -40,7 +40,7 @@ const imageAltWith = (translate: Translate, title: string) => translate(SCREENSH
 export const experienceImageAlt = (title: string, translate: Translate) => imageAltWith(translate, title);
 
 // The English source alternative text for the surfaces that never localize
-export const experienceImageAltSource = (title: string) => imageAltWith(translateSource, title);
+export const experienceImageAltSource = (title: string) => imageAltWith(sourceTranslate, title);
 
 // Single source of truth for experience section classification shared across Open Graph and JSON-LD
 export const experienceSection = (experience: Pick<Experience, "type">): ExperienceSection => (isEmployment(experience) ? "employment" : "portfolio");
@@ -59,11 +59,11 @@ export const experienceLinks = ({ gitHubLink, liveLink, videoLink }: Pick<Experi
   video: validatedHref(videoLink),
 });
 
-const identityOf = (experience: Experience, preferredLanguage: PreferredLanguage, title: string): ExperienceIdentity => {
+const identityOf = (experience: Experience, language: SiteLanguage, title: string): ExperienceIdentity => {
   const path = experiencePath(experience.slug);
 
   return {
-    preferredLanguage,
+    language,
     path,
     canonical: absoluteUrl(path),
     markdownPath: experienceMarkdownPath(experience.slug),
@@ -71,8 +71,8 @@ const identityOf = (experience: Experience, preferredLanguage: PreferredLanguage
   };
 };
 
-export const experienceIdentity = ({ experience, preferredLanguage, translate }: ExperienceIdentityInput): ExperienceIdentity =>
-  identityOf(experience, preferredLanguage, inlineText(experienceHeadlineWith(translate, experience)));
+export const experienceIdentity = ({ experience, language, translate }: Localized<{ readonly experience: Experience }>): ExperienceIdentity =>
+  identityOf(experience, language, inlineText(experienceHeadlineWith(translate, experience)));
 
 // The English source identity for the surfaces that never localize
 export const experienceSourceIdentity = (experience: Experience): ExperienceIdentity =>
@@ -88,7 +88,7 @@ const seoOf = (identity: ExperienceIdentity, experience: Experience): Experience
   screenshot: experienceScreenshot(experience.imageName),
 });
 
-export const experienceSeo = (input: ExperienceIdentityInput): ExperienceSeo => seoOf(experienceIdentity(input), input.experience);
+export const experienceSeo = (input: Localized<{ readonly experience: Experience }>): ExperienceSeo => seoOf(experienceIdentity(input), input.experience);
 
 // The English source SEO record for the surfaces that never localize
 export const experienceSourceSeo = (experience: Experience): ExperienceSeo => seoOf(experienceSourceIdentity(experience), experience);

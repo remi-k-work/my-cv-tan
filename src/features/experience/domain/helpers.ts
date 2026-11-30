@@ -1,10 +1,10 @@
 // services, features, and other libraries
 import { Array, HashSet, Number, Option, pipe, Result, String } from "effect";
 import { msg } from "gt-i18n";
-import { translateFor, translateSource } from "@/lib/gt-translations";
+import { translateFor, sourceTranslate } from "@/lib/gt-translations";
 
 // types
-import type { PreferredLanguage } from "@/domain/language";
+import type { SiteLanguage } from "@/domain/language";
 import type { Translate } from "@/domain/models";
 import type { Experience, ExperienceList } from "./models";
 
@@ -63,11 +63,11 @@ export const experienceHeadlineWith = (translate: Translate, experience: Pick<Ex
     : translate(PORTFOLIO_HEADLINE, { role: experience.role });
 
 // The UI convenience: the root loader primed this language before the component rendered
-export const experienceHeadline = (experience: Pick<Experience, "type" | "role" | "company">, preferredLanguage: PreferredLanguage) =>
-  experienceHeadlineWith(translateFor(preferredLanguage), experience);
+export const experienceHeadline = (experience: Pick<Experience, "type" | "role" | "company">, language: SiteLanguage) =>
+  experienceHeadlineWith(translateFor(language), experience);
 
 // The English source headline for the surfaces that never localize
-export const experienceHeadlineSource = (experience: Pick<Experience, "type" | "role" | "company">) => experienceHeadlineWith(translateSource, experience);
+export const experienceHeadlineSource = (experience: Pick<Experience, "type" | "role" | "company">) => experienceHeadlineWith(sourceTranslate, experience);
 
 // The page and its social card use the same encoded frame path, so an image name stays one URL segment on both surfaces.
 export const experienceImagePath = (imageName: string, suffix: "a" | "b" | "c") => `/images/${encodeURIComponent(imageName)}-${suffix}.webp`;

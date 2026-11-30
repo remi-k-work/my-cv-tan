@@ -7,14 +7,14 @@ import { Option, Schema, pipe } from "effect";
 
 export const SITE_LANGUAGES = ["en", "pl"] as const;
 
-export const PreferredLanguage = Schema.Literals(SITE_LANGUAGES);
-export type PreferredLanguage = typeof PreferredLanguage.Type;
+export const SiteLanguage = Schema.Literals(SITE_LANGUAGES);
+export type SiteLanguage = typeof SiteLanguage.Type;
 
-export const DEFAULT_LANGUAGE = "en" as const satisfies PreferredLanguage;
-export const SITE_LANGUAGE_NAMES = { en: "English", pl: "Polish" } as const satisfies Readonly<Record<PreferredLanguage, string>>;
+export const DEFAULT_LANGUAGE = "en" as const satisfies SiteLanguage;
+export const SITE_LANGUAGE_NAMES = { en: "English", pl: "Polish" } as const satisfies Readonly<Record<SiteLanguage, string>>;
 
-const decodePreferredLanguage = Schema.decodeUnknownOption(PreferredLanguage);
+const decodePreferredLanguage = Schema.decodeUnknownOption(SiteLanguage);
 
 // Normalizes any locale string a caller can hand us onto the site's supported languages
-export const preferredLanguageFromLocale = (locale: string): PreferredLanguage =>
+export const preferredLanguageFromLocale = (locale: string): SiteLanguage =>
   pipe(decodePreferredLanguage(locale), Option.getOrElse(() => DEFAULT_LANGUAGE));

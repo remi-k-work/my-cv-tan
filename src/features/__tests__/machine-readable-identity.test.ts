@@ -8,7 +8,7 @@ import { Schema } from "effect";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/domain/page-head";
-import { STATIC_PAGES, STATIC_PAGE_PATHS, staticPageCopy } from "@/domain/pages";
+import { STATIC_PAGES, STATIC_PAGE_PATHS, localizedStaticPage } from "@/domain/pages";
 import { ExperienceIdentity } from "@/features/experience/ui/experience-identity";
 import { PageTitle } from "@/ui/page-title";
 import { BRANDED_TITLE } from "@/domain/site";
@@ -22,11 +22,11 @@ import { buildContactMd, buildEducationMd, buildExperienceMd, buildHomeMd } from
 import { twinDocument } from "@/features/markdown/domain/format";
 import { sampleEmployment } from "@/testing/fixtures";
 import { initializeTranslations } from "@/testing/translations";
-import { translateFor, translationFor } from "@/lib/gt-translations";
+import { translateFor, localizerFor } from "@/lib/gt-translations";
 import { graphOf } from "@/features/jsonld/domain/__tests__/fixtures";
 import { metaOf } from "@/features/document-head/domain/__tests__/readers";
 import type { PagePath } from "@/domain/models";
-import type { PreferredLanguage } from "@/domain/language";
+import type { SiteLanguage } from "@/domain/language";
 import type { PageHead } from "@/features/document-head/domain/models";
 import { experienceImageAlt, experienceSeo, experienceSourceIdentity } from "@/features/experience/domain/seo";
 import { ExperienceList } from "@/features/experience/domain/models";
@@ -36,10 +36,10 @@ import experienceEn from "@/assets/data/en/experience.json";
 await initializeTranslations();
 
 it("the head, JSON-LD, Markdown twin and visible detail heading share one experience identity", () => {
-  const preferredLanguage = "pl";
-  const seo = experienceSeo({ experience: sampleEmployment, ...translationFor(preferredLanguage) });
-  const source = experienceSeo({ experience: sampleEmployment, ...translationFor(DEFAULT_LANGUAGE) });
-  const head = experienceHead({ experience: sampleEmployment, ...translationFor(preferredLanguage) });
+  const language = "pl";
+  const seo = experienceSeo({ experience: sampleEmployment, ...localizerFor(language) });
+  const source = experienceSeo({ experience: sampleEmployment, ...localizerFor(DEFAULT_LANGUAGE) });
+  const head = experienceHead({ experience: sampleEmployment, ...localizerFor(language) });
   const graph = graphOf(head.scripts?.[0]?.children);
   const webPage = graph.find((node) => node["@type"] === "WebPage");
   const twin = twinDocument(buildExperienceMd({ seo: source }));
@@ -62,8 +62,8 @@ it("the head, JSON-LD, Markdown twin and visible detail heading share one experi
 
   // One language: the HTTP envelope and WebPage node follow the served HTML language, while the
   // Markdown twin is always the English source document.
-  assert.strictEqual(documentHeaders(seo.preferredLanguage)["Content-Language"], seo.preferredLanguage);
-  assert.strictEqual(webPage?.["inLanguage"], seo.preferredLanguage);
+  assert.strictEqual(documentHeaders(seo.language)["Content-Language"], seo.language);
+  assert.strictEqual(webPage?.["inLanguage"], seo.language);
   assert.include(twin, `lang: ${JSON.stringify(DEFAULT_LANGUAGE)}`);
 
   // One canonical: the <link>, og:url, the WebPage url and the twin frontmatter.
@@ -101,7 +101,7 @@ it("each static page's head, JSON-LD graph and English twin publish one canonica
   // The static half of the same agreement: the head and its graph read the catalogue identity for
   // the served language, while the Markdown twin is always the English source document. No surface
   // rebuilds a URL or substitutes a visible heading for its SEO title.
-  const preferredLanguage = "pl";
+  const language = "pl";
   const pages = [
     { path: "/", head: homeHead, twin: buildHomeMd },
     { path: "/education", head: educationHead, twin: buildEducationMd },
@@ -111,9 +111,9 @@ it("each static page's head, JSON-LD graph and English twin publish one canonica
   const index = buildLlmsTxt([]);
 
   for (const { path, head: buildHead, twin: buildTwin } of pages) {
-    const copy = staticPageCopy(path, translationFor(preferredLanguage));
-    const source = staticPageCopy(path, translationFor(DEFAULT_LANGUAGE));
-    const head = buildHead({ experienceList: [], educationList: [], ...translationFor(preferredLanguage) });
+    const copy = localizedStaticPage(path, localizerFor(language));
+    const source = localizedStaticPage(path, localizerFor(DEFAULT_LANGUAGE));
+    const head = buildHead({ experienceList: [], educationList: [], ...localizerFor(language) });
     const twin = twinDocument(buildTwin({ experienceList: [], educationList: [] }));
     const graph = graphOf(head.scripts[0]?.children);
     const pageNode = graph.find(
@@ -137,8 +137,8 @@ it("each static page's head, JSON-LD graph and English twin publish one canonica
     assert.isDefined(pageNode, `${path} JSON-LD page node`);
     assert.strictEqual(pageNode?.["name"], copy.title, `${path} JSON-LD title`);
     assert.strictEqual(pageNode?.["description"], copy.description, `${path} JSON-LD description`);
-    assert.strictEqual(pageNode?.["inLanguage"], preferredLanguage, `${path} JSON-LD language`);
-    assert.strictEqual(documentHeaders(preferredLanguage)["Content-Language"], preferredLanguage, `${path} HTTP language`);
+    assert.strictEqual(pageNode?.["inLanguage"], language, `${path} JSON-LD language`);
+    assert.strictEqual(documentHeaders(language)["Content-Language"], language, `${path} HTTP language`);
     assert.include(twin, `lang: ${JSON.stringify(DEFAULT_LANGUAGE)}`, `${path} twin language`);
 
     // The sitemap and concise AI index cite this same canonical; the sitemap also discovers the
@@ -164,7 +164,7 @@ it("each static page's head, JSON-LD graph and English twin publish one canonica
     // The visible H1 reads the served catalogue copy while the twin's H1 reads the English source;
     // nothing else pins the two together, so a drift between the rendered page and its
     // machine-readable twin would slip past every feature-local test.
-    assert.strictEqual(copy.heading, translateFor(preferredLanguage)(STATIC_PAGES[path].copy.heading), `${path} identity heading`);
+    assert.strictEqual(copy.heading, translateFor(language)(STATIC_PAGES[path].copy.heading), `${path} identity heading`);
     assert.include(twin, `# ${source.heading}`, `${path} twin H1`);
     const visible = renderToStaticMarkup(
       createElement(PageTitle, {
@@ -244,28 +244,28 @@ it("a page's advertised twin URL is the very URL the twin route answers on", asy
   // being the one that page advertised.
   const twinLocationOf = (head: PageHead) => head.links.find(({ rel, type }) => rel === "alternate" && type === "text/markdown")?.href;
 
-  for (const preferredLanguage of ["en", "pl"] as const satisfies ReadonlyArray<PreferredLanguage>) {
+  for (const language of ["en", "pl"] as const satisfies ReadonlyArray<SiteLanguage>) {
     // Keyed by PagePath rather than listed by hand, so a page added to the catalogue is a compile
     // error here until this test names its head too.
     const heads: Readonly<Record<PagePath, PageHead>> = {
-      "/": homeHead({ experienceList: [], ...translationFor(preferredLanguage) }),
-      "/education": educationHead({ educationList: [], ...translationFor(preferredLanguage) }),
-      "/contact": contactHead(translationFor(preferredLanguage)),
+      "/": homeHead({ experienceList: [], ...localizerFor(language) }),
+      "/education": educationHead({ educationList: [], ...localizerFor(language) }),
+      "/contact": contactHead(localizerFor(language)),
     };
 
     for (const path of STATIC_PAGE_PATHS) {
       const response = mdResponse({ body: "", canonical: absoluteUrl(path), markdownPath: STATIC_PAGES[path].mdHref });
 
-      assert.strictEqual(twinLocationOf(heads[path]), response.headers.get("Content-Location"), `${path} (${preferredLanguage}) advertised twin URL`);
+      assert.strictEqual(twinLocationOf(heads[path]), response.headers.get("Content-Location"), `${path} (${language}) advertised twin URL`);
     }
   }
 
   // The detail page does the same off its SEO record, so the two surfaces agree for every page kind.
-  const detail = experienceHead({ experience: sampleEmployment, ...translationFor("en") });
+  const detail = experienceHead({ experience: sampleEmployment, ...localizerFor("en") });
   const detailResponse = mdResponse({
     body: "",
-    canonical: experienceSeo({ experience: sampleEmployment, ...translationFor("en") }).canonical,
-    markdownPath: experienceSeo({ experience: sampleEmployment, ...translationFor("en") }).markdownPath,
+    canonical: experienceSeo({ experience: sampleEmployment, ...localizerFor("en") }).canonical,
+    markdownPath: experienceSeo({ experience: sampleEmployment, ...localizerFor("en") }).markdownPath,
   });
 
   assert.strictEqual(twinLocationOf(detail), detailResponse.headers.get("Content-Location"), "detail page advertised twin URL");

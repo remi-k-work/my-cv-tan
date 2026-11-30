@@ -19,19 +19,19 @@ import { STATIC_PAGES } from "@/domain/pages";
 import { HOME_PATH } from "@/domain/constants";
 import { translateFor } from "@/lib/gt-translations";
 import { initializeTranslations } from "@/testing/translations";
-import type { PreferredLanguage } from "@/domain/language";
+import type { SiteLanguage } from "@/domain/language";
 
 // The breadcrumb's root label reads the primed catalogue, so prime the dictionaries first
 await initializeTranslations();
 
-const language: PreferredLanguage = "en";
+const language: SiteLanguage = "en";
 
 const baseWebPageInput = {
   id: "https://www.remiforge.dev/test",
   url: "https://www.remiforge.dev/test",
   name: "Test Page",
   description: "A test page.",
-  preferredLanguage: language,
+  language: language,
 };
 
 it("webPageNode builds a WebPage node with optional fields conditionally included", () => {
@@ -78,7 +78,7 @@ it("collectionNode builds a Collection with parts and optional url", () => {
   const node = collectionNode({
     id: "https://www.remiforge.dev/#list",
     name: "List",
-    preferredLanguage: language,
+    language: language,
     parts,
     url: "https://www.remiforge.dev/list",
   });
@@ -97,7 +97,7 @@ it("collectionNode omits an empty parts list instead of publishing an empty arra
   const node = collectionNode({
     id: "https://www.remiforge.dev/#list",
     name: "List",
-    preferredLanguage: language,
+    language: language,
     parts: [],
   });
 
@@ -157,7 +157,7 @@ const itemInput = {
   url: "https://www.remiforge.dev/sample-role",
   role: "Full-Stack Developer",
   description: "Built things with care.",
-  preferredLanguage: language,
+  language: language,
   keywords: ["TypeScript", "React"],
 } as const;
 

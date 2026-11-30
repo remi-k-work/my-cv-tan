@@ -9,10 +9,10 @@
 import { Option, Schema, pipe } from "effect";
 
 // types
-import type { PreferredLanguage } from "@/domain/language";
+import type { SiteLanguage } from "@/domain/language";
 import type { MetaTag, PageHead } from "../models";
 
-export const LANGUAGE: PreferredLanguage = "en";
+export const LANGUAGE: SiteLanguage = "en";
 
 const decodeMetaTags = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Array(Schema.Record(Schema.String, Schema.String))));
 

@@ -1,12 +1,12 @@
 // services, features, and other libraries
 import { Array } from "effect";
-import { translationFor } from "@/lib/gt-translations";
+import { localizerFor } from "@/lib/gt-translations";
 import { notFoundHead } from "./error-head";
 import { headLanguage, isNotFoundMatch } from "./route-head";
 import { authorLink, AI_DISCOVERY_LINKS, ME_LINKS, SITEMAP_LINK } from "@/domain/links";
 
 // types
-import type { Translation } from "@/domain/models";
+import type { Localizer } from "@/domain/models";
 import type { MetaTag, PageHead } from "./models";
 import type { MatchChain } from "./route-head";
 
@@ -42,7 +42,7 @@ const ROOT_HEAD: PageHead = {
   scripts: [],
 };
 
-const notFoundRootHead = (translation: Translation): PageHead => {
+const notFoundRootHead = (translation: Localizer): PageHead => {
   const fallback = notFoundHead(translation);
 
   return {
@@ -56,7 +56,7 @@ const notFoundRootHead = (translation: Translation): PageHead => {
 
 // Builds the root head elements, handling root-level not-found fallbacks if matched
 export const rootHead = (matches: MatchChain): PageHead => {
-  if (Array.some(matches, isNotFoundMatch)) return notFoundRootHead(translationFor(headLanguage(matches)));
+  if (Array.some(matches, isNotFoundMatch)) return notFoundRootHead(localizerFor(headLanguage(matches)));
 
   // Each document gets its own meta and link arrays; the empty script list is immutable in practice
   return { ...ROOT_HEAD, meta: [...ROOT_HEAD.meta], links: [...ROOT_HEAD.links] };

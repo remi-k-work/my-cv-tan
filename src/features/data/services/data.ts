@@ -15,12 +15,12 @@ import educationEn from "@/assets/data/en/education.json";
 import educationPl from "@/assets/data/pl/education.json";
 
 // types
-import type { PreferredLanguage } from "@/domain/language";
+import type { SiteLanguage } from "@/domain/language";
 import type { Experience } from "@/features/experience/domain/models";
 
 // A decoded JSON asset in both supported languages; keeping the variants in one value means a
 // call site selects the bundle, never an (en, pl) pair, so the two languages can't be swapped
-type LocalizedAsset<A> = Record<PreferredLanguage, Option.Option<A>>;
+type LocalizedAsset<A> = Record<SiteLanguage, Option.Option<A>>;
 
 // Canonical routes are shared across locales, so a pair that decodes but names different paths
 // cannot be served safely: neither locale is published, because one language would 404 on a route
@@ -75,25 +75,25 @@ export class Data extends Context.Service<Data>()("my-cv-v4-tan/features/data/se
       pl: decodeEducationList(educationPl),
     };
 
-    const localized = <A>(preferredLanguage: Option.Option<PreferredLanguage>, asset: LocalizedAsset<A>) => asset[requestPreferredLanguage(preferredLanguage)];
+    const localized = <A>(language: Option.Option<SiteLanguage>, asset: LocalizedAsset<A>) => asset[requestPreferredLanguage(language)];
 
     // Keep request-locale lookup inside the Effect: constructing an accessor outside a request and
     // running it inside one must resolve the language from the execution context, not the constructor's
 
     // The visible page rotates only its eyebrow and intro; the heading is the page's stable identity
-    const randomPageHighlights = (preferredLanguage: Option.Option<PreferredLanguage>) =>
+    const randomPageHighlights = (language: Option.Option<SiteLanguage>) =>
       Effect.suspend(() =>
-        Option.match(localized(preferredLanguage, pageTitlesAsset), {
+        Option.match(localized(language, pageTitlesAsset), {
           onNone: () => Effect.succeedNone,
           onSome: (highlights) => Effect.option(Random.choice(highlights)),
         })
       );
 
-    const experienceList = (preferredLanguage: Option.Option<PreferredLanguage>) => Effect.sync(() => localized(preferredLanguage, experienceAsset));
-    const educationList = (preferredLanguage: Option.Option<PreferredLanguage>) => Effect.sync(() => localized(preferredLanguage, educationAsset));
+    const experienceList = (language: Option.Option<SiteLanguage>) => Effect.sync(() => localized(language, experienceAsset));
+    const educationList = (language: Option.Option<SiteLanguage>) => Effect.sync(() => localized(language, educationAsset));
 
-    const experience = (slug: Experience["slug"], preferredLanguage: Option.Option<PreferredLanguage>) =>
-      Effect.sync(() => Option.flatMap(localized(preferredLanguage, experienceAsset), (experiences) => experienceFromList(experiences, slug)));
+    const experience = (slug: Experience["slug"], language: Option.Option<SiteLanguage>) =>
+      Effect.sync(() => Option.flatMap(localized(language, experienceAsset), (experiences) => experienceFromList(experiences, slug)));
 
     return { randomPageHighlights, experienceList, educationList, experience } as const;
   }),

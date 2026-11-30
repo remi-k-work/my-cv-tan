@@ -7,7 +7,7 @@ import { globalSocialImage, socialMeta } from "../social";
 import { AUTHOR_URL, PUBLISHER_URL, SITE_NAME } from "@/domain/site";
 import { SocialImage, SocialMetaInput } from "../models";
 import { LANGUAGE, metaTagsOf, tagContent } from "./readers";
-import type { PreferredLanguage } from "@/domain/language";
+import type { SiteLanguage } from "@/domain/language";
 import { SITE_LANGUAGE_NAMES } from "@/domain/language";
 import { translateFor } from "@/lib/gt-translations";
 import { initializeTranslations } from "@/testing/translations";
@@ -15,7 +15,7 @@ import { initializeTranslations } from "@/testing/translations";
 // The global image alt reads the primed dictionary, so prime both languages before asserting it
 await initializeTranslations();
 
-const language: PreferredLanguage = LANGUAGE;
+const language: SiteLanguage = LANGUAGE;
 
 const image: SocialImage = {
   src: "https://www.remiforge.dev/images/01-a.webp",
@@ -30,7 +30,7 @@ const input: SocialMetaInput = {
   description: "Description.",
   canonical: "https://www.remiforge.dev/test",
   image,
-  preferredLanguage: language,
+  language: language,
 };
 
 const tagsOf = (input: SocialMetaInput) => metaTagsOf(socialMeta(input));
@@ -64,7 +64,7 @@ it("socialMeta publishes one HTTPS image with its structured properties", () => 
 
 it("socialMeta lists every other supported locale as og:locale:alternate, never its own", () => {
   const enTags = tagsOf(input);
-  const plTags = tagsOf({ ...input, preferredLanguage: "pl" });
+  const plTags = tagsOf({ ...input, language: "pl" });
 
   assert.deepStrictEqual(
     enTags.filter((tag) => tag.property === "og:locale:alternate").map((tag) => tag.content),
@@ -114,9 +114,9 @@ it("the Open Graph locale vocabulary names one locale per supported language", (
   // og:locale and og:locale:alternate are validated against a closed vocabulary, so a language
   // declared without a locale would publish an invalid tag on every page in that language. Read
   // the rendered locales back rather than the module-internal map.
-  const ownLocales = (["en", "pl"] as const).map((preferredLanguage) => {
-    const own = tagsOf({ ...input, preferredLanguage }).filter((tag) => tag.property === "og:locale").map((tag) => tag.content);
-    assert.strictEqual(own.length, 1, `${preferredLanguage} must declare exactly one og:locale`);
+  const ownLocales = (["en", "pl"] as const).map((language) => {
+    const own = tagsOf({ ...input, language }).filter((tag) => tag.property === "og:locale").map((tag) => tag.content);
+    assert.strictEqual(own.length, 1, `${language} must declare exactly one og:locale`);
     return own[0];
   });
   // Every supported language the site names in its vocabulary gets a locale, and they stay distinct

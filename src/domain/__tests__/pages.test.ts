@@ -1,9 +1,9 @@
 // Direct unit tests for the static page catalogue and copy resolver
-// `staticPageCopy` is the single source of truth for localized static page SEO data,
+// `localizedStaticPage` is the single source of truth for localized static page SEO data,
 // shared by HTML heads, Markdown twins, and the sitemap
 
 import { assert, it } from "@effect/vitest";
-import { STATIC_PAGES, STATIC_PAGE_PATHS, pageHeading, staticPageCopy } from "@/domain/pages";
+import { STATIC_PAGES, STATIC_PAGE_PATHS, pageHeading, localizedStaticPage } from "@/domain/pages";
 import { HOME_PATH, EDUCATION_PATH, CONTACT_PATH, META_DESCRIPTION_LENGTH } from "@/domain/constants";
 import { SITE_LANGUAGES } from "@/domain/language";
 import { BRANDED_TITLE } from "@/domain/site";
@@ -18,12 +18,12 @@ it("resolves localized copy for every static page path", () => {
   for (const pagePath of STATIC_PAGE_PATHS) {
     for (const language of SITE_LANGUAGES) {
       const translate = translateFor(language);
-      const copy = staticPageCopy(pagePath, { preferredLanguage: language, translate });
+      const copy = localizedStaticPage(pagePath, { language: language, translate });
 
       assert.strictEqual(copy.path, pagePath);
       assert.strictEqual(copy.mdHref, STATIC_PAGES[pagePath].mdHref);
       assert.strictEqual(copy.type, STATIC_PAGES[pagePath].type);
-      assert.strictEqual(copy.preferredLanguage, language);
+      assert.strictEqual(copy.language, language);
       assert.strictEqual(copy.canonical, `https://www.remiforge.dev${pagePath}`);
       assert.strictEqual(copy.heading, translate(STATIC_PAGES[pagePath].copy.heading));
       assert.strictEqual(copy.title, translate(STATIC_PAGES[pagePath].copy.title));

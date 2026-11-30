@@ -39,13 +39,13 @@ export const Route = createRootRoute({
   headers: ({ matches }) => documentHeaders(headLanguage(matches), headRobots(matches)),
   loader: async () => {
     const locale = getLocale();
-    const preferredLanguage = preferredLanguageFromLocale(locale);
+    const language = preferredLanguageFromLocale(locale);
     // Load the dictionary GTProvider hydrates with, then bind the synchronous translate that the
     // head and JSON-LD builders read from; both resolve against the same committed dictionary, so
     // priming here guarantees no `head()` can observe an unprimed language on this navigation
     const translations = await getTranslationsSnapshot(locale);
-    await primeLocalizedCopy(preferredLanguage);
-    return { locale, preferredLanguage, translations } as const;
+    await primeLocalizedCopy(language);
+    return { locale, language, translations } as const;
   },
   component: RootComponent,
   shellComponent: RootDocument,
@@ -76,12 +76,12 @@ function RootComponent() {
 
 // The html document shell; the router streams the route components into it
 function RootDocument({ children }: { children: ReactNode }) {
-  const { locale, preferredLanguage, translations } = Route.useLoaderData();
+  const { locale, language, translations } = Route.useLoaderData();
 
   return (
     // `lang` names the same normalized language as the HTTP header and JSON-LD inLanguage fields,
     // avoiding a mismatch with GT's locale ("en-US"); English-only Markdown twins stay "en"
-    <html lang={preferredLanguage} translate="no">
+    <html lang={language} translate="no">
       <head>
         <HeadContent />
       </head>

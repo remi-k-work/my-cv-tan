@@ -8,12 +8,12 @@ import { educationJsonLd, contactJsonLd, experienceCollections, experienceJsonLd
 import { CONTACT_EMAIL, EXPERIENCE_LIST_ID, GLOBAL_SOCIAL_IMAGE, HOME_URL, PERSON_ID, PORTFOLIO_LIST_ID, WEBSITE_ID } from "@/domain/site";
 import { jsonLdGraph } from "../serialize";
 import { graphOf, nodeOf } from "./fixtures";
-import { translationFor } from "@/lib/gt-translations";
-import type { PreferredLanguage } from "@/domain/language";
+import { localizerFor } from "@/lib/gt-translations";
+import type { SiteLanguage } from "@/domain/language";
 import type { EducationList } from "@/features/education/domain/models";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 
-const language: PreferredLanguage = "en";
+const language: SiteLanguage = "en";
 
 // A representative portfolio-kind experience; kept local so the jsonld suite has no dependency on
 // another feature's test fixtures.
@@ -45,7 +45,7 @@ it("educationJsonLd assembles a CollectionPage with its school subgraph", () => 
     description: "Schools and certificates.",
     canonical: "https://www.remiforge.dev/education",
     educationList: sampleEducation,
-    ...translationFor(language),
+    ...localizerFor(language),
   });
 
   const page = findByType(nodes, "CollectionPage");
@@ -71,7 +71,7 @@ it("educationJsonLd omits the collection when the school list is empty", () => {
     description: "Schools and certificates.",
     canonical: "https://www.remiforge.dev/education",
     educationList: [],
-    ...translationFor(language),
+    ...localizerFor(language),
   });
 
   assert.isTrue(nodes.some((node) => node["@type"] === "CollectionPage"));
@@ -86,7 +86,7 @@ it("static page graphs use the catalogue identity for their name, URL and relate
     description: "Localized education copy.",
     canonical,
     educationList: sampleEducation,
-    ...translationFor("pl"),
+    ...localizerFor("pl"),
   });
   const page = findByType(nodes, "CollectionPage");
   const trail = findByType(nodes, "BreadcrumbList");
@@ -105,7 +105,7 @@ it("contactJsonLd assembles a ContactPage with a ContactPoint and person edge", 
     title: "Contact",
     description: "Get in touch.",
     canonical: "https://www.remiforge.dev/contact",
-    ...translationFor(language),
+    ...localizerFor(language),
   });
 
   const page = findByType(nodes, "ContactPage");
@@ -126,7 +126,7 @@ it("contactJsonLd assembles a ContactPage with a ContactPoint and person edge", 
 it("experienceJsonLd assembles WebPage and the item node for a project", () => {
   const nodes = experienceJsonLd({
     experience: sampleExperience,
-    ...translationFor(language),
+    ...localizerFor(language),
     canonical: "https://www.remiforge.dev/sample-role",
     title: "Full-Stack Developer",
     description: "Built things with care.",
@@ -157,7 +157,7 @@ it("experienceJsonLd assembles WebPage and the item node for a project", () => {
 it("experienceJsonLd drops a repository URL that is not http(s)", () => {
   const nodes = experienceJsonLd({
     experience: { ...sampleExperience, gitHubLink: "javascript:alert(1)" },
-    ...translationFor(language),
+    ...localizerFor(language),
     canonical: "https://www.remiforge.dev/sample-role",
     title: "Full-Stack Developer",
     description: "Built things with care.",
@@ -177,7 +177,7 @@ it("experienceJsonLd drops a repository URL that is not http(s)", () => {
 it("experienceJsonLd drops the source-code type when the experience publishes no repository", () => {
   const nodes = experienceJsonLd({
     experience: { ...sampleExperience, gitHubLink: undefined },
-    ...translationFor(language),
+    ...localizerFor(language),
     canonical: "https://www.remiforge.dev/sample-role",
     title: "Full-Stack Developer",
     description: "Built things with care.",
@@ -195,7 +195,7 @@ it("experienceJsonLd publishes only validated, distinct project resources", () =
       liveLink: "https://example.com/demo",
       videoLink: "javascript:alert(1)",
     },
-    ...translationFor(language),
+    ...localizerFor(language),
     canonical: "https://www.remiforge.dev/sample-role",
     title: "Full-Stack Developer",
     description: "Built things with care.",
@@ -213,7 +213,7 @@ it("experienceJsonLd uses EmployeeRole without claiming historical employment is
   const employment = { ...sampleExperience, type: "e" as const, slug: "sample-job" };
   const nodes = experienceJsonLd({
     experience: employment,
-    ...translationFor(language),
+    ...localizerFor(language),
     canonical: "https://www.remiforge.dev/sample-job",
     title: "Web Developer",
     description: "Work.",
@@ -241,7 +241,7 @@ it("homeJsonLd builds a ProfilePage linking site entities plus grouped collectio
     description: "A home page.",
     canonical: HOME_URL,
     experienceList: [...employment, ...projects],
-    ...translationFor(language),
+    ...localizerFor(language),
   });
 
   const profile = nodes.find((node) => node["@type"] === "ProfilePage");
@@ -270,7 +270,7 @@ it("homeJsonLd builds a ProfilePage linking site entities plus grouped collectio
 // between the two call sites.
 
 it("experienceCollections builds employment then portfolio collections", () => {
-  const nodes = experienceCollections(employment, projects, translationFor(language));
+  const nodes = experienceCollections(employment, projects, localizerFor(language));
 
   const collections = nodes.filter((node) => node["@type"] === "Collection");
   assert.strictEqual(collections.length, 2);
@@ -295,7 +295,7 @@ it("experienceCollections builds employment then portfolio collections", () => {
 });
 
 it("experienceCollections omits empty collections", () => {
-  const nodes = experienceCollections([], [], translationFor(language));
+  const nodes = experienceCollections([], [], localizerFor(language));
   const collections = nodes.filter((node) => node["@type"] === "Collection");
   assert.strictEqual(collections.length, 0);
 });
@@ -332,7 +332,7 @@ const graph = educationJsonLd({
   description: "Schools and certificates.",
   canonical: "https://www.remiforge.dev/education",
   educationList: sampleEducation,
-  ...translationFor("pl"),
+  ...localizerFor("pl"),
 });
 
 // Every subpage assembler's first two nodes: the page node, then its trail.
@@ -342,11 +342,11 @@ const subpagePairs: ReadonlyArray<ReadonlyArray<Record<string, unknown>>> = [
     title: "Contact",
     description: "Get in touch.",
     canonical: "https://www.remiforge.dev/contact",
-    ...translationFor(language),
+    ...localizerFor(language),
   }),
   experienceJsonLd({
     experience: sampleExperience,
-    ...translationFor(language),
+    ...localizerFor(language),
     canonical: "https://www.remiforge.dev/sample-role",
     title: "Full-Stack Developer",
     description: "Built things with care.",
@@ -361,7 +361,7 @@ it("the page node comes first and its breadcrumb trail second, so a parser reads
     description: "Schools and certificates.",
     canonical: "https://www.remiforge.dev/education",
     educationList: [],
-    ...translationFor("pl"),
+    ...localizerFor("pl"),
   });
 
   assert.strictEqual(bare.length, 2);
@@ -418,7 +418,7 @@ it("the page-node pair merges into the site entities as one document when a page
         title: "Contact",
         description: "Get in touch.",
         canonical: "https://www.remiforge.dev/contact",
-        ...translationFor(language),
+        ...localizerFor(language),
       }),
     ]).children
   );
@@ -436,14 +436,14 @@ it("static page graphs publish primaryImageOfPage matching the global social ima
     height: GLOBAL_SOCIAL_IMAGE.height,
   };
 
-  const home = nodeOf(homeJsonLd({ title: "Home", description: "Home.", canonical: HOME_URL, experienceList: [], ...translationFor(language) }), "ProfilePage");
+  const home = nodeOf(homeJsonLd({ title: "Home", description: "Home.", canonical: HOME_URL, experienceList: [], ...localizerFor(language) }), "ProfilePage");
   const education = nodeOf(
     educationJsonLd({
       title: "Education",
       description: "Education.",
       canonical: "https://www.remiforge.dev/education",
       educationList: [],
-      ...translationFor(language),
+      ...localizerFor(language),
     }),
     "CollectionPage"
   );
@@ -452,7 +452,7 @@ it("static page graphs publish primaryImageOfPage matching the global social ima
       title: "Contact",
       description: "Contact.",
       canonical: "https://www.remiforge.dev/contact",
-      ...translationFor(language),
+      ...localizerFor(language),
     }),
     "ContactPage"
   );
@@ -465,7 +465,7 @@ it("static page graphs publish primaryImageOfPage matching the global social ima
 it("experienceJsonLd deduplicates repeated skills in keywords", () => {
   const nodes = experienceJsonLd({
     experience: { ...sampleExperience, skillsUsed: ["TypeScript", "React", "TypeScript"] },
-    ...translationFor(language),
+    ...localizerFor(language),
     canonical: "https://www.remiforge.dev/sample-role",
     title: "Full-Stack Developer",
     description: "Built things with care.",
@@ -487,7 +487,7 @@ it("experienceJsonLd exposes validated gitHubLink on employment WebPage.relatedL
       videoLink: "https://example.com/live",
       skillsUsed: ["TypeScript", " TypeScript\n ", "React"],
     },
-    ...translationFor(language),
+    ...localizerFor(language),
     canonical: "https://www.remiforge.dev/sample-job",
     title: "Full-Stack Developer at Sample Co",
     description: "Built things with care.",

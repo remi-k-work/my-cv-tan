@@ -6,14 +6,14 @@ import { requireDataFrom } from "@/features/data/domain/required";
 import { Data } from "@/features/data/services/data";
 
 // types
-import type { PreferredLanguage } from "@/domain/language";
+import type { SiteLanguage } from "@/domain/language";
 
 // Every accessor resolves one language itself, so a document pipeline reads the dataset for the
 // reader it was built for instead of negotiating a language on its own
 const localizedDataset =
-  <Value>(dataset: string, accessor: (preferredLanguage: Option.Option<PreferredLanguage>) => Effect.Effect<Option.Option<Value>>) =>
-  (preferredLanguage: PreferredLanguage) =>
-    requireDataFrom(accessor(Option.some(preferredLanguage)), dataset);
+  <Value>(dataset: string, accessor: (language: Option.Option<SiteLanguage>) => Effect.Effect<Option.Option<Value>>) =>
+  (language: SiteLanguage) =>
+    requireDataFrom(accessor(Option.some(language)), dataset);
 
 export class Datasets extends Context.Service<Datasets>()("my-cv-v4-tan/features/data/services/Datasets", {
   // The accessors are pure projections of Data's already-shaped methods, so the layer is a map

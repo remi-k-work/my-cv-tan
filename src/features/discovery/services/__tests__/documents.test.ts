@@ -15,14 +15,14 @@ import { DiscoveryDocuments } from "../documents";
 import { DEFAULT_LANGUAGE } from "@/domain/language";
 
 // types
-import type { PreferredLanguage } from "@/domain/language";
+import type { SiteLanguage } from "@/domain/language";
 
 const failed = (dataset: string) => Effect.fail(new RequiredDataError({ dataset, message: `test outage: ${dataset}` }));
 
 // The sitemap and the index both read the default language; a stub records each access so a test
 // can prove neither document negotiates a language of its own
-const availableDatasets = (reads: Array<PreferredLanguage>) => ({
-  experienceList: (language: PreferredLanguage) =>
+const availableDatasets = (reads: Array<SiteLanguage>) => ({
+  experienceList: (language: SiteLanguage) =>
     Effect.sync(() => {
       reads.push(language);
       return [sampleEmployment];
@@ -38,7 +38,7 @@ const unavailableDatasets = {
 const testLayer = (datasets: Datasets["Service"]) => DiscoveryDocuments.layer.pipe(Layer.provide(Layer.succeed(Datasets, datasets)));
 
 it.effect("robots.txt is a fresh cacheable document on every read", () => {
-  const reads: Array<PreferredLanguage> = [];
+  const reads: Array<SiteLanguage> = [];
 
   return Effect.gen(function* () {
     const documents = yield* DiscoveryDocuments;
@@ -61,7 +61,7 @@ it.effect("robots.txt is a fresh cacheable document on every read", () => {
 });
 
 it.effect("sitemap.xml re-reads the shared canonical slug set from the default language", () => {
-  const reads: Array<PreferredLanguage> = [];
+  const reads: Array<SiteLanguage> = [];
 
   return Effect.gen(function* () {
     const documents = yield* DiscoveryDocuments;
@@ -78,7 +78,7 @@ it.effect("sitemap.xml re-reads the shared canonical slug set from the default l
 });
 
 it.effect("llms.txt re-reads the default-language experience list on every request", () => {
-  const reads: Array<PreferredLanguage> = [];
+  const reads: Array<SiteLanguage> = [];
 
   return Effect.gen(function* () {
     const documents = yield* DiscoveryDocuments;

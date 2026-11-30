@@ -8,8 +8,8 @@ import { cvPdfHref, DOWNLOADABLE_DOCUMENTS } from "@/domain/public-documents";
 it("the header nav's CV href is the catalogue's CV entry for the requested language", () => {
   const hrefs = DOWNLOADABLE_DOCUMENTS.map(({ href }) => href);
 
-  for (const preferredLanguage of ["en", "pl"] as const) {
-    assert.include(hrefs, cvPdfHref(preferredLanguage), `${preferredLanguage} CV`);
+  for (const language of ["en", "pl"] as const) {
+    assert.include(hrefs, cvPdfHref(language), `${language} CV`);
   }
 
   // Each language resolves to its own document, so a single-language regression is caught here

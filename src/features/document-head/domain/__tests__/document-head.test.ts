@@ -10,7 +10,7 @@ import { GTProvider, initializeGT } from "gt-tanstack-start";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import gtConfig from "../../../../../gt.config.json";
-import { loadTranslations, primeLocalizedCopy, translateFor, translationFor } from "@/lib/gt-translations";
+import { loadTranslations, primeLocalizedCopy, translateFor, localizerFor } from "@/lib/gt-translations";
 import { contactHead, educationHead, experienceHead, homeHead } from "../page-head";
 import { rootHead } from "../root-head";
 import { routeHead } from "../route-head";
@@ -77,14 +77,14 @@ const mergeHeads = (heads: ReadonlyArray<PageHead>): MergedHead => {
 const relsOf = (links: ReadonlyArray<LinkTag>, rel: string) => links.filter((link) => link.rel === rel);
 
 // The match chain a hydrated document carries: a resolved root loader, then the page's own match.
-const successMatches: MatchChain = [{ loaderData: { ...translationFor("pl") }, status: "success" }, { status: "success" }];
+const successMatches: MatchChain = [{ loaderData: { ...localizerFor("pl") }, status: "success" }, { status: "success" }];
 
 // Every page kind's own head, built the way its route builds it.
 const pageHeads: ReadonlyArray<PageHead> = [
-  homeHead({ experienceList: [samplePortfolio], ...translationFor("pl") }),
-  contactHead({ ...translationFor("en") }),
-  educationHead({ educationList: [], ...translationFor("en") }),
-  experienceHead({ experience: samplePortfolio, ...translationFor("en") }),
+  homeHead({ experienceList: [samplePortfolio], ...localizerFor("pl") }),
+  contactHead({ ...localizerFor("en") }),
+  educationHead({ educationList: [], ...localizerFor("en") }),
+  experienceHead({ experience: samplePortfolio, ...localizerFor("en") }),
 ];
 
 it("a successful page's merged document declares its own title, description, robots and canonical exactly once", () => {
@@ -131,13 +131,13 @@ it("the site-wide discovery and identity links are declared once per document an
 it("a not-found document carries the root's fallback copy and no canonical, while the page's own head stays silent", () => {
   // The root boundary owns not-found metadata: the leaf route returns nothing so a stale loader
   // payload cannot publish the previous page's canonical or graph over the failure.
-  const notFoundMatches: MatchChain = [{ loaderData: { ...translationFor("pl") }, status: "success" }, { status: "notFound" }];
+  const notFoundMatches: MatchChain = [{ loaderData: { ...localizerFor("pl") }, status: "success" }, { status: "notFound" }];
   const leaf = routeHead({
     loaderData: { stale: "data" },
     matches: notFoundMatches,
     matchStatus: "notFound",
     fallbackPath: "/missing",
-    build: () => homeHead({ experienceList: [], ...translationFor("en") }),
+    build: () => homeHead({ experienceList: [], ...localizerFor("en") }),
   });
 
   const document = mergeHeads([rootHead(notFoundMatches), leaf]);
@@ -162,7 +162,7 @@ it("a page whose data is unavailable publishes its own fallback beside the site-
     matches: successMatches,
     matchStatus: "success",
     fallbackPath: "/contact",
-    build: () => homeHead({ experienceList: [], ...translationFor("en") }),
+    build: () => homeHead({ experienceList: [], ...localizerFor("en") }),
   });
 
   const document = mergeHeads([rootHead(successMatches), unavailable]);
@@ -180,12 +180,12 @@ it("the not-found head and the not-found page tell a crawler and a visitor the s
   // Both surfaces describe one document, and both read the same English source through the
   // dictionary: a string re-authored on either side would hand the SERP summary one title and the
   // reader another.
-  for (const preferredLanguage of ["en", "pl"] as const) {
-    const head = notFoundHead(translationFor(preferredLanguage));
-    const localize = translateFor(preferredLanguage);
+  for (const language of ["en", "pl"] as const) {
+    const head = notFoundHead(localizerFor(language));
+    const localize = translateFor(language);
     const copy = { title: localize(NOT_FOUND_COPY.title), description: localize(NOT_FOUND_COPY.description) };
     // The page reads its language from the GT provider, the same way the document shell hands it one
-    const page = renderToStaticMarkup(createElement(GTProvider, { locale: preferredLanguage, translations: {} }, createElement(NotFoundPage)));
+    const page = renderToStaticMarkup(createElement(GTProvider, { locale: language, translations: {} }, createElement(NotFoundPage)));
 
     assert.include(JSON.stringify(head.meta), JSON.stringify({ title: BRANDED_TITLE(copy.title) }));
     assert.include(JSON.stringify(head.meta), JSON.stringify({ name: "description", content: copy.description }));

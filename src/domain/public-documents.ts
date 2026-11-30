@@ -8,7 +8,7 @@ import { msg } from "gt-i18n";
 import { absoluteUrl } from "./urls";
 
 // types
-import type { PreferredLanguage } from "./language";
+import type { SiteLanguage } from "./language";
 
 // Content signal defining crawler permissions across robots.txt and HTTP headers
 export const CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=yes";
@@ -17,7 +17,7 @@ const LLMS_TXT_HREF = "/llms.txt";
 const SITEMAP_HREF = "/sitemap.xml";
 
 // One CV PDF per language; the download catalogue and the header nav both read this declaration
-const CV_PDF_HREF: Record<PreferredLanguage, string> = { en: "/my-cv.pdf", pl: "/my-cv-pl.pdf" };
+const CV_PDF_HREF: Record<SiteLanguage, string> = { en: "/my-cv.pdf", pl: "/my-cv-pl.pdf" };
 export const CERTIFICATES_HREF = "/my-certificates.pdf";
 
 export const DOWNLOADABLE_DOCUMENTS = [
@@ -28,7 +28,7 @@ export const DOWNLOADABLE_DOCUMENTS = [
 
 export const DOWNLOADABLE_DOCUMENT_PATHS = Array.map(DOWNLOADABLE_DOCUMENTS, ({ href }) => href);
 
-export const cvPdfHref = (preferredLanguage: PreferredLanguage) => CV_PDF_HREF[preferredLanguage];
+export const cvPdfHref = (language: SiteLanguage) => CV_PDF_HREF[language];
 
 // One crawl catalogue feeds HTML links, HTTP headers and the Markdown discovery lists
 export const LLMS_TXT_INDEX = { name: "llms.txt", url: absoluteUrl(LLMS_TXT_HREF) } as const;

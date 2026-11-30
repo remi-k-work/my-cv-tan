@@ -10,14 +10,14 @@ import { markHtmlDataUnavailable } from "@/features/data/http/html-response";
 import { preferredLanguageFromLocale } from "@/domain/language";
 
 // types
-import type { PreferredLanguage } from "@/domain/language";
+import type { SiteLanguage } from "@/domain/language";
 import type { PageData } from "./page-data";
 
 // Binds the Data service to one language, producing the same Effect-valued surface the RPC client exposes
-const fromData = (data: Data["Service"], preferredLanguage: PreferredLanguage): PageData => ({
-  randomPageHighlights: data.randomPageHighlights(Option.some(preferredLanguage)),
-  experienceList: data.experienceList(Option.some(preferredLanguage)),
-  educationList: data.educationList(Option.some(preferredLanguage)),
+const fromData = (data: Data["Service"], language: SiteLanguage): PageData => ({
+  randomPageHighlights: data.randomPageHighlights(Option.some(language)),
+  experienceList: data.experienceList(Option.some(language)),
+  educationList: data.educationList(Option.some(language)),
 });
 
 // Runs a server loader against the shared services, logging failures before rejecting

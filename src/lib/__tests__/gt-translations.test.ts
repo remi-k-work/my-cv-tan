@@ -6,7 +6,7 @@ import { Option, Predicate, Record, Schema } from "effect";
 import { initializeGT } from "gt-tanstack-start";
 import { getGTInternal } from "gt-i18n/internal";
 import gtConfig from "../../../gt.config.json";
-import { loadTranslations, translateSource } from "@/lib/gt-translations";
+import { loadTranslations, sourceTranslate } from "@/lib/gt-translations";
 import { preferredLanguageFromLocale, DEFAULT_LANGUAGE } from "@/domain/language";
 import { KNOWS_ABOUT, SITE_NAME, SOCIAL_PROFILES } from "@/domain/site";
 
@@ -125,20 +125,20 @@ describe("per-locale synchronous translate (Step B0 spike)", () => {
   });
 });
 
-describe("translateSource", () => {
+describe("sourceTranslate", () => {
   it("is the identity function the source-language surfaces render with", () => {
-    assert.strictEqual(translateSource("Experience"), "Experience");
-    assert.strictEqual(translateSource(""), "");
+    assert.strictEqual(sourceTranslate("Experience"), "Experience");
+    assert.strictEqual(sourceTranslate(""), "");
     // The English-only documents must publish the source string unchanged, so a translated-looking
     // value here would mean a dictionary leaked into a surface that declares English
-    assert.strictEqual(translateSource("Rzeszów, Poland"), "Rzeszów, Poland");
-    assert.strictEqual(translateSource("Already translated"), translateSource("Already translated"));
+    assert.strictEqual(sourceTranslate("Rzeszów, Poland"), "Rzeszów, Poland");
+    assert.strictEqual(sourceTranslate("Already translated"), sourceTranslate("Already translated"));
   });
 
   it("interpolates a source that carries placeholders", () => {
     // The fallback must fill in authored data rather than publish a raw `{role}` template when the
     // root loader has not primed a locale yet
-    assert.strictEqual(translateSource("Screenshot of {title}", { title: "Full-Stack Developer" }), "Screenshot of Full-Stack Developer");
-    assert.strictEqual(translateSource("{role} at {company}", { role: "Developer", company: "Acme" }), "Developer at Acme");
+    assert.strictEqual(sourceTranslate("Screenshot of {title}", { title: "Full-Stack Developer" }), "Screenshot of Full-Stack Developer");
+    assert.strictEqual(sourceTranslate("{role} at {company}", { role: "Developer", company: "Acme" }), "Developer at Acme");
   });
 });

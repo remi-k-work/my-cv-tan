@@ -15,10 +15,10 @@ import { twinDocument } from "@/features/markdown/domain/format";
 import { mdNotFoundResponse, mdResponse, mdUnavailableResponse, documentHeaders, sitemapResponse, txtResponse } from "@/lib/http";
 import { buildLlmsTxt } from "@/features/discovery/domain/llms";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
-import { translateFor, translationFor } from "@/lib/gt-translations";
+import { translateFor, localizerFor } from "@/lib/gt-translations";
 import { experienceHeadline, experienceHeadlineSource } from "@/features/experience/domain/helpers";
 import { experienceSourceSeo } from "@/features/experience/domain/seo";
-import { STATIC_PAGES, STATIC_PAGE_PATHS, staticPageSource } from "@/domain/pages";
+import { STATIC_PAGES, STATIC_PAGE_PATHS, sourceStaticPage } from "@/domain/pages";
 import { DEFAULT_LANGUAGE, SITE_LANGUAGES } from "@/domain/language";
 import { initializeTranslations } from "@/testing/translations";
 import { sampleEmployment, samplePortfolio } from "@/testing/fixtures";
@@ -39,9 +39,9 @@ const ENGLISH_SENTINELS = ["Web Developer", "Web Development", "Passionate, self
 const POLISH_SENTINELS = ["Programista Stron Internetowych", "Tworzenie Stron Internetowych", "Rzeszów, Polska"] as const;
 
 const plHeads: Readonly<Record<PagePath, PageHead>> = {
-  "/": homeHead({ experienceList: [], ...translationFor("pl") }),
-  "/education": educationHead({ educationList: [], ...translationFor("pl") }),
-  "/contact": contactHead({ ...translationFor("pl") }),
+  "/": homeHead({ experienceList: [], ...localizerFor("pl") }),
+  "/education": educationHead({ educationList: [], ...localizerFor("pl") }),
+  "/contact": contactHead({ ...localizerFor("pl") }),
 };
 
 // Production modules only: a feature's own tests may translate freely, because comparing languages
@@ -64,7 +64,7 @@ describe("a Polish document is Polish all the way through", () => {
   it("the sentinels are real: they do appear when the language is English", () => {
     // Guards the checks below from going vacuous if an identity source is renamed: the same head in
     // English must carry every English sentinel and none of the Polish ones
-    const english = JSON.stringify(homeHead({ experienceList: [], ...translationFor("en") }));
+    const english = JSON.stringify(homeHead({ experienceList: [], ...localizerFor("en") }));
 
     for (const sentinel of ENGLISH_SENTINELS) assert.include(english, sentinel);
     for (const sentinel of POLISH_SENTINELS) assert.notInclude(english, sentinel);
@@ -80,7 +80,7 @@ describe("a Polish document is Polish all the way through", () => {
   });
 
   it("an experience head is localized while the project's own words stay as authored", () => {
-    const head = experienceHead({ experience: sampleEmployment, ...translationFor("pl") });
+    const head = experienceHead({ experience: sampleEmployment, ...localizerFor("pl") });
     const serialized = JSON.stringify(head);
 
     for (const sentinel of ENGLISH_SENTINELS) assert.notInclude(serialized, sentinel);
@@ -92,8 +92,8 @@ describe("a Polish document is Polish all the way through", () => {
   it("interpolated experience copy resolves through the dictionary in both languages", () => {
     // The headline and image alt carry authored data inside a dictionary sentence. Both languages
     // must render the sentence, interpolate the data, and never leak the raw `{placeholder}` template
-    const en = JSON.stringify(experienceHead({ experience: samplePortfolio, ...translationFor("en") }));
-    const pl = JSON.stringify(experienceHead({ experience: samplePortfolio, ...translationFor("pl") }));
+    const en = JSON.stringify(experienceHead({ experience: samplePortfolio, ...localizerFor("en") }));
+    const pl = JSON.stringify(experienceHead({ experience: samplePortfolio, ...localizerFor("pl") }));
 
     for (const serialized of [en, pl]) {
       assert.include(serialized, samplePortfolio.role);
@@ -108,15 +108,15 @@ describe("a Polish document is Polish all the way through", () => {
   });
 
   it("the error heads are localized too, and publish no structured data", () => {
-    for (const preferredLanguage of SITE_LANGUAGES) {
-      for (const head of [notFoundHead(translationFor(preferredLanguage)), unavailableHead("/contact", translationFor(preferredLanguage))]) {
+    for (const language of SITE_LANGUAGES) {
+      for (const head of [notFoundHead(localizerFor(language)), unavailableHead("/contact", localizerFor(language))]) {
         assert.deepStrictEqual(head.scripts, [], "an error document must publish no JSON-LD");
         assert.notInclude(JSON.stringify(head), "application/ld+json");
       }
     }
     // The error copy is dictionary source, so a Polish error document cannot fall back to English
-    assert.notInclude(JSON.stringify(notFoundHead(translationFor("pl"))), "Not Found");
-    assert.notInclude(JSON.stringify(unavailableHead("/contact", translationFor("pl"))), "Page unavailable");
+    assert.notInclude(JSON.stringify(notFoundHead(localizerFor("pl"))), "Not Found");
+    assert.notInclude(JSON.stringify(unavailableHead("/contact", localizerFor("pl"))), "Page unavailable");
   });
 });
 
@@ -131,7 +131,7 @@ describe("the machine-readable surfaces stay English", () => {
 
     for (const path of STATIC_PAGE_PATHS) {
       const twin = twins[path];
-      const source = staticPageSource(path);
+      const source = sourceStaticPage(path);
       const polish = translateFor("pl")(STATIC_PAGES[path].copy.heading);
 
       assert.include(twin, `lang: ${JSON.stringify(DEFAULT_LANGUAGE)}`, `${path}: twin language`);

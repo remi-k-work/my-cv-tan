@@ -7,12 +7,12 @@ import { Route as ExperienceMdRoute } from "@/routes/{$slug}[.]md";
 import { Route as HomeMdRoute } from "@/routes/index[.]md";
 import { routeHandler } from "@/testing/route-handlers";
 import { contactHead, educationHead, homeHead } from "@/features/document-head/domain/page-head";
-import { translationFor } from "@/lib/gt-translations";
+import { localizerFor } from "@/lib/gt-translations";
 
 import experienceEn from "@/assets/data/en/experience.json";
 
 // types
-import type { PreferredLanguage } from "@/domain/language";
+import type { SiteLanguage } from "@/domain/language";
 
 // The routes are the public surface; read the handler each one actually binds
 const homeHandler = routeHandler(HomeMdRoute);
@@ -60,14 +60,14 @@ it("a served twin's response canonical names the very page its frontmatter cites
 
 it("HTML heads advertise the single English Markdown twin and responses do not claim it is a localized HTML page", async () => {
   const pages = [
-    [homeHandler, (preferredLanguage: PreferredLanguage) => homeHead({ experienceList: [], ...translationFor(preferredLanguage) })],
-    [educationHandler, (preferredLanguage: PreferredLanguage) => educationHead({ educationList: [], ...translationFor(preferredLanguage) })],
-    [contactHandler, (preferredLanguage: PreferredLanguage) => contactHead(translationFor(preferredLanguage))],
+    [homeHandler, (language: SiteLanguage) => homeHead({ experienceList: [], ...localizerFor(language) })],
+    [educationHandler, (language: SiteLanguage) => educationHead({ educationList: [], ...localizerFor(language) })],
+    [contactHandler, (language: SiteLanguage) => contactHead(localizerFor(language))],
   ] as const;
 
   for (const [handler, headFor] of pages) {
-    for (const preferredLanguage of ["en", "pl"] as const) {
-      const head = headFor(preferredLanguage);
+    for (const language of ["en", "pl"] as const) {
+      const head = headFor(language);
       const requested = head.links.find(({ type }) => type === "text/markdown");
       const canonical = head.links.find(({ rel }) => rel === "canonical")?.href;
       assert.isDefined(requested);

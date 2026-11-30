@@ -4,24 +4,24 @@ import { experienceImageAlt, experienceSection, experienceSeo } from "@/features
 import { jsonLdGraph } from "@/features/jsonld/domain/serialize";
 import { contactJsonLd, educationJsonLd, experienceJsonLd, homeJsonLd } from "@/features/jsonld/domain/page-graphs";
 import { globalSocialImage, socialMeta } from "./social";
-import { staticPageCopy } from "@/domain/pages";
+import { localizedStaticPage } from "@/domain/pages";
 import { canonicalLink, markdownRepresentationLink } from "@/domain/links";
 import { siteNodes } from "@/features/jsonld/domain/site-nodes";
 
 // types
 import type { JsonLdNodes } from "@/features/jsonld/domain/models";
 import type { PageHead, SocialImage, SocialMetaInput } from "./models";
-import type { StaticPageCopy } from "@/domain/pages";
-import type { ImageFacts, PagePath, Translate, Translation } from "@/domain/models";
+import type { StaticPageProjection } from "@/domain/pages";
+import type { ImageFacts, PagePath, Translate, Localized, Localizer } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
-import type { ExperienceIdentityInput, ExperienceList } from "@/features/experience/domain/models";
+import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 
 // The ingredients of one indexable page head: its social facts, its Markdown twin and its graph
 interface PageHeadSpec {
   readonly social: SocialMetaInput;
   readonly markdownPath: string;
   readonly graph: JsonLdNodes;
-  readonly translation: Translation;
+  readonly translation: Localizer;
 }
 
 // constants
@@ -29,7 +29,7 @@ import { INDEXABLE_ROBOTS } from "@/lib/http";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 import { BRANDED_TITLE } from "@/domain/site";
 
-// The shared layout never resolves a translator; the caller's one Translation feeds both the site
+// The shared layout never resolves a translator; the caller's one Localizer feeds both the site
 // entities and the page graph, so one head carries one language throughout
 const pageHead = ({ social, markdownPath, graph, translation }: PageHeadSpec): PageHead => ({
   meta: [
@@ -52,7 +52,7 @@ const experienceCardImage = (title: string, image: Option.Option<ImageFacts>, tr
     }),
   });
 
-export const experienceHead = (input: ExperienceIdentityInput): PageHead => {
+export const experienceHead = (input: Localized<{ readonly experience: Experience }>): PageHead => {
   const seo = experienceSeo(input);
 
   return pageHead({
@@ -61,7 +61,7 @@ export const experienceHead = (input: ExperienceIdentityInput): PageHead => {
       description: seo.description,
       canonical: seo.canonical,
       image: experienceCardImage(seo.title, seo.screenshot, input.translate),
-      preferredLanguage: seo.preferredLanguage,
+      language: seo.language,
       ogType: "article",
       articleSection: experienceSection(seo.experience),
     },
@@ -74,11 +74,11 @@ export const experienceHead = (input: ExperienceIdentityInput): PageHead => {
 // Resolves the page's copy once, then derives its graph from that same copy, so the head and the
 // graph can never name different descriptions, languages or canonical URLs
 const staticPageHead = (
-  translation: Translation,
+  translation: Localizer,
   path: PagePath,
-  graph: (copy: StaticPageCopy, translate: Translate) => JsonLdNodes
+  graph: (copy: StaticPageProjection, translate: Translate) => JsonLdNodes
 ): PageHead => {
-  const copy = staticPageCopy(path, translation);
+  const copy = localizedStaticPage(path, translation);
 
   return pageHead({
     social: {
@@ -86,7 +86,7 @@ const staticPageHead = (
       description: copy.description,
       canonical: copy.canonical,
       image: globalSocialImage(translation.translate),
-      preferredLanguage: copy.preferredLanguage,
+      language: copy.language,
     },
     markdownPath: copy.mdHref,
     graph: graph(copy, translation.translate),
@@ -94,11 +94,11 @@ const staticPageHead = (
   });
 };
 
-export const homeHead = (input: Translation & { readonly experienceList: ExperienceList }): PageHead =>
+export const homeHead = (input: Localizer & { readonly experienceList: ExperienceList }): PageHead =>
   staticPageHead(input, HOME_PATH, (copy, translate) => homeJsonLd({ ...copy, translate, experienceList: input.experienceList }));
 
-export const educationHead = (input: Translation & { readonly educationList: EducationList }): PageHead =>
+export const educationHead = (input: Localizer & { readonly educationList: EducationList }): PageHead =>
   staticPageHead(input, EDUCATION_PATH, (copy, translate) => educationJsonLd({ ...copy, translate, educationList: input.educationList }));
 
-export const contactHead = (input: Translation): PageHead =>
+export const contactHead = (input: Localizer): PageHead =>
   staticPageHead(input, CONTACT_PATH, (copy, translate) => contactJsonLd({ ...copy, translate }));

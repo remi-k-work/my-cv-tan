@@ -2,7 +2,7 @@
 import { Array, Match, Option, Predicate, Record, pipe } from "effect";
 
 // types
-import type { PreferredLanguage } from "@/domain/language";
+import type { SiteLanguage } from "@/domain/language";
 import type { Translate } from "@/domain/models";
 import type { JsonLdNode, JsonLdNodes, JsonLdObject } from "./models";
 
@@ -15,7 +15,7 @@ interface WebPageNodeInput {
   readonly url: string;
   readonly name: string;
   readonly description: string;
-  readonly preferredLanguage: PreferredLanguage;
+  readonly language: SiteLanguage;
   readonly breadcrumb?: boolean;
   readonly mainEntity?: JsonLdNode;
   readonly primaryImageOfPage?: JsonLdNode;
@@ -26,7 +26,7 @@ interface WebPageNodeInput {
 interface CollectionNodeInput {
   readonly id: string;
   readonly name: string;
-  readonly preferredLanguage: PreferredLanguage;
+  readonly language: SiteLanguage;
   readonly parts: ReadonlyArray<JsonLdNode>;
   readonly url?: string;
 }
@@ -37,7 +37,7 @@ interface ExperienceItemNodeInput {
   readonly url: string;
   readonly role: string;
   readonly description: string;
-  readonly preferredLanguage: PreferredLanguage;
+  readonly language: SiteLanguage;
   readonly keywords: ReadonlyArray<string>;
   readonly image?: JsonLdNode;
   readonly repository?: string;
@@ -68,7 +68,7 @@ export const webPageNode = ({
   url,
   name,
   description,
-  preferredLanguage,
+  language,
   breadcrumb: hasBreadcrumb,
   mainEntity,
   primaryImageOfPage,
@@ -81,7 +81,7 @@ export const webPageNode = ({
     url,
     name,
     description,
-    inLanguage: preferredLanguage,
+    inLanguage: language,
     isPartOf: { "@id": WEBSITE_ID },
     breadcrumb: hasBreadcrumb ? { "@id": `${id}#breadcrumb` } : undefined,
     mainEntity,
@@ -90,13 +90,13 @@ export const webPageNode = ({
     relatedLink: nonEmptyOrUndefined(relatedLinks),
   });
 
-export const collectionNode = ({ id, name, preferredLanguage, parts, url }: CollectionNodeInput): JsonLdNode =>
+export const collectionNode = ({ id, name, language, parts, url }: CollectionNodeInput): JsonLdNode =>
   definedNode({
     "@type": "Collection",
     "@id": id,
     url,
     name,
-    inLanguage: preferredLanguage,
+    inLanguage: language,
     // Same empty-list omission as webPageNode, so no builder publishes a redundant `hasPart: []`
     hasPart: nonEmptyOrUndefined(parts),
   });
@@ -127,7 +127,7 @@ export const experienceItemNode = ({
   url,
   role,
   description,
-  preferredLanguage,
+  language,
   keywords,
   image,
   repository,
@@ -154,7 +154,7 @@ export const experienceItemNode = ({
         image,
         url,
         mainEntityOfPage: { "@id": url },
-        inLanguage: preferredLanguage,
+        inLanguage: language,
         creator: { "@id": PERSON_ID },
         publisher: { "@id": PUBLISHER_ID },
         // The same join the Markdown twin's `skills` fact publishes, so the two spellings cannot drift

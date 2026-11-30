@@ -39,15 +39,15 @@ interface HeadInput {
   readonly loaderData: unknown;
   readonly params?: { readonly slug?: string };
   readonly matchStatus?: RouteStatus;
-  readonly preferredLanguage?: unknown;
+  readonly language?: unknown;
 }
 
-const headOf = async (route: HeadRoute, { loaderData, params = {}, matchStatus = "success", preferredLanguage = "pl" }: HeadInput): Promise<PageHead> => {
+const headOf = async (route: HeadRoute, { loaderData, params = {}, matchStatus = "success", language = "pl" }: HeadInput): Promise<PageHead> => {
   const head = route.options.head;
   if (head === undefined) throw new Error("Route must declare head()");
 
   const matches: MatchChain = [
-    { loaderData: { preferredLanguage }, status: "success" },
+    { loaderData: { language }, status: "success" },
     { loaderData, status: matchStatus },
   ];
 
@@ -148,7 +148,7 @@ it("every HTML route fails closed with its own canonical and no stale content", 
 it("route heads fall back to English when the root locale is unsupported", async () => {
   const head = await headOf(ContactRoute, {
     loaderData: { randomPageHighlights: pageHighlights },
-    preferredLanguage: "de",
+    language: "de",
   });
 
   assert.strictEqual(metaContent(head, "property", "og:locale"), "en_US");
@@ -184,7 +184,7 @@ it("the root route publishes response headers for the language negotiated by its
 
   const result = await headers({
     matches: [
-      { loaderData: { preferredLanguage: "pl" }, status: "success" },
+      { loaderData: { language: "pl" }, status: "success" },
       { loaderData: {}, status: "success" },
     ],
   } as never);
@@ -203,11 +203,11 @@ it("the root HTTP robots directive stays noindex for error documents", async () 
 
   for (const matches of [
     [],
-    [{ loaderData: { preferredLanguage: "pl" }, status: "success" }],
-    [{ loaderData: { preferredLanguage: "pl" }, status: "success" }, { status: "success" }],
-    [{ loaderData: { preferredLanguage: "pl" }, status: "success" }, { status: "notFound" }],
-    [{ loaderData: { preferredLanguage: "pl" }, status: "success" }, { status: "error" }],
-    [{ loaderData: { preferredLanguage: "pl" }, status: "success" }, { status: "pending" }],
+    [{ loaderData: { language: "pl" }, status: "success" }],
+    [{ loaderData: { language: "pl" }, status: "success" }, { status: "success" }],
+    [{ loaderData: { language: "pl" }, status: "success" }, { status: "notFound" }],
+    [{ loaderData: { language: "pl" }, status: "success" }, { status: "error" }],
+    [{ loaderData: { language: "pl" }, status: "success" }, { status: "pending" }],
   ]) {
     const result = await headers({ matches } as never);
     assert.strictEqual(result?.["X-Robots-Tag"], NOINDEX_FOLLOW);

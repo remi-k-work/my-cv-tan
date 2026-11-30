@@ -4,7 +4,7 @@ import { homeHead, contactHead, educationHead } from "../page-head";
 import { AI_DISCOVERY_LINKS, authorLink, canonicalLink, joinLinkHeader, markdownRepresentationLink, SITEMAP_LINK } from "@/domain/links";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/lib/http";
 import { SITE_DESCRIPTION } from "@/domain/site";
-import { translationFor } from "@/lib/gt-translations";
+import { localizerFor } from "@/lib/gt-translations";
 import { initializeTranslations } from "@/testing/translations";
 
 // types
@@ -47,7 +47,7 @@ it("root metadata defaults to noindex and complete page heads explicitly allow i
   // render beside every page's own — advertising the English home twin from a Polish subpage
   assert.notInclude(JSON.stringify(SITE_HEAD.links), '"type":"text/markdown"');
 
-  const indexable = homeHead({ experienceList: [], ...translationFor("en") });
+  const indexable = homeHead({ experienceList: [], ...localizerFor("en") });
   // TanStack reads only top-level meta/links off head results (load-server.js): the shape must stay flat
   assert.isDefined(indexable.meta);
   assert.isDefined(indexable.links);
@@ -55,10 +55,10 @@ it("root metadata defaults to noindex and complete page heads explicitly allow i
   assert.notInclude(JSON.stringify(indexable.meta), "noindex");
   assert.notInclude(JSON.stringify(indexable.meta), '"name":"keywords"');
 
-  const emptyEducation = educationHead({ educationList: [], ...translationFor("pl") });
+  const emptyEducation = educationHead({ educationList: [], ...localizerFor("pl") });
   assert.include(JSON.stringify(emptyEducation.meta), INDEXABLE_ROBOTS);
 
-  const contact = contactHead(translationFor("en"));
+  const contact = contactHead(localizerFor("en"));
   assert.include(JSON.stringify(contact.meta), INDEXABLE_ROBOTS);
 });
 
@@ -78,7 +78,7 @@ it("the root publishes every AI discovery link without misclassifying it as a pa
 });
 
 it("rootHead adds localized not-found metadata while retaining site-wide discovery links", () => {
-  const fallback = rootHead([{ loaderData: { preferredLanguage: "pl" }, status: "success" }, { status: "notFound" }]);
+  const fallback = rootHead([{ loaderData: { language: "pl" }, status: "success" }, { status: "notFound" }]);
 
   assert.include(JSON.stringify(fallback.meta), '"title":"Remi Forge ● Nie znaleziono"');
   assert.include(JSON.stringify(fallback.meta), NOINDEX_FOLLOW);
@@ -90,7 +90,7 @@ it("rootHead adds localized not-found metadata while retaining site-wide discove
 });
 
 it("the not-found head replaces default page metadata instead of relying on TanStack's merge", () => {
-  const head = rootHead([{ loaderData: { preferredLanguage: "pl" }, status: "success" }, { status: "notFound" }]);
+  const head = rootHead([{ loaderData: { language: "pl" }, status: "success" }, { status: "notFound" }]);
   const rendered = JSON.stringify(head.meta);
 
   assert.include(rendered, '"title":"Remi Forge ● Nie znaleziono"');
@@ -106,7 +106,7 @@ it("rootHead serves the site-wide head with no scripts when no match is a not-fo
   // The branch every successful SSR page takes: the root contributes its identity and discovery
   // links but no fallback document and, critically, no JSON-LD. TanStack concatenates every
   // match's scripts, so a root-level graph would render beside the page's own single block.
-  const head = rootHead([{ loaderData: { preferredLanguage: "en" }, status: "success" }, { status: "success" }]);
+  const head = rootHead([{ loaderData: { language: "en" }, status: "success" }, { status: "success" }]);
 
   assert.deepStrictEqual(head.scripts, []);
   // No unavailable/not-found fallback copy is merged into a successful page's head
@@ -123,7 +123,7 @@ it("rootHead serves the site-wide head with no scripts when no match is a not-fo
 });
 
 it("rootHead recognizes TanStack's internal not-found marker", () => {
-  const fallback = rootHead([{ loaderData: { preferredLanguage: "pl" }, status: "success" }, { _notFound: true }]);
+  const fallback = rootHead([{ loaderData: { language: "pl" }, status: "success" }, { _notFound: true }]);
 
   assert.include(JSON.stringify(fallback.meta), '"title":"Remi Forge ● Nie znaleziono"');
   assert.include(JSON.stringify(fallback.meta), NOINDEX_FOLLOW);
@@ -133,7 +133,7 @@ it("rootHead recognizes TanStack's internal not-found marker", () => {
 it("rootHead hands every document its own head arrays rather than sharing the site-wide ones", () => {
   // Two documents rendered in one process must not share the arrays their head results expose, or
   // one caller's mutation would reach into another page's meta and links.
-  const matches = [{ loaderData: { preferredLanguage: "en" }, status: "success" }] as const;
+  const matches = [{ loaderData: { language: "en" }, status: "success" }] as const;
   const first = rootHead(matches);
   const second = rootHead(matches);
 
@@ -143,7 +143,7 @@ it("rootHead hands every document its own head arrays rather than sharing the si
   assert.deepStrictEqual(first.links, second.links);
 
   // The not-found branch replaces the default page identity in fresh arrays too
-  const notFound = rootHead([{ loaderData: { preferredLanguage: "en" }, status: "success" }, { status: "notFound" }]);
+  const notFound = rootHead([{ loaderData: { language: "en" }, status: "success" }, { status: "notFound" }]);
   assert.notStrictEqual(notFound.meta, first.meta);
   assert.notStrictEqual(notFound.links, first.links);
 });

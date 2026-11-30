@@ -6,7 +6,7 @@ import { getLocale } from "gt-tanstack-start";
 import { preferredLanguageFromLocale } from "@/domain/language";
 
 // types
-import type { PreferredLanguage } from "@/domain/language";
+import type { SiteLanguage } from "@/domain/language";
 
-export const requestPreferredLanguage = (override: Option.Option<PreferredLanguage>): PreferredLanguage =>
+export const requestPreferredLanguage = (override: Option.Option<SiteLanguage>): SiteLanguage =>
   Option.getOrElse(override, () => preferredLanguageFromLocale(getLocale()));

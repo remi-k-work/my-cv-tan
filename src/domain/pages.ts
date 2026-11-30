@@ -2,18 +2,18 @@
 // It is one declaration shared by HTML heads, Markdown twins, the sitemap and the AI indexes, so a
 // route added here is a route every surface picks up
 //
-// The copy is authored once in English and registered with `msg`; `staticPageCopy` resolves the
+// The copy is authored once in English and registered with `msg`; `localizedStaticPage` resolves the
 // reader's language for HTML while the Markdown twins and sitemap explicitly request English source
 
 // services, features, and other libraries
 import { Record } from "effect";
 import { msg } from "gt-i18n";
-import { translateFor, translateSource } from "@/lib/gt-translations";
+import { translateFor, sourceTranslate } from "@/lib/gt-translations";
 import { absoluteUrl } from "./urls";
 
 // types
-import type { PageIdentity, PagePath, Translate, Translation } from "./models";
-import type { PreferredLanguage } from "./language";
+import type { PageIdentity, PagePath, Translate, Localizer } from "./models";
+import type { SiteLanguage } from "./language";
 
 // constants
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "./constants";
@@ -23,7 +23,7 @@ import { HOME_TITLE, PERSON_DESCRIPTION, SITE_DESCRIPTION } from "./site";
 type StaticPageType = "overview" | "education" | "contact";
 
 // A static page resolved for one surface: localized HTML copy or the English machine-readable source
-export interface StaticPageCopy extends PageIdentity {
+export interface StaticPageProjection extends PageIdentity {
   readonly path: PagePath;
   readonly mdHref: string;
   readonly type: StaticPageType;
@@ -87,11 +87,11 @@ export const STATIC_PAGE_PATHS = Record.keys(STATIC_PAGES);
 
 // The visible heading each static route renders above its content; the root loader primes the
 // language, so this synchronous read matches the head and JSON-LD on the same render
-export const pageHeading = (pagePath: PagePath, preferredLanguage: PreferredLanguage): string =>
-  translateFor(preferredLanguage)(STATIC_PAGES[pagePath].copy.heading);
+export const pageHeading = (pagePath: PagePath, language: SiteLanguage): string =>
+  translateFor(language)(STATIC_PAGES[pagePath].copy.heading);
 
 // Resolves copy and language together so no caller can pair Polish metadata with English prose
-const resolveStaticPageCopy = (pagePath: PagePath, preferredLanguage: PreferredLanguage, localize: Translate): StaticPageCopy => {
+const resolveStaticPageCopy = (pagePath: PagePath, language: SiteLanguage, localize: Translate): StaticPageProjection => {
   const { mdHref, type, copy } = STATIC_PAGES[pagePath];
   const { heading, intro, title, description } = copy;
 
@@ -104,12 +104,12 @@ const resolveStaticPageCopy = (pagePath: PagePath, preferredLanguage: PreferredL
     intro: localize(intro),
     description: localize(description),
     canonical: absoluteUrl(pagePath),
-    preferredLanguage,
+    language,
   };
 };
 
-export const staticPageCopy = (pagePath: PagePath, translation: Translation): StaticPageCopy =>
-  resolveStaticPageCopy(pagePath, translation.preferredLanguage, translation.translate);
+export const localizedStaticPage = (pagePath: PagePath, translation: Localizer): StaticPageProjection =>
+  resolveStaticPageCopy(pagePath, translation.language, translation.translate);
 
 // The machine-readable projection: authored English, independent of whichever locale the request primed
-export const staticPageSource = (pagePath: PagePath): StaticPageCopy => resolveStaticPageCopy(pagePath, DEFAULT_LANGUAGE, translateSource);
+export const sourceStaticPage = (pagePath: PagePath): StaticPageProjection => resolveStaticPageCopy(pagePath, DEFAULT_LANGUAGE, sourceTranslate);

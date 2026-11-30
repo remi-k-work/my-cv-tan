@@ -4,7 +4,7 @@
 import type { PageIdentity } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
 import type { ExperienceList } from "@/features/experience/domain/models";
-import type { StaticPageCopy } from "@/domain/pages";
+import type { StaticPageProjection } from "@/domain/pages";
 
 // constants
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
@@ -49,7 +49,7 @@ export const twinIdentity = ({ title, description, canonical }: PageIdentity) =>
   canonical,
 });
 
-export const pageFacts = (copy: StaticPageCopy) => ({
+export const pageFacts = (copy: StaticPageProjection) => ({
   ...twinIdentity(copy),
   type: copy.type,
 });

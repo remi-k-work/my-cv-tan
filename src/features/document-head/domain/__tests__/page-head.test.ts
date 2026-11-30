@@ -13,20 +13,20 @@ import { canonicalLink } from "@/domain/links";
 import { LANGUAGE, metaOf, tagContent } from "./readers";
 import { sampleEducation, samplePortfolio } from "@/testing/fixtures";
 import { contextOf, graphOf, nodeOf, nodesOf, textOf } from "@/features/jsonld/domain/__tests__/fixtures";
-import { translateFor, translationFor } from "@/lib/gt-translations";
+import { translateFor, localizerFor } from "@/lib/gt-translations";
 import { initializeTranslations } from "@/testing/translations";
 import type { PageHead } from "../models";
-import type { PreferredLanguage } from "@/domain/language";
+import type { SiteLanguage } from "@/domain/language";
 
 // The static heads resolve copy through the primed dictionary, exactly as a request's root loader
 // primes it before `head()` runs
 await initializeTranslations();
 
-const language: PreferredLanguage = LANGUAGE;
+const language: SiteLanguage = LANGUAGE;
 
 it("the shared layout publishes title, description, robots and social tags exactly once", () => {
   const copy = STATIC_PAGES["/contact"].copy;
-  const head = contactHead(translationFor(language));
+  const head = contactHead(localizerFor(language));
   const tags = metaOf(head);
 
   assert.deepStrictEqual(head.meta?.[0], { title: BRANDED_TITLE(copy.title) });
@@ -41,7 +41,7 @@ it("the shared layout publishes title, description, robots and social tags exact
 });
 
 it("the shared layout publishes the page's canonical and its single English Markdown representation", () => {
-  const head = contactHead(translationFor(language));
+  const head = contactHead(localizerFor(language));
 
   assert.deepStrictEqual(head.links, [
     { rel: "canonical", href: "https://www.remiforge.dev/contact" },
@@ -53,7 +53,7 @@ it("the shared layout publishes the page's canonical and its single English Mark
 });
 
 it("the shared layout publishes exactly one JSON-LD block merging site entities with the page graph", () => {
-  const head = homeHead({ experienceList: [], ...translationFor(language) });
+  const head = homeHead({ experienceList: [], ...localizerFor(language) });
   assert.strictEqual(head.scripts?.length, 1);
   const script = head.scripts?.[0]?.children;
   // The document declares the schema.org vocabulary before the graph it carries
@@ -64,7 +64,7 @@ it("the shared layout publishes exactly one JSON-LD block merging site entities 
 });
 
 it("experienceHead builds on pageHead with article social type and canonical link", () => {
-  const head = experienceHead({ experience: samplePortfolio, ...translationFor(language) });
+  const head = experienceHead({ experience: samplePortfolio, ...localizerFor(language) });
   const tags = metaOf(head);
 
   assert.strictEqual(tagContent(tags, "property", "og:type"), "article");
@@ -77,17 +77,17 @@ it("experienceHead names the experience kind as the article section", () => {
   // og:article:section is the one tag that tells a card reader which of the two kinds of page this
   // is, and it follows the experience type rather than a second table that has to agree with it.
   assert.strictEqual(
-    tagContent(metaOf(experienceHead({ experience: samplePortfolio, ...translationFor(language) })), "property", "article:section"),
+    tagContent(metaOf(experienceHead({ experience: samplePortfolio, ...localizerFor(language) })), "property", "article:section"),
     "portfolio"
   );
   assert.strictEqual(
-    tagContent(metaOf(experienceHead({ experience: { ...samplePortfolio, type: "e" }, ...translationFor(language) })), "property", "article:section"),
+    tagContent(metaOf(experienceHead({ experience: { ...samplePortfolio, type: "e" }, ...localizerFor(language) })), "property", "article:section"),
     "employment"
   );
 });
 
 it("experienceHead uses the global banner for Twitter when no screenshot exists", () => {
-  const head = experienceHead({ experience: { ...samplePortfolio, imageName: "" }, ...translationFor(language) });
+  const head = experienceHead({ experience: { ...samplePortfolio, imageName: "" }, ...localizerFor(language) });
   const tags = metaOf(head);
 
   assert.strictEqual(tagContent(tags, "name", "twitter:image"), GLOBAL_SOCIAL_IMAGE.src);
@@ -95,7 +95,7 @@ it("experienceHead uses the global banner for Twitter when no screenshot exists"
 });
 
 it("static page heads share the layout, each supplying its own canonical and Markdown twin", () => {
-  const head = contactHead({ ...translationFor(language) });
+  const head = contactHead({ ...localizerFor(language) });
   const tags = metaOf(head);
 
   assert.strictEqual(tagContent(tags, "name", "robots"), INDEXABLE_ROBOTS);
@@ -106,7 +106,7 @@ it("static page heads share the layout, each supplying its own canonical and Mar
 });
 
 it("experienceHead omits unsupported publication dates and keyword meta", () => {
-  const head = experienceHead({ experience: samplePortfolio, ...translationFor("en") });
+  const head = experienceHead({ experience: samplePortfolio, ...localizerFor("en") });
   const dated = JSON.stringify(head.meta);
   // og:article:published_time is a meta tag the head would emit; the source data carries a year
   // only, so no guessed date is fabricated in meta tags
@@ -121,7 +121,7 @@ it("experienceHead omits unsupported publication dates and keyword meta", () => 
   const graph = graphOf(head.scripts?.[0]?.children);
   assert.notInclude(JSON.stringify(graph), "datePublished");
 
-  const undated = JSON.stringify(experienceHead({ experience: { ...samplePortfolio, year: "Too Long" }, ...translationFor("en") }).meta);
+  const undated = JSON.stringify(experienceHead({ experience: { ...samplePortfolio, year: "Too Long" }, ...localizerFor("en") }).meta);
   assert.notInclude(undated, "article:published_time");
   assert.notInclude(undated, "datePublished");
 });
@@ -131,16 +131,16 @@ it("a detail page publishes the article card and its author, while the list page
   // — one authored subject with a headline and prose — so it publishes og:type "article" plus the
   // `article:author` a surface reading only og: tags can extract. The three list pages have no
   // claimed subject of their own and stay "website".
-  const detail = JSON.stringify(experienceHead({ experience: samplePortfolio, ...translationFor("en") }));
+  const detail = JSON.stringify(experienceHead({ experience: samplePortfolio, ...localizerFor("en") }));
   assert.include(detail, '"property":"og:type","content":"article"');
   // A followable profile URL, not a display name: og:article:author is read as a link
   assert.include(detail, `"property":"article:author","content":"${AUTHOR_URL}"`);
   assert.notInclude(detail, `"property":"article:author","content":"${SITE_NAME}"`);
 
   const listPages = [
-    homeHead({ experienceList: [], ...translationFor("en") }),
-    educationHead({ educationList: [], ...translationFor("en") }),
-    contactHead({ ...translationFor("en") }),
+    homeHead({ experienceList: [], ...localizerFor("en") }),
+    educationHead({ educationList: [], ...localizerFor("en") }),
+    contactHead({ ...localizerFor("en") }),
   ];
 
   for (const head of listPages) {
@@ -151,9 +151,9 @@ it("a detail page publishes the article card and its author, while the list page
 
 it("every card publishes one absolute HTTPS og:image without duplicate URL aliases", () => {
   for (const head of [
-    homeHead({ experienceList: [], ...translationFor("en") }),
-    experienceHead({ experience: samplePortfolio, ...translationFor("en") }),
-    experienceHead({ experience: { ...samplePortfolio, imageName: "" }, ...translationFor("pl") }),
+    homeHead({ experienceList: [], ...localizerFor("en") }),
+    experienceHead({ experience: samplePortfolio, ...localizerFor("en") }),
+    experienceHead({ experience: { ...samplePortfolio, imageName: "" }, ...localizerFor("pl") }),
   ]) {
     const tags = metaOf(head);
     const sources = tags.filter((tag) => tag["property"] === "og:image").map((tag) => tag["content"]);
@@ -177,20 +177,20 @@ it("each card's alt describes the picture that card actually shows", () => {
     return meta.find((entry) => entry[tag.startsWith("og:") ? "property" : "name"] === tag)?.content;
   };
 
-  const head = experienceHead({ experience: samplePortfolio, ...translationFor("en") });
+  const head = experienceHead({ experience: samplePortfolio, ...localizerFor("en") });
   assert.include(srcOf(head, "og:image") ?? "", "01-a.webp");
   assert.strictEqual(contentOf(head, "og:image:alt"), "Screenshot of Personal project: Full-Stack Developer");
   assert.strictEqual(srcOf(head, "twitter:image"), srcOf(head, "og:image"));
   assert.strictEqual(contentOf(head, "twitter:image:alt"), contentOf(head, "og:image:alt"));
 
   // A screenshot-less experience falls back to the localized banner on both cards
-  const bare = experienceHead({ experience: { ...samplePortfolio, imageName: "" }, ...translationFor("en") });
+  const bare = experienceHead({ experience: { ...samplePortfolio, imageName: "" }, ...localizerFor("en") });
   assert.include(srcOf(bare, "og:image") ?? "", "opengraph-image.jpg");
   assert.strictEqual(srcOf(bare, "twitter:image"), srcOf(bare, "og:image"));
   assert.strictEqual(contentOf(bare, "og:image:alt"), "Portfolio collage showing web development skills and project screenshots");
   assert.strictEqual(contentOf(bare, "twitter:image:alt"), contentOf(bare, "og:image:alt"));
 
-  const polish = experienceHead({ experience: samplePortfolio, ...translationFor("pl") });
+  const polish = experienceHead({ experience: samplePortfolio, ...localizerFor("pl") });
   assert.strictEqual(contentOf(polish, "og:image:alt"), "Zrzut ekranu przedstawiający Projekt osobisty: Full-Stack Developer");
   assert.strictEqual(contentOf(polish, "twitter:image:alt"), contentOf(polish, "og:image:alt"));
 
@@ -200,7 +200,7 @@ it("each card's alt describes the picture that card actually shows", () => {
 });
 
 it("social tags share the verified share image and localized locale pair", () => {
-  const pl = experienceHead({ experience: samplePortfolio, ...translationFor("pl") });
+  const pl = experienceHead({ experience: samplePortfolio, ...localizerFor("pl") });
   const html = JSON.stringify(pl);
   assert.include(html, '"content":"pl_PL"');
   assert.include(html, '"content":"en_US"'); // alternate
@@ -223,8 +223,8 @@ it("og:locale:alternate lists every other supported locale as its own tag (ogp.m
   // og:locale:alternate is an array, not a single value: one meta tag per alternate locale, and a
   // page never lists the locale it is itself in. Read the rendered tags back rather than the raw
   // JSON so a regression to a single first-match (or a self-including alternate) fails here.
-  const localesOf = (preferredLanguage: PreferredLanguage) => {
-    const meta = metaOf(experienceHead({ experience: samplePortfolio, ...translationFor(preferredLanguage) }));
+  const localesOf = (language: SiteLanguage) => {
+    const meta = metaOf(experienceHead({ experience: samplePortfolio, ...localizerFor(language) }));
     return {
       own: meta.filter((tag) => tag["property"] === "og:locale").map((tag) => tag["content"]),
       alternate: meta.filter((tag) => tag["property"] === "og:locale:alternate").map((tag) => tag["content"]),
@@ -239,7 +239,7 @@ it("og:locale:alternate lists every other supported locale as its own tag (ogp.m
 it("localized metadata uses authored SEO copy and emits the English Markdown representation", () => {
   assert.deepStrictEqual(canonicalLink("https://www.remiforge.dev/education"), { rel: "canonical", href: "https://www.remiforge.dev/education" });
 
-  const head = homeHead({ experienceList: [], ...translationFor("pl") });
+  const head = homeHead({ experienceList: [], ...localizerFor("pl") });
   const html = JSON.stringify(head);
   const pl = translateFor("pl");
   const { title, description } = STATIC_PAGES["/"].copy;
@@ -272,10 +272,10 @@ it("og:url is byte-equal to the canonical link on every page kind", () => {
   const canonicalOf = (head: ReturnType<typeof homeHead>) => head.links?.find((tag) => tag.rel === "canonical")?.href;
 
   for (const head of [
-    homeHead({ experienceList: [], ...translationFor("en") }),
-    educationHead({ educationList: [], ...translationFor("pl") }),
-    contactHead({ ...translationFor("en") }),
-    experienceHead({ experience: { ...samplePortfolio, slug: "résumé & more" }, ...translationFor("pl") }),
+    homeHead({ experienceList: [], ...localizerFor("en") }),
+    educationHead({ educationList: [], ...localizerFor("pl") }),
+    contactHead({ ...localizerFor("en") }),
+    experienceHead({ experience: { ...samplePortfolio, slug: "résumé & more" }, ...localizerFor("pl") }),
   ]) {
     assert.strictEqual(ogUrlOf(head), canonicalOf(head));
     // Both are absolute, so a scraper never has to resolve an origin
@@ -284,7 +284,7 @@ it("og:url is byte-equal to the canonical link on every page kind", () => {
 });
 
 it("project details use SoftwareSourceCode linked to the canonical WebPage, person and breadcrumb", () => {
-  const pl = experienceHead({ experience: samplePortfolio, ...translationFor("pl") });
+  const pl = experienceHead({ experience: samplePortfolio, ...localizerFor("pl") });
   const [graph] = pl.scripts ?? [];
   const parsed = graphOf(graph?.children);
   const page = nodeOf(parsed, "WebPage");
@@ -315,7 +315,7 @@ it("project details use SoftwareSourceCode linked to the canonical WebPage, pers
 
 it("employment details use EmployeeRole linked to the person and canonical WebPage without fabricated dates", () => {
   const experience = { ...samplePortfolio, type: "e" as const, slug: "sample-job" };
-  const head = experienceHead({ experience, ...translationFor("en") });
+  const head = experienceHead({ experience, ...localizerFor("en") });
   const parsed = graphOf(head.scripts?.[0]?.children);
   const page = nodeOf(parsed, "WebPage");
   const role = nodeOf(parsed, "EmployeeRole");
@@ -342,7 +342,7 @@ it("employment details use EmployeeRole linked to the person and canonical WebPa
 });
 
 it("experience page images stay aligned with social cards, with or without a screenshot", () => {
-  const withShot = graphOf(experienceHead({ experience: samplePortfolio, ...translationFor("en") }).scripts?.[0]?.children);
+  const withShot = graphOf(experienceHead({ experience: samplePortfolio, ...localizerFor("en") }).scripts?.[0]?.children);
   assert.deepStrictEqual(nodeOf(withShot, "WebPage")?.primaryImageOfPage, {
     "@type": "ImageObject",
     url: "https://www.remiforge.dev/images/01-a.webp",
@@ -351,7 +351,7 @@ it("experience page images stay aligned with social cards, with or without a scr
   });
 
   // The page and its cards share the banner fallback, but the generic banner is not a project or article screenshot.
-  const bareHead = experienceHead({ experience: { ...samplePortfolio, imageName: "" }, ...translationFor("en") });
+  const bareHead = experienceHead({ experience: { ...samplePortfolio, imageName: "" }, ...localizerFor("en") });
   const bareGraph = graphOf(bareHead.scripts?.[0]?.children);
   assert.deepStrictEqual(nodeOf(bareGraph, "WebPage")?.primaryImageOfPage, {
     "@type": "ImageObject",
@@ -364,7 +364,7 @@ it("experience page images stay aligned with social cards, with or without a scr
 });
 
 it("home structured data is a first-party ProfilePage linking site entities plus grouped content collections", () => {
-  const head = homeHead({ experienceList: [samplePortfolio], ...translationFor("en") });
+  const head = homeHead({ experienceList: [samplePortfolio], ...localizerFor("en") });
   const graph = graphOf(head.scripts?.[0]?.children);
   const profile = nodeOf(graph, "ProfilePage");
   // The home document is the profile, so its node id is the canonical URL every other surface cites
@@ -389,7 +389,7 @@ it("home structured data is a first-party ProfilePage linking site entities plus
   ]);
 
   // An empty portfolio still emits the ProfilePage graph, never a misleading empty Collection
-  const emptyGraph = graphOf(homeHead({ experienceList: [], ...translationFor("en") }).scripts?.[0]?.children);
+  const emptyGraph = graphOf(homeHead({ experienceList: [], ...localizerFor("en") }).scripts?.[0]?.children);
   assert.isTrue(emptyGraph.some((node) => node["@type"] === "ProfilePage"));
   assert.isFalse(emptyGraph.some((node) => node["@type"] === "Collection"));
   assert.isUndefined(nodeOf(emptyGraph, "ProfilePage")?.hasPart);
@@ -397,10 +397,10 @@ it("home structured data is a first-party ProfilePage linking site entities plus
 
 it("no page head emits an ItemList: Google's Carousel beta only supports Course, Movie, Recipe and Restaurant", () => {
   const heads = [
-    homeHead({ experienceList: [samplePortfolio], ...translationFor("en") }),
-    educationHead({ educationList: sampleEducation, ...translationFor("en") }),
-    contactHead({ ...translationFor("en") }),
-    experienceHead({ experience: samplePortfolio, ...translationFor("en") }),
+    homeHead({ experienceList: [samplePortfolio], ...localizerFor("en") }),
+    educationHead({ educationList: sampleEducation, ...localizerFor("en") }),
+    contactHead({ ...localizerFor("en") }),
+    experienceHead({ experience: samplePortfolio, ...localizerFor("en") }),
   ];
   // Any ItemList on this site could only ever surface as an invalid carousel candidate
   for (const head of heads) assert.notInclude(JSON.stringify(head.scripts), '"@type":"ItemList"');
@@ -408,7 +408,7 @@ it("no page head emits an ItemList: Google's Carousel beta only supports Course,
 
 it("home structured data splits employment from portfolio projects with localized collection names", () => {
   const mixed = [samplePortfolio, { ...samplePortfolio, type: "e" as const, slug: "sample-job" }];
-  const graph = graphOf(homeHead({ experienceList: mixed, ...translationFor("pl") }).scripts?.[0]?.children);
+  const graph = graphOf(homeHead({ experienceList: mixed, ...localizerFor("pl") }).scripts?.[0]?.children);
   // Two labeled collections mirror the HTML page and .md twin grouping, in visible order
   const collections = graph.filter((node) => node["@type"] === "Collection");
   assert.deepStrictEqual(
@@ -425,7 +425,7 @@ it("home structured data splits employment from portfolio projects with localize
 });
 
 it("education structured data links its page to the Person and the Person to attended schools", () => {
-  const head = educationHead({ educationList: sampleEducation, ...translationFor("en") });
+  const head = educationHead({ educationList: sampleEducation, ...localizerFor("en") });
   const graph = graphOf(head.scripts?.[0]?.children);
   // The page is about the Person. Schools are organizations, not CreativeWorks, so they do not go in Collection.hasPart.
   const collection = nodeOf(graph, "CollectionPage");
@@ -446,7 +446,7 @@ it("education structured data links its page to the Person and the Person to att
   assert.strictEqual(listItems(nodeOf(graph, "BreadcrumbList"))?.[1]?.name, STATIC_PAGES["/education"].copy.title);
 
   // An empty education list keeps the page and trail without referencing a missing collection
-  const empty = graphOf(educationHead({ educationList: [], ...translationFor("en") }).scripts?.[0]?.children);
+  const empty = graphOf(educationHead({ educationList: [], ...localizerFor("en") }).scripts?.[0]?.children);
   assert.isTrue(empty.some((node) => node["@type"] === "CollectionPage"));
   assert.isFalse(empty.some((node) => node["@type"] === "Collection"));
   // The site Person is still present, but carries no alumni edge — an empty list adds no "studied at"
@@ -456,7 +456,7 @@ it("education structured data links its page to the Person and the Person to att
 });
 
 it("contact structured data uses the catalogue identity", () => {
-  const head = contactHead({ ...translationFor("pl") });
+  const head = contactHead({ ...localizerFor("pl") });
   const script = head.scripts?.[0]?.children ?? "{}";
   const graph = graphOf(script);
   const contact = nodeOf(graph, "ContactPage");
@@ -489,7 +489,7 @@ it("contact structured data uses the catalogue identity", () => {
 it("experience structured data escapes hostile narrative text so it cannot break out of the script tag", () => {
   const hostile = experienceHead({
     experience: { ...samplePortfolio, txt: "evil </script><script>alert(1)</script>" },
-    ...translationFor("en"),
+    ...localizerFor("en"),
   });
   const [graph] = hostile.scripts ?? [];
   assert.notInclude(graph?.children, "</script>");

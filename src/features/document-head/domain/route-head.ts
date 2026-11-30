@@ -1,11 +1,11 @@
 // services, features, and other libraries
 import { Array, Option, Schema, pipe } from "effect";
-import { PreferredLanguage, DEFAULT_LANGUAGE } from "@/domain/language";
-import { translationFor } from "@/lib/gt-translations";
+import { SiteLanguage, DEFAULT_LANGUAGE } from "@/domain/language";
+import { localizerFor } from "@/lib/gt-translations";
 import { emptyHead, unavailableHead } from "./error-head";
 
 // types
-import type { Translation } from "@/domain/models";
+import type { Localizer } from "@/domain/models";
 import type { PageHead } from "./models";
 
 // The route statuses a TanStack match reports
@@ -22,20 +22,20 @@ interface RouteHeadSpec<TData> {
   readonly matches: MatchChain;
   readonly matchStatus: RouteStatus;
   readonly fallbackPath: string;
-  readonly build: (loaderData: NonNullable<TData>, translation: Translation) => PageHead;
+  readonly build: (loaderData: NonNullable<TData>, translation: Localizer) => PageHead;
 }
 
 // constants
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/lib/http";
 
-const decodeRootLoaderData = Schema.decodeUnknownOption(Schema.Struct({ preferredLanguage: PreferredLanguage }));
+const decodeRootLoaderData = Schema.decodeUnknownOption(Schema.Struct({ language: SiteLanguage }));
 
 // TanStack orders the root match first; missing or malformed loader data safely falls back to English
-export const headLanguage = (matches: MatchChain): PreferredLanguage =>
+export const headLanguage = (matches: MatchChain): SiteLanguage =>
   pipe(
     Array.head(matches),
     Option.flatMap(({ loaderData }) => decodeRootLoaderData(loaderData)),
-    Option.map(({ preferredLanguage }) => preferredLanguage),
+    Option.map(({ language }) => language),
     Option.getOrElse(() => DEFAULT_LANGUAGE)
   );
 
@@ -58,7 +58,7 @@ export const routeHead = <TData>({ loaderData, matches, matchStatus, fallbackPat
   if (hasNotFound(matchStatus, matches)) return emptyHead();
 
   // Resolve the translator once at the request boundary; every pure builder below receives it
-  const translation = translationFor(headLanguage(matches));
+  const translation = localizerFor(headLanguage(matches));
 
   // The one indexability check headRobots shares, so the HTML and HTTP directives cannot drift:
   // a stale leaf (pending/error) or an unresolved loader keeps the fail-closed noindex head

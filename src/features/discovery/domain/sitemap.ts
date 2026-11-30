@@ -10,7 +10,7 @@ import type { ImageFacts } from "@/domain/models";
 
 // constants
 import { DOWNLOADABLE_DOCUMENT_PATHS } from "@/domain/public-documents";
-import { STATIC_PAGE_PATHS, staticPageSource } from "@/domain/pages";
+import { STATIC_PAGE_PATHS, sourceStaticPage } from "@/domain/pages";
 import { GLOBAL_SOCIAL_IMAGE } from "@/domain/site";
 
 const XML_ENTITIES: HashMap.HashMap<string, string> = HashMap.fromIterable([
@@ -48,7 +48,7 @@ const experienceImages = (title: string, screenshot: Option.Option<ImageFacts>) 
 // elements for every request only repeats work, so it is built once at module load
 const CATALOGUE_ENTRIES = [
   ...Array.map(STATIC_PAGE_PATHS, (path) => {
-    const { canonical: loc, title } = staticPageSource(path);
+    const { canonical: loc, title } = sourceStaticPage(path);
     return {
       path,
       loc,

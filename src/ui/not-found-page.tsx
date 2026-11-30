@@ -13,10 +13,10 @@ import { NOT_FOUND_COPY } from "@/domain/site";
 
 export function NotFoundPage() {
   const headingId = useId();
-  const preferredLanguage = preferredLanguageFromLocale(useLocale());
+  const language = preferredLanguageFromLocale(useLocale());
   // The <head> publishes the same two strings for this same document, so the page reads them from
   // the error-document declaration instead of restating them where a crawler cannot see them
-  const localize = translateFor(preferredLanguage);
+  const localize = translateFor(language);
   const heading = localize(NOT_FOUND_COPY.title);
   const explanation = localize(NOT_FOUND_COPY.description);
   // The link back home is nav chrome: it reuses the home page's catalogue label, so the trail, the

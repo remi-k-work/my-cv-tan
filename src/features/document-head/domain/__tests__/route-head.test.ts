@@ -3,7 +3,7 @@ import { headLanguage, headRobots, routeHead } from "../route-head";
 import { rootHead } from "../root-head";
 import { homeHead } from "../page-head";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/lib/http";
-import { translationFor } from "@/lib/gt-translations";
+import { localizerFor } from "@/lib/gt-translations";
 import { initializeTranslations } from "@/testing/translations";
 
 import type { PageHead } from "../models";
@@ -13,7 +13,7 @@ await initializeTranslations();
 
 // The loader payload shapes headLanguage sees: a valid locale, an unsupported
 // one, and a missing match entry (404 / SSR shell renders before the root loader resolves)
-const rootLoaderData = [{ loaderData: { preferredLanguage: "pl" } }, { loaderData: { preferredLanguage: "de" } }] as const;
+const rootLoaderData = [{ loaderData: { language: "pl" } }, { loaderData: { language: "de" } }] as const;
 
 it("routeHead keeps a canonical noindex fallback when loader data is missing", () => {
   const fallback = routeHead({
@@ -21,7 +21,7 @@ it("routeHead keeps a canonical noindex fallback when loader data is missing", (
     matches: [],
     matchStatus: "success",
     fallbackPath: "/contact",
-    build: () => homeHead({ experienceList: [], ...translationFor("en") }),
+    build: () => homeHead({ experienceList: [], ...localizerFor("en") }),
   });
 
   assert.deepStrictEqual(
@@ -39,7 +39,7 @@ it("routeHead treats null loader data as unavailable without invoking the page b
   let builderCalled = false;
   const fallback = routeHead({
     loaderData: null,
-    matches: [{ loaderData: { preferredLanguage: "pl" }, status: "success" }],
+    matches: [{ loaderData: { language: "pl" }, status: "success" }],
     matchStatus: "success",
     fallbackPath: "/missing",
     build: () => {
@@ -57,17 +57,17 @@ it("routeHead leaves not-found metadata to the root boundary, even with stale lo
   let builderCalled = false;
   const build = () => {
     builderCalled = true;
-    return homeHead({ experienceList: [], ...translationFor("en") });
+    return homeHead({ experienceList: [], ...localizerFor("en") });
   };
 
   const notFound = routeHead({
     loaderData: { title: "Stale page data" },
-    matches: [{ loaderData: { preferredLanguage: "pl" }, status: "error", _notFound: true }],
+    matches: [{ loaderData: { language: "pl" }, status: "error", _notFound: true }],
     matchStatus: "error",
     fallbackPath: "/missing",
     build,
   });
-  const rootFallback = rootHead([{ loaderData: { preferredLanguage: "pl" }, status: "success" }, { status: "notFound" }]);
+  const rootFallback = rootHead([{ loaderData: { language: "pl" }, status: "success" }, { status: "notFound" }]);
 
   assert.deepStrictEqual(notFound, { meta: [], links: [], scripts: [] });
   assert.isFalse(builderCalled);
@@ -79,7 +79,7 @@ it("routeHead leaves not-found metadata to the root boundary, even with stale lo
 it("routeHead suppresses a stale successful leaf when another match is not found", () => {
   let builderCalled = false;
   const matches = [
-    { loaderData: { preferredLanguage: "pl" }, status: "success" },
+    { loaderData: { language: "pl" }, status: "success" },
     { loaderData: { stale: "data" }, status: "success" },
     { status: "notFound" },
   ] as const;
@@ -104,7 +104,7 @@ it("routeHead uses a noindex unavailable head instead of stale loader data after
   let builderCalled = false;
   const fallback = routeHead({
     loaderData: { title: "Stale page data" },
-    matches: [{ loaderData: { preferredLanguage: "pl" }, status: "error" }],
+    matches: [{ loaderData: { language: "pl" }, status: "error" }],
     matchStatus: "error",
     fallbackPath: "/missing",
     build: () => {
@@ -124,7 +124,7 @@ it("routeHead ignores stale loader data while the current match is pending", () 
   const fallback = routeHead({
     loaderData: { title: "Previous route data" },
     matches: [
-      { loaderData: { preferredLanguage: "pl" }, status: "success" },
+      { loaderData: { language: "pl" }, status: "success" },
       { loaderData: { title: "Previous route data" }, status: "pending" },
     ],
     matchStatus: "pending",
@@ -146,7 +146,7 @@ it("routeHead ignores stale loader data while the current match is pending", () 
 it("routeHead suppresses a stale successful leaf while another match is pending", () => {
   let builderCalled = false;
   const matches = [
-    { loaderData: { preferredLanguage: "pl" }, status: "success" },
+    { loaderData: { language: "pl" }, status: "success" },
     { status: "pending" },
     { loaderData: { stale: "data" }, status: "success" },
   ] as const;
@@ -169,10 +169,10 @@ it("routeHead suppresses a stale successful leaf while another match is pending"
 });
 
 it("routeHead delegates to the builder when loader data is present, resolving language from matches", () => {
-  const build = (loaderData: { readonly title: string }, translation: { readonly preferredLanguage: "en" | "pl" }) =>
-    pageHeadFromInput(loaderData.title, translation.preferredLanguage);
+  const build = (loaderData: { readonly title: string }, translation: { readonly language: "en" | "pl" }) =>
+    pageHeadFromInput(loaderData.title, translation.language);
   const matches = [
-    { loaderData: { preferredLanguage: "pl" }, status: "success" },
+    { loaderData: { language: "pl" }, status: "success" },
     { loaderData: { title: "Custom" }, status: "success" },
   ] as const;
 
@@ -185,11 +185,11 @@ it("routeHead delegates to the builder when loader data is present, resolving la
 
 // Minimal inline pageHead substitute for the routeHead delegation test — keeps the test
 // self-contained without importing the full page-head module.
-const pageHeadFromInput = (title: string, preferredLanguage: "en" | "pl"): PageHead => ({
+const pageHeadFromInput = (title: string, language: "en" | "pl"): PageHead => ({
   meta: [
     { title: `Remi Forge ● ${title}` },
     { name: "robots", content: INDEXABLE_ROBOTS },
-    { property: "og:locale", content: preferredLanguage === "pl" ? "pl_PL" : "en_US" },
+    { property: "og:locale", content: language === "pl" ? "pl_PL" : "en_US" },
   ],
   links: [{ rel: "canonical", href: "https://www.remiforge.dev/" }],
   scripts: [],
@@ -200,27 +200,27 @@ it("routeHead and headRobots publish the same directive for every match-chain st
     {
       matchStatus: "success",
       matches: [
-        { loaderData: { preferredLanguage: "pl" }, status: "success" },
+        { loaderData: { language: "pl" }, status: "success" },
         { loaderData: { title: "Current" }, status: "success" },
       ],
     },
     {
       matchStatus: "pending",
       matches: [
-        { loaderData: { preferredLanguage: "pl" }, status: "success" },
+        { loaderData: { language: "pl" }, status: "success" },
         { loaderData: { title: "Stale" }, status: "pending" },
       ],
     },
     {
       matchStatus: "error",
       matches: [
-        { loaderData: { preferredLanguage: "pl" }, status: "success" },
+        { loaderData: { language: "pl" }, status: "success" },
         { loaderData: { title: "Stale" }, status: "error" },
       ],
     },
     {
       matchStatus: "success",
-      matches: [{ loaderData: { preferredLanguage: "pl" }, status: "success" }, { status: "success" }],
+      matches: [{ loaderData: { language: "pl" }, status: "success" }, { status: "success" }],
     },
   ] as const;
 
@@ -249,8 +249,8 @@ it("headRobots is indexable only for a complete successful match chain", () => {
     [{ status: "success" }, { status: "notFound" }],
     [{ status: "success" }, { status: "success", _notFound: true }],
     [{ status: "success" }, { status: "success" }],
-    [{ loaderData: { preferredLanguage: "pl" } }],
-    [{ loaderData: { preferredLanguage: "pl" }, status: "success" }],
+    [{ loaderData: { language: "pl" } }],
+    [{ loaderData: { language: "pl" }, status: "success" }],
   ] as const) {
     assert.strictEqual(headRobots(matches), NOINDEX_FOLLOW);
   }
@@ -260,10 +260,10 @@ it("headLanguage resolves the root loader locale and falls back safely", () => {
   assert.strictEqual(headLanguage(rootLoaderData), "pl");
   // An unsupported locale and a missing match entry (404 / SSR shell renders before the root loader
   // resolves) are two different causes with one answer: the site default
-  assert.strictEqual(headLanguage([{ loaderData: { preferredLanguage: "de" } }]), "en");
+  assert.strictEqual(headLanguage([{ loaderData: { language: "de" } }]), "en");
   assert.strictEqual(headLanguage([]), "en");
   // Every malformed payload degrades to the default language instead of throwing inside head()
-  for (const loaderData of [null, {}, { preferredLanguage: null }, "pl"]) {
+  for (const loaderData of [null, {}, { language: null }, "pl"]) {
     assert.strictEqual(headLanguage([{ loaderData }]), "en");
   }
 });

@@ -4,16 +4,16 @@ import { assert, it } from "@effect/vitest";
 import { jsonLdGraph } from "../serialize";
 import { siteNodes } from "../site-nodes";
 import { CONTACT_EMAIL, PERSON_DESCRIPTION, SITE_DESCRIPTION } from "@/domain/site";
-import { translateSource, translateFor } from "@/lib/gt-translations";
+import { sourceTranslate, translateFor } from "@/lib/gt-translations";
 import { initializeTranslations } from "@/testing/translations";
 import { graphOf, nodeOf } from "./fixtures";
-import type { PreferredLanguage } from "@/domain/language";
+import type { SiteLanguage } from "@/domain/language";
 
 // The site entities read the dictionary through the primed cache, exactly as a request's root
 // loader primes it before the head runs
 await initializeTranslations();
 
-const siteGraph = (language: PreferredLanguage = "en") => graphOf(jsonLdGraph(siteNodes(translateFor(language))).children);
+const siteGraph = (language: SiteLanguage = "en") => graphOf(jsonLdGraph(siteNodes(translateFor(language))).children);
 
 it("site graph declares the bilingual audience on WebSite and Person", () => {
   const graph = siteGraph();
@@ -85,7 +85,7 @@ it("site graph translates the human-readable prose for Polish and keeps the prot
 it("an unprimed language reads the English source instead of failing", () => {
   // The fallback is what a head sees before the root loader has primed a language; it must stay
   // usable rather than throwing, and it must never leak a half-translated node
-  const graph = graphOf(jsonLdGraph(siteNodes(translateSource)).children);
+  const graph = graphOf(jsonLdGraph(siteNodes(sourceTranslate)).children);
   assert.strictEqual(nodeOf(graph, "Person")?.description, PERSON_DESCRIPTION);
   assert.strictEqual(nodeOf(graph, "WebSite")?.description, SITE_DESCRIPTION);
 });
