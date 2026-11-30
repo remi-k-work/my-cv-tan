@@ -4,8 +4,7 @@ import { routeTree } from "./routeTree.gen";
 
 // services, features, and other libraries
 import { getLocale, initializeGT } from "gt-tanstack-start";
-import { loadTranslations } from "@/lib/gt-translations";
-import { primeLocalizedCopy } from "@/services/localized-copy";
+import { loadTranslations, primeLocalizedCopy } from "@/lib/gt-translations";
 import { preferredLanguageFromLocale } from "@/domain/helpers";
 
 // constants

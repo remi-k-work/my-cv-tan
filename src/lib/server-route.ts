@@ -13,12 +13,7 @@ import { RuntimeServer } from "./runtime-server";
 import type { ServerServices } from "./runtime-server";
 
 // A document route: TanStack hands it the request, it answers with a finished response
-type DocumentRoute = {
-  (event: { readonly request: Request }): Promise<Response>;
-  // `removeResponseHeader` only has an effect inside the framework's response context, so this
-  // decision is the observable half of the contract a direct handler call can inspect
-  readonly keepsVisitorState: (request: Request) => boolean;
-};
+type DocumentRoute = (event: { readonly request: Request }) => Promise<Response>;
 
 // Server routes can inherit Set-Cookie from request middleware even when their content is public
 // and independent of the visitor; direct handler tests have no Start response context
@@ -34,25 +29,16 @@ const removeSetCookieHeader = () => {
 const headResponse = (request: Request, response: Response) =>
   request.method === "HEAD" ? new Response(null, { status: response.status, statusText: response.statusText, headers: response.headers }) : response;
 
-// Most machine-readable documents are public and visitor-independent, so stripping is the default
-export const documentRoute = (
-  document: (request: Request) => Effect.Effect<Response, never, ServerServices>,
-  keepsVisitorState: (request: Request) => boolean = () => false
-): DocumentRoute =>
-  Object.assign(
-    ({ request }: { request: Request }) =>
-      // The finalizer rides the Effect, so it also runs when the document fails or the runtime
-      // interrupts it — the same guarantee try/finally gave at the promise boundary
-      RuntimeServer.runPromise(
-        document(request).pipe(
-          Effect.map((response) => headResponse(request, response)),
-          Effect.ensuring(
-            Effect.sync(() => {
-              if (!keepsVisitorState(request)) removeSetCookieHeader();
-            })
-          )
-        ),
-        { signal: request.signal }
+// Machine-readable documents are public and visitor-independent, so stripping is unconditional
+export const documentRoute =
+  (document: (request: Request) => Effect.Effect<Response, never, ServerServices>): DocumentRoute =>
+  ({ request }: { request: Request }) =>
+    // The finalizer rides the Effect, so it also runs when the document fails or the runtime
+    // interrupts it — the same guarantee try/finally gave at the promise boundary
+    RuntimeServer.runPromise(
+      document(request).pipe(
+        Effect.map((response) => headResponse(request, response)),
+        Effect.ensuring(Effect.sync(removeSetCookieHeader))
       ),
-    { keepsVisitorState }
-  );
+      { signal: request.signal }
+    );

@@ -44,3 +44,8 @@ export const resolveTranslate = (preferredLanguage: PreferredLanguage): Effect.E
 // The synchronous read for `head()` and JSON-LD; an unprimed language reads as identity — the
 // English source — matching `headLanguage`'s fallback when the root loader has not resolved a locale
 export const translateFor = (preferredLanguage: PreferredLanguage): Translate => TRANSLATE_CACHE.get(preferredLanguage) ?? translateSource;
+
+// Primes the cache from the root loader on the server and from the client entry before hydration;
+// the committed dictionaries are immutable, so one resolved translate serves the whole process
+export const primeLocalizedCopy = (preferredLanguage: PreferredLanguage): Promise<Translate> =>
+  Effect.runPromise(resolveTranslate(preferredLanguage));

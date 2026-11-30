@@ -5,8 +5,7 @@
 // services, features, and other libraries
 import { initializeGT } from "gt-tanstack-start";
 import gtConfig from "../../gt.config.json";
-import { loadTranslations } from "@/lib/gt-translations";
-import { primeLocalizedCopy } from "@/services/localized-copy";
+import { loadTranslations, primeLocalizedCopy } from "@/lib/gt-translations";
 
 // constants
 import { SITE_LANGUAGES } from "@/domain/constants";

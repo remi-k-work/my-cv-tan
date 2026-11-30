@@ -8,7 +8,7 @@ import { absoluteUrl } from "./urls";
 
 // constants
 import { SOCIAL_LINKS } from "./site";
-import { AI_DISCOVERY_INDEXES, SITEMAP_INDEX } from "./discovery";
+import { LLMS_TXT_INDEX, SITEMAP_INDEX } from "./discovery";
 
 export interface LinkTag {
   readonly rel: string;
@@ -44,13 +44,10 @@ export const markdownRepresentationLink = (markdownPath: string): LinkTag => ({
 
 export const SITEMAP_LINK = { rel: "sitemap", href: SITEMAP_INDEX.url } as const;
 
-// The one AI-index catalogue also feeds Markdown navigation, so every projection discovers the same documents
-export const AI_DISCOVERY_LINKS: ReadonlyArray<LinkTag> = Array.map(AI_DISCOVERY_INDEXES, ({ name, url }) => ({
-  rel: "describedby",
-  type: "text/plain",
-  title: name,
-  href: url,
-}));
+// The one AI index also feeds Markdown navigation, so every projection discovers the same document
+export const AI_DISCOVERY_LINKS: ReadonlyArray<LinkTag> = [
+  { rel: "describedby", type: "text/plain", title: LLMS_TXT_INDEX.name, href: LLMS_TXT_INDEX.url },
+];
 
 // Discovery documents name other crawl surfaces, never a redundant reference to themselves
 export const aiDiscoveryLinkHeader = (selfUrl?: string) => joinLinkHeader(Array.filter(AI_DISCOVERY_LINKS, ({ href }) => href !== selfUrl));

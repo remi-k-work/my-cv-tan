@@ -159,18 +159,6 @@ it("the detail twin the home page links to is the document the detail route answ
   assert.strictEqual(detail.headers.get("Content-Location"), advertised);
 });
 
-it("markdown document routes never preserve visitor state", () => {
-  for (const [handler, path] of [
-    [homeHandler, "/index.md"],
-    [educationHandler, "/education.md"],
-    [contactHandler, "/contact.md"],
-    [experienceHandler, experienceMarkdownPath(firstSlug)],
-  ] as const) {
-    assert.isFalse(handler.keepsVisitorState(new Request(absoluteUrl(path))));
-    assert.isFalse(handler.keepsVisitorState(new Request(`${absoluteUrl(path)}?lang=pl`)));
-  }
-});
-
 it("markdown document endpoints answer HEAD with GET metadata and no body", async () => {
   const documents = [
     [homeHandler, absoluteUrl("/index.md")],

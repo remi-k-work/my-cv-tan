@@ -9,7 +9,7 @@ import { getLocale, getTranslationsSnapshot, useGT } from "gt-tanstack-start";
 import { rootHead } from "@/features/document-head/domain/root-head";
 import { headLanguage, headRobots } from "@/features/document-head/domain/route-head";
 import { documentHeaders } from "@/lib/http-response";
-import { primeLocalizedCopy } from "@/services/localized-copy";
+import { primeLocalizedCopy } from "@/lib/gt-translations";
 import { preferredLanguageFromLocale } from "@/domain/helpers";
 
 // components
