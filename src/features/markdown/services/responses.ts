@@ -23,7 +23,7 @@ export const mdResponse = (input: { readonly body: string; readonly canonical: s
   responseEnvelope(200, input.body, {
     ...markdownHeaders(markdownLinks(input.canonical)),
     ...CACHEABLE_HEADERS,
-    "Content-Location": absoluteUrl(input.markdownPath),
+    ...locationHeader(absoluteUrl(input.markdownPath)),
   });
 
 const failureStatusHeaders = (status: 404 | 503) =>

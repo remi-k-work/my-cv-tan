@@ -64,7 +64,7 @@ it("home Markdown links encode experience slugs consistently", () => {
 
 it("the education twin nests each school one level below its own section", () => {
   // A school name is a content entry, not a section of the document: rendered at level 2 it sat
-  // as a peer of "Documents" and "Pages", so a reader with no visual context could not tell a
+  // as a peer of "Documents" and "Related documents", so a reader with no visual context could not tell a
   // school's facts from the page's own structure
   const md = educationTwin({
     educationList: [
@@ -81,7 +81,7 @@ it("the education twin nests each school one level below its own section", () =>
   assert.include(md, "Studied interaction design.");
   // One H1 per document, and the school entries sit strictly below the document's own sections
   assert.strictEqual((md.match(/^# /gm) ?? []).length, 1);
-  assert.isTrue((md.match(/^## /gm) ?? []).length >= 3); // Education, Documents, Pages
+  assert.isTrue((md.match(/^## /gm) ?? []).length >= 3); // Education, Documents, Related documents
   assert.strictEqual((md.match(/^### /gm) ?? []).length, 2);
 
   const empty = educationTwin({ educationList: [] });

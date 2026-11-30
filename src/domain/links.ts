@@ -8,7 +8,7 @@ import { absoluteUrl } from "./urls";
 
 // constants
 import { SOCIAL_LINKS } from "./site";
-import { AI_INDEXES, SITEMAP_INDEX } from "./discovery";
+import { AI_DISCOVERY_INDEXES, SITEMAP_INDEX } from "./discovery";
 
 export interface LinkTag {
   readonly rel: string;
@@ -45,7 +45,7 @@ export const markdownRepresentationLink = (markdownPath: string): LinkTag => ({
 export const SITEMAP_LINK = { rel: "sitemap", href: SITEMAP_INDEX.url } as const;
 
 // The one AI-index catalogue also feeds Markdown navigation, so every projection discovers the same documents
-export const AI_DISCOVERY_LINKS: ReadonlyArray<LinkTag> = Array.map(AI_INDEXES, ({ name, url }) => ({
+export const AI_DISCOVERY_LINKS: ReadonlyArray<LinkTag> = Array.map(AI_DISCOVERY_INDEXES, ({ name, url }) => ({
   rel: "describedby",
   type: "text/plain",
   title: name,

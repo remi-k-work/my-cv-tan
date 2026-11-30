@@ -133,7 +133,9 @@ export const experienceItemNode = ({
 }: ExperienceItemNodeInput): JsonLdNode =>
   Match.value(employment).pipe(
     Match.when(true, () => ({
-      // EmployeeRole describes employment without implying that a historical role is current
+      // EmployeeRole describes employment without implying that a historical role is current.
+      // Known limitation: the dataset carries no structured start/end dates, so the role is not
+      // date-bounded; a date-aware employment model is a separate content project.
       "@type": "EmployeeRole",
       "@id": id,
       roleName: role,

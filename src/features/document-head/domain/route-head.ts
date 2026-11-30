@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Match, Option, Schema, pipe } from "effect";
+import { Array, Option, Schema, pipe } from "effect";
 import { PreferredLanguage } from "@/domain/models";
 import { unavailableHead } from "./fallback";
 
@@ -55,21 +55,18 @@ const hasNotFound = (matchStatus: RouteStatus, matches: MatchChain): boolean => 
 const emptyHead = (): PageHead => ({ meta: [], links: [], scripts: [] });
 
 // Builds route head metadata, suppressing stale data on errors and delegating 404s to root
-export const routeHead = <TData>({ loaderData, matches, matchStatus, fallbackPath, build }: RouteHeadSpec<TData>): PageHead =>
+export const routeHead = <TData>({ loaderData, matches, matchStatus, fallbackPath, build }: RouteHeadSpec<TData>): PageHead => {
   // Root boundary owns 404 metadata so stale leaf data cannot overwrite a not-found state
-  Match.value(hasNotFound(matchStatus, matches)).pipe(
-    Match.when(true, emptyHead),
-    Match.when(false, () => {
-      const preferredLanguage = headLanguage(matches);
+  if (hasNotFound(matchStatus, matches)) return emptyHead();
 
-      // The one indexability check headRobots shares, so the HTML and HTTP directives cannot drift:
-      // a stale leaf (pending/error) or an unresolved loader keeps the fail-closed noindex head
-      return pipe(
-        Option.fromNullishOr(loaderData),
-        Option.filter(() => isIndexableMatchChain(matches)),
-        Option.map((data) => build(data, preferredLanguage)),
-        Option.getOrElse(() => unavailableHead(fallbackPath, preferredLanguage))
-      );
-    }),
-    Match.exhaustive
+  const preferredLanguage = headLanguage(matches);
+
+  // The one indexability check headRobots shares, so the HTML and HTTP directives cannot drift:
+  // a stale leaf (pending/error) or an unresolved loader keeps the fail-closed noindex head
+  return pipe(
+    Option.fromNullishOr(loaderData),
+    Option.filter(() => isIndexableMatchChain(matches)),
+    Option.map((data) => build(data, preferredLanguage)),
+    Option.getOrElse(() => unavailableHead(fallbackPath, preferredLanguage))
   );
+};

@@ -1,7 +1,7 @@
 // services, features, and other libraries
 import { Array, HashMap, Option, String, flow, pipe } from "effect";
 import { isCrawlablePath } from "./robots";
-import { experienceIdentity, experienceScreenshot } from "@/features/experience/domain/seo";
+import { experienceScreenshot, experienceSourceIdentity } from "@/features/experience/domain/seo";
 import { absoluteUrl } from "@/domain/urls";
 
 // types
@@ -9,9 +9,8 @@ import type { ExperienceList } from "@/features/experience/domain/models";
 import type { ImageFacts } from "@/domain/models";
 
 // constants
-import { DEFAULT_LANGUAGE } from "@/domain/constants";
 import { DOWNLOADABLE_DOCUMENT_PATHS } from "@/domain/discovery";
-import { STATIC_PAGE_PATHS, staticPageCopy } from "@/domain/pages";
+import { STATIC_PAGE_PATHS, staticPageSource } from "@/domain/pages";
 import { GLOBAL_SOCIAL_IMAGE } from "@/domain/site";
 
 const XML_ENTITIES: HashMap.HashMap<string, string> = HashMap.fromIterable([
@@ -48,7 +47,7 @@ const experienceImages = (title: string, screenshot: Option.Option<ImageFacts>) 
 // Reuses each page's SEO identity so sitemap URLs and image metadata cannot drift from HTML or Markdown
 export const buildSitemapXml = (experiences: ExperienceList) => {
   const staticPageEntries = Array.map(STATIC_PAGE_PATHS, (path) => {
-    const { canonical: loc, title } = staticPageCopy(path, DEFAULT_LANGUAGE);
+    const { canonical: loc, title } = staticPageSource(path);
     return {
       path,
       loc,
@@ -58,7 +57,7 @@ export const buildSitemapXml = (experiences: ExperienceList) => {
   });
   const downloadEntries = Array.map(DOWNLOADABLE_DOCUMENT_PATHS, (path) => ({ path, loc: absoluteUrl(path), images: Array.empty<string>() }));
   const experienceEntries = Array.map(experiences, (experience) => {
-    const identity = experienceIdentity({ experience, preferredLanguage: DEFAULT_LANGUAGE });
+    const identity = experienceSourceIdentity(experience);
     return {
       path: identity.path,
       loc: identity.canonical,

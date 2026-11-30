@@ -33,4 +33,4 @@ export const cvPdfHref = (preferredLanguage: PreferredLanguage) => CV_PDF_HREF[p
 // One crawl catalogue feeds HTML links, HTTP headers and the Markdown discovery lists
 export const LLMS_TXT_INDEX = { name: "llms.txt", summary: "this index", url: absoluteUrl(LLMS_TXT_HREF) } as const;
 export const SITEMAP_INDEX = { name: "sitemap.xml", summary: "sitemap", url: absoluteUrl(SITEMAP_HREF) } as const;
-export const AI_INDEXES = [LLMS_TXT_INDEX] as const;
+export const AI_DISCOVERY_INDEXES = [LLMS_TXT_INDEX] as const;

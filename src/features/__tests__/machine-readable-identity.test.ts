@@ -4,6 +4,7 @@
 // rather than inside any one feature
 
 import { assert, it } from "@effect/vitest";
+import { Schema } from "effect";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/domain/page-head";
@@ -27,7 +28,9 @@ import { graphOf } from "@/features/jsonld/domain/__tests__/fixtures";
 import { metaOf } from "@/features/document-head/domain/__tests__/readers";
 import type { PagePath, PreferredLanguage } from "@/domain/models";
 import type { PageHead } from "@/features/document-head/domain/models";
-import { experienceImageAlt, experienceSeo } from "@/features/experience/domain/seo";
+import { experienceImageAlt, experienceSeo, experienceSourceIdentity } from "@/features/experience/domain/seo";
+import { ExperienceList } from "@/features/experience/domain/models";
+import experienceEn from "@/assets/data/en/experience.json";
 
 // The static heads resolve copy through the primed dictionary, just as the root loader primes it
 await initializeTranslations();
@@ -195,6 +198,42 @@ it("every advertised download is published by the sitemap, the AI index and the 
 
   // Exactly three downloads, so a surface cannot quietly parse a longer or shorter list
   assert.strictEqual(DOWNLOADABLE_DOCUMENTS.length, 3);
+});
+
+it("every authored experience reaches the sitemap, the AI index and the home twin exactly once", () => {
+  // The static pages and downloads are compared across surfaces by the tests above; experiences
+  // were only sampled. This walks the real authored catalogue so a filter or builder change that
+  // drops one experience from one projection fails here rather than shipping a partial graph.
+  const experiences = Schema.decodeUnknownSync(ExperienceList)(experienceEn);
+  const sitemap = buildSitemapXml(experiences);
+  const index = buildLlmsTxt(experiences);
+  const home = twinDocument(buildHomeMd({ experienceList: experiences }));
+
+  const expectedCanonicals = new Set(experiences.map((experience) => experienceSourceIdentity(experience).canonical));
+  const expectedTwins = new Set(
+    experiences.map((experience) => absoluteUrl(experienceSourceIdentity(experience).markdownPath))
+  );
+  assert.strictEqual(expectedCanonicals.size, experiences.length, "the authored catalogue has duplicate canonical URLs");
+  assert.strictEqual(expectedTwins.size, experiences.length, "the authored catalogue has duplicate twin URLs");
+
+  // Sitemap: remove the static pages and downloads, then compare the remainder as a set
+  const sitemapLocations = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => match[1]!);
+  const nonExperienceLocations = new Set([
+    ...STATIC_PAGE_PATHS.map((path) => absoluteUrl(path)),
+    ...DOWNLOADABLE_DOCUMENTS.map(({ href }) => absoluteUrl(href)),
+  ]);
+  assert.deepStrictEqual(new Set(sitemapLocations.filter((location) => !nonExperienceLocations.has(location))), expectedCanonicals);
+
+  // AI index and home twin: remove the static page twins, then compare the remaining Markdown links
+  const pageTwinUrls = new Set(STATIC_PAGE_PATHS.map((path) => absoluteUrl(STATIC_PAGES[path].mdHref)));
+  const detailTwinsIn = (document: string) =>
+    new Set(
+      Array.from(document.matchAll(/\]\((https:\/\/[^)\s]+\.md)\)/g), (match) => match[1]!).filter(
+        (url) => !pageTwinUrls.has(url)
+      )
+    );
+  assert.deepStrictEqual(detailTwinsIn(index), expectedTwins);
+  assert.deepStrictEqual(detailTwinsIn(home), expectedTwins);
 });
 
 it("a page's advertised twin URL is the very URL the twin route answers on", async () => {

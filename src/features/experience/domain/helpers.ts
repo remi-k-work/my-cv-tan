@@ -2,9 +2,10 @@
 import { Array, HashSet, Number, Option, pipe, Result, String } from "effect";
 import { msg } from "gt-i18n";
 import { translateFor } from "@/lib/gt-translations";
+import { translateSource } from "@/domain/helpers";
 
 // types
-import type { PreferredLanguage } from "@/domain/models";
+import type { PreferredLanguage, Translate } from "@/domain/models";
 import type { Experience, ExperienceList } from "./models";
 
 // constants
@@ -56,10 +57,16 @@ const PORTFOLIO_HEADLINE = msg("Personal project: {role}");
 
 // Keep headlines consistent across route metadata, JSON-LD, and Markdown twins;
 // the kind switch reads the shared predicate so every surface branches the same way
-export const experienceHeadline = (experience: Pick<Experience, "type" | "role" | "company">, preferredLanguage: PreferredLanguage) =>
+const headlineWith = (translate: Translate, experience: Pick<Experience, "type" | "role" | "company">) =>
   isEmployment(experience)
-    ? translateFor(preferredLanguage)(EMPLOYMENT_HEADLINE, { role: experience.role, company: experience.company })
-    : translateFor(preferredLanguage)(PORTFOLIO_HEADLINE, { role: experience.role });
+    ? translate(EMPLOYMENT_HEADLINE, { role: experience.role, company: experience.company })
+    : translate(PORTFOLIO_HEADLINE, { role: experience.role });
+
+export const experienceHeadline = (experience: Pick<Experience, "type" | "role" | "company">, preferredLanguage: PreferredLanguage) =>
+  headlineWith(translateFor(preferredLanguage), experience);
+
+// The English source headline for the surfaces that never localize
+export const experienceHeadlineSource = (experience: Pick<Experience, "type" | "role" | "company">) => headlineWith(translateSource, experience);
 
 // The page and its social card use the same encoded frame path, so an image name stays one URL segment on both surfaces.
 export const experienceImagePath = (imageName: string, suffix: "a" | "b" | "c") => `/images/${encodeURIComponent(imageName)}-${suffix}.webp`;

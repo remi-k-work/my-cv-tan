@@ -193,7 +193,8 @@ describe(".md twins are English source documents", () => {
     assert.include(twin, `lang: ${JSON.stringify(DEFAULT_LANGUAGE)}`);
     assert.include(twin, `canonical: ${JSON.stringify(copy.canonical)}`);
     assert.include(twin, `type: "overview"`);
-    assert.include(twin, `## ${escapeMdInline("Pages")}`);
+    // Q14 renamed the shared twin navigation heading from "Pages" to "Related documents"
+    assert.include(twin, `## ${escapeMdInline("Related documents")}`);
     assert.strictEqual(copy.intro, STATIC_PAGES[HOME_PATH].copy.intro);
   });
 

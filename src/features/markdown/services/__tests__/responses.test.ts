@@ -3,7 +3,7 @@ import { Effect, Option } from "effect";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/http";
 import { CONTENT_SIGNAL } from "@/domain/discovery";
 import { absoluteUrl } from "@/domain/urls";
-import { txtResponse, txtUnavailableResponse } from "@/lib/http-response";
+import { CACHEABLE_HEADERS, txtResponse, txtUnavailableResponse } from "@/lib/http-response";
 import { requireData, recoverDataFailure } from "@/features/data/domain/required";
 import { experienceFromList } from "@/features/experience/domain/helpers";
 import { mdNotFoundResponse, mdResponse, mdUnavailableResponse } from "../responses";
@@ -22,6 +22,7 @@ it("a Markdown twin is a fixed English source document", () => {
   // The response never varies on the visitor's locale, so it publishes no Vary header
   assert.isNull(ok.headers.get("Vary"));
   assert.strictEqual(ok.headers.get("X-Robots-Tag"), INDEXABLE_ROBOTS);
+  assert.strictEqual(ok.headers.get("Cache-Control"), CACHEABLE_HEADERS["Cache-Control"]);
   assert.strictEqual(ok.headers.get("Content-Location"), "https://www.remiforge.dev/index.md");
   assert.strictEqual(
     ok.headers.get("Link"),

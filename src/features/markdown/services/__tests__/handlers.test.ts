@@ -17,7 +17,7 @@ it("a served twin renders the English source document whatever the request asks 
 
   assert.include(home, "## Experience");
   assert.include(home, "## Portfolio Projects");
-  assert.include(home, "## Pages");
+  assert.include(home, "## Related documents");
   assert.notInclude(home, "## Doświadczenie");
 });
 

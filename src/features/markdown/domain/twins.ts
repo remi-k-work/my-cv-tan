@@ -1,8 +1,8 @@
 // services, features, and other libraries
 import { Array, Option, Record, String, pipe } from "effect";
 import { isEmployment, partitionExperiences } from "@/features/experience/domain/helpers";
-import { staticPageCopy } from "@/domain/pages";
-import { experienceImageAlt, experienceKeywords, experienceLinks, inlineText } from "@/features/experience/domain/seo";
+import { staticPageSource } from "@/domain/pages";
+import { experienceImageAltSource, experienceKeywords, experienceLinks, inlineText } from "@/features/experience/domain/seo";
 import { experienceLines } from "./catalogue";
 import { escapeMd, escapeMdInline } from "./escape";
 import { mdBody, mdBulletList, mdDocumentLinks, mdFact, mdHeading, mdLink, mdProfileLinks, mdQuote, mdTitledSection } from "./format";
@@ -28,7 +28,7 @@ interface ExperienceMdInput extends TwinOptions {
 type PageDocumentBuilder<P extends PagePath> = (content: PageDocumentContent[P], options: TwinOptions) => MarkdownTwin;
 
 // constants
-import { CONTACT_PATH, DEFAULT_LANGUAGE, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
+import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/discovery";
 import { CONTACT_EMAIL, HOME_LOCATION, SOCIAL_PROFILES } from "@/domain/site";
 import { MD_EMPTY_MARKER } from "./format";
@@ -48,7 +48,7 @@ const screenshotFacts = (screenshot: ExperienceSeo["screenshot"], title: string)
     onNone: Record.empty<string, string>,
     onSome: ({ src, mime, width, height }) => ({
       image: src,
-      image_alt: experienceImageAlt(title, DEFAULT_LANGUAGE),
+      image_alt: experienceImageAltSource(title),
       image_type: mime,
       image_width: `${width}`,
       image_height: `${height}`,
@@ -84,7 +84,7 @@ const staticTwinDocument = (
   pagePath: PagePath,
   sections: (copy: StaticPageCopy) => ReadonlyArray<string>
 ): MarkdownTwin => {
-  const copy = staticPageCopy(pagePath, DEFAULT_LANGUAGE);
+  const copy = staticPageSource(pagePath);
 
   return {
     facts: pageFacts(copy),

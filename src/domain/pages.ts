@@ -9,13 +9,14 @@
 import { Record } from "effect";
 import { msg } from "gt-i18n";
 import { translateFor } from "@/lib/gt-translations";
+import { translateSource } from "./helpers";
 import { absoluteUrl } from "./urls";
 
 // types
-import type { PageIdentity, PagePath, PreferredLanguage } from "./models";
+import type { PageIdentity, PagePath, PreferredLanguage, Translate } from "./models";
 
 // constants
-import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "./constants";
+import { CONTACT_PATH, DEFAULT_LANGUAGE, EDUCATION_PATH, HOME_PATH } from "./constants";
 import { HOME_TITLE, PERSON_DESCRIPTION, SITE_DESCRIPTION } from "./site";
 
 type StaticPageType = "overview" | "education" | "contact";
@@ -89,10 +90,9 @@ export const pageHeading = (pagePath: PagePath, preferredLanguage: PreferredLang
   translateFor(preferredLanguage)(STATIC_PAGES[pagePath].copy.heading);
 
 // Resolves copy and language together so no caller can pair Polish metadata with English prose
-export const staticPageCopy = (pagePath: PagePath, preferredLanguage: PreferredLanguage): StaticPageCopy => {
+const resolveStaticPageCopy = (pagePath: PagePath, preferredLanguage: PreferredLanguage, localize: Translate): StaticPageCopy => {
   const { mdHref, type, copy } = STATIC_PAGES[pagePath];
   const { heading, intro, title, description } = copy;
-  const localize = translateFor(preferredLanguage);
 
   return {
     path: pagePath,
@@ -106,3 +106,9 @@ export const staticPageCopy = (pagePath: PagePath, preferredLanguage: PreferredL
     preferredLanguage,
   };
 };
+
+export const staticPageCopy = (pagePath: PagePath, preferredLanguage: PreferredLanguage): StaticPageCopy =>
+  resolveStaticPageCopy(pagePath, preferredLanguage, translateFor(preferredLanguage));
+
+// The machine-readable projection: authored English, independent of whichever locale the request primed
+export const staticPageSource = (pagePath: PagePath): StaticPageCopy => resolveStaticPageCopy(pagePath, DEFAULT_LANGUAGE, translateSource);

@@ -1,7 +1,6 @@
 // services, features, and other libraries
 import { Array, Match } from "effect";
-import { excerpt } from "@/features/experience/domain/helpers";
-import { experienceIdentity, inlineText } from "@/features/experience/domain/seo";
+import { experienceDescription, experienceSourceIdentity, inlineText } from "@/features/experience/domain/seo";
 import { absoluteUrl } from "@/domain/urls";
 import { escapeMdInline } from "./escape";
 import { mdBulletList, mdIndexEntry, mdLink } from "./format";
@@ -24,11 +23,8 @@ interface ExperienceLinesInput {
 }
 
 // constants
-import { DEFAULT_LANGUAGE } from "@/domain/constants";
 import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { MD_EMPTY_MARKER } from "./format";
-
-const LIST_EXCERPT_LENGTH = 140;
 
 export const pageEntry = (pagePath: PagePath): IndexEntry => {
   const { label, mdHref, indexSummary } = STATIC_PAGES[pagePath];
@@ -39,8 +35,9 @@ export const pageEntry = (pagePath: PagePath): IndexEntry => {
 export const PAGE_ENTRIES: ReadonlyArray<IndexEntry> = Array.map(STATIC_PAGE_PATHS, pageEntry);
 
 const experienceLine = (experience: Experience, mode: ExperienceLinesInput["mode"]) => {
-  const identity = experienceIdentity({ experience, preferredLanguage: DEFAULT_LANGUAGE });
-  const summary = `${excerpt(inlineText(experience.txt), LIST_EXCERPT_LENGTH)} (${inlineText(experience.year)})`;
+  const identity = experienceSourceIdentity(experience);
+  // The list adds the authored year to the same 160-character description every other surface uses
+  const summary = `${experienceDescription(experience)} (${inlineText(experience.year)})`;
   const twin = absoluteUrl(identity.markdownPath);
 
   return Match.value(mode).pipe(

@@ -4,7 +4,7 @@ import { Datasets } from "@/features/data/services/datasets";
 import { recoverDataFailure } from "@/features/data/domain/required";
 import { experienceFromList } from "@/features/experience/domain/helpers";
 import { experienceMarkdownPath } from "@/domain/urls";
-import { experienceSeo } from "@/features/experience/domain/seo";
+import { experienceSourceSeo } from "@/features/experience/domain/seo";
 import { twinDocument } from "@/features/markdown/domain/format";
 import { buildExperienceMd } from "@/features/markdown/domain/twins";
 import { documentName, slugFromMdPathname } from "./request";
@@ -71,7 +71,7 @@ export class Markdown extends Context.Service<
             return notFoundTwin(slug);
           }
 
-          const document = experienceSeo({ experience: item.value, preferredLanguage: DEFAULT_LANGUAGE });
+          const document = experienceSourceSeo(item.value);
           return respond(buildExperienceMd({ seo: document }), document.canonical, document.markdownPath);
         })
       );

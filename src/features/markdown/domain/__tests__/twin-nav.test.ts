@@ -31,15 +31,15 @@ it("the twin graph enumerates the static pages from the one declaration every su
   }
 });
 
-it("every twin closes with the one shared Pages section", () => {
+it("every twin closes with the one shared Related documents section", () => {
   // The section is the twin's only outbound crawl-graph edge set, and it is the same section both
   // the static twins and the detail twin print: one heading key, one sibling rule, one link list.
   const home = pagesSection("/");
-  assert.include(home, "## Pages");
+  assert.include(home, "## Related documents");
   assert.notInclude(home, STATIC_PAGES["/"].mdHref);
 
   const detail = DETAIL_PAGES_SECTION;
-  assert.include(detail, "## Pages");
+  assert.include(detail, "## Related documents");
   assert.include(detail, "[Home page](https://www.remiforge.dev/index.md)");
   for (const index of AI_INDEX_MARKDOWN_LINKS) assert.include(detail, `- ${index}`);
 });

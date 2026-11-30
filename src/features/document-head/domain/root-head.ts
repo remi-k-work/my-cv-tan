@@ -28,7 +28,7 @@ const DEFAULT_ROOT_META: ReadonlyArray<MetaTag> = [
   { name: "robots", content: NOINDEX_FOLLOW },
 ];
 
-export const ROOT_HEAD: Pick<PageHead, "meta" | "links"> = {
+export const ROOT_HEAD: PageHead = {
   meta: [...SHELL_META, ...DEFAULT_ROOT_META],
   links: [
     { rel: "icon", href: "/icon.svg", type: "image/svg+xml" },
@@ -38,6 +38,8 @@ export const ROOT_HEAD: Pick<PageHead, "meta" | "links"> = {
     ...ME_LINKS,
     ...AI_DISCOVERY_LINKS,
   ],
+  // A document with no route-level head still publishes an empty script list, never an absent one
+  scripts: [],
 };
 
 const notFoundRootHead = (preferredLanguage: PreferredLanguage): PageHead => {
@@ -53,5 +55,9 @@ const notFoundRootHead = (preferredLanguage: PreferredLanguage): PageHead => {
 };
 
 // Builds the root head elements, handling root-level not-found fallbacks if matched
-export const rootHead = (matches: MatchChain): PageHead =>
-  Array.some(matches, isNotFoundMatch) ? notFoundRootHead(headLanguage(matches)) : { meta: [...ROOT_HEAD.meta], links: [...ROOT_HEAD.links], scripts: [] };
+export const rootHead = (matches: MatchChain): PageHead => {
+  if (Array.some(matches, isNotFoundMatch)) return notFoundRootHead(headLanguage(matches));
+
+  // Each document gets its own meta and link arrays; the empty script list is immutable in practice
+  return { ...ROOT_HEAD, meta: [...ROOT_HEAD.meta], links: [...ROOT_HEAD.links] };
+};

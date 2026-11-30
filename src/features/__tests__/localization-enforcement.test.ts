@@ -10,14 +10,16 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, sep } from "node:path";
 import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/domain/page-head";
 import { notFoundHead, unavailableHead } from "@/features/document-head/domain/fallback";
-import { buildContactMd, buildEducationMd, buildHomeMd } from "@/features/markdown/domain/twins";
+import { buildContactMd, buildEducationMd, buildExperienceMd, buildHomeMd } from "@/features/markdown/domain/twins";
 import { twinDocument } from "@/features/markdown/domain/format";
 import { mdNotFoundResponse, mdResponse, mdUnavailableResponse } from "@/features/markdown/services/responses";
 import { buildLlmsTxt } from "@/features/discovery/domain/llms";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { documentHeaders, sitemapResponse, txtResponse } from "@/lib/http-response";
 import { translateFor } from "@/lib/gt-translations";
-import { STATIC_PAGES, STATIC_PAGE_PATHS, staticPageCopy } from "@/domain/pages";
+import { experienceHeadline, experienceHeadlineSource } from "@/features/experience/domain/helpers";
+import { experienceSourceSeo } from "@/features/experience/domain/seo";
+import { STATIC_PAGES, STATIC_PAGE_PATHS, staticPageSource } from "@/domain/pages";
 import { DEFAULT_LANGUAGE, SITE_LANGUAGES } from "@/domain/constants";
 import { initializeTranslations } from "@/testing/translations";
 import { sampleEmployment, samplePortfolio } from "@/testing/fixtures";
@@ -130,14 +132,35 @@ describe("the machine-readable surfaces stay English", () => {
 
     for (const path of STATIC_PAGE_PATHS) {
       const twin = twins[path];
-      const source = staticPageCopy(path, DEFAULT_LANGUAGE);
-      const polish = staticPageCopy(path, "pl");
+      const source = staticPageSource(path);
+      const polish = translateFor("pl")(STATIC_PAGES[path].copy.heading);
 
       assert.include(twin, `lang: ${JSON.stringify(DEFAULT_LANGUAGE)}`, `${path}: twin language`);
       assert.include(twin, `# ${source.heading}`, `${path}: English heading`);
       // A twin that resolved the reader's language would carry the Polish heading and nav labels
-      assert.notInclude(twin, `# ${polish.heading}`, `${path}: leaked the Polish heading`);
+      assert.notInclude(twin, `# ${polish}`, `${path}: leaked the Polish heading`);
       for (const label of polishLabels) assert.notInclude(twin, label, `${path}: leaked the Polish nav label "${label}"`);
+    }
+  });
+
+  it("experience machine documents render the English source while the Polish dictionary is primed", () => {
+    // The lexical scan below proves the features do not call the translator; this proves the
+    // projections they do call cannot resolve Polish. Both halves are needed: a feature can stop
+    // calling `translateFor` and still accept a localized identity object from its caller.
+    const sourceHeadline = experienceHeadlineSource(samplePortfolio);
+    const polishHeadline = experienceHeadline(samplePortfolio, "pl");
+    assert.notStrictEqual(sourceHeadline, polishHeadline, "the two headlines must differ for this test to mean anything");
+
+    const documents = [
+      twinDocument(buildHomeMd({ experienceList: [samplePortfolio] })),
+      twinDocument(buildExperienceMd({ seo: experienceSourceSeo(samplePortfolio) })),
+      buildLlmsTxt([samplePortfolio]),
+      buildSitemapXml([samplePortfolio]),
+    ];
+
+    for (const document of documents) {
+      assert.include(document, sourceHeadline);
+      assert.notInclude(document, polishHeadline);
     }
   });
 
