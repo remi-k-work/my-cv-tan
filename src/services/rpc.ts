@@ -1,17 +1,14 @@
+// The RPC plumbing shared by every RPC route: the class-style client service for an RPC group, the
+// web handler for that group's HTTP route, and the adapter onto TanStack Start's route-handler shape
+
 // services, features, and other libraries
-import { Context, Layer, Option, pipe, Schema } from "effect";
+import { Context, Layer } from "effect";
 import { RpcClient, RpcGroup, RpcSerialization, RpcServer } from "effect/rpc";
 import { FetchHttpClient, HttpRouter, HttpServer } from "effect/http";
-import { gtFallback } from "gt-i18n";
 import { RpcLogger } from "@/services/rpc-logger";
-import { PreferredLanguage } from "./models";
 
 // types
 import type { Rpc } from "effect/rpc";
-import type { Translate } from "./models";
-
-// constants
-import { DEFAULT_LANGUAGE } from "./constants";
 
 // Builds a class-style RPC client service backed by an HTTP protocol layer for a given RPC group
 export const makeRpcClient = <Rpcs extends Rpc.Any>(serviceName: string, group: RpcGroup.RpcGroup<Rpcs>, path: string) => {
@@ -46,17 +43,3 @@ export const routeHandler =
   (webHandler: { readonly handler: (request: Request) => Response | Promise<Response> }) =>
   ({ request }: { request: Request }) =>
     webHandler.handler(request);
-
-const decodePreferredLanguage = Schema.decodeUnknownOption(PreferredLanguage);
-
-// Normalizes any locale string a caller can hand us onto the site's supported languages
-export const preferredLanguageFromLocale = (locale: string): PreferredLanguage =>
-  pipe(
-    decodePreferredLanguage(locale),
-    Option.getOrElse(() => DEFAULT_LANGUAGE)
-  );
-
-// The identity translator the English-only surfaces render with, and the fallback when the root
-// loader has not primed a locale; a source with `{placeholders}` still interpolates, so an unprimed
-// request shows the English sentence with its data filled in rather than the raw template
-export const translateSource: Translate = (source, variables) => (variables ? gtFallback(source, variables) : source);

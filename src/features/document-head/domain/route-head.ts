@@ -1,8 +1,8 @@
 // services, features, and other libraries
 import { Array, Option, Schema, pipe } from "effect";
-import { PreferredLanguage } from "@/domain/models";
+import { PreferredLanguage, DEFAULT_LANGUAGE } from "@/domain/language";
 import { translationFor } from "@/lib/gt-translations";
-import { unavailableHead } from "./fallback";
+import { emptyHead, unavailableHead } from "./error-head";
 
 // types
 import type { Translation } from "@/domain/models";
@@ -26,8 +26,7 @@ interface RouteHeadSpec<TData> {
 }
 
 // constants
-import { DEFAULT_LANGUAGE } from "@/domain/constants";
-import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/http";
+import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/lib/http";
 
 const decodeRootLoaderData = Schema.decodeUnknownOption(Schema.Struct({ preferredLanguage: PreferredLanguage }));
 
@@ -52,9 +51,6 @@ const isIndexableMatchChain = (matches: MatchChain): boolean =>
 export const headRobots = (matches: MatchChain) => (isIndexableMatchChain(matches) ? INDEXABLE_ROBOTS : NOINDEX_FOLLOW);
 
 const hasNotFound = (matchStatus: RouteStatus, matches: MatchChain): boolean => matchStatus === "notFound" || Array.some(matches, isNotFoundMatch);
-
-// A fresh empty head per call keeps callers from sharing (and mutating) one module-level object
-const emptyHead = (): PageHead => ({ meta: [], links: [], scripts: [] });
 
 // Builds route head metadata, suppressing stale data on errors and delegating 404s to root
 export const routeHead = <TData>({ loaderData, matches, matchStatus, fallbackPath, build }: RouteHeadSpec<TData>): PageHead => {

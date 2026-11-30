@@ -13,7 +13,7 @@ import {
   markdownRepresentationLink,
   SITEMAP_LINK,
 } from "@/domain/links";
-import { LLMS_TXT_INDEX } from "@/domain/discovery";
+import { LLMS_TXT_INDEX } from "@/domain/public-documents";
 
 // --- The Link header ---
 // The HTML <head> and the HTTP Link header are two projections of one declaration. These tests pin

@@ -14,10 +14,10 @@ import { loadTranslations, primeLocalizedCopy, translateFor, translationFor } fr
 import { contactHead, educationHead, experienceHead, homeHead } from "../page-head";
 import { rootHead } from "../root-head";
 import { routeHead } from "../route-head";
-import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/http";
+import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/lib/http";
 import { NotFoundPage } from "@/ui/not-found-page";
 import { BRANDED_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, SOCIAL_LINKS, UNAVAILABLE_COPY } from "@/domain/site";
-import { notFoundHead } from "../fallback";
+import { notFoundHead } from "../error-head";
 import { samplePortfolio } from "@/testing/fixtures";
 import type { LinkTag } from "@/domain/links";
 import type { MetaTag, PageHead } from "../models";

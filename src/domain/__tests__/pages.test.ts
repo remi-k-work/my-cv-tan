@@ -4,7 +4,8 @@
 
 import { assert, it } from "@effect/vitest";
 import { STATIC_PAGES, STATIC_PAGE_PATHS, pageHeading, staticPageCopy } from "@/domain/pages";
-import { HOME_PATH, EDUCATION_PATH, CONTACT_PATH, META_DESCRIPTION_LENGTH, SITE_LANGUAGES } from "@/domain/constants";
+import { HOME_PATH, EDUCATION_PATH, CONTACT_PATH, META_DESCRIPTION_LENGTH } from "@/domain/constants";
+import { SITE_LANGUAGES } from "@/domain/language";
 import { BRANDED_TITLE } from "@/domain/site";
 import { translateFor } from "@/lib/gt-translations";
 import { initializeTranslations } from "@/testing/translations";

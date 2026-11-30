@@ -7,8 +7,8 @@ import { globalSocialImage, socialMeta } from "../social";
 import { AUTHOR_URL, PUBLISHER_URL, SITE_NAME } from "@/domain/site";
 import { SocialImage, SocialMetaInput } from "../models";
 import { LANGUAGE, metaTagsOf, tagContent } from "./readers";
-import type { PreferredLanguage } from "@/domain/models";
-import { SITE_LANGUAGE_NAMES } from "@/domain/constants";
+import type { PreferredLanguage } from "@/domain/language";
+import { SITE_LANGUAGE_NAMES } from "@/domain/language";
 import { translateFor } from "@/lib/gt-translations";
 import { initializeTranslations } from "@/testing/translations";
 

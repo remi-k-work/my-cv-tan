@@ -3,7 +3,7 @@ import { Array, Match } from "effect";
 import { experienceDescription, experienceSourceIdentity, inlineText } from "@/features/experience/domain/seo";
 import { absoluteUrl } from "@/domain/urls";
 import { escapeMdInline } from "./escape";
-import { mdBulletList, mdIndexEntry, mdLink } from "./format";
+import { mdBulletList, mdIndexEntry, mdLink, MD_EMPTY_MARKER } from "./format";
 
 // types
 import type { PagePath } from "@/domain/models";
@@ -24,7 +24,6 @@ interface ExperienceLinesInput {
 
 // constants
 import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
-import { MD_EMPTY_MARKER } from "./format";
 
 export const pageEntry = (pagePath: PagePath): IndexEntry => {
   const { label, mdHref, indexSummary } = STATIC_PAGES[pagePath];

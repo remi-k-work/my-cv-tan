@@ -22,7 +22,7 @@ interface CertificateSheetProps {
 }
 
 // constants
-import { CERTIFICATES_HREF } from "@/domain/discovery";
+import { CERTIFICATES_HREF } from "@/domain/public-documents";
 
 const CERTIFICATES = [
   { src: artcom, width: 1222, height: 870, alt: "ARTCOM" },

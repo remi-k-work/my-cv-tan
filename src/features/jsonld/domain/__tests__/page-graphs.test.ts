@@ -9,7 +9,7 @@ import { CONTACT_EMAIL, EXPERIENCE_LIST_ID, GLOBAL_SOCIAL_IMAGE, HOME_URL, PERSO
 import { jsonLdGraph } from "../serialize";
 import { graphOf, nodeOf } from "./fixtures";
 import { translationFor } from "@/lib/gt-translations";
-import type { PreferredLanguage } from "@/domain/models";
+import type { PreferredLanguage } from "@/domain/language";
 import type { EducationList } from "@/features/education/domain/models";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 

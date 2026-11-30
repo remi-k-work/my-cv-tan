@@ -2,7 +2,7 @@ import { assert, it } from "@effect/vitest";
 import { rootHead } from "../root-head";
 import { homeHead, contactHead, educationHead } from "../page-head";
 import { AI_DISCOVERY_LINKS, authorLink, canonicalLink, joinLinkHeader, markdownRepresentationLink, SITEMAP_LINK } from "@/domain/links";
-import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/http";
+import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/lib/http";
 import { SITE_DESCRIPTION } from "@/domain/site";
 import { translationFor } from "@/lib/gt-translations";
 import { initializeTranslations } from "@/testing/translations";

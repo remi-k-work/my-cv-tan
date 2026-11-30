@@ -1,8 +1,8 @@
 // Tests for the error heads served when a route's data is unavailable or missing.
 
 import { assert, it } from "@effect/vitest";
-import { notFoundHead, unavailableHead } from "../fallback";
-import { NOINDEX_FOLLOW } from "@/domain/http";
+import { notFoundHead, unavailableHead } from "../error-head";
+import { NOINDEX_FOLLOW } from "@/lib/http";
 import { translationFor } from "@/lib/gt-translations";
 import { initializeTranslations } from "@/testing/translations";
 

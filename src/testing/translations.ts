@@ -8,7 +8,7 @@ import gtConfig from "../../gt.config.json";
 import { loadTranslations, primeLocalizedCopy } from "@/lib/gt-translations";
 
 // constants
-import { SITE_LANGUAGES } from "@/domain/constants";
+import { SITE_LANGUAGES } from "@/domain/language";
 
 initializeGT({ ...gtConfig, loadTranslations, _reload: () => {} });
 

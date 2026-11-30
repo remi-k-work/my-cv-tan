@@ -1,9 +1,8 @@
 // Direct unit tests for the shared HTTP response policy.
 
 import { assert, it } from "@effect/vitest";
-import { documentHeaders } from "../http-response";
-import { CONTENT_SIGNAL } from "@/domain/discovery";
-import { INDEXABLE_ROBOTS, NEGOTIATED_DOCUMENT_CACHE, NOINDEX_FOLLOW } from "@/domain/http";
+import { documentHeaders, INDEXABLE_ROBOTS, NEGOTIATED_DOCUMENT_CACHE, NOINDEX_FOLLOW } from "../http";
+import { CONTENT_SIGNAL } from "@/domain/public-documents";
 
 it("document headers carry the reuse signal, AI-index advertisements and language negotiation", () => {
   const polish = documentHeaders("pl");

@@ -4,8 +4,8 @@ import { useLocation } from "@tanstack/react-router";
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
 import { useGT, useLocale } from "gt-tanstack-start";
-import { cvPdfHref } from "@/domain/discovery";
-import { preferredLanguageFromLocale } from "@/domain/helpers";
+import { cvPdfHref } from "@/domain/public-documents";
+import { preferredLanguageFromLocale } from "@/domain/language";
 
 // components
 import { NavItem } from "./nav-item";

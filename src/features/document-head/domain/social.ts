@@ -3,12 +3,13 @@ import { Array, Match, Option, pipe } from "effect";
 import { msg } from "gt-i18n";
 
 // types
-import type { PreferredLanguage, Translate } from "@/domain/models";
+import type { PreferredLanguage } from "@/domain/language";
+import type { Translate } from "@/domain/models";
 import type { MetaTag, SocialImage, SocialMetaInput } from "./models";
 
 // constants
 import { AUTHOR_URL, GLOBAL_SOCIAL_IMAGE, PUBLISHER_URL, SITE_NAME } from "@/domain/site";
-import { SITE_LANGUAGES } from "@/domain/constants";
+import { SITE_LANGUAGES } from "@/domain/language";
 
 // Open Graph locale identifiers are not the site's language codes (en -> en_US)
 const OPEN_GRAPH_LOCALES = { en: "en_US", pl: "pl_PL" } as const satisfies Record<PreferredLanguage, string>;

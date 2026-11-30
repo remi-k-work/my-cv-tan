@@ -1,11 +1,13 @@
 // services, features, and other libraries
 import { Effect, Option, Schema } from "effect";
+import { gtFallback } from "gt-i18n";
 import { getGTInternal } from "gt-i18n/internal";
-import { preferredLanguageFromLocale, translateSource } from "@/domain/helpers";
+import { preferredLanguageFromLocale } from "@/domain/language";
 
 // types
 import type { Cause } from "effect";
-import type { PreferredLanguage, Translate, Translation } from "@/domain/models";
+import type { PreferredLanguage } from "@/domain/language";
+import type { Translate, Translation } from "@/domain/models";
 
 // An explicit map of allowed dictionaries: each import stays statically analyzable, so the
 // bundler knows exactly which locale files exist instead of widening the glob to the folder
@@ -40,6 +42,11 @@ export const resolveTranslate = (preferredLanguage: PreferredLanguage): Effect.E
         Effect.tap((translate) => Effect.sync(() => TRANSLATE_CACHE.set(preferredLanguage, translate)))
       ),
   });
+
+// The identity translator the English-only surfaces render with, and the fallback when the root
+// loader has not primed a locale; a source with `{placeholders}` still interpolates, so an unprimed
+// request shows the English sentence with its data filled in rather than the raw template
+export const translateSource: Translate = (source, variables) => (variables ? gtFallback(source, variables) : source);
 
 // The synchronous read at the request boundary; an unprimed language reads as identity — the
 // English source — matching `headLanguage`'s fallback when the root loader has not resolved a locale

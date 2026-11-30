@@ -2,7 +2,7 @@
 import { Context, Effect, Layer, Option, Random, Schema, pipe } from "effect";
 import { experienceFromList, haveSameExperienceSlugs } from "@/features/experience/domain/helpers";
 import { ExperienceList } from "@/features/experience/domain/models";
-import { PageHighlightsList } from "@/domain/models";
+import { PageHighlightsList } from "@/features/data/domain/page-highlights";
 import { EducationList } from "@/features/education/domain/models";
 import { requestPreferredLanguage } from "./request-language";
 
@@ -15,7 +15,7 @@ import educationEn from "@/assets/data/en/education.json";
 import educationPl from "@/assets/data/pl/education.json";
 
 // types
-import type { PreferredLanguage } from "@/domain/models";
+import type { PreferredLanguage } from "@/domain/language";
 import type { Experience } from "@/features/experience/domain/models";
 
 // A decoded JSON asset in both supported languages; keeping the variants in one value means a

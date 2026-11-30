@@ -2,7 +2,7 @@
 import { Effect, Layer, Option } from "effect";
 import { RpcData } from "./requests";
 import { Data } from "@/features/data/services/data";
-import { makeRpcHandler } from "@/domain/helpers";
+import { makeRpcHandler } from "@/services/rpc";
 
 // Every handler resolves its language from the request (see requestPreferredLanguage), so the
 // service is acquired once and each handler only picks a method off it

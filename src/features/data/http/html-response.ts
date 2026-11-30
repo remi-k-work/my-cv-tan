@@ -2,7 +2,7 @@
 import { Predicate } from "effect";
 
 // constants
-import { NOINDEX_FOLLOW, NO_STORE, RETRY_AFTER } from "@/domain/http";
+import { NOINDEX_FOLLOW, NO_STORE, RETRY_AFTER } from "@/lib/http";
 
 const unavailableHtmlRequests = new WeakSet<Request>();
 

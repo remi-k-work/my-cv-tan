@@ -5,18 +5,17 @@ import { assert, it } from "@effect/vitest";
 import { Effect, Layer } from "effect";
 import { Datasets } from "@/features/data/services/datasets";
 import { RequiredDataError } from "@/features/data/domain/required";
-import { LLMS_TXT_INDEX } from "@/domain/discovery";
-import { NOINDEX_FOLLOW } from "@/domain/http";
+import { LLMS_TXT_INDEX } from "@/domain/public-documents";
+import { NOINDEX_FOLLOW, CACHEABLE_HEADERS } from "@/lib/http";
 import { ROBOTS_TXT } from "@/features/discovery/domain/robots";
 import { buildLlmsTxt } from "@/features/discovery/domain/llms";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
-import { CACHEABLE_HEADERS } from "@/lib/http-response";
 import { sampleEmployment } from "@/testing/fixtures";
 import { DiscoveryDocuments } from "../documents";
-import { DEFAULT_LANGUAGE } from "@/domain/constants";
+import { DEFAULT_LANGUAGE } from "@/domain/language";
 
 // types
-import type { PreferredLanguage } from "@/domain/models";
+import type { PreferredLanguage } from "@/domain/language";
 
 const failed = (dataset: string) => Effect.fail(new RequiredDataError({ dataset, message: `test outage: ${dataset}` }));
 

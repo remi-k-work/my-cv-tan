@@ -3,7 +3,7 @@ import { buildLlmsTxt, unavailableIndexBody } from "../llms";
 import { escapeMd } from "@/features/markdown/domain/escape";
 import { buildHomeMd } from "@/features/markdown/domain/twins";
 import { twinDocument } from "@/features/markdown/domain/format";
-import { CONTENT_SIGNAL } from "@/domain/discovery";
+import { CONTENT_SIGNAL } from "@/domain/public-documents";
 import { CONTACT_EMAIL, PERSON_DESCRIPTION } from "@/domain/site";
 import { sampleEmployment } from "@/testing/fixtures";
 

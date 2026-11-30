@@ -1,6 +1,6 @@
 // types
 import type { Effect, Option } from "effect";
-import type { PageHighlights } from "@/domain/models";
+import type { PageHighlights } from "@/features/data/domain/page-highlights";
 import type { EducationList } from "@/features/education/domain/models";
 import type { ExperienceList } from "@/features/experience/domain/models";
 

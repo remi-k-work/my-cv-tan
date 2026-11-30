@@ -1,12 +1,10 @@
 import { assert, it } from "@effect/vitest";
 import { Effect, Option } from "effect";
-import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/http";
-import { CONTENT_SIGNAL } from "@/domain/discovery";
+import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW, CACHEABLE_HEADERS, txtResponse, txtUnavailableResponse, mdNotFoundResponse, mdResponse, mdUnavailableResponse } from "@/lib/http";
+import { CONTENT_SIGNAL } from "@/domain/public-documents";
 import { absoluteUrl } from "@/domain/urls";
-import { CACHEABLE_HEADERS, txtResponse, txtUnavailableResponse } from "@/lib/http-response";
 import { requireData, recoverDataFailure } from "@/features/data/domain/required";
 import { experienceFromList } from "@/features/experience/domain/helpers";
-import { mdNotFoundResponse, mdResponse, mdUnavailableResponse } from "../responses";
 import { sampleEmployment } from "@/testing/fixtures";
 
 it("a Markdown twin is a fixed English source document", () => {

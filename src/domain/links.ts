@@ -1,6 +1,6 @@
 // The `<link>` vocabulary every surface publishes: the LinkTag shape, RFC 8288 serialization,
 // the canonical/author/alternate builders, and the discovery projections (sitemap, llms indexes,
-// rel=me) built from ./discovery
+// rel=me) built from ./public-documents
 
 // services, features, and other libraries
 import { Array, Option, String, pipe } from "effect";
@@ -8,7 +8,7 @@ import { absoluteUrl } from "./urls";
 
 // constants
 import { SOCIAL_LINKS } from "./site";
-import { LLMS_TXT_INDEX, SITEMAP_INDEX } from "./discovery";
+import { LLMS_TXT_INDEX, SITEMAP_INDEX } from "./public-documents";
 
 export interface LinkTag {
   readonly rel: string;

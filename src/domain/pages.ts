@@ -8,15 +8,16 @@
 // services, features, and other libraries
 import { Record } from "effect";
 import { msg } from "gt-i18n";
-import { translateFor } from "@/lib/gt-translations";
-import { translateSource } from "./helpers";
+import { translateFor, translateSource } from "@/lib/gt-translations";
 import { absoluteUrl } from "./urls";
 
 // types
-import type { PageIdentity, PagePath, PreferredLanguage, Translate, Translation } from "./models";
+import type { PageIdentity, PagePath, Translate, Translation } from "./models";
+import type { PreferredLanguage } from "./language";
 
 // constants
-import { CONTACT_PATH, DEFAULT_LANGUAGE, EDUCATION_PATH, HOME_PATH } from "./constants";
+import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "./constants";
+import { DEFAULT_LANGUAGE } from "./language";
 import { HOME_TITLE, PERSON_DESCRIPTION, SITE_DESCRIPTION } from "./site";
 
 type StaticPageType = "overview" | "education" | "contact";

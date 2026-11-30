@@ -6,7 +6,7 @@ import { useLocale } from "gt-tanstack-start";
 import { loaderContact } from "@/loaders/contact";
 import { routeHead } from "@/features/document-head/domain/route-head";
 import { contactHead } from "@/features/document-head/domain/page-head";
-import { preferredLanguageFromLocale } from "@/domain/helpers";
+import { preferredLanguageFromLocale } from "@/domain/language";
 import { pageHeading } from "@/domain/pages";
 
 // components

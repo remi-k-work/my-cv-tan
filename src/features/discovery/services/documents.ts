@@ -5,12 +5,12 @@ import { recoverDataFailure } from "@/features/data/domain/required";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { buildLlmsTxt, unavailableIndexBody } from "@/features/discovery/domain/llms";
 import { ROBOTS_TXT } from "@/features/discovery/domain/robots";
-import { sitemapResponse, sitemapUnavailableResponse, txtResponse, txtUnavailableResponse } from "@/lib/http-response";
+import { sitemapResponse, sitemapUnavailableResponse, txtResponse, txtUnavailableResponse } from "@/lib/http";
 import { absoluteUrl } from "@/domain/urls";
 
 // constants
-import { DEFAULT_LANGUAGE } from "@/domain/constants";
-import { LLMS_TXT_INDEX } from "@/domain/discovery";
+import { DEFAULT_LANGUAGE } from "@/domain/language";
+import { LLMS_TXT_INDEX } from "@/domain/public-documents";
 
 const ROBOTS_URL = absoluteUrl("/robots.txt");
 

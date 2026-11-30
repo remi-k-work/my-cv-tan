@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { Experience, ExperienceList } from "@/features/experience/domain/models";
-import { PageHighlights } from "@/domain/models";
+import { PageHighlights } from "@/features/data/domain/page-highlights";
 import { RpcLogger } from "@/services/rpc-logger";
 import { EducationList } from "@/features/education/domain/models";
 

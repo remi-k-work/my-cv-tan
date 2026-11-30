@@ -25,7 +25,7 @@ interface PageHeadSpec {
 }
 
 // constants
-import { INDEXABLE_ROBOTS } from "@/domain/http";
+import { INDEXABLE_ROBOTS } from "@/lib/http";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 import { BRANDED_TITLE } from "@/domain/site";
 

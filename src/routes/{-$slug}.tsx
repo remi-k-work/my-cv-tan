@@ -9,7 +9,7 @@ import { routeHead } from "@/features/document-head/domain/route-head";
 import { experienceHead, homeHead } from "@/features/document-head/domain/page-head";
 import { experienceHeadline, partitionExperiences } from "@/features/experience/domain/helpers";
 import { experiencePath } from "@/domain/urls";
-import { preferredLanguageFromLocale } from "@/domain/helpers";
+import { preferredLanguageFromLocale } from "@/domain/language";
 import { pageHeading } from "@/domain/pages";
 
 // components
@@ -21,7 +21,7 @@ import { ExperienceDetailsModal } from "@/features/modals/ui/experience-details-
 import { NotFoundPage } from "@/ui/not-found-page";
 
 // types
-import type { PageHighlights } from "@/domain/models";
+import type { PageHighlights } from "@/features/data/domain/page-highlights";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 
 // constants

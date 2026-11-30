@@ -7,7 +7,8 @@ import type { ExperienceList } from "@/features/experience/domain/models";
 import type { StaticPageCopy } from "@/domain/pages";
 
 // constants
-import { CONTACT_PATH, DEFAULT_LANGUAGE, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
+import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
+import { DEFAULT_LANGUAGE } from "@/domain/language";
 import { BRANDED_TITLE, SITE_NAME } from "@/domain/site";
 
 // A Markdown twin consists of structured frontmatter facts and a markdown body

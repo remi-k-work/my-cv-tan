@@ -2,7 +2,8 @@
 import { Array, Match, Option, Predicate, Record, pipe } from "effect";
 
 // types
-import type { PreferredLanguage, Translate } from "@/domain/models";
+import type { PreferredLanguage } from "@/domain/language";
+import type { Translate } from "@/domain/models";
 import type { JsonLdNode, JsonLdNodes, JsonLdObject } from "./models";
 
 // The page-node vocabulary this module's builders share with the graph assemblers
@@ -43,7 +44,8 @@ interface ExperienceItemNodeInput {
 }
 
 // constants
-import { HOME_PATH, SITE_LANGUAGES } from "@/domain/constants";
+import { HOME_PATH } from "@/domain/constants";
+import { SITE_LANGUAGES } from "@/domain/language";
 import { HOME_URL, PERSON_ID, PUBLISHER_ID, WEBSITE_ID } from "@/domain/site";
 import { STATIC_PAGES } from "@/domain/pages";
 

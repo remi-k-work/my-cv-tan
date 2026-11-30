@@ -1,11 +1,11 @@
 // services, features, and other libraries
 import { Array, HashSet, Number, Option, pipe, Result, String } from "effect";
 import { msg } from "gt-i18n";
-import { translateFor } from "@/lib/gt-translations";
-import { translateSource } from "@/domain/helpers";
+import { translateFor, translateSource } from "@/lib/gt-translations";
 
 // types
-import type { PreferredLanguage, Translate } from "@/domain/models";
+import type { PreferredLanguage } from "@/domain/language";
+import type { Translate } from "@/domain/models";
 import type { Experience, ExperienceList } from "./models";
 
 // constants

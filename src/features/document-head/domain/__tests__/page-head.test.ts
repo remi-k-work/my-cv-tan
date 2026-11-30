@@ -7,7 +7,7 @@ import { assert, it } from "@effect/vitest";
 import { Option, pipe } from "effect";
 import { experienceHead, contactHead, educationHead, homeHead } from "../page-head";
 import { BRANDED_TITLE, GLOBAL_SOCIAL_IMAGE, HOME_URL, SITE_NAME, AUTHOR_URL } from "@/domain/site";
-import { INDEXABLE_ROBOTS } from "@/domain/http";
+import { INDEXABLE_ROBOTS } from "@/lib/http";
 import { STATIC_PAGES } from "@/domain/pages";
 import { canonicalLink } from "@/domain/links";
 import { LANGUAGE, metaOf, tagContent } from "./readers";
@@ -16,7 +16,7 @@ import { contextOf, graphOf, nodeOf, nodesOf, textOf } from "@/features/jsonld/d
 import { translateFor, translationFor } from "@/lib/gt-translations";
 import { initializeTranslations } from "@/testing/translations";
 import type { PageHead } from "../models";
-import type { PreferredLanguage } from "@/domain/models";
+import type { PreferredLanguage } from "@/domain/language";
 
 // The static heads resolve copy through the primed dictionary, exactly as a request's root loader
 // primes it before `head()` runs

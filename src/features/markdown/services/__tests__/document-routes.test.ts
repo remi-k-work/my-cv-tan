@@ -1,7 +1,6 @@
 import { assert, it } from "@effect/vitest";
-import { INDEXABLE_ROBOTS } from "@/domain/http";
+import { INDEXABLE_ROBOTS, CACHEABLE_HEADERS } from "@/lib/http";
 import { absoluteUrl, experienceMarkdownPath, experiencePath } from "@/domain/urls";
-import { CACHEABLE_HEADERS } from "@/lib/http-response";
 import { Route as ContactMdRoute } from "@/routes/contact[.]md";
 import { Route as EducationMdRoute } from "@/routes/education[.]md";
 import { Route as ExperienceMdRoute } from "@/routes/{$slug}[.]md";
@@ -13,7 +12,7 @@ import { translationFor } from "@/lib/gt-translations";
 import experienceEn from "@/assets/data/en/experience.json";
 
 // types
-import type { PreferredLanguage } from "@/domain/models";
+import type { PreferredLanguage } from "@/domain/language";
 
 // The routes are the public surface; read the handler each one actually binds
 const homeHandler = routeHandler(HomeMdRoute);

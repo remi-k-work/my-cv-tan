@@ -4,7 +4,7 @@ import { useId } from "react";
 // services, features, and other libraries
 import { useLocale } from "gt-tanstack-start";
 import { translateFor } from "@/lib/gt-translations";
-import { preferredLanguageFromLocale } from "@/domain/helpers";
+import { preferredLanguageFromLocale } from "@/domain/language";
 
 // constants
 import { HOME_PATH } from "@/domain/constants";

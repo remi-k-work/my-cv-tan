@@ -26,7 +26,7 @@ import {
   SOCIAL_LINKS,
   WEBSITE_ID,
 } from "@/domain/site";
-import { SITE_LANGUAGES } from "@/domain/constants";
+import { SITE_LANGUAGES } from "@/domain/language";
 
 // The address is protocol data: locality and country code stay as authored, and only the human
 // readable `homeLocation.name` below goes through the dictionary

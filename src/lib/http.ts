@@ -1,18 +1,34 @@
-// Shared HTTP policy and response envelopes for HTML and machine-readable documents
+// The one HTTP module: the response directives, the header policy every surface shares, and the
+// response envelopes HTML, Markdown and the discovery documents are framed in. Feature services
+// decide what a document says; this module decides how it travels on the wire.
 
 // services, features, and other libraries
-import { Array, Option, Record, String, pipe } from "effect";
-import { aiDiscoveryLinkHeader } from "@/domain/links";
+import { Array, Match, Option, Record, String, pipe } from "effect";
+import { aiDiscoveryLinkHeader, canonicalLink, joinLinkHeader, AI_DISCOVERY_LINK_HEADER, AI_DISCOVERY_LINKS } from "@/domain/links";
 
 // types
-import type { PreferredLanguage } from "@/domain/models";
+import type { PreferredLanguage } from "@/domain/language";
 
 // constants
-import { DEFAULT_LANGUAGE } from "@/domain/constants";
-import { INDEXABLE_ROBOTS, NEGOTIATED_DOCUMENT_CACHE, NOINDEX_FOLLOW, NO_STORE, RETRY_AFTER } from "@/domain/http";
-import { CONTENT_SIGNAL, SITEMAP_INDEX } from "@/domain/discovery";
-import { AI_DISCOVERY_LINK_HEADER } from "@/domain/links";
+import { CONTENT_SIGNAL, SITEMAP_INDEX } from "@/domain/public-documents";
+import { DEFAULT_LANGUAGE } from "@/domain/language";
+import { absoluteUrl } from "@/domain/urls";
 
+// Response directives
+// Locale- and cookie-negotiated HTML must revalidate privately instead of relying on heuristic shared caching
+export const NO_STORE = "no-store";
+export const NEGOTIATED_DOCUMENT_CACHE = "private, no-cache";
+export const NOINDEX_FOLLOW = "noindex, follow";
+
+// How long a crawler should wait before retrying a temporarily unavailable resource; a failure is
+// never cached, so a retry is the only way a fetcher can recover; naming a short delay keeps it from
+// hammering the origin while still returning promptly if the data-layer outage was momentary
+export const RETRY_AFTER = "300";
+
+// Robots directive permitting full snippets and large previews for indexable pages
+export const INDEXABLE_ROBOTS = "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1";
+
+// Header policy
 // Localized HTML varies on these request inputs; fixed English source documents emit no Vary header
 const NEGOTIATION_VARY_TOKENS = ["Cookie", "Accept-Language"] as const;
 
@@ -62,6 +78,7 @@ export const SOURCE_DOCUMENT_HEADERS = {
 
 export const locationHeader = (contentLocation?: string): Readonly<Record<string, string>> => optionalHeader("Content-Location", contentLocation);
 
+// Response envelopes
 export const responseEnvelope = (status: 200 | 404 | 503, body: string, headers: Readonly<Record<string, string>>) => new Response(body, { status, headers });
 const txtEnvelope = (status: 200 | 503, body: string, policyHeaders: Readonly<Record<string, string>>, contentLocation?: string) =>
   responseEnvelope(status, body, { ...txtHeaders(contentLocation), ...policyHeaders, ...locationHeader(contentLocation) });
@@ -72,3 +89,42 @@ export const txtResponse = (body: string, contentLocation?: string) => txtEnvelo
 export const txtUnavailableResponse = (body: string, contentLocation?: string) => txtEnvelope(503, body, SERVICE_UNAVAILABLE_HEADERS, contentLocation);
 export const sitemapResponse = (xml: string) => sitemapEnvelope(200, xml, CACHEABLE_NOINDEX_HEADERS);
 export const sitemapUnavailableResponse = () => sitemapEnvelope(503, SITEMAP_UNAVAILABLE_XML, SERVICE_UNAVAILABLE_HEADERS);
+
+// Markdown twins are fixed English source documents, whatever language the visitor prefers
+const MD_CONTENT_TYPE = "text/markdown; charset=utf-8";
+
+const markdownHeaders = (links: string) => ({
+  ...SOURCE_DOCUMENT_HEADERS,
+  "Content-Type": MD_CONTENT_TYPE,
+  Link: links,
+});
+
+const markdownLinks = (canonical: string) => joinLinkHeader([canonicalLink(canonical), ...AI_DISCOVERY_LINKS]);
+
+export const mdResponse = (input: { readonly body: string; readonly canonical: string; readonly markdownPath: string }) =>
+  responseEnvelope(200, input.body, {
+    ...markdownHeaders(markdownLinks(input.canonical)),
+    ...CACHEABLE_HEADERS,
+    ...locationHeader(absoluteUrl(input.markdownPath)),
+  });
+
+const failureStatusHeaders = (status: 404 | 503) =>
+  Match.value(status).pipe(
+    Match.when(503, () => SERVICE_UNAVAILABLE_HEADERS),
+    Match.when(404, () => UNAVAILABLE_HEADERS),
+    Match.exhaustive
+  );
+
+const mdFailureResponse = (body: string, status: 404 | 503, contentLocation?: string) =>
+  responseEnvelope(status, body, {
+    ...markdownHeaders(AI_DISCOVERY_LINK_HEADER),
+    ...failureStatusHeaders(status),
+    ...locationHeader(contentLocation),
+  });
+
+const markdownLocation = (markdownPath: Option.Option<string>) => pipe(markdownPath, Option.map(absoluteUrl), Option.getOrUndefined);
+
+export const mdNotFoundResponse = (body: string, markdownPath: Option.Option<string>) => mdFailureResponse(body, 404, markdownLocation(markdownPath));
+
+// A retryable error still names the source document the crawler requested
+export const mdUnavailableResponse = (body: string, markdownPath: Option.Option<string>) => mdFailureResponse(body, 503, markdownLocation(markdownPath));

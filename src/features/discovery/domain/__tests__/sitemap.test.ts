@@ -1,9 +1,9 @@
 import { assert, it } from "@effect/vitest";
 import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { GLOBAL_SOCIAL_IMAGE } from "@/domain/site";
-import { DOWNLOADABLE_DOCUMENTS } from "@/domain/discovery";
+import { DOWNLOADABLE_DOCUMENTS } from "@/domain/public-documents";
 import { buildSitemapXml } from "../sitemap";
-import { sitemapResponse, sitemapUnavailableResponse } from "@/lib/http-response";
+import { sitemapResponse, sitemapUnavailableResponse } from "@/lib/http";
 import { isCrawlablePath } from "../robots";
 
 // types

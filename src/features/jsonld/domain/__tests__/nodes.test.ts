@@ -19,7 +19,7 @@ import { STATIC_PAGES } from "@/domain/pages";
 import { HOME_PATH } from "@/domain/constants";
 import { translateFor } from "@/lib/gt-translations";
 import { initializeTranslations } from "@/testing/translations";
-import type { PreferredLanguage } from "@/domain/models";
+import type { PreferredLanguage } from "@/domain/language";
 
 // The breadcrumb's root label reads the primed catalogue, so prime the dictionaries first
 await initializeTranslations();

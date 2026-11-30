@@ -5,16 +5,15 @@ import { staticPageSource } from "@/domain/pages";
 import { experienceImageAltSource, experienceKeywords, experienceLinks, inlineText } from "@/features/experience/domain/seo";
 import { experienceLines } from "./catalogue";
 import { escapeMd, escapeMdInline } from "./escape";
-import { mdBody, mdBulletList, mdDocumentLinks, mdFact, mdHeading, mdLink, mdProfileLinks, mdQuote, mdTitledSection } from "./format";
+import { mdBody, mdBulletList, mdDocumentLinks, mdFact, mdHeading, mdLink, mdProfileLinks, mdQuote, mdTitledSection, MD_EMPTY_MARKER } from "./format";
 import { pageFacts, twinIdentity } from "./models";
-import { canonicalSourceLink, pagesSection } from "./twin-nav";
+import { canonicalSourceLink, pagesSection, DETAIL_PAGES_SECTION } from "./twin-nav";
 
 // types
 import type { PagePath } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
-import type { ExperienceList } from "@/features/experience/domain/models";
+import type { ExperienceList, ExperienceSeo } from "@/features/experience/domain/models";
 import type { StaticPageCopy } from "@/domain/pages";
-import type { ExperienceSeo } from "@/features/experience/domain/models";
 import type { MarkdownTwin, PageDocumentContent, TwinOptions } from "./models";
 
 export type HomeMdInput = TwinOptions & { readonly experienceList: ExperienceList };
@@ -29,10 +28,8 @@ type PageDocumentBuilder<P extends PagePath> = (content: PageDocumentContent[P],
 
 // constants
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
-import { DOWNLOADABLE_DOCUMENTS } from "@/domain/discovery";
+import { DOWNLOADABLE_DOCUMENTS } from "@/domain/public-documents";
 import { CONTACT_EMAIL, HOME_LOCATION, SOCIAL_PROFILES } from "@/domain/site";
-import { MD_EMPTY_MARKER } from "./format";
-import { DETAIL_PAGES_SECTION } from "./twin-nav";
 
 // Optional frontmatter stays absent instead of publishing empty values or fabricated resources
 const optionalFacts = (fields: ReadonlyArray<readonly [string, Option.Option<string>]>) =>

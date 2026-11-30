@@ -1,9 +1,9 @@
 // services, features, and other libraries
 import { Array } from "effect";
 import { translationFor } from "@/lib/gt-translations";
-import { notFoundHead } from "./fallback";
+import { notFoundHead } from "./error-head";
 import { headLanguage, isNotFoundMatch } from "./route-head";
-import { authorLink } from "@/domain/links";
+import { authorLink, AI_DISCOVERY_LINKS, ME_LINKS, SITEMAP_LINK } from "@/domain/links";
 
 // types
 import type { Translation } from "@/domain/models";
@@ -11,9 +11,8 @@ import type { MetaTag, PageHead } from "./models";
 import type { MatchChain } from "./route-head";
 
 // constants
-import { AI_DISCOVERY_LINKS, ME_LINKS, SITEMAP_LINK } from "@/domain/links";
 import { AUTHOR_URL, AVATAR, BRANDED_TITLE, HOME_TITLE, SITE_DESCRIPTION, SITE_NAME } from "@/domain/site";
-import { NOINDEX_FOLLOW } from "@/domain/http";
+import { NOINDEX_FOLLOW } from "@/lib/http";
 
 const SHELL_META: ReadonlyArray<MetaTag> = [
   { charSet: "utf-8" },

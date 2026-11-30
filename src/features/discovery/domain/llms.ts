@@ -14,13 +14,13 @@ import {
   mdTitledSection,
 } from "@/features/markdown/domain/format";
 import { escapeMd } from "@/features/markdown/domain/escape";
-import { experienceLines } from "@/features/markdown/domain/catalogue";
+import { experienceLines, PAGE_ENTRIES } from "@/features/markdown/domain/catalogue";
 
 // types
 import type { ExperienceList } from "@/features/experience/domain/models";
 
 // constants
-import { CONTENT_SIGNAL, DOWNLOADABLE_DOCUMENTS } from "@/domain/discovery";
+import { CONTENT_SIGNAL, DOWNLOADABLE_DOCUMENTS } from "@/domain/public-documents";
 import {
   CONTACT_EMAIL,
   HOME_COUNTRY,
@@ -33,8 +33,7 @@ import {
   SITE_URL,
   SOCIAL_PROFILES,
 } from "@/domain/site";
-import { SITE_LANGUAGE_NAMES } from "@/domain/constants";
-import { PAGE_ENTRIES } from "@/features/markdown/domain/catalogue";
+import { SITE_LANGUAGE_NAMES } from "@/domain/language";
 
 const REUSE_NOTE = `Reuse is permitted for search, AI input and AI training (\`Content-Signal: ${CONTENT_SIGNAL}\`).`;
 

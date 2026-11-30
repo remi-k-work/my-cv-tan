@@ -10,7 +10,7 @@ import type { PagePath } from "@/domain/models";
 // constants
 import { HOME_PATH } from "@/domain/constants";
 import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
-import { LLMS_TXT_INDEX } from "@/domain/discovery";
+import { LLMS_TXT_INDEX } from "@/domain/public-documents";
 
 const AI_INDEX_MARKDOWN_LINKS: ReadonlyArray<string> = [mdLink(LLMS_TXT_INDEX.name, LLMS_TXT_INDEX.url)];
 

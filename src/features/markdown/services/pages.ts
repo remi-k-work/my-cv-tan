@@ -18,7 +18,8 @@ interface PageTwin {
 type LoadPageContent<P extends PagePath> = (datasets: Datasets["Service"]) => Effect.Effect<PageDocumentContent[P], RequiredDataError>;
 
 // constants
-import { CONTACT_PATH, DEFAULT_LANGUAGE, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
+import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
+import { DEFAULT_LANGUAGE } from "@/domain/language";
 
 // One pipeline owns catalogue lookup, dataset loading, tracing and pure rendering for every page
 const pageTwin = <P extends PagePath>(pagePath: P, load: LoadPageContent<P>): PageTwin => ({

@@ -1,6 +1,6 @@
-// The error heads: a noindex document for a not-found (404) or temporarily unavailable (503) page
-// They publish no JSON-LD — structured data describes content visible to readers, and a failure
-// document is noindex and has none
+// The error heads: the empty head a stale leaf suppresses to, and the noindex documents a not-found
+// (404) or temporarily unavailable (503) page publishes. They carry no JSON-LD — structured data
+// describes content visible to readers, and a failure document is noindex and has none.
 
 // services, features, and other libraries
 import { absoluteUrl } from "@/domain/urls";
@@ -12,8 +12,11 @@ import type { Translation } from "@/domain/models";
 import type { PageHead } from "./models";
 
 // constants
-import { NOINDEX_FOLLOW } from "@/domain/http";
+import { NOINDEX_FOLLOW } from "@/lib/http";
 import { BRANDED_TITLE, NOT_FOUND_COPY, UNAVAILABLE_COPY } from "@/domain/site";
+
+// A fresh empty head per call keeps callers from sharing (and mutating) one module-level object
+export const emptyHead = (): PageHead => ({ meta: [], links: [], scripts: [] });
 
 // The shared noindex envelope both error states publish; they differ only in their localized copy
 // and in whether they name a route; each state is its own named constructor so the compiler forces

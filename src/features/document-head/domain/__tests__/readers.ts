@@ -9,7 +9,7 @@
 import { Option, Schema, pipe } from "effect";
 
 // types
-import type { PreferredLanguage } from "@/domain/models";
+import type { PreferredLanguage } from "@/domain/language";
 import type { MetaTag, PageHead } from "../models";
 
 export const LANGUAGE: PreferredLanguage = "en";

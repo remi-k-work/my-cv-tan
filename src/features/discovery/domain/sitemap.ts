@@ -9,7 +9,7 @@ import type { ExperienceList } from "@/features/experience/domain/models";
 import type { ImageFacts } from "@/domain/models";
 
 // constants
-import { DOWNLOADABLE_DOCUMENT_PATHS } from "@/domain/discovery";
+import { DOWNLOADABLE_DOCUMENT_PATHS } from "@/domain/public-documents";
 import { STATIC_PAGE_PATHS, staticPageSource } from "@/domain/pages";
 import { GLOBAL_SOCIAL_IMAGE } from "@/domain/site";
 

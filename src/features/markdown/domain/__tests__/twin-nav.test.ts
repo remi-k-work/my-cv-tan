@@ -2,7 +2,7 @@ import { assert, it } from "@effect/vitest";
 import { Record } from "effect";
 import { DEAD_END_ESCAPE_LINE, DETAIL_PAGES_SECTION, pagesSection } from "../twin-nav";
 import { mdLink } from "../format";
-import { LLMS_TXT_INDEX } from "@/domain/discovery";
+import { LLMS_TXT_INDEX } from "@/domain/public-documents";
 import { STATIC_PAGES } from "@/domain/pages";
 
 // The AI index link the twin navigation advertises, derived from the same public declaration the

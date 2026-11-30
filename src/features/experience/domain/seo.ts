@@ -4,17 +4,19 @@
 // services, features, and other libraries
 import { Array, Option, String, pipe } from "effect";
 import { msg } from "gt-i18n";
-import { translateSource } from "@/domain/helpers";
+import { translateSource } from "@/lib/gt-translations";
 import { absoluteUrl, experienceMarkdownPath, experiencePath, validatedHref } from "@/domain/urls";
 import { excerpt, experienceHeadlineSource, experienceHeadlineWith, experienceImagePath, isEmployment } from "./helpers";
 
 // types
-import type { ImageFacts, PreferredLanguage, Translate } from "@/domain/models";
+import type { ImageFacts, Translate } from "@/domain/models";
+import type { PreferredLanguage } from "@/domain/language";
 import type { Experience, ExperienceIdentity, ExperienceIdentityInput, ExperienceSection, ExperienceSeo } from "./models";
 
 // constants
 import { SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "./constants";
-import { DEFAULT_LANGUAGE, META_DESCRIPTION_LENGTH } from "@/domain/constants";
+import { DEFAULT_LANGUAGE } from "@/domain/language";
+import { META_DESCRIPTION_LENGTH } from "@/domain/constants";
 
 // An empty image name means "no screenshot", so the whole check is one lift into Option: the
 // ternary it replaces had to spell both constructors and split the decision across two branches

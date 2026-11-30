@@ -4,7 +4,7 @@ import { Datasets } from "@/features/data/services/datasets";
 import { RequiredDataError } from "@/features/data/domain/required";
 import { STATIC_PAGES } from "@/domain/pages";
 import { HOME_PATH } from "@/domain/constants";
-import { NOINDEX_FOLLOW } from "@/domain/http";
+import { NOINDEX_FOLLOW } from "@/lib/http";
 import { sampleEmployment } from "@/testing/fixtures";
 import { Markdown } from "../markdown";
 

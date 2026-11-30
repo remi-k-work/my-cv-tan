@@ -4,7 +4,7 @@ import { RpcContactMe } from "./requests";
 import { Send } from "@/features/contact-me/services/send";
 import { Captcha } from "@/features/captcha/services/captcha";
 import { CaptchaError } from "@/domain/errors";
-import { makeRpcHandler } from "@/domain/helpers";
+import { makeRpcHandler } from "@/services/rpc";
 
 const RpcContactMeLayer = RpcContactMe.toLayer({
   // Re-verify the captcha against the signed cookie before sending: the client-side refine is only

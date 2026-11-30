@@ -8,7 +8,7 @@ import { msg } from "gt-i18n";
 import { absoluteUrl } from "./urls";
 
 // types
-import type { PreferredLanguage } from "./models";
+import type { PreferredLanguage } from "./language";
 
 // Content signal defining crawler permissions across robots.txt and HTTP headers
 export const CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=yes";

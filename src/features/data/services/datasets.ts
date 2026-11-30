@@ -6,7 +6,7 @@ import { requireDataFrom } from "@/features/data/domain/required";
 import { Data } from "@/features/data/services/data";
 
 // types
-import type { PreferredLanguage } from "@/domain/models";
+import type { PreferredLanguage } from "@/domain/language";
 
 // Every accessor resolves one language itself, so a document pipeline reads the dataset for the
 // reader it was built for instead of negotiating a language on its own

@@ -5,15 +5,14 @@ import { Outlet, createRootRoute, HeadContent, Scripts } from "@tanstack/react-r
 
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
-import { getLocale, getTranslationsSnapshot, useGT } from "gt-tanstack-start";
+import { getLocale, getTranslationsSnapshot, useGT, GTProvider } from "gt-tanstack-start";
 import { rootHead } from "@/features/document-head/domain/root-head";
 import { headLanguage, headRobots } from "@/features/document-head/domain/route-head";
-import { documentHeaders } from "@/lib/http-response";
+import { documentHeaders } from "@/lib/http";
 import { primeLocalizedCopy } from "@/lib/gt-translations";
-import { preferredLanguageFromLocale } from "@/domain/helpers";
+import { preferredLanguageFromLocale } from "@/domain/language";
 
 // components
-import { GTProvider } from "gt-tanstack-start";
 import { AtomRegistryProvider } from "@/ui/atom-registry-provider";
 import { Toastify } from "@/ui/toastify";
 import { Header } from "@/ui/header";

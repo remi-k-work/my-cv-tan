@@ -2,7 +2,7 @@ import { assert, it } from "@effect/vitest";
 import { headLanguage, headRobots, routeHead } from "../route-head";
 import { rootHead } from "../root-head";
 import { homeHead } from "../page-head";
-import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/http";
+import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/lib/http";
 import { translationFor } from "@/lib/gt-translations";
 import { initializeTranslations } from "@/testing/translations";
 

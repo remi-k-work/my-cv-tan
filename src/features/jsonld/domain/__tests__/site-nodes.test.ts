@@ -4,11 +4,10 @@ import { assert, it } from "@effect/vitest";
 import { jsonLdGraph } from "../serialize";
 import { siteNodes } from "../site-nodes";
 import { CONTACT_EMAIL, PERSON_DESCRIPTION, SITE_DESCRIPTION } from "@/domain/site";
-import { translateSource } from "@/domain/helpers";
-import { translateFor } from "@/lib/gt-translations";
+import { translateSource, translateFor } from "@/lib/gt-translations";
 import { initializeTranslations } from "@/testing/translations";
 import { graphOf, nodeOf } from "./fixtures";
-import type { PreferredLanguage } from "@/domain/models";
+import type { PreferredLanguage } from "@/domain/language";
 
 // The site entities read the dictionary through the primed cache, exactly as a request's root
 // loader primes it before the head runs

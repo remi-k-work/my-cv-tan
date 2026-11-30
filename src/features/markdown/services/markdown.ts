@@ -8,7 +8,7 @@ import { experienceSourceSeo } from "@/features/experience/domain/seo";
 import { twinDocument } from "@/features/markdown/domain/format";
 import { buildExperienceMd } from "@/features/markdown/domain/twins";
 import { documentName, slugFromMdPathname } from "./request";
-import { mdNotFoundResponse, mdResponse, mdUnavailableResponse } from "./responses";
+import { mdNotFoundResponse, mdResponse, mdUnavailableResponse } from "@/lib/http";
 
 // types
 import type { PagePath } from "@/domain/models";
@@ -19,7 +19,7 @@ type DocumentBody = (request: Request) => Effect.Effect<Response, RequiredDataEr
 type Document = (request: Request) => Effect.Effect<Response>;
 
 // constants
-import { DEFAULT_LANGUAGE } from "@/domain/constants";
+import { DEFAULT_LANGUAGE } from "@/domain/language";
 import { NOT_FOUND_TWIN, UNAVAILABLE_MARKDOWN_BODY } from "@/features/markdown/domain/fallback";
 import { PAGE_TWINS } from "./pages";
 
