@@ -1,6 +1,41 @@
 {
   "version": 2,
   "skills": {
+    "code-review": {
+      "source": "mattpocock/skills",
+      "commit": "adadb05629fd2a12717e1db6b4aa698116b6c3c9",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/code-review/SKILL.md",
+      "computedHash": "ce86b40a3d1648a0018b712f0c70704e6c2316b2a9b9e915ab116916a31273dc"
+    },
+    "domain-modeling": {
+      "source": "mattpocock/skills",
+      "commit": "adadb05629fd2a12717e1db6b4aa698116b6c3c9",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/domain-modeling/SKILL.md",
+      "computedHash": "ac7f5e4da794edf7939deeef09bce56c3e5d24de32d63c04eea2b8adb8b05880"
+    },
+    "grill-with-docs": {
+      "source": "mattpocock/skills",
+      "commit": "adadb05629fd2a12717e1db6b4aa698116b6c3c9",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/grill-with-docs/SKILL.md",
+      "computedHash": "02e258f41d210f9b2e7cce9faf62b3c59e8fcebe5d2736369c3cd07d471324f8"
+    },
+    "grilling": {
+      "source": "mattpocock/skills",
+      "commit": "adadb05629fd2a12717e1db6b4aa698116b6c3c9",
+      "sourceType": "github",
+      "skillPath": "skills/productivity/grilling/SKILL.md",
+      "computedHash": "485451958784497cd4c4dbea13cb5bbb579da58fac0d0e45f3bcb310fab68ac7"
+    },
+    "implement": {
+      "source": "mattpocock/skills",
+      "commit": "adadb05629fd2a12717e1db6b4aa698116b6c3c9",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/implement/SKILL.md",
+      "computedHash": "560465496ad0669329993bfdd0604e5c93b5c2446309a76f486040010b063908"
+    },
     "motion-advanced": {
       "source": "affaan-m/ecc",
       "sourceType": "github",
@@ -22,6 +57,13 @@
       "computedHash": "7503959000ad77bd65a4865e5523ae38c29261285c67c16c6c5cb18534ded794",
       "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53"
     },
+    "retro": {
+      "source": "mattpocock/skills",
+      "commit": "adadb05629fd2a12717e1db6b4aa698116b6c3c9",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/retro/SKILL.md",
+      "computedHash": "e260aefb7b75b3548a3ee9883afbf8808e521f2e86feec92399617894f83b7c2"
+    },
     "semantic-html": {
       "source": "schalkneethling/webdev-agent-skills",
       "sourceType": "github",
@@ -29,12 +71,40 @@
       "computedHash": "8180f6bf6f0b077db05abab337d0c9baeaa9cdd78b16bf408aeaaa304cf7f5ae",
       "commit": "85710096f476abb8910033f53667f153fa8062ff"
     },
+    "setup-matt-pocock-skills": {
+      "source": "mattpocock/skills",
+      "commit": "adadb05629fd2a12717e1db6b4aa698116b6c3c9",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/setup-matt-pocock-skills/SKILL.md",
+      "computedHash": "250dfb7ffcadc1e860f3fb5a9b33772a906e8ed6f95a0ce601b1e8ecbe05a306"
+    },
     "tailwind-design-system": {
       "source": "wshobson/agents",
       "sourceType": "github",
       "skillPath": "plugins/frontend-mobile-development/skills/tailwind-design-system/SKILL.md",
       "computedHash": "c807f0c9619e8c389879f55846c2e395956f1073ab6d01a93fbb30b340015ab1",
       "commit": "91ff75307f5668916f3eb77d5ba556266c961376"
+    },
+    "tdd": {
+      "source": "mattpocock/skills",
+      "commit": "adadb05629fd2a12717e1db6b4aa698116b6c3c9",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/tdd/SKILL.md",
+      "computedHash": "e3e0f78ff1c2d52ffefa0378baa1e80e129d359288cf9a56f4e59afcd2aac86c"
+    },
+    "to-spec": {
+      "source": "mattpocock/skills",
+      "commit": "adadb05629fd2a12717e1db6b4aa698116b6c3c9",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/to-spec/SKILL.md",
+      "computedHash": "eb934b5eda9523c7853a2741544bd4721ee1bea471f5a04f8397827f67bdbdda"
+    },
+    "to-tickets": {
+      "source": "mattpocock/skills",
+      "commit": "adadb05629fd2a12717e1db6b4aa698116b6c3c9",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/to-tickets/SKILL.md",
+      "computedHash": "47fd8213fdeb06518742443d9acee53deeded22572a88d8528dfca523234503b"
     },
     "vercel-composition-patterns": {
       "source": "vercel-labs/agent-skills",
@@ -49,6 +119,13 @@
       "skillPath": "skills/react-best-practices/SKILL.md",
       "computedHash": "7991ed4fbecdac23f47c1a40c243e00a212a9e7f3604db93959b3ae11dffe299",
       "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb"
+    },
+    "writing-for-agents": {
+      "source": "mattpocock/skills",
+      "commit": "adadb05629fd2a12717e1db6b4aa698116b6c3c9",
+      "sourceType": "github",
+      "skillPath": "skills/productivity/writing-for-agents/SKILL.md",
+      "computedHash": "e79a2476b2417b228922453478d9505a6b9af19f3a412e560728ce62ed3555ca"
     }
   }
 }
