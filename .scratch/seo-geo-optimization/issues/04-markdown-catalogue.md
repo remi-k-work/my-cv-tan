@@ -1,6 +1,6 @@
 # 04 — Collapse the Markdown page catalogue
 
-Status: open
+Status: resolved
 Type: task
 Decision: Q3, Q4
 
@@ -19,3 +19,10 @@ Decision: Q3, Q4
 
 - Every `.md` twin keeps its current bytes, headers and 404/503 behavior.
 - `npm test` and `npm run type-check` green.
+
+## Verification
+
+Commit `d04c375`. `Markdown` now exposes `pages` (the catalogue) directly instead
+of a `page(path)` selector; `services/handlers.ts` is deleted and the four Markdown
+routes bind `documentRoute` to `Markdown`. 57 files / 394 tests green, `type-check`
+and `lint` clean.

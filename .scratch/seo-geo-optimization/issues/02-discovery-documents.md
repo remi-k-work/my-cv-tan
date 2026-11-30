@@ -1,6 +1,6 @@
 # 02 — Consolidate discovery documents
 
-Status: open
+Status: resolved
 Type: task
 Decision: Q3, Q4, Q6
 
@@ -21,3 +21,9 @@ Decision: Q3, Q4, Q6
 - `robots.txt`, `sitemap.xml` and `llms.txt` bodies and headers are unchanged.
 - The 503 fallbacks still run for a failed dataset read.
 - `npm test` and `npm run type-check` green.
+
+## Verification
+
+Commit `34a9e66`. 57 files / 394 tests green, `type-check` clean; the three
+documents and both failure envelopes are asserted by the consolidated
+`DiscoveryDocuments` tests.

@@ -1,6 +1,6 @@
 # 03 — Head and JSON-LD purity
 
-Status: open
+Status: resolved
 Type: task
 Decision: Q6, Q7, Q8, Q9
 
@@ -27,3 +27,9 @@ Decision: Q6, Q7, Q8, Q9
   stays green.
 - No pure builder calls `translateFor`.
 - `npm test` and `npm run type-check` green.
+
+## Verification
+
+Commit `69ad254`. 57 files / 394 tests green, `type-check` and `lint` clean. One
+`Translation` is resolved at the route boundary and threaded through every head
+and graph builder; the characterization snapshot stayed green through the change.

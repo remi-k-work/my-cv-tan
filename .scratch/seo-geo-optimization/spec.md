@@ -1,6 +1,6 @@
 # SEO/GEO optimization
 
-Status: approved for implementation (Q1–Q11 answered)
+Status: implemented (Q1–Q11); all phases landed
 Scope: the six SEO/GEO surfaces named in `GLOSSARY.md`, the `src/domain` catalogues they share, and the route/service wiring that exposes them.
 
 This pass follows the completed `.scratch/seo-geo/spec.md`. That spec deliberately put performance and service-boundary cleanup out of scope; this one takes them up without changing what the site publishes.
@@ -70,8 +70,8 @@ New schema types, new artifacts, URL changes, `hreflang`, `/pl/` URLs, sitemap `
 
 | File | Phase | Status |
 | --- | --- | --- |
-| `issues/01-dead-weight.md` | 1 | open |
-| `issues/02-discovery-documents.md` | 2 | open |
-| `issues/03-head-jsonld-purity.md` | 3 | open |
-| `issues/04-markdown-catalogue.md` | 4 | open |
-| `issues/05-tests-and-docs.md` | 5 | open |
+| `issues/01-dead-weight.md` | 1 | resolved |
+| `issues/02-discovery-documents.md` | 2 | resolved |
+| `issues/03-head-jsonld-purity.md` | 3 | resolved |
+| `issues/04-markdown-catalogue.md` | 4 | resolved |
+| `issues/05-tests-and-docs.md` | 5 | resolved |

@@ -30,7 +30,25 @@ A single declaration that every surface reads instead of keeping a second list:
 
 - `STATIC_PAGES` in `src/domain/pages.ts` — static page identity and copy;
 - `DOWNLOADABLE_DOCUMENTS` in `src/domain/discovery.ts` — public PDFs;
-- `AI_DISCOVERY_INDEXES` in `src/domain/discovery.ts` — the AI index set.
+- `PAGE_TWINS` in `src/features/markdown/services/pages.ts` — the static Markdown twins.
+
+## Page head
+
+The `PageHead` one indexable page publishes: its meta tags, canonical and
+Markdown links, and the JSON-LD script. Built by `homeHead`, `educationHead`,
+`contactHead` and `experienceHead` from one `Translation` (`{ preferredLanguage,
+translate }`); `notFoundHead` and `unavailableHead` are the error variants.
+`routeHead` chooses between them at the request boundary so a head never resolves
+a translator of its own.
+
+## Source projection
+
+The English-only projection of a page identity that the machine-readable
+surfaces read: `staticPageSource`, `experienceSourceIdentity`,
+`experienceSourceSeo`, `experienceImageAltSource` and `experienceHeadlineSource`.
+A source projection resolves `translateSource` instead of the request's
+translator, so the Markdown twins, `llms.txt`, `sitemap.xml` and `robots.txt`
+cannot inherit the visitor's language (ADR-0002).
 
 ## AI index
 

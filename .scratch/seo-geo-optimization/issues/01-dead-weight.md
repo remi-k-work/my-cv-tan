@@ -1,6 +1,6 @@
 # 01 — Remove dead weight
 
-Status: open
+Status: resolved
 Type: task
 Decision: Q3, Q4, Q6
 
@@ -24,3 +24,8 @@ Decision: Q3, Q4, Q6
 
 - No public URL, tag, header or document body changes.
 - `npm test` and `npm run type-check` green.
+
+## Verification
+
+Commit `574b8c9`. `type-check` and the full suite green; the discovery and
+characterization snapshots confirm no public value moved.

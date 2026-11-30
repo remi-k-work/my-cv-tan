@@ -1,6 +1,6 @@
 # 05 — Tests and docs
 
-Status: open
+Status: resolved
 Type: task
 Decision: Q7, Q10, Q11
 
@@ -23,3 +23,14 @@ Decision: Q7, Q10, Q11
 - `npm test`, `npm run type-check`, `npm run lint` and `npm run gt:check` green.
 - The cross-surface test and localization-enforcement test still pass.
 - The glossary and ADR use the names the code uses.
+
+## Verification
+
+`seo-copy-characterization.test.ts` is deleted; every invariant it held is still
+asserted by `page-head`, `fallback`, `document-head`, `detail-twin`, `llms`,
+`sitemap`, `machine-readable-identity` and `localization-enforcement`.
+`GLOSSARY.md` gains "Page head" and "Source projection" and drops
+`AI_DISCOVERY_INDEXES`; `docs/adr/0003-services-own-effects.md` records the
+service/purity boundary; `src/features/README.md` names the consolidated services.
+Final gate: `npm test -- --run`, `npm run type-check`, `npm run lint` and
+`npm run gt:check` all green.
