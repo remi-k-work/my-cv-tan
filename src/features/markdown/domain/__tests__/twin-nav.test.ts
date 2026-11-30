@@ -1,7 +1,13 @@
 import { assert, it } from "@effect/vitest";
 import { Record } from "effect";
-import { AI_INDEX_MARKDOWN_LINKS, DEAD_END_ESCAPE_LINE, DETAIL_PAGES_SECTION, pagesSection } from "../twin-nav";
+import { DEAD_END_ESCAPE_LINE, DETAIL_PAGES_SECTION, pagesSection } from "../twin-nav";
+import { mdLink } from "../format";
+import { LLMS_TXT_INDEX } from "@/domain/discovery";
 import { STATIC_PAGES } from "@/domain/pages";
+
+// The AI index link the twin navigation advertises, derived from the same public declaration the
+// navigation reads so the assertion cannot drift from the private constant it replaces
+const AI_INDEX_MARKDOWN_LINKS = [mdLink(LLMS_TXT_INDEX.name, LLMS_TXT_INDEX.url)];
 
 it("pagesSection excludes the linking page itself", () => {
   const links = pagesSection("/");

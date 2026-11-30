@@ -1,9 +1,8 @@
 // services, features, and other libraries
 import { Array, Match, Option, Predicate, Record, pipe } from "effect";
-import { translateFor } from "@/lib/gt-translations";
 
 // types
-import type { PreferredLanguage } from "@/domain/models";
+import type { PreferredLanguage, Translate } from "@/domain/models";
 import type { JsonLdNode, JsonLdNodes, JsonLdObject } from "./models";
 
 // The page-node vocabulary this module's builders share with the graph assemblers
@@ -102,7 +101,7 @@ export const collectionNode = ({ id, name, preferredLanguage, parts, url }: Coll
 
 export const imageObject = (url: string, width: number, height: number) => ({ "@type": "ImageObject", url, width, height }) as const;
 
-export const breadcrumb = (preferredLanguage: PreferredLanguage, url: string, name: string) =>
+export const breadcrumb = (translate: Translate, url: string, name: string) =>
   ({
     "@type": "BreadcrumbList",
     "@id": `${url}#breadcrumb`,
@@ -112,7 +111,7 @@ export const breadcrumb = (preferredLanguage: PreferredLanguage, url: string, na
         position: 1,
         // The root crumb names the page the header links to, so it reads that page's catalogue label
         // instead of inventing a second English source for "home"
-        name: translateFor(preferredLanguage)(STATIC_PAGES[HOME_PATH].label),
+        name: translate(STATIC_PAGES[HOME_PATH].label),
         item: HOME_URL,
       },
       { "@type": "ListItem", position: 2, name, item: url },

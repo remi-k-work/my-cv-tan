@@ -27,7 +27,7 @@ export const validatedHref = (value: string | undefined) => pipe(Option.fromNull
 export const absoluteUrl = (path: string) => `${SITE_URL}${path}`;
 
 // Percent-encodes parentheses which encodeURIComponent leaves raw
-export const encodeParens = (value: string) => pipe(value, String.replaceAll("(", "%28"), String.replaceAll(")", "%29"));
+const encodeParens = (value: string) => pipe(value, String.replaceAll("(", "%28"), String.replaceAll(")", "%29"));
 
 // Percent-encodes parentheses and whitespace for Markdown link destinations
 export const encodeDestination = (value: string) => pipe(encodeParens(value), String.replaceAll(/\s/g, "%20"));

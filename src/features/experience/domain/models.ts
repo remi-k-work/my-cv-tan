@@ -2,7 +2,7 @@
 import { Option, Schema } from "effect";
 
 // types
-import type { ImageFacts, PageIdentity, PreferredLanguage } from "@/domain/models";
+import type { ImageFacts, PageIdentity, Translation } from "@/domain/models";
 
 // types
 export type Experience = typeof Experience.Type;
@@ -39,10 +39,10 @@ export const Experience = Schema.Struct({
 });
 export const ExperienceList = Schema.Array(Experience);
 
-// Shared input for the identity, content and head projections
-export interface ExperienceIdentityInput {
+// Shared input for the identity, content and head projections; the caller resolves the language
+// once, so no projection reads the process-wide translator cache
+export interface ExperienceIdentityInput extends Translation {
   readonly experience: Experience;
-  readonly preferredLanguage: PreferredLanguage;
 }
 
 // Identity shared by every experience representation, including projections that do not need a

@@ -27,7 +27,7 @@ export const Route = createFileRoute("/contact")({
       matches,
       matchStatus: match.status,
       fallbackPath: CONTACT_PATH,
-      build: (_data, preferredLanguage) => contactHead({ preferredLanguage }),
+      build: (_data, translation) => contactHead(translation),
     }),
   component: ContactPage,
 });

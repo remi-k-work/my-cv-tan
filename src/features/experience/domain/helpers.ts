@@ -57,16 +57,17 @@ const PORTFOLIO_HEADLINE = msg("Personal project: {role}");
 
 // Keep headlines consistent across route metadata, JSON-LD, and Markdown twins;
 // the kind switch reads the shared predicate so every surface branches the same way
-const headlineWith = (translate: Translate, experience: Pick<Experience, "type" | "role" | "company">) =>
+export const experienceHeadlineWith = (translate: Translate, experience: Pick<Experience, "type" | "role" | "company">) =>
   isEmployment(experience)
     ? translate(EMPLOYMENT_HEADLINE, { role: experience.role, company: experience.company })
     : translate(PORTFOLIO_HEADLINE, { role: experience.role });
 
+// The UI convenience: the root loader primed this language before the component rendered
 export const experienceHeadline = (experience: Pick<Experience, "type" | "role" | "company">, preferredLanguage: PreferredLanguage) =>
-  headlineWith(translateFor(preferredLanguage), experience);
+  experienceHeadlineWith(translateFor(preferredLanguage), experience);
 
 // The English source headline for the surfaces that never localize
-export const experienceHeadlineSource = (experience: Pick<Experience, "type" | "role" | "company">) => headlineWith(translateSource, experience);
+export const experienceHeadlineSource = (experience: Pick<Experience, "type" | "role" | "company">) => experienceHeadlineWith(translateSource, experience);
 
 // The page and its social card use the same encoded frame path, so an image name stays one URL segment on both surfaces.
 export const experienceImagePath = (imageName: string, suffix: "a" | "b" | "c") => `/images/${encodeURIComponent(imageName)}-${suffix}.webp`;

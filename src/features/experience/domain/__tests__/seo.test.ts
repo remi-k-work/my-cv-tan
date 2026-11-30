@@ -7,6 +7,7 @@ import { Option } from "effect";
 import { SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "../constants";
 import { experienceKeywords, experienceLinks, experienceScreenshot, experienceSection, experienceSeo } from "../seo";
 import { META_DESCRIPTION_LENGTH } from "@/domain/constants";
+import { translationFor } from "@/lib/gt-translations";
 import { initializeTranslations } from "@/testing/translations";
 
 // types
@@ -29,7 +30,7 @@ const sampleExperience: Experience = {
 };
 
 it("derives canonical, path, markdownPath, title and description from one experience", () => {
-  const seo = experienceSeo({ experience: sampleExperience, preferredLanguage: "en" });
+  const seo = experienceSeo({ experience: sampleExperience, ...translationFor("en") });
 
   assert.strictEqual(seo.path, "/sample-role");
   assert.strictEqual(seo.canonical, "https://www.remiforge.dev/sample-role");
@@ -57,7 +58,7 @@ it("normalizes authored layout whitespace before publishing snippet metadata", (
       txt: "Built things\n\nwith\t care.  ",
       type: "e",
     },
-    preferredLanguage: "en",
+    ...translationFor("en"),
   });
 
   assert.strictEqual(seo.title, "Full-Stack Developer at Sample Co");
@@ -65,8 +66,8 @@ it("normalizes authored layout whitespace before publishing snippet metadata", (
 });
 
 it("localizes title and description for Polish", () => {
-  const en = experienceSeo({ experience: sampleExperience, preferredLanguage: "en" });
-  const pl = experienceSeo({ experience: sampleExperience, preferredLanguage: "pl" });
+  const en = experienceSeo({ experience: sampleExperience, ...translationFor("en") });
+  const pl = experienceSeo({ experience: sampleExperience, ...translationFor("pl") });
 
   // Same canonical/path regardless of language
   assert.strictEqual(en.canonical, pl.canonical);
@@ -79,7 +80,7 @@ it("localizes title and description for Polish", () => {
 });
 
 it("resolves screenshot facts when an image is published", () => {
-  const withShot = experienceSeo({ experience: sampleExperience, preferredLanguage: "en" });
+  const withShot = experienceSeo({ experience: sampleExperience, ...translationFor("en") });
   assert.deepStrictEqual(Option.getOrThrow(withShot.screenshot), {
     src: "https://www.remiforge.dev/images/01-a.webp",
     mime: "image/webp",
@@ -89,7 +90,7 @@ it("resolves screenshot facts when an image is published", () => {
 
   const withoutShot = experienceSeo({
     experience: { ...sampleExperience, imageName: "" },
-    preferredLanguage: "en",
+    ...translationFor("en"),
   });
   assert.deepStrictEqual(withoutShot.screenshot, Option.none());
 });
@@ -113,7 +114,7 @@ it("experienceScreenshot resolves verified WebP facts and ignores an unpublished
 });
 
 it("encodes slugs consistently in path, canonical and markdownPath", () => {
-  const seo = experienceSeo({ experience: { ...sampleExperience, slug: "role (senior) & more" }, preferredLanguage: "en" });
+  const seo = experienceSeo({ experience: { ...sampleExperience, slug: "role (senior) & more" }, ...translationFor("en") });
   const encoded = "/role%20%28senior%29%20%26%20more";
 
   assert.strictEqual(seo.path, encoded);

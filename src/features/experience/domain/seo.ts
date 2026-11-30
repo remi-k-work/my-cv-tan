@@ -4,10 +4,9 @@
 // services, features, and other libraries
 import { Array, Option, String, pipe } from "effect";
 import { msg } from "gt-i18n";
-import { translateFor } from "@/lib/gt-translations";
 import { translateSource } from "@/domain/helpers";
 import { absoluteUrl, experienceMarkdownPath, experiencePath, validatedHref } from "@/domain/urls";
-import { excerpt, experienceHeadline, experienceHeadlineSource, experienceImagePath, isEmployment } from "./helpers";
+import { excerpt, experienceHeadlineSource, experienceHeadlineWith, experienceImagePath, isEmployment } from "./helpers";
 
 // types
 import type { ImageFacts, PreferredLanguage, Translate } from "@/domain/models";
@@ -36,8 +35,7 @@ export const experienceScreenshot = (imageName: string): Option.Option<ImageFact
 const SCREENSHOT_ALT = msg("Screenshot of {title}");
 const imageAltWith = (translate: Translate, title: string) => translate(SCREENSHOT_ALT, { title });
 
-export const experienceImageAlt = (title: string, preferredLanguage: ExperienceIdentity["preferredLanguage"]) =>
-  imageAltWith(translateFor(preferredLanguage), title);
+export const experienceImageAlt = (title: string, translate: Translate) => imageAltWith(translate, title);
 
 // The English source alternative text for the surfaces that never localize
 export const experienceImageAltSource = (title: string) => imageAltWith(translateSource, title);
@@ -71,8 +69,8 @@ const identityOf = (experience: Experience, preferredLanguage: PreferredLanguage
   };
 };
 
-export const experienceIdentity = ({ experience, preferredLanguage }: ExperienceIdentityInput): ExperienceIdentity =>
-  identityOf(experience, preferredLanguage, inlineText(experienceHeadline(experience, preferredLanguage)));
+export const experienceIdentity = ({ experience, preferredLanguage, translate }: ExperienceIdentityInput): ExperienceIdentity =>
+  identityOf(experience, preferredLanguage, inlineText(experienceHeadlineWith(translate, experience)));
 
 // The English source identity for the surfaces that never localize
 export const experienceSourceIdentity = (experience: Experience): ExperienceIdentity =>

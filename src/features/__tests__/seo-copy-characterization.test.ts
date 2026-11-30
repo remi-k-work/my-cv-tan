@@ -25,6 +25,7 @@ import { absoluteUrl } from "@/domain/urls";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/http";
 import { CONTACT_PATH, DEFAULT_LANGUAGE, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 import { initializeTranslations } from "@/testing/translations";
+import { translationFor } from "@/lib/gt-translations";
 import { sampleEducation, sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 
 // The heads resolve their copy through the primed dictionary, so the snapshot reads the same
@@ -36,9 +37,9 @@ import type { PageHead } from "@/features/document-head/domain/models";
 import type { PagePath, PreferredLanguage } from "@/domain/models";
 
 const HEADS: { readonly [P in PagePath]: (preferredLanguage: PreferredLanguage) => PageHead } = {
-  [HOME_PATH]: (preferredLanguage) => homeHead({ experienceList: [], preferredLanguage }),
-  [EDUCATION_PATH]: (preferredLanguage) => educationHead({ educationList: [], preferredLanguage }),
-  [CONTACT_PATH]: (preferredLanguage) => contactHead({ preferredLanguage }),
+  [HOME_PATH]: (preferredLanguage) => homeHead({ experienceList: [], ...translationFor(preferredLanguage) }),
+  [EDUCATION_PATH]: (preferredLanguage) => educationHead({ educationList: [], ...translationFor(preferredLanguage) }),
+  [CONTACT_PATH]: (preferredLanguage) => contactHead(translationFor(preferredLanguage)),
 };
 
 const metaContent = (head: PageHead, key: "name" | "property", value: string) => tagContent(metaOf(head), key, value);
@@ -115,7 +116,7 @@ describe("static page heads keep their authored EN/PL copy", () => {
 
 describe("experience heads and graphs keep their EN/PL identity", () => {
   it("employment EN", () => {
-    const head = experienceHead({ experience: sampleEmployment, preferredLanguage: "en" });
+    const head = experienceHead({ experience: sampleEmployment, ...translationFor("en") });
     const graph = graphOf(head.scripts?.[0]?.children);
     const page = nodeOf(graph, "WebPage");
     const role = nodeOf(graph, "EmployeeRole");
@@ -130,7 +131,7 @@ describe("experience heads and graphs keep their EN/PL identity", () => {
   });
 
   it("employment PL", () => {
-    const head = experienceHead({ experience: sampleEmployment, preferredLanguage: "pl" });
+    const head = experienceHead({ experience: sampleEmployment, ...translationFor("pl") });
     const graph = graphOf(head.scripts?.[0]?.children);
     const page = nodeOf(graph, "WebPage");
 
@@ -140,8 +141,8 @@ describe("experience heads and graphs keep their EN/PL identity", () => {
   });
 
   it("portfolio EN and PL", () => {
-    const en = experienceHead({ experience: samplePortfolio, preferredLanguage: "en" });
-    const pl = experienceHead({ experience: samplePortfolio, preferredLanguage: "pl" });
+    const en = experienceHead({ experience: samplePortfolio, ...translationFor("en") });
+    const pl = experienceHead({ experience: samplePortfolio, ...translationFor("pl") });
 
     // Step C4 intentionally changed the English portfolio headline from the bare role to the
     // sentence the Polish page always showed: the headline is now one `msg` source in both
@@ -155,7 +156,7 @@ describe("experience heads and graphs keep their EN/PL identity", () => {
 
 describe("error heads (404/503) keep their EN/PL envelope", () => {
   it("not-found EN and PL", () => {
-    const en = notFoundHead("en");
+    const en = notFoundHead(translationFor("en"));
     assert.deepStrictEqual(en.meta[0], { title: "Remi Forge ● Not Found" });
     assert.strictEqual(metaContent(en, "name", "description"), "The requested page could not be found.");
     assert.strictEqual(metaContent(en, "name", "robots"), NOINDEX_FOLLOW);
@@ -163,20 +164,20 @@ describe("error heads (404/503) keep their EN/PL envelope", () => {
     // Step A5 removed every JSON-LD entity from error heads: a noindex 404 is not site content.
     assert.deepStrictEqual(en.scripts, []);
 
-    const pl = notFoundHead("pl");
+    const pl = notFoundHead(translationFor("pl"));
     assert.deepStrictEqual(pl.meta[0], { title: "Remi Forge ● Nie znaleziono" });
     assert.strictEqual(metaContent(pl, "name", "description"), "Nie znaleziono żądanej strony.");
   });
 
   it("unavailable EN and PL", () => {
-    const en = unavailableHead("/contact", "en");
+    const en = unavailableHead("/contact", translationFor("en"));
     assert.deepStrictEqual(en.meta[0], { title: "Remi Forge ● Page unavailable" });
     assert.strictEqual(metaContent(en, "name", "description"), "This page is temporarily unavailable.");
     assert.deepStrictEqual(en.links, [{ rel: "canonical", href: "https://www.remiforge.dev/contact" }]);
     // Step A5 removed the 503 head's JSON-LD too.
     assert.deepStrictEqual(en.scripts, []);
 
-    const pl = unavailableHead("/contact", "pl");
+    const pl = unavailableHead("/contact", translationFor("pl"));
     assert.deepStrictEqual(pl.meta[0], { title: "Remi Forge ● Strona niedostępna" });
     assert.strictEqual(metaContent(pl, "name", "description"), "Ta strona jest tymczasowo niedostępna.");
   });
@@ -184,7 +185,7 @@ describe("error heads (404/503) keep their EN/PL envelope", () => {
 
 describe(".md twins are English source documents", () => {
   it("home twin", () => {
-    const copy = staticPageCopy(HOME_PATH, DEFAULT_LANGUAGE);
+    const copy = staticPageCopy(HOME_PATH, translationFor(DEFAULT_LANGUAGE));
     const twin = twinDocument(buildHomeMd({ experienceList: [sampleEmployment] }));
 
     assert.include(twin, `# ${escapeMdInline(copy.heading)}`);
@@ -199,7 +200,7 @@ describe(".md twins are English source documents", () => {
   });
 
   it("education twin", () => {
-    const copy = staticPageCopy(EDUCATION_PATH, DEFAULT_LANGUAGE);
+    const copy = staticPageCopy(EDUCATION_PATH, translationFor(DEFAULT_LANGUAGE));
     const twin = twinDocument(buildEducationMd({ educationList: sampleEducation }));
 
     assert.include(twin, `# ${escapeMdInline(copy.heading)}`);
@@ -209,7 +210,7 @@ describe(".md twins are English source documents", () => {
   });
 
   it("contact twin", () => {
-    const copy = staticPageCopy(CONTACT_PATH, DEFAULT_LANGUAGE);
+    const copy = staticPageCopy(CONTACT_PATH, translationFor(DEFAULT_LANGUAGE));
     const twin = twinDocument(buildContactMd({}));
 
     assert.include(twin, `# ${escapeMdInline(copy.heading)}`);
@@ -219,7 +220,7 @@ describe(".md twins are English source documents", () => {
   });
 
   it("experience twin", () => {
-    const seo = experienceSeo({ experience: sampleEmployment, preferredLanguage: DEFAULT_LANGUAGE });
+    const seo = experienceSeo({ experience: sampleEmployment, ...translationFor(DEFAULT_LANGUAGE) });
     const twin = twinDocument(buildExperienceMd({ seo }));
 
     assert.include(twin, `# ${escapeMdInline(seo.title)}`);

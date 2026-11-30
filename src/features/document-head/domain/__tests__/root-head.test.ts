@@ -1,10 +1,10 @@
 import { assert, it } from "@effect/vitest";
-import { ROOT_HEAD } from "../root-head";
 import { rootHead } from "../root-head";
 import { homeHead, contactHead, educationHead } from "../page-head";
 import { AI_DISCOVERY_LINKS, authorLink, canonicalLink, joinLinkHeader, markdownRepresentationLink, SITEMAP_LINK } from "@/domain/links";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/http";
 import { SITE_DESCRIPTION } from "@/domain/site";
+import { translationFor } from "@/lib/gt-translations";
 import { initializeTranslations } from "@/testing/translations";
 
 // types
@@ -13,37 +13,41 @@ import type { LinkTag } from "@/domain/links";
 // The error heads resolve their copy through the primed dictionary, so prime before asserting Polish
 await initializeTranslations();
 
+// The site-wide head an unmatched or successful document falls back to, read through the public
+// boundary rather than the module-internal declaration it copies
+const SITE_HEAD = rootHead([]);
+
 it("root metadata defaults to noindex and complete page heads explicitly allow indexing", () => {
-  assert.include(JSON.stringify(ROOT_HEAD.meta), `"content":"${NOINDEX_FOLLOW}"`);
-  assert.include(JSON.stringify(ROOT_HEAD.meta), SITE_DESCRIPTION);
+  assert.include(JSON.stringify(SITE_HEAD.meta), `"content":"${NOINDEX_FOLLOW}"`);
+  assert.include(JSON.stringify(SITE_HEAD.meta), SITE_DESCRIPTION);
   // iOS and high-DPI search previews resolve the touch icon site-wide, alongside the SVG favicon
-  assert.include(JSON.stringify(ROOT_HEAD.links), '"rel":"apple-touch-icon"');
-  assert.include(JSON.stringify(ROOT_HEAD.links), "https://www.remiforge.dev/avatar.jpg");
+  assert.include(JSON.stringify(SITE_HEAD.links), '"rel":"apple-touch-icon"');
+  assert.include(JSON.stringify(SITE_HEAD.links), "https://www.remiforge.dev/avatar.jpg");
   // rel="me" identity links mirror the JSON-LD sameAs profiles for verifiers
-  assert.include(JSON.stringify(ROOT_HEAD.links), '"rel":"me"');
-  assert.include(JSON.stringify(ROOT_HEAD.links), "https://github.com/remi-k-work");
-  assert.include(JSON.stringify(ROOT_HEAD.links), "https://linkedin.com/in/remi-k-work");
+  assert.include(JSON.stringify(SITE_HEAD.links), '"rel":"me"');
+  assert.include(JSON.stringify(SITE_HEAD.links), "https://github.com/remi-k-work");
+  assert.include(JSON.stringify(SITE_HEAD.links), "https://linkedin.com/in/remi-k-work");
   // Site-wide machine-readable discovery: every HTML page advertises the AI index
-  assert.include(JSON.stringify(ROOT_HEAD.links), "https://www.remiforge.dev/llms.txt");
+  assert.include(JSON.stringify(SITE_HEAD.links), "https://www.remiforge.dev/llms.txt");
   // llms.txt auto-discovery link relation
-  assert.include(JSON.stringify(ROOT_HEAD.links), '"rel":"describedby"');
+  assert.include(JSON.stringify(SITE_HEAD.links), '"rel":"describedby"');
   // Author attribution as a followable link
-  assert.include(JSON.stringify(ROOT_HEAD.links), '"rel":"author"');
-  assert.include(JSON.stringify(ROOT_HEAD.links), "https://www.remiforge.dev/");
+  assert.include(JSON.stringify(SITE_HEAD.links), '"rel":"author"');
+  assert.include(JSON.stringify(SITE_HEAD.links), "https://www.remiforge.dev/");
   // The sitemap is declared in-document, not only from robots.txt, so a crawler that lands on a
   // page finds the URL list without fetching the crawl directives first
-  assert.include(JSON.stringify(ROOT_HEAD.links), '"rel":"sitemap"');
-  assert.include(JSON.stringify(ROOT_HEAD.links), "https://www.remiforge.dev/sitemap.xml");
+  assert.include(JSON.stringify(SITE_HEAD.links), '"rel":"sitemap"');
+  assert.include(JSON.stringify(SITE_HEAD.links), "https://www.remiforge.dev/sitemap.xml");
   // An unmatched URL falls back to this head, and TanStack dedupes `meta` by name/property keeping
   // the leaf's value — so a root-level og:url would survive on exactly the pages that have no head
   // of their own and advertise the homepage as their canonical og:URL
-  assert.notInclude(JSON.stringify(ROOT_HEAD.meta), '"property":"og:url"');
-  assert.notInclude(JSON.stringify(ROOT_HEAD.meta), '"name":"twitter:card"');
+  assert.notInclude(JSON.stringify(SITE_HEAD.meta), '"property":"og:url"');
+  assert.notInclude(JSON.stringify(SITE_HEAD.meta), '"name":"twitter:card"');
   // TanStack dedupes link tags only when byte-identical, so a root-level twin alternate would
   // render beside every page's own — advertising the English home twin from a Polish subpage
-  assert.notInclude(JSON.stringify(ROOT_HEAD.links), '"type":"text/markdown"');
+  assert.notInclude(JSON.stringify(SITE_HEAD.links), '"type":"text/markdown"');
 
-  const indexable = homeHead({ experienceList: [], preferredLanguage: "en" });
+  const indexable = homeHead({ experienceList: [], ...translationFor("en") });
   // TanStack reads only top-level meta/links off head results (load-server.js): the shape must stay flat
   assert.isDefined(indexable.meta);
   assert.isDefined(indexable.links);
@@ -51,10 +55,10 @@ it("root metadata defaults to noindex and complete page heads explicitly allow i
   assert.notInclude(JSON.stringify(indexable.meta), "noindex");
   assert.notInclude(JSON.stringify(indexable.meta), '"name":"keywords"');
 
-  const emptyEducation = educationHead({ educationList: [], preferredLanguage: "pl" });
+  const emptyEducation = educationHead({ educationList: [], ...translationFor("pl") });
   assert.include(JSON.stringify(emptyEducation.meta), INDEXABLE_ROBOTS);
 
-  const contact = contactHead({ preferredLanguage: "en" });
+  const contact = contactHead(translationFor("en"));
   assert.include(JSON.stringify(contact.meta), INDEXABLE_ROBOTS);
 });
 
@@ -62,15 +66,15 @@ it("root head carries no JSON-LD, so a page's single block is not duplicated", (
   // TanStack concatenates the scripts of every match in the chain rather than replacing them, so a
   // root-level graph would render beside a page's own. Asserting the root declares none is what
   // keeps the "exactly one block per page" invariant below from silently regressing.
-  assert.notInclude(JSON.stringify(ROOT_HEAD), "ld+json");
+  assert.notInclude(JSON.stringify(SITE_HEAD), "ld+json");
   // The root still declares the site-wide facts every page shares: icons, identity links, and the
   // AI discovery documents an unmatched route needs to point AI fetchers at the document graph
-  assert.include(JSON.stringify(ROOT_HEAD.links), "https://www.remiforge.dev/llms.txt");
+  assert.include(JSON.stringify(SITE_HEAD.links), "https://www.remiforge.dev/llms.txt");
 });
 
 it("the root publishes every AI discovery link without misclassifying it as a page alternate", () => {
-  for (const link of AI_DISCOVERY_LINKS) assert.include(ROOT_HEAD.links, link);
-  assert.isFalse(ROOT_HEAD.links.some(({ rel, type }) => rel === "alternate" && type === "text/plain"));
+  for (const link of AI_DISCOVERY_LINKS) assert.include(SITE_HEAD.links, link);
+  assert.isFalse(SITE_HEAD.links.some(({ rel, type }) => rel === "alternate" && type === "text/plain"));
 });
 
 it("rootHead adds localized not-found metadata while retaining site-wide discovery links", () => {
@@ -127,26 +131,21 @@ it("rootHead recognizes TanStack's internal not-found marker", () => {
 });
 
 it("rootHead hands every document its own head arrays rather than sharing the site-wide ones", () => {
-  // The root head is one declaration rendered into every document on the site. Sharing its arrays
-  // would mean one caller's head reaching into another page's meta and links through the same
-  // reference, which is exactly the mutation the PageHead contract rules out.
+  // Two documents rendered in one process must not share the arrays their head results expose, or
+  // one caller's mutation would reach into another page's meta and links.
   const matches = [{ loaderData: { preferredLanguage: "en" }, status: "success" }] as const;
   const first = rootHead(matches);
   const second = rootHead(matches);
 
-  assert.notStrictEqual(first.meta, ROOT_HEAD.meta);
-  assert.notStrictEqual(first.links, ROOT_HEAD.links);
   assert.notStrictEqual(first.meta, second.meta);
   assert.notStrictEqual(first.links, second.links);
-  // The shared declaration itself is still intact, and the copies carry the same values
-  assert.deepStrictEqual(first.meta, [...ROOT_HEAD.meta]);
-  assert.deepStrictEqual(first.links, [...ROOT_HEAD.links]);
   assert.deepStrictEqual(first.meta, second.meta);
+  assert.deepStrictEqual(first.links, second.links);
 
   // The not-found branch replaces the default page identity in fresh arrays too
   const notFound = rootHead([{ loaderData: { preferredLanguage: "en" }, status: "success" }, { status: "notFound" }]);
-  assert.notStrictEqual(notFound.meta, ROOT_HEAD.meta);
-  assert.notStrictEqual(notFound.links, ROOT_HEAD.links);
+  assert.notStrictEqual(notFound.meta, first.meta);
+  assert.notStrictEqual(notFound.links, first.links);
 });
 
 // The two parameters the serializer writes, and nothing else: a link declaring a third would
@@ -156,7 +155,7 @@ const SERIALIZABLE_PARAMETERS = { type: "type", title: "title" } as const;
 // Every link the site publishes, from every declaration that emits one: the site-wide root head,
 // the AI-index advertisements, one Markdown representation, and the page-level builders.
 const publishedLinks: ReadonlyArray<LinkTag> = [
-  ...ROOT_HEAD.links,
+  ...SITE_HEAD.links,
   markdownRepresentationLink("/index.md"),
   canonicalLink("https://www.remiforge.dev/education"),
   authorLink("https://www.remiforge.dev/"),

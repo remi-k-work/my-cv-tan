@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { Option } from "effect";
-import { absoluteUrl, decodeExperienceSlug, encodeParens, experienceMarkdownPath, experiencePath, httpUrlOption, validatedHref } from "@/domain/urls";
+import { absoluteUrl, decodeExperienceSlug, experienceMarkdownPath, experiencePath, httpUrlOption, validatedHref } from "@/domain/urls";
 
 // These tests pin the URL math the HTML heads, Markdown twins, discovery documents and HTTP
 // responses share. The Link-header serialization itself is covered in links.test.ts.
@@ -35,8 +35,7 @@ it("validatedHref folds an absent authored field into the same None as a refused
 
 it("experience paths encode one URL segment, including parentheses that would close a Markdown destination", () => {
   // encodeURIComponent leaves parentheses raw; the shared helper closes that gap everywhere a path
-  // can be embedded in Markdown or XML.
-  assert.strictEqual(encodeParens("a(b)c"), "a%28b%29c");
+  // can be embedded in Markdown or XML, so a slug's parentheses never break its destination
   assert.strictEqual(experiencePath("role (senior) & more"), "/role%20%28senior%29%20%26%20more");
   // Non-ASCII slugs are percent-encoded rather than emitted raw
   assert.strictEqual(experiencePath("résumé"), "/r%C3%A9sum%C3%A9");

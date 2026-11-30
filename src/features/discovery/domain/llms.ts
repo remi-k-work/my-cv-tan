@@ -38,7 +38,7 @@ import { PAGE_ENTRIES } from "@/features/markdown/domain/catalogue";
 
 const REUSE_NOTE = `Reuse is permitted for search, AI input and AI training (\`Content-Signal: ${CONTENT_SIGNAL}\`).`;
 
-export const AI_NOTES = [
+const AI_NOTES = [
   REUSE_NOTE,
   "Every Markdown twin is an English source document; it does not change with the request's language preferences.",
   "Always cite the clean canonical HTML URL from each document's frontmatter (`canonical:`), not the `.md` URL.",
@@ -58,7 +58,7 @@ const ABOUT_DETAILS = mdBulletList([
 // document is reserved for a file list
 const INDEX_NOTES = mdBulletList(AI_NOTES);
 
-export const SITE_OPENING: ReadonlyArray<string> = [mdHeading(1, SITE_NAME), mdQuote(HOME_TITLE), escapeMd(PERSON_DESCRIPTION)];
+const SITE_OPENING: ReadonlyArray<string> = [mdHeading(1, SITE_NAME), mdQuote(HOME_TITLE), escapeMd(PERSON_DESCRIPTION)];
 
 const PAGES_SECTION = mdTitledSection(
   "Pages",

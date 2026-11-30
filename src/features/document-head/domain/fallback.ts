@@ -3,17 +3,15 @@
 // document is noindex and has none
 
 // services, features, and other libraries
-import { translateFor } from "@/lib/gt-translations";
 import { absoluteUrl } from "@/domain/urls";
 import { canonicalLink } from "@/domain/links";
 
 // types
-import type { PreferredLanguage } from "@/domain/models";
 import type { LinkTag } from "@/domain/links";
+import type { Translation } from "@/domain/models";
 import type { PageHead } from "./models";
 
 // constants
-import { DEFAULT_LANGUAGE } from "@/domain/constants";
 import { NOINDEX_FOLLOW } from "@/domain/http";
 import { BRANDED_TITLE, NOT_FOUND_COPY, UNAVAILABLE_COPY } from "@/domain/site";
 
@@ -28,15 +26,15 @@ const errorHead = (title: string, description: string, links: Array<LinkTag>): P
 });
 
 // A data-unavailable (503) document for a route that is still named: it keeps that route's canonical
-export const unavailableHead = (pagePath: string, preferredLanguage: PreferredLanguage = DEFAULT_LANGUAGE): PageHead => {
-  const localize = translateFor(preferredLanguage);
+export const unavailableHead = (pagePath: string, translation: Translation): PageHead => {
+  const { translate } = translation;
 
-  return errorHead(localize(UNAVAILABLE_COPY.title), localize(UNAVAILABLE_COPY.description), [canonicalLink(absoluteUrl(pagePath))]);
+  return errorHead(translate(UNAVAILABLE_COPY.title), translate(UNAVAILABLE_COPY.description), [canonicalLink(absoluteUrl(pagePath))]);
 };
 
 // A not-found (404) document with no route to name: it publishes no canonical
-export const notFoundHead = (preferredLanguage: PreferredLanguage = DEFAULT_LANGUAGE): PageHead => {
-  const localize = translateFor(preferredLanguage);
+export const notFoundHead = (translation: Translation): PageHead => {
+  const { translate } = translation;
 
-  return errorHead(localize(NOT_FOUND_COPY.title), localize(NOT_FOUND_COPY.description), []);
+  return errorHead(translate(NOT_FOUND_COPY.title), translate(NOT_FOUND_COPY.description), []);
 };

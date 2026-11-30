@@ -23,7 +23,7 @@ import { buildContactMd, buildEducationMd, buildExperienceMd, buildHomeMd } from
 import { twinDocument } from "@/features/markdown/domain/format";
 import { sampleEmployment } from "@/testing/fixtures";
 import { initializeTranslations } from "@/testing/translations";
-import { translateFor } from "@/lib/gt-translations";
+import { translateFor, translationFor } from "@/lib/gt-translations";
 import { graphOf } from "@/features/jsonld/domain/__tests__/fixtures";
 import { metaOf } from "@/features/document-head/domain/__tests__/readers";
 import type { PagePath, PreferredLanguage } from "@/domain/models";
@@ -37,9 +37,9 @@ await initializeTranslations();
 
 it("the head, JSON-LD, Markdown twin and visible detail heading share one experience identity", () => {
   const preferredLanguage = "pl";
-  const seo = experienceSeo({ experience: sampleEmployment, preferredLanguage });
-  const source = experienceSeo({ experience: sampleEmployment, preferredLanguage: DEFAULT_LANGUAGE });
-  const head = experienceHead({ experience: sampleEmployment, preferredLanguage });
+  const seo = experienceSeo({ experience: sampleEmployment, ...translationFor(preferredLanguage) });
+  const source = experienceSeo({ experience: sampleEmployment, ...translationFor(DEFAULT_LANGUAGE) });
+  const head = experienceHead({ experience: sampleEmployment, ...translationFor(preferredLanguage) });
   const graph = graphOf(head.scripts?.[0]?.children);
   const webPage = graph.find((node) => node["@type"] === "WebPage");
   const twin = twinDocument(buildExperienceMd({ seo: source }));
@@ -82,7 +82,7 @@ it("the head, JSON-LD, Markdown twin and visible detail heading share one experi
   assert.strictEqual(primaryImage?.url, metaContent("og:image"));
   assert.include(metaContent("og:image") ?? "", "/images/01-a.webp");
   assert.include(twin, `image: ${JSON.stringify(metaContent("og:image"))}`);
-  assert.include(twin, `image_alt: ${JSON.stringify(experienceImageAlt(source.title, DEFAULT_LANGUAGE))}`);
+  assert.include(twin, `image_alt: ${JSON.stringify(experienceImageAlt(source.title, translateFor(DEFAULT_LANGUAGE)))}`);
 
   // The repository stays structured in both machine-readable representations, not just a body link.
   assert.include(twin, `repository: "https://github.com/example/repo"`);
@@ -111,9 +111,9 @@ it("each static page's head, JSON-LD graph and English twin publish one canonica
   const index = buildLlmsTxt([]);
 
   for (const { path, head: buildHead, twin: buildTwin } of pages) {
-    const copy = staticPageCopy(path, preferredLanguage);
-    const source = staticPageCopy(path, DEFAULT_LANGUAGE);
-    const head = buildHead({ experienceList: [], educationList: [], preferredLanguage });
+    const copy = staticPageCopy(path, translationFor(preferredLanguage));
+    const source = staticPageCopy(path, translationFor(DEFAULT_LANGUAGE));
+    const head = buildHead({ experienceList: [], educationList: [], ...translationFor(preferredLanguage) });
     const twin = twinDocument(buildTwin({ experienceList: [], educationList: [] }));
     const graph = graphOf(head.scripts[0]?.children);
     const pageNode = graph.find(
@@ -248,9 +248,9 @@ it("a page's advertised twin URL is the very URL the twin route answers on", asy
     // Keyed by PagePath rather than listed by hand, so a page added to the catalogue is a compile
     // error here until this test names its head too.
     const heads: Readonly<Record<PagePath, PageHead>> = {
-      "/": homeHead({ experienceList: [], preferredLanguage }),
-      "/education": educationHead({ educationList: [], preferredLanguage }),
-      "/contact": contactHead({ preferredLanguage }),
+      "/": homeHead({ experienceList: [], ...translationFor(preferredLanguage) }),
+      "/education": educationHead({ educationList: [], ...translationFor(preferredLanguage) }),
+      "/contact": contactHead(translationFor(preferredLanguage)),
     };
 
     for (const path of STATIC_PAGE_PATHS) {
@@ -261,11 +261,11 @@ it("a page's advertised twin URL is the very URL the twin route answers on", asy
   }
 
   // The detail page does the same off its SEO record, so the two surfaces agree for every page kind.
-  const detail = experienceHead({ experience: sampleEmployment, preferredLanguage: "en" });
+  const detail = experienceHead({ experience: sampleEmployment, ...translationFor("en") });
   const detailResponse = mdResponse({
     body: "",
-    canonical: experienceSeo({ experience: sampleEmployment, preferredLanguage: "en" }).canonical,
-    markdownPath: experienceSeo({ experience: sampleEmployment, preferredLanguage: "en" }).markdownPath,
+    canonical: experienceSeo({ experience: sampleEmployment, ...translationFor("en") }).canonical,
+    markdownPath: experienceSeo({ experience: sampleEmployment, ...translationFor("en") }).markdownPath,
   });
 
   assert.strictEqual(twinLocationOf(detail), detailResponse.headers.get("Content-Location"), "detail page advertised twin URL");

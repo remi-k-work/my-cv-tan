@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { isCrawlablePath, ROBOTS_DISALLOW_PATHS, ROBOTS_TXT } from "../robots";
+import { isCrawlablePath, ROBOTS_TXT } from "../robots";
 
 it("robots.txt allows content, disallows API endpoints, and advertises the sitemap", async () => {
   const robots = ROBOTS_TXT;
@@ -9,10 +9,8 @@ it("robots.txt allows content, disallows API endpoints, and advertises the sitem
   const directives = robots.split("\n");
   assert.include(directives, "Disallow: /api/");
   assert.notInclude(directives, "Disallow: /api");
-  assert.deepStrictEqual(
-    directives.filter((line) => line.startsWith("Disallow: ")),
-    ROBOTS_DISALLOW_PATHS.map((path) => `Disallow: ${path}`)
-  );
+  // The only disallowed prefix, read back from the document itself
+  assert.deepStrictEqual(directives.filter((line) => line.startsWith("Disallow: ")), ["Disallow: /api/"]);
   const disallowedPrefixes = directives.filter((line) => line.startsWith("Disallow: ")).map((line) => line.slice("Disallow: ".length));
   const isDisallowed = (path: string) => disallowedPrefixes.some((prefix) => path.startsWith(prefix));
   for (const path of ["/api/", "/api/captcha", "/api/rpc/captcha", "/api/rpc/contact-me", "/api/rpc/data"]) {

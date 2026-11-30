@@ -2,7 +2,6 @@
 import { Array, Option, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { isEmployment, partitionExperiences } from "@/features/experience/domain/helpers";
-import { translateFor } from "@/lib/gt-translations";
 import { experienceIdentity, experienceKeywords, experienceLinks, inlineText } from "@/features/experience/domain/seo";
 import {
   breadcrumb,
@@ -17,7 +16,7 @@ import {
 } from "./nodes";
 
 // types
-import type { PageIdentity, PreferredLanguage } from "@/domain/models";
+import type { PageIdentity, Translate, Translation } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
 import type { ExperienceList, ExperienceSeo } from "@/features/experience/domain/models";
 import type { JsonLdNode, JsonLdNodes } from "./models";
@@ -25,22 +24,25 @@ import type { PageNodeType } from "./nodes";
 
 // What the article/item graph reads from an experience's SEO identity; the full record is
 // assignable, but naming the subset keeps the coupling explicit and drift-free
-type ExperienceGraphInput = Pick<ExperienceSeo, "experience" | "preferredLanguage" | "canonical" | "title" | "description" | "screenshot">;
+type ExperienceGraphInput = Pick<ExperienceSeo, "experience" | "preferredLanguage" | "canonical" | "title" | "description" | "screenshot"> & {
+  readonly translate: Translate;
+};
 
 // The page node (and its trail) every content page leads with
-interface PageGraphSpec {
+interface PageGraphSpec extends Translation {
   readonly type: PageNodeType;
   readonly url: string;
   readonly name: string;
   readonly description: string;
-  readonly preferredLanguage: PreferredLanguage;
   readonly mainEntity?: JsonLdNode;
   readonly primaryImageOfPage?: JsonLdNode;
   readonly relatedLinks?: ReadonlyArray<string>;
 }
 
 // The static page graph uses the same title, description, canonical and language as every other surface
-type LocalizedCopy = Pick<PageIdentity, "title" | "description" | "canonical" | "preferredLanguage">;
+type LocalizedCopy = Pick<PageIdentity, "title" | "description" | "canonical" | "preferredLanguage"> & {
+  readonly translate: Translate;
+};
 
 // constants
 import { CONTACT_EMAIL, EXPERIENCE_LIST_ID, GLOBAL_SOCIAL_IMAGE, PERSON_ID, PORTFOLIO_LIST_ID } from "@/domain/site";
@@ -49,7 +51,7 @@ import { CONTACT_EMAIL, EXPERIENCE_LIST_ID, GLOBAL_SOCIAL_IMAGE, PERSON_ID, PORT
 const STATIC_PRIMARY_IMAGE = imageObject(GLOBAL_SOCIAL_IMAGE.src, GLOBAL_SOCIAL_IMAGE.width, GLOBAL_SOCIAL_IMAGE.height);
 
 // Builds the page node and its breadcrumb trail from the canonical identity every other surface cites
-const pageGraph = ({ type, url, name, description, preferredLanguage, mainEntity, primaryImageOfPage, relatedLinks }: PageGraphSpec): JsonLdNodes => [
+const pageGraph = ({ type, url, name, description, preferredLanguage, translate, mainEntity, primaryImageOfPage, relatedLinks }: PageGraphSpec): JsonLdNodes => [
   webPageNode({
     type,
     id: url,
@@ -62,19 +64,19 @@ const pageGraph = ({ type, url, name, description, preferredLanguage, mainEntity
     primaryImageOfPage,
     relatedLinks,
   }),
-  breadcrumb(preferredLanguage, url, name),
+  breadcrumb(translate, url, name),
 ];
 
 const experienceCollection = ({
   id,
   name,
   experiences,
-  preferredLanguage,
+  translation,
 }: {
   readonly id: string;
   readonly name: string;
   readonly experiences: ExperienceList;
-  readonly preferredLanguage: PreferredLanguage;
+  readonly translation: Translation;
 }): Option.Option<JsonLdNode> =>
   Array.match(experiences, {
     onEmpty: () => Option.none(),
@@ -83,26 +85,26 @@ const experienceCollection = ({
         collectionNode({
           id,
           name,
-          preferredLanguage,
+          preferredLanguage: translation.preferredLanguage,
           parts: Array.map(entries, (experience) => {
             // Derive URL and title through the shared identity projection without building unused detail metadata
-            const { canonical, title } = experienceIdentity({ experience, preferredLanguage });
+            const { canonical, title } = experienceIdentity({ experience, ...translation });
             return collectionPartNode(canonical, title);
           }),
         })
       ),
   });
 
-export const experienceCollections = (employment: ExperienceList, projects: ExperienceList, preferredLanguage: PreferredLanguage): JsonLdNodes => {
+export const experienceCollections = (employment: ExperienceList, projects: ExperienceList, translation: Translation): JsonLdNodes => {
   // One translator for both collection names; each part keeps its own translated headline
-  const localize = translateFor(preferredLanguage);
+  const { translate } = translation;
 
   return pipe(
     [
-      [EXPERIENCE_LIST_ID, localize(msg("Experience")), employment],
-      [PORTFOLIO_LIST_ID, localize(msg("Portfolio Projects")), projects],
+      [EXPERIENCE_LIST_ID, translate(msg("Experience")), employment],
+      [PORTFOLIO_LIST_ID, translate(msg("Portfolio Projects")), projects],
     ] as const,
-    Array.map(([id, name, experiences]) => experienceCollection({ id, name, experiences, preferredLanguage })),
+    Array.map(([id, name, experiences]) => experienceCollection({ id, name, experiences, translation })),
     Array.getSomes
   );
 };
@@ -131,6 +133,7 @@ export const educationJsonLd = ({
   canonical: url,
   educationList,
   preferredLanguage,
+  translate,
 }: LocalizedCopy & { readonly educationList: EducationList }): JsonLdNodes => {
   const schools = schoolSubgraph(url, educationList);
 
@@ -141,6 +144,7 @@ export const educationJsonLd = ({
       name: title,
       description,
       preferredLanguage,
+      translate,
       mainEntity: { "@id": PERSON_ID },
       primaryImageOfPage: STATIC_PRIMARY_IMAGE,
     }),
@@ -148,7 +152,7 @@ export const educationJsonLd = ({
   ];
 };
 
-export const contactJsonLd = ({ title, description, canonical: url, preferredLanguage }: LocalizedCopy): JsonLdNodes => {
+export const contactJsonLd = ({ title, description, canonical: url, preferredLanguage, translate }: LocalizedCopy): JsonLdNodes => {
   const contactPointId = `${url}#contact-point`;
 
   return [
@@ -158,6 +162,7 @@ export const contactJsonLd = ({ title, description, canonical: url, preferredLan
       name: title,
       description,
       preferredLanguage,
+      translate,
       mainEntity: { "@id": PERSON_ID },
       primaryImageOfPage: STATIC_PRIMARY_IMAGE,
     }),
@@ -166,7 +171,7 @@ export const contactJsonLd = ({ title, description, canonical: url, preferredLan
   ];
 };
 
-export const experienceJsonLd = ({ experience, preferredLanguage, canonical: url, title, description, screenshot }: ExperienceGraphInput): JsonLdNodes => {
+export const experienceJsonLd = ({ experience, preferredLanguage, translate, canonical: url, title, description, screenshot }: ExperienceGraphInput): JsonLdNodes => {
   const { role, company } = experience;
   const employment = isEmployment(experience);
   const itemId = `${url}#${employment ? "organization-role" : "project"}`;
@@ -208,6 +213,7 @@ export const experienceJsonLd = ({ experience, preferredLanguage, canonical: url
       name: title,
       description,
       preferredLanguage,
+      translate,
       // The page's subject is the item node itself; the item carries the role/project identity
       mainEntity: { "@id": itemId },
       // The social cards fall back to the global banner; the page node must name that same image
@@ -225,9 +231,10 @@ export const homeJsonLd = ({
   canonical,
   experienceList,
   preferredLanguage,
+  translate,
 }: LocalizedCopy & { readonly experienceList: ExperienceList }): JsonLdNodes => {
   const [employment, projects] = partitionExperiences(experienceList);
-  const collections = experienceCollections(employment, projects, preferredLanguage);
+  const collections = experienceCollections(employment, projects, { preferredLanguage, translate });
   const collectionRefs = Array.map(collections, ({ "@id": id }) => ({ "@id": id }));
 
   return [

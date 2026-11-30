@@ -17,7 +17,7 @@ it("resolves localized copy for every static page path", () => {
   for (const pagePath of STATIC_PAGE_PATHS) {
     for (const language of SITE_LANGUAGES) {
       const translate = translateFor(language);
-      const copy = staticPageCopy(pagePath, language);
+      const copy = staticPageCopy(pagePath, { preferredLanguage: language, translate });
 
       assert.strictEqual(copy.path, pagePath);
       assert.strictEqual(copy.mdHref, STATIC_PAGES[pagePath].mdHref);

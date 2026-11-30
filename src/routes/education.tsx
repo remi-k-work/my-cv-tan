@@ -27,7 +27,7 @@ export const Route = createFileRoute("/education")({
       matches,
       matchStatus: match.status,
       fallbackPath: EDUCATION_PATH,
-      build: (data, preferredLanguage) => educationHead({ educationList: data.educationList, preferredLanguage }),
+      build: (data, translation) => educationHead({ educationList: data.educationList, ...translation }),
     }),
   component: EducationPage,
 });

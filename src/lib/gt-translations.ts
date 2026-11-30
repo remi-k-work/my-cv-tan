@@ -5,7 +5,7 @@ import { preferredLanguageFromLocale, translateSource } from "@/domain/helpers";
 
 // types
 import type { Cause } from "effect";
-import type { PreferredLanguage, Translate } from "@/domain/models";
+import type { PreferredLanguage, Translate, Translation } from "@/domain/models";
 
 // An explicit map of allowed dictionaries: each import stays statically analyzable, so the
 // bundler knows exactly which locale files exist instead of widening the glob to the folder
@@ -41,9 +41,13 @@ export const resolveTranslate = (preferredLanguage: PreferredLanguage): Effect.E
       ),
   });
 
-// The synchronous read for `head()` and JSON-LD; an unprimed language reads as identity — the
+// The synchronous read at the request boundary; an unprimed language reads as identity — the
 // English source — matching `headLanguage`'s fallback when the root loader has not resolved a locale
 export const translateFor = (preferredLanguage: PreferredLanguage): Translate => TRANSLATE_CACHE.get(preferredLanguage) ?? translateSource;
+
+// Pairs the language with its translator once, so a head threads one dependency through every
+// builder instead of each builder resolving the cache again
+export const translationFor = (preferredLanguage: PreferredLanguage): Translation => ({ preferredLanguage, translate: translateFor(preferredLanguage) });
 
 // Primes the cache from the root loader on the server and from the client entry before hydration;
 // the committed dictionaries are immutable, so one resolved translate serves the whole process

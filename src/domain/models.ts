@@ -14,6 +14,14 @@ export type PageHighlightsList = typeof PageHighlightsList.Type;
 // own signature, so a source carrying `{placeholders}` resolves and interpolates in one step
 export type Translate = GTFunctionType;
 
+// A language together with the translator resolved for it at the request boundary. Pure builders
+// receive this instead of reading the process-wide cache themselves, so a head is one dependency
+// and tests can translate without priming that cache
+export interface Translation {
+  readonly preferredLanguage: PreferredLanguage;
+  readonly translate: Translate;
+}
+
 // Written facts about a published image. Shared by social cards, JSON-LD and the sitemap so every
 // surface describes the same file with the same dimensions and MIME type
 export interface ImageFacts {

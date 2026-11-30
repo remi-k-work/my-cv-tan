@@ -13,7 +13,7 @@ import { translateSource } from "./helpers";
 import { absoluteUrl } from "./urls";
 
 // types
-import type { PageIdentity, PagePath, PreferredLanguage, Translate } from "./models";
+import type { PageIdentity, PagePath, PreferredLanguage, Translate, Translation } from "./models";
 
 // constants
 import { CONTACT_PATH, DEFAULT_LANGUAGE, EDUCATION_PATH, HOME_PATH } from "./constants";
@@ -107,8 +107,8 @@ const resolveStaticPageCopy = (pagePath: PagePath, preferredLanguage: PreferredL
   };
 };
 
-export const staticPageCopy = (pagePath: PagePath, preferredLanguage: PreferredLanguage): StaticPageCopy =>
-  resolveStaticPageCopy(pagePath, preferredLanguage, translateFor(preferredLanguage));
+export const staticPageCopy = (pagePath: PagePath, translation: Translation): StaticPageCopy =>
+  resolveStaticPageCopy(pagePath, translation.preferredLanguage, translation.translate);
 
 // The machine-readable projection: authored English, independent of whichever locale the request primed
 export const staticPageSource = (pagePath: PagePath): StaticPageCopy => resolveStaticPageCopy(pagePath, DEFAULT_LANGUAGE, translateSource);

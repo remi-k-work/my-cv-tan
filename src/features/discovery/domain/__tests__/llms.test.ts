@@ -1,8 +1,9 @@
 import { assert, it } from "@effect/vitest";
-import { AI_NOTES, buildLlmsTxt, SITE_OPENING, unavailableIndexBody } from "../llms";
+import { buildLlmsTxt, unavailableIndexBody } from "../llms";
 import { escapeMd } from "@/features/markdown/domain/escape";
 import { buildHomeMd } from "@/features/markdown/domain/twins";
 import { twinDocument } from "@/features/markdown/domain/format";
+import { CONTENT_SIGNAL } from "@/domain/discovery";
 import { CONTACT_EMAIL, PERSON_DESCRIPTION } from "@/domain/site";
 import { sampleEmployment } from "@/testing/fixtures";
 
@@ -91,13 +92,15 @@ it("buildLlmsTxt places project entries in the portfolio file list", () => {
 
 it("the index opening escapes its bio the way every other content string is escaped", () => {
   // The bio is authored content landing in the document body, and the home twin renders the very
-  // same string through escapeMd (its intro *is* this bio). These two indexes were the one surface
-  // interpolating it raw, so the contract is pinned here: a block-scoped character a future edit
-  // introduces must be neutralized rather than read as authored structure.
-  assert.strictEqual(SITE_OPENING[2], escapeMd(PERSON_DESCRIPTION));
+  // same string through escapeMd (its intro *is* this bio). Read both surfaces back rather than the
+  // private opening array: a block-scoped character a future edit introduces must be neutralized
+  // rather than read as authored structure.
+  const index = buildLlmsTxt([]);
+  assert.include(index, escapeMd(PERSON_DESCRIPTION));
+  assert.include(twinDocument(buildHomeMd({ experienceList: [] })), escapeMd(PERSON_DESCRIPTION));
   // The escape is transparent for the copy the site ships today, so no reachable prose changed
   assert.strictEqual(escapeMd(PERSON_DESCRIPTION), PERSON_DESCRIPTION);
-  assert.include(buildLlmsTxt([]), PERSON_DESCRIPTION);
+  assert.include(index, PERSON_DESCRIPTION);
 });
 
 it("the index and home twin share one experience listing, with canonical citations only in the index", () => {
@@ -142,6 +145,7 @@ it("the index fallback body names the document and restates the reuse policy", (
 
   assert.include(body, "llms.txt is temporarily unavailable");
   assert.include(body, "required portfolio content could not be loaded");
-  assert.include(body, AI_NOTES[0]);
+  // The fallback restates the same reuse policy the index carries, not a second wording
+  assert.include(body, `Content-Signal: ${CONTENT_SIGNAL}`);
   assert.isTrue(body.endsWith("\n"));
 });

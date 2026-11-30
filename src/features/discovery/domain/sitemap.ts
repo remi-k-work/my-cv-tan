@@ -44,9 +44,10 @@ const experienceImages = (title: string, screenshot: Option.Option<ImageFacts>) 
     Option.getOrElse(Array.empty<string>)
   );
 
-// Reuses each page's SEO identity so sitemap URLs and image metadata cannot drift from HTML or Markdown
-export const buildSitemapXml = (experiences: ExperienceList) => {
-  const staticPageEntries = Array.map(STATIC_PAGE_PATHS, (path) => {
+// The catalogue half of the sitemap is immutable: re-deriving the same page identities and image
+// elements for every request only repeats work, so it is built once at module load
+const CATALOGUE_ENTRIES = [
+  ...Array.map(STATIC_PAGE_PATHS, (path) => {
     const { canonical: loc, title } = staticPageSource(path);
     return {
       path,
@@ -54,8 +55,12 @@ export const buildSitemapXml = (experiences: ExperienceList) => {
       // Resolve the same page identity as HTML and Markdown before projecting its verified image
       images: imageElements(title, GLOBAL_SOCIAL_IMAGE.src),
     };
-  });
-  const downloadEntries = Array.map(DOWNLOADABLE_DOCUMENT_PATHS, (path) => ({ path, loc: absoluteUrl(path), images: Array.empty<string>() }));
+  }),
+  ...Array.map(DOWNLOADABLE_DOCUMENT_PATHS, (path) => ({ path, loc: absoluteUrl(path), images: Array.empty<string>() })),
+];
+
+// Reuses each page's SEO identity so sitemap URLs and image metadata cannot drift from HTML or Markdown
+export const buildSitemapXml = (experiences: ExperienceList) => {
   const experienceEntries = Array.map(experiences, (experience) => {
     const identity = experienceSourceIdentity(experience);
     return {
@@ -67,7 +72,7 @@ export const buildSitemapXml = (experiences: ExperienceList) => {
 
   // Catalogue entries win collisions, and disallowed paths are excluded using the same policy as robots.txt
   const entries = pipe(
-    [...staticPageEntries, ...downloadEntries],
+    CATALOGUE_ENTRIES,
     Array.appendAll(experienceEntries),
     Array.filter(({ path }) => isCrawlablePath(path)),
     Array.dedupeWith((left, right) => left.loc === right.loc)

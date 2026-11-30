@@ -1,10 +1,9 @@
 // services, features, and other libraries
 import { Array, Match, Option, pipe } from "effect";
 import { msg } from "gt-i18n";
-import { translateFor } from "@/lib/gt-translations";
 
 // types
-import type { PreferredLanguage } from "@/domain/models";
+import type { PreferredLanguage, Translate } from "@/domain/models";
 import type { MetaTag, SocialImage, SocialMetaInput } from "./models";
 
 // constants
@@ -12,14 +11,14 @@ import { AUTHOR_URL, GLOBAL_SOCIAL_IMAGE, PUBLISHER_URL, SITE_NAME } from "@/dom
 import { SITE_LANGUAGES } from "@/domain/constants";
 
 // Open Graph locale identifiers are not the site's language codes (en -> en_US)
-export const OPEN_GRAPH_LOCALES = { en: "en_US", pl: "pl_PL" } as const satisfies Record<PreferredLanguage, string>;
+const OPEN_GRAPH_LOCALES = { en: "en_US", pl: "pl_PL" } as const satisfies Record<PreferredLanguage, string>;
 
 // One English source; the dictionary decides how each language describes the same collage
 const GLOBAL_SOCIAL_IMAGE_ALT = msg("Portfolio collage showing web development skills and project screenshots");
 
-export const globalSocialImage = (preferredLanguage: PreferredLanguage): SocialImage => ({
+export const globalSocialImage = (translate: Translate): SocialImage => ({
   ...GLOBAL_SOCIAL_IMAGE,
-  alt: translateFor(preferredLanguage)(GLOBAL_SOCIAL_IMAGE_ALT),
+  alt: translate(GLOBAL_SOCIAL_IMAGE_ALT),
 });
 
 const articleTags = (ogType: "website" | "article", articleSection: SocialMetaInput["articleSection"]): ReadonlyArray<MetaTag> =>

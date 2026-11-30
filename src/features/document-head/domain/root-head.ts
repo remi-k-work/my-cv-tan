@@ -1,11 +1,12 @@
 // services, features, and other libraries
 import { Array } from "effect";
+import { translationFor } from "@/lib/gt-translations";
 import { notFoundHead } from "./fallback";
 import { headLanguage, isNotFoundMatch } from "./route-head";
 import { authorLink } from "@/domain/links";
 
 // types
-import type { PreferredLanguage } from "@/domain/models";
+import type { Translation } from "@/domain/models";
 import type { MetaTag, PageHead } from "./models";
 import type { MatchChain } from "./route-head";
 
@@ -28,7 +29,7 @@ const DEFAULT_ROOT_META: ReadonlyArray<MetaTag> = [
   { name: "robots", content: NOINDEX_FOLLOW },
 ];
 
-export const ROOT_HEAD: PageHead = {
+const ROOT_HEAD: PageHead = {
   meta: [...SHELL_META, ...DEFAULT_ROOT_META],
   links: [
     { rel: "icon", href: "/icon.svg", type: "image/svg+xml" },
@@ -42,8 +43,8 @@ export const ROOT_HEAD: PageHead = {
   scripts: [],
 };
 
-const notFoundRootHead = (preferredLanguage: PreferredLanguage): PageHead => {
-  const fallback = notFoundHead(preferredLanguage);
+const notFoundRootHead = (translation: Translation): PageHead => {
+  const fallback = notFoundHead(translation);
 
   return {
     // The root owns 404 copy for the whole match chain: replace the default page identity instead
@@ -56,7 +57,7 @@ const notFoundRootHead = (preferredLanguage: PreferredLanguage): PageHead => {
 
 // Builds the root head elements, handling root-level not-found fallbacks if matched
 export const rootHead = (matches: MatchChain): PageHead => {
-  if (Array.some(matches, isNotFoundMatch)) return notFoundRootHead(headLanguage(matches));
+  if (Array.some(matches, isNotFoundMatch)) return notFoundRootHead(translationFor(headLanguage(matches)));
 
   // Each document gets its own meta and link arrays; the empty script list is immutable in practice
   return { ...ROOT_HEAD, meta: [...ROOT_HEAD.meta], links: [...ROOT_HEAD.links] };

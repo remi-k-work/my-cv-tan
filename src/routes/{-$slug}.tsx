@@ -36,10 +36,10 @@ export const Route = createFileRoute("/{-$slug}")({
       matches,
       matchStatus: match.status,
       fallbackPath: params.slug ? experiencePath(params.slug) : HOME_PATH,
-      build: (data, preferredLanguage) => {
+      build: (data, translation) => {
         // The loader resolves either an item or a list; both branches produce a full head.
-        if (data.type === "item") return experienceHead({ experience: data.experience, preferredLanguage });
-        return homeHead({ experienceList: data.experienceList, preferredLanguage });
+        if (data.type === "item") return experienceHead({ experience: data.experience, ...translation });
+        return homeHead({ experienceList: data.experienceList, ...translation });
       },
     }),
   component: IndexRoutePage,

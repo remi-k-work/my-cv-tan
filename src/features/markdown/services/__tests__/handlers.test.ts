@@ -4,6 +4,7 @@ import { absoluteUrl, experienceMarkdownPath, experiencePath } from "@/domain/ur
 import { CACHEABLE_HEADERS } from "@/lib/http-response";
 import { contactHandler, educationHandler, experienceHandler, homeHandler } from "../handlers";
 import { contactHead, educationHead, homeHead } from "@/features/document-head/domain/page-head";
+import { translationFor } from "@/lib/gt-translations";
 
 import experienceEn from "@/assets/data/en/experience.json";
 
@@ -50,9 +51,9 @@ it("a served twin's response canonical names the very page its frontmatter cites
 
 it("HTML heads advertise the single English Markdown twin and responses do not claim it is a localized HTML page", async () => {
   const pages = [
-    [homeHandler, (preferredLanguage: PreferredLanguage) => homeHead({ experienceList: [], preferredLanguage })],
-    [educationHandler, (preferredLanguage: PreferredLanguage) => educationHead({ educationList: [], preferredLanguage })],
-    [contactHandler, (preferredLanguage: PreferredLanguage) => contactHead({ preferredLanguage })],
+    [homeHandler, (preferredLanguage: PreferredLanguage) => homeHead({ experienceList: [], ...translationFor(preferredLanguage) })],
+    [educationHandler, (preferredLanguage: PreferredLanguage) => educationHead({ educationList: [], ...translationFor(preferredLanguage) })],
+    [contactHandler, (preferredLanguage: PreferredLanguage) => contactHead(translationFor(preferredLanguage))],
   ] as const;
 
   for (const [handler, headFor] of pages) {

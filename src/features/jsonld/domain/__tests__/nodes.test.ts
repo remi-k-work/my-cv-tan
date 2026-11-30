@@ -17,6 +17,7 @@ import {
 import { HOME_URL, PERSON_ID, PUBLISHER_ID, WEBSITE_ID } from "@/domain/site";
 import { STATIC_PAGES } from "@/domain/pages";
 import { HOME_PATH } from "@/domain/constants";
+import { translateFor } from "@/lib/gt-translations";
 import { initializeTranslations } from "@/testing/translations";
 import type { PreferredLanguage } from "@/domain/models";
 
@@ -113,7 +114,7 @@ it("imageObject builds a sized ImageObject", () => {
 });
 
 it("breadcrumb builds a two-item trail with the catalogue home label", () => {
-  const trail = breadcrumb(language, "https://www.remiforge.dev/test", "Test Page");
+  const trail = breadcrumb(translateFor(language), "https://www.remiforge.dev/test", "Test Page");
 
   assert.deepStrictEqual(trail, {
     "@type": "BreadcrumbList",
@@ -128,7 +129,7 @@ it("breadcrumb builds a two-item trail with the catalogue home label", () => {
 });
 
 it("breadcrumb uses the Polish label for pl", () => {
-  const trail = breadcrumb("pl", "https://www.remiforge.dev/test", "Strona");
+  const trail = breadcrumb(translateFor("pl"), "https://www.remiforge.dev/test", "Strona");
   assert.deepStrictEqual(trail.itemListElement?.[0]?.name, "Strona główna");
 });
 

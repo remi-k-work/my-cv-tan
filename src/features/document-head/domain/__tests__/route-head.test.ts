@@ -3,6 +3,7 @@ import { headLanguage, headRobots, routeHead } from "../route-head";
 import { rootHead } from "../root-head";
 import { homeHead } from "../page-head";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/http";
+import { translationFor } from "@/lib/gt-translations";
 import { initializeTranslations } from "@/testing/translations";
 
 import type { PageHead } from "../models";
@@ -20,7 +21,7 @@ it("routeHead keeps a canonical noindex fallback when loader data is missing", (
     matches: [],
     matchStatus: "success",
     fallbackPath: "/contact",
-    build: () => homeHead({ experienceList: [], preferredLanguage: "en" }),
+    build: () => homeHead({ experienceList: [], ...translationFor("en") }),
   });
 
   assert.deepStrictEqual(
@@ -56,7 +57,7 @@ it("routeHead leaves not-found metadata to the root boundary, even with stale lo
   let builderCalled = false;
   const build = () => {
     builderCalled = true;
-    return homeHead({ experienceList: [], preferredLanguage: "en" });
+    return homeHead({ experienceList: [], ...translationFor("en") });
   };
 
   const notFound = routeHead({
@@ -168,7 +169,8 @@ it("routeHead suppresses a stale successful leaf while another match is pending"
 });
 
 it("routeHead delegates to the builder when loader data is present, resolving language from matches", () => {
-  const build = (loaderData: { readonly title: string }, preferredLanguage: "en" | "pl") => pageHeadFromInput(loaderData.title, preferredLanguage);
+  const build = (loaderData: { readonly title: string }, translation: { readonly preferredLanguage: "en" | "pl" }) =>
+    pageHeadFromInput(loaderData.title, translation.preferredLanguage);
   const matches = [
     { loaderData: { preferredLanguage: "pl" }, status: "success" },
     { loaderData: { title: "Custom" }, status: "success" },

@@ -6,9 +6,10 @@ import { escapeMd } from "../escape";
 import { experienceSeo } from "@/features/experience/domain/seo";
 import { BRANDED_TITLE, NOT_FOUND_COPY } from "@/domain/site";
 import { sampleEmployment } from "@/testing/fixtures";
+import { translationFor } from "@/lib/gt-translations";
 
 it("the experience twin renders frontmatter, H1, skills and links without repeated crawler instructions", () => {
-  const md = twinDocument(buildExperienceMd({ seo: experienceSeo({ experience: sampleEmployment, preferredLanguage: "en" }) }));
+  const md = twinDocument(buildExperienceMd({ seo: experienceSeo({ experience: sampleEmployment, ...translationFor("en") }) }));
   assert.include(md, `canonical: "https://www.remiforge.dev/sample-role"`);
   // author mirrors the HTML author meta on every twin
   assert.include(md, `author: "Remi Forge"`);
@@ -44,12 +45,12 @@ it("the experience twin renders frontmatter, H1, skills and links without repeat
 
 it("experience Markdown canonical encodes a slug as one path segment", () => {
   const experience = { ...sampleEmployment, slug: "résumé & more" };
-  const md = twinDocument(buildExperienceMd({ seo: experienceSeo({ experience, preferredLanguage: "en" }) }));
+  const md = twinDocument(buildExperienceMd({ seo: experienceSeo({ experience, ...translationFor("en") }) }));
   assert.include(md, `canonical: "https://www.remiforge.dev/r%C3%A9sum%C3%A9%20%26%20more"`);
 });
 
 it("the experience twin omits the Links section when the experience has no links", () => {
-  const md = twinDocument(buildExperienceMd({ seo: experienceSeo({ experience: { ...sampleEmployment, gitHubLink: undefined }, preferredLanguage: "en" }) }));
+  const md = twinDocument(buildExperienceMd({ seo: experienceSeo({ experience: { ...sampleEmployment, gitHubLink: undefined }, ...translationFor("en") }) }));
   assert.include(md, `## Skills Used`);
   assert.notInclude(md, `## Links`);
 });
@@ -63,7 +64,7 @@ it("an experience without optional content publishes neither empty facts nor emp
     liveLink: undefined,
     videoLink: undefined,
   };
-  const { facts, body } = buildExperienceMd({ seo: experienceSeo({ experience: bare, preferredLanguage: "en" }) });
+  const { facts, body } = buildExperienceMd({ seo: experienceSeo({ experience: bare, ...translationFor("en") }) });
 
   for (const key of ["skills", "repository", "live", "video", "image", "image_alt", "image_type", "image_width", "image_height"]) {
     assert.isFalse(key in facts, `${key} must be absent rather than empty`);
@@ -79,7 +80,7 @@ it("experience link builders drop destinations that are not http(s) URLs", () =>
     buildExperienceMd({
       seo: experienceSeo({
         experience: { ...sampleEmployment, gitHubLink: "javascript:alert(1)", liveLink: "ftp://example.com/file" },
-        preferredLanguage: "en",
+        ...translationFor("en"),
       }),
     })
   );
@@ -95,7 +96,7 @@ it("experience link builders drop destinations that are not http(s) URLs", () =>
 it("experience link labels are fixed English labels", () => {
   const everyLink = { ...sampleEmployment, liveLink: "https://example.com/live", videoLink: "https://example.com/video" };
 
-  const md = twinDocument(buildExperienceMd({ seo: experienceSeo({ experience: everyLink, preferredLanguage: "en" }) }));
+  const md = twinDocument(buildExperienceMd({ seo: experienceSeo({ experience: everyLink, ...translationFor("en") }) }));
   assert.include(md, "[GitHub Repo](https://github.com/example/repo)");
   assert.include(md, "[Live Link](https://example.com/live)");
   assert.include(md, "[Watch Video](https://example.com/video)");
@@ -134,7 +135,7 @@ it("authored prose beginning with an indent cannot revive the marker its indent 
   // four-space or tab marker literal, so trimming it away published a live heading, bullet or
   // delimiter row: authored prose beginning with "    # x" forged a second H1 in the twin body.
   const twin = buildExperienceMd({
-    seo: experienceSeo({ experience: { ...sampleEmployment, txt: "    # Injected heading\n\n    - forged bullet" }, preferredLanguage: "en" }),
+    seo: experienceSeo({ experience: { ...sampleEmployment, txt: "    # Injected heading\n\n    - forged bullet" }, ...translationFor("en") }),
   });
 
   assert.include(twin.body, "\\# Injected heading");
@@ -149,7 +150,7 @@ it("buildExperienceMd deduplicates repeated skills after normalizing whitespace 
     buildExperienceMd({
       seo: experienceSeo({
         experience: { ...sampleEmployment, skillsUsed: ["TypeScript", "React", "  TypeScript\n "] },
-        preferredLanguage: "en",
+        ...translationFor("en"),
       }),
     })
   );
@@ -160,7 +161,7 @@ it("buildExperienceMd deduplicates repeated skills after normalizing whitespace 
 
 it("buildExperienceMd normalizes layout whitespace in single-line frontmatter facts", () => {
   const experience = { ...sampleEmployment, role: "  Full-Stack\nDeveloper ", company: "Sample\t Co ", year: " Mar\n2026 " };
-  const twin = buildExperienceMd({ seo: experienceSeo({ experience, preferredLanguage: "en" }) });
+  const twin = buildExperienceMd({ seo: experienceSeo({ experience, ...translationFor("en") }) });
 
   assert.strictEqual(twin.facts.role, "Full-Stack Developer");
   assert.strictEqual(twin.facts.company, "Sample Co");

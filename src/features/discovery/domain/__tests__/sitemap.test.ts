@@ -2,7 +2,6 @@ import { assert, it } from "@effect/vitest";
 import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { GLOBAL_SOCIAL_IMAGE } from "@/domain/site";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/discovery";
-import { experiencePath } from "@/domain/urls";
 import { buildSitemapXml } from "../sitemap";
 import { sitemapResponse, sitemapUnavailableResponse } from "@/lib/http-response";
 import { isCrawlablePath } from "../robots";

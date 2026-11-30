@@ -1,9 +1,11 @@
 // services, features, and other libraries
 import { Array, Option, Schema, pipe } from "effect";
 import { PreferredLanguage } from "@/domain/models";
+import { translationFor } from "@/lib/gt-translations";
 import { unavailableHead } from "./fallback";
 
 // types
+import type { Translation } from "@/domain/models";
 import type { PageHead } from "./models";
 
 // The route statuses a TanStack match reports
@@ -20,7 +22,7 @@ interface RouteHeadSpec<TData> {
   readonly matches: MatchChain;
   readonly matchStatus: RouteStatus;
   readonly fallbackPath: string;
-  readonly build: (loaderData: NonNullable<TData>, preferredLanguage: PreferredLanguage) => PageHead;
+  readonly build: (loaderData: NonNullable<TData>, translation: Translation) => PageHead;
 }
 
 // constants
@@ -59,14 +61,15 @@ export const routeHead = <TData>({ loaderData, matches, matchStatus, fallbackPat
   // Root boundary owns 404 metadata so stale leaf data cannot overwrite a not-found state
   if (hasNotFound(matchStatus, matches)) return emptyHead();
 
-  const preferredLanguage = headLanguage(matches);
+  // Resolve the translator once at the request boundary; every pure builder below receives it
+  const translation = translationFor(headLanguage(matches));
 
   // The one indexability check headRobots shares, so the HTML and HTTP directives cannot drift:
   // a stale leaf (pending/error) or an unresolved loader keeps the fail-closed noindex head
   return pipe(
     Option.fromNullishOr(loaderData),
     Option.filter(() => isIndexableMatchChain(matches)),
-    Option.map((data) => build(data, preferredLanguage)),
-    Option.getOrElse(() => unavailableHead(fallbackPath, preferredLanguage))
+    Option.map((data) => build(data, translation)),
+    Option.getOrElse(() => unavailableHead(fallbackPath, translation))
   );
 };

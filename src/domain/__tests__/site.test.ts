@@ -13,7 +13,6 @@ import {
   CONTACT_EMAIL,
   GLOBAL_SOCIAL_IMAGE,
   HOME_COUNTRY,
-  HOME_COUNTRY_NAME,
   HOME_LOCALITY,
   HOME_TITLE,
   HOME_URL,
@@ -90,17 +89,18 @@ it("the authored copy fits inside the length limits the meta tags are read under
 
 it("the location and role claims stay consistent with the title the site publishes itself under", () => {
   // The homepage title, the Person jobTitle and the PostalAddress are three independent claims an
-  // AI reader cross-checks; a drift between them is a contradiction it can cite back.
+  // AI reader cross-checks; a drift between them is a contradiction it can cite back. The country
+  // name is pinned here rather than imported so the test states the claim it checks.
+  const countryName = "Poland";
   assert.strictEqual(JOB_TITLE, "Web Developer");
   assert.include(HOME_TITLE, JOB_TITLE);
   assert.include(HOME_TITLE, HOME_LOCALITY);
-  assert.include(HOME_TITLE, HOME_COUNTRY_NAME);
-  assert.include(SITE_DESCRIPTION, HOME_COUNTRY_NAME);
+  assert.include(HOME_TITLE, countryName);
+  assert.include(SITE_DESCRIPTION, countryName);
 
   // The country code and its name must name the same country, or the PostalAddress contradicts
   // the human-readable location every other surface prints.
   assert.strictEqual(HOME_COUNTRY, "PL");
-  assert.strictEqual(HOME_COUNTRY_NAME, "Poland");
 
   // knowsAbout is published as JSON-LD, so it must be a non-empty set of distinct topics.
   assert.isTrue(KNOWS_ABOUT.length > 0);
