@@ -7,7 +7,7 @@ import { CACHEABLE_HEADERS } from "@/lib/http-response";
 import { buildLlmsTxt } from "@/features/discovery/domain/llms";
 import { NOINDEX_FOLLOW } from "@/domain/http";
 import { sampleEmployment } from "@/testing/fixtures";
-import { Discovery } from "../llms";
+import { LlmsTxt } from "../llms";
 import { DEFAULT_LANGUAGE } from "@/domain/constants";
 
 // types
@@ -29,15 +29,15 @@ const availableDatasets = (reads: Array<PreferredLanguage>) => ({
   educationList: () => Effect.succeed([]),
 });
 
-const testLayer = (datasets: Datasets["Service"]) => Discovery.layer.pipe(Layer.provide(Layer.succeed(Datasets, datasets)));
+const testLayer = (datasets: Datasets["Service"]) => LlmsTxt.layer.pipe(Layer.provide(Layer.succeed(Datasets, datasets)));
 
-it.effect("the Discovery AI index re-reads English source content into fresh cacheable responses", () => {
+it.effect("the llms.txt AI index re-reads English source content into fresh cacheable responses", () => {
   const reads: Array<PreferredLanguage> = [];
 
   return Effect.gen(function* () {
-    const discovery = yield* Discovery;
-    const first = yield* discovery.document;
-    const second = yield* discovery.document;
+    const llms = yield* LlmsTxt;
+    const first = yield* llms.document;
+    const second = yield* llms.document;
 
     assert.notStrictEqual(first, second);
     assert.deepStrictEqual(reads, [DEFAULT_LANGUAGE, DEFAULT_LANGUAGE]);
@@ -55,11 +55,11 @@ it.effect("the Discovery AI index re-reads English source content into fresh cac
   }).pipe(Effect.provide(testLayer(availableDatasets(reads))));
 });
 
-it.effect("the Discovery index recovers required-data failures as fresh non-cacheable 503 responses", () =>
+it.effect("the llms.txt index recovers required-data failures as fresh non-cacheable 503 responses", () =>
   Effect.gen(function* () {
-    const discovery = yield* Discovery;
-    const first = yield* discovery.document;
-    const second = yield* discovery.document;
+    const llms = yield* LlmsTxt;
+    const first = yield* llms.document;
+    const second = yield* llms.document;
     assert.notStrictEqual(first, second);
 
     for (const response of [first, second]) {

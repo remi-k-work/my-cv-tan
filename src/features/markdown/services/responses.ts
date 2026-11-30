@@ -6,8 +6,7 @@ import { canonicalLink, joinLinkHeader } from "@/domain/links";
 
 // constants
 import { AI_DISCOVERY_LINK_HEADER, AI_DISCOVERY_LINKS } from "@/domain/links";
-import { CACHEABLE_HEADERS, SERVICE_UNAVAILABLE_HEADERS, UNAVAILABLE_HEADERS } from "@/lib/http-response";
-import { SOURCE_DOCUMENT_HEADERS } from "@/lib/http-response";
+import { CACHEABLE_HEADERS, SERVICE_UNAVAILABLE_HEADERS, SOURCE_DOCUMENT_HEADERS, UNAVAILABLE_HEADERS } from "@/lib/http-response";
 
 const MD_CONTENT_TYPE = "text/markdown; charset=utf-8";
 

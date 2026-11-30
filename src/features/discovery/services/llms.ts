@@ -9,15 +9,15 @@ import { buildLlmsTxt, unavailableIndexBody } from "@/features/discovery/domain/
 import { DEFAULT_LANGUAGE } from "@/domain/constants";
 import { LLMS_TXT_INDEX } from "@/domain/discovery";
 
-// Encapsulates the AI discovery index against the Datasets service for testability and runtime composition
-export class Discovery extends Context.Service<
-  Discovery,
+// Encapsulates the llms.txt AI index against the Datasets service for testability and runtime composition
+export class LlmsTxt extends Context.Service<
+  LlmsTxt,
   {
     readonly document: Effect.Effect<Response>;
   }
->()("my-cv-v4-tan/features/discovery/services/Discovery") {
+>()("my-cv-v4-tan/features/discovery/services/LlmsTxt") {
   static readonly layer = Layer.effect(
-    Discovery,
+    LlmsTxt,
     Effect.gen(function* () {
       const { experienceList } = yield* Datasets;
 
@@ -28,10 +28,10 @@ export class Discovery extends Context.Service<
           () => "[LLMS.TXT]",
           () => txtUnavailableResponse(unavailableIndexBody(LLMS_TXT_INDEX.name), LLMS_TXT_INDEX.url)
         ),
-        Effect.withSpan("Discovery.document")
+        Effect.withSpan("LlmsTxt.document")
       );
 
-      return Discovery.of({ document });
+      return LlmsTxt.of({ document });
     })
   );
 }
