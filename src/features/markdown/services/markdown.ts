@@ -31,7 +31,7 @@ const notFoundTwin = (slug: Option.Option<string>) => mdNotFoundResponse(twinDoc
 export class Markdown extends Context.Service<
   Markdown,
   {
-    readonly page: (pagePath: PagePath) => Document;
+    readonly pages: Record<PagePath, Document>;
     readonly experience: Document;
   }
 >()("my-cv-v4-tan/features/markdown/services/Markdown") {
@@ -77,7 +77,7 @@ export class Markdown extends Context.Service<
       );
 
       return Markdown.of({
-        page: (pagePath: PagePath) => pages[pagePath],
+        pages,
         experience,
       });
     })

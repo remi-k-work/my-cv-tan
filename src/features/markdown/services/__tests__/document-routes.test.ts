@@ -2,7 +2,11 @@ import { assert, it } from "@effect/vitest";
 import { INDEXABLE_ROBOTS } from "@/domain/http";
 import { absoluteUrl, experienceMarkdownPath, experiencePath } from "@/domain/urls";
 import { CACHEABLE_HEADERS } from "@/lib/http-response";
-import { contactHandler, educationHandler, experienceHandler, homeHandler } from "../handlers";
+import { Route as ContactMdRoute } from "@/routes/contact[.]md";
+import { Route as EducationMdRoute } from "@/routes/education[.]md";
+import { Route as ExperienceMdRoute } from "@/routes/{$slug}[.]md";
+import { Route as HomeMdRoute } from "@/routes/index[.]md";
+import { routeHandler } from "@/testing/route-handlers";
 import { contactHead, educationHead, homeHead } from "@/features/document-head/domain/page-head";
 import { translationFor } from "@/lib/gt-translations";
 
@@ -10,6 +14,12 @@ import experienceEn from "@/assets/data/en/experience.json";
 
 // types
 import type { PreferredLanguage } from "@/domain/models";
+
+// The routes are the public surface; read the handler each one actually binds
+const homeHandler = routeHandler(HomeMdRoute);
+const educationHandler = routeHandler(EducationMdRoute);
+const contactHandler = routeHandler(ContactMdRoute);
+const experienceHandler = routeHandler(ExperienceMdRoute);
 
 const firstSlug = experienceEn[0]!.slug;
 

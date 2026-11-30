@@ -2,6 +2,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 // services, features, and other libraries
-import { contactHandler } from "@/features/markdown/services/handlers";
+import { documentRoute } from "@/lib/server-route";
+import { Markdown } from "@/features/markdown/services/markdown";
 
-export const Route = createFileRoute("/contact.md")({ server: { handlers: { GET: contactHandler, HEAD: contactHandler } } });
+// constants
+import { CONTACT_PATH } from "@/domain/constants";
+
+const handler = documentRoute((request) => Markdown.use((markdown) => markdown.pages[CONTACT_PATH](request)));
+
+export const Route = createFileRoute("/contact.md")({ server: { handlers: { GET: handler, HEAD: handler } } });

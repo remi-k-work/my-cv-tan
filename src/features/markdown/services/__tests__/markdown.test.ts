@@ -25,7 +25,7 @@ const testLayer = (datasets: Datasets["Service"]) => Markdown.layer.pipe(Layer.p
 it.effect("Markdown.layer composes its dataset dependency and serves an English source document", () =>
   Effect.gen(function* () {
     const markdown = yield* Markdown;
-    const response = yield* markdown.page(HOME_PATH)(new Request("https://www.remiforge.dev/index.md?lang=pl"));
+    const response = yield* markdown.pages[HOME_PATH](new Request("https://www.remiforge.dev/index.md?lang=pl"));
 
     assert.strictEqual(response.status, 200);
     assert.strictEqual(response.headers.get("Content-Language"), "en");
@@ -50,7 +50,7 @@ it.effect("Markdown page and experience documents recover required-data failures
   Effect.gen(function* () {
     const markdown = yield* Markdown;
     const responses = [
-      [yield* markdown.page(HOME_PATH)(new Request("https://www.remiforge.dev/index.md?lang=en")), "https://www.remiforge.dev/index.md"],
+      [yield* markdown.pages[HOME_PATH](new Request("https://www.remiforge.dev/index.md?lang=en")), "https://www.remiforge.dev/index.md"],
       [yield* markdown.experience(new Request("https://www.remiforge.dev/sample-role.md?lang=en")), "https://www.remiforge.dev/sample-role.md"],
     ] as const;
 
