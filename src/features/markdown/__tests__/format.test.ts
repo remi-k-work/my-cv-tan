@@ -83,10 +83,10 @@ it("mdProfileLinks renders one explicit Markdown link per profile", () => {
   assert.deepStrictEqual(lines, ["[GitHub](https://github.com/remi-k-work)", "[LinkedIn](https://linkedin.com/in/remi-k-work)"]);
 });
 
-it("mdDocumentLinks makes every href absolute", () => {
+it("mdDocumentLinks makes every path absolute", () => {
   const docs = [
-    { label: "CV (English)", href: "/my-cv.pdf" },
-    { label: "Certificates", href: "/my-certificates.pdf" },
+    { label: "CV (English)", path: "/my-cv.pdf" },
+    { label: "Certificates", path: "/my-certificates.pdf" },
   ];
   const result = mdDocumentLinks(docs);
   // mdDocumentLinks returns one joined bullet-list string

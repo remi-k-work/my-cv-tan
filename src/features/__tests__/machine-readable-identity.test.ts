@@ -187,7 +187,7 @@ it("every advertised download is published by the sitemap, the AI index and the 
   const twin = twinDocument(buildEducationMd({ educationList: [] }));
 
   for (const document of DOWNLOADABLE_DOCUMENTS) {
-    const url = absoluteUrl(document.href);
+    const url = absoluteUrl(document.path);
 
     assert.include(sitemap, `<loc>${url}</loc>`);
     // The AI index renders it as a Markdown link under "Optional", the shared download list
@@ -210,9 +210,7 @@ it("every authored experience reaches the sitemap, the AI index and the home twi
   const home = twinDocument(buildHomeMd({ experienceList: experiences }));
 
   const expectedCanonicals = new Set(experiences.map((experience) => experienceSourceIdentity(experience).canonical));
-  const expectedTwins = new Set(
-    experiences.map((experience) => absoluteUrl(experienceSourceIdentity(experience).markdownPath))
-  );
+  const expectedTwins = new Set(experiences.map((experience) => absoluteUrl(experienceSourceIdentity(experience).markdownPath)));
   assert.strictEqual(expectedCanonicals.size, experiences.length, "the authored catalogue has duplicate canonical URLs");
   assert.strictEqual(expectedTwins.size, experiences.length, "the authored catalogue has duplicate twin URLs");
 
@@ -220,18 +218,14 @@ it("every authored experience reaches the sitemap, the AI index and the home twi
   const sitemapLocations = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => match[1]!);
   const nonExperienceLocations = new Set([
     ...STATIC_PAGE_PATHS.map((path) => absoluteUrl(path)),
-    ...DOWNLOADABLE_DOCUMENTS.map(({ href }) => absoluteUrl(href)),
+    ...DOWNLOADABLE_DOCUMENTS.map(({ path }) => absoluteUrl(path)),
   ]);
   assert.deepStrictEqual(new Set(sitemapLocations.filter((location) => !nonExperienceLocations.has(location))), expectedCanonicals);
 
   // AI index and home twin: remove the static page twins, then compare the remaining Markdown links
   const pageTwinUrls = new Set(STATIC_PAGE_PATHS.map((path) => absoluteUrl(STATIC_PAGES[path].mdHref)));
   const detailTwinsIn = (document: string) =>
-    new Set(
-      Array.from(document.matchAll(/\]\((https:\/\/[^)\s]+\.md)\)/g), (match) => match[1]!).filter(
-        (url) => !pageTwinUrls.has(url)
-      )
-    );
+    new Set(Array.from(document.matchAll(/\]\((https:\/\/[^)\s]+\.md)\)/g), (match) => match[1]!).filter((url) => !pageTwinUrls.has(url)));
   assert.deepStrictEqual(detailTwinsIn(index), expectedTwins);
   assert.deepStrictEqual(detailTwinsIn(home), expectedTwins);
 });

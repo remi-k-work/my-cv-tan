@@ -45,12 +45,9 @@ const isIndexableMatchChain = (matches: MatchChain): boolean =>
   // Root loader data may still be resolving while headLanguage uses its safe English fallback
   matches.length > 1 &&
   matches.every((match) => match.status === "success" && !isNotFoundMatch(match)) &&
-  matches
-    .slice(1)
-    .every(({ loaderData }) => loaderData !== null && loaderData !== undefined);
+  matches.slice(1).every(({ loaderData }) => loaderData !== null && loaderData !== undefined);
 
 export const headRobots = (matches: MatchChain) => (isIndexableMatchChain(matches) ? INDEXABLE_ROBOTS : NOINDEX_FOLLOW);
-
 const hasNotFound = (matchStatus: RouteStatus, matches: MatchChain): boolean => matchStatus === "notFound" || matches.some(isNotFoundMatch);
 
 // Builds route head metadata, suppressing stale data on errors and delegating 404s to root

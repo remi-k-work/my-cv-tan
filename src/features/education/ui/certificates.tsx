@@ -1,5 +1,6 @@
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
+import { Array } from "effect";
 import { useGT } from "gt-tanstack-start";
 import { motion } from "motion/react";
 import { useTilt } from "@/features/experience/hooks/use-tilt";
@@ -22,12 +23,11 @@ interface CertificateSheetProps {
 }
 
 // constants
-import { CERTIFICATES_HREF } from "@/domain/public-documents";
+import { DOWNLOADABLE_DOCUMENTS } from "@/domain/public-documents";
 
 const CERTIFICATES = [
   { src: artcom, width: 1222, height: 870, alt: "ARTCOM" },
   { src: alcc, width: 1222, height: 870, alt: "ALCC" },
-  // The two Pratt sheets are the same award in two spellings, so each names its own document
   { src: prattOrig, width: 1222, height: 870, alt: "Pratt — original certificate" },
   { src: prattTrans, width: 1694, height: 870, alt: "Pratt — transcript" },
 ] as const satisfies ReadonlyArray<CertificateSheetProps>;
@@ -61,7 +61,13 @@ export function Certificates() {
 
   return (
     <PageSection title={gt("My Certificates")}>
-      <a className="space-y-4" href={CERTIFICATES_HREF} target="_blank" rel="noopener noreferrer" aria-label={gt("View Certificates PDF")}>
+      <a
+        className="space-y-4"
+        href={Array.findFirst(DOWNLOADABLE_DOCUMENTS, ({ label }) => label === "Certificates").valueOrUndefined?.path}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={gt("View Certificates PDF")}
+      >
         {CERTIFICATES.map((cert) => (
           <CertificateSheet key={cert.src} {...cert} />
         ))}

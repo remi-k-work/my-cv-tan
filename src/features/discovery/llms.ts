@@ -14,7 +14,7 @@ import {
   mdQuote,
   mdTitledSection,
 } from "@/features/markdown/format";
-import { indexLines, AI_INDEX_PAGE_ENTRIES } from "@/features/markdown/index-entries";
+import { indexLines } from "@/features/markdown/index-entries";
 
 // types
 import type { ExperienceList } from "@/features/experience/domain/models";
@@ -34,6 +34,7 @@ import {
   SOCIAL_PROFILES,
 } from "@/domain/site";
 import { SITE_LANGUAGE_NAMES } from "@/domain/language";
+import { AI_INDEX_PAGE_ENTRIES } from "@/features/markdown/index-entries";
 import { AI_NOTES } from "./constants";
 
 const ABOUT_DETAILS = mdBulletList([

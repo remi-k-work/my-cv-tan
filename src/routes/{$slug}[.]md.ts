@@ -2,7 +2,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 // services, features, and other libraries
-import { machineRoute } from "@/lib/server-route";
+import { machineHandlers } from "@/lib/server-route.server";
 import { Markdown } from "@/features/markdown/services/markdown";
 
-export const Route = createFileRoute("/{$slug}.md")(machineRoute((request) => Markdown.use((markdown) => markdown.experience(request))));
+export const Route = createFileRoute("/{$slug}.md")({
+  server: {
+    handlers: machineHandlers((request) => Markdown.use((markdown) => markdown.experience(request))),
+  },
+});

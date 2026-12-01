@@ -2,7 +2,8 @@
 import { Array, Option, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { isEmployment, partitionExperiences } from "@/features/experience/domain/helpers";
-import { experienceIdentity, experienceKeywords, experienceLinks, } from "@/features/experience/domain/seo"; import { inlineText } from "@/domain/helpers";
+import { experienceIdentity, experienceKeywords, experienceLinks } from "@/features/experience/domain/seo";
+import { inlineText } from "@/domain/helpers";
 import {
   breadcrumb,
   collectionNode,
@@ -141,7 +142,13 @@ export const educationJsonLd = ({
   ];
 };
 
-export const contactJsonLd = ({ title, description, canonical: url, language, translate }: Localized<Pick<PageIdentity, "title" | "description" | "canonical">>): JsonLdNodes => {
+export const contactJsonLd = ({
+  title,
+  description,
+  canonical: url,
+  language,
+  translate,
+}: Localized<Pick<PageIdentity, "title" | "description" | "canonical">>): JsonLdNodes => {
   const contactPointId = `${url}#contact-point`;
 
   return [
@@ -160,7 +167,15 @@ export const contactJsonLd = ({ title, description, canonical: url, language, tr
   ];
 };
 
-export const experienceJsonLd = ({ experience, language, translate, canonical: url, title, description, screenshot }: Localized<Pick<ExperienceSeo, "experience" | "canonical" | "title" | "description" | "screenshot">>): JsonLdNodes => {
+export const experienceJsonLd = ({
+  experience,
+  language,
+  translate,
+  canonical: url,
+  title,
+  description,
+  screenshot,
+}: Localized<Pick<ExperienceSeo, "experience" | "canonical" | "title" | "description" | "screenshot">>): JsonLdNodes => {
   const { role, company } = experience;
   const employment = isEmployment(experience);
   const itemId = `${url}#${employment ? "organization-role" : "project"}`;

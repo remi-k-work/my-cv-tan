@@ -2,7 +2,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 // services, features, and other libraries
-import { machineRoute } from "@/lib/server-route";
+import { machineHandlers } from "@/lib/server-route.server";
 import { DiscoveryDocuments } from "@/features/discovery/services/documents";
 
-export const Route = createFileRoute("/sitemap.xml")(machineRoute(() => DiscoveryDocuments.use((documents) => documents.sitemap)));
+export const Route = createFileRoute("/sitemap.xml")({
+  server: {
+    handlers: machineHandlers(() => DiscoveryDocuments.use((documents) => documents.sitemap)),
+  },
+});

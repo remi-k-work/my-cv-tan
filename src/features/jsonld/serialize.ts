@@ -1,6 +1,3 @@
-// JSON-LD serialization: escapes a graph so it can never close its own <script> element, and merges
-// page graphs into the site entities by `@id`.
-
 // services, features, and other libraries
 import { Array, HashMap, Option, Predicate, String, pipe } from "effect";
 import { definedNode } from "./nodes";

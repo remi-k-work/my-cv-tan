@@ -1,7 +1,3 @@
-// The shared identity and i18n contracts every surface projects: the translator types, the written
-// image facts, and the page identity. The language vocabulary lives in ./language and the rotating
-// page-highlight schema with the data feature that validates it.
-
 // services, features, and other libraries
 import { Schema } from "effect";
 

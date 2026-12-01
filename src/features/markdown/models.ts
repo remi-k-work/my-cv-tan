@@ -1,5 +1,3 @@
-// services, features, and other libraries
-
 // types
 import type { PageIdentity } from "@/domain/models";
 import type { StaticPageProjection } from "@/domain/pages";

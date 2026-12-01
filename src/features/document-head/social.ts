@@ -17,10 +17,7 @@ const OPEN_GRAPH_LOCALES = { en: "en_US", pl: "pl_PL" } as const satisfies Recor
 // One English source; the dictionary decides how each language describes the same collage
 const GLOBAL_SOCIAL_IMAGE_ALT = msg("Portfolio collage showing web development skills and project screenshots");
 
-export const globalSocialImage = (translate: Translate): SocialImage => ({
-  ...GLOBAL_SOCIAL_IMAGE,
-  alt: translate(GLOBAL_SOCIAL_IMAGE_ALT),
-});
+export const globalSocialImage = (translate: Translate): SocialImage => ({ ...GLOBAL_SOCIAL_IMAGE, alt: translate(GLOBAL_SOCIAL_IMAGE_ALT) });
 
 const articleTags = (ogType: "website" | "article", articleSection: SocialMetaInput["articleSection"]): ReadonlyArray<MetaTag> =>
   ogType === "website"
@@ -36,15 +33,7 @@ const articleTags = (ogType: "website" | "article", articleSection: SocialMetaIn
         ),
       ];
 
-export const socialMeta = ({
-  title,
-  description,
-  canonical,
-  image,
-  language,
-  ogType = "website",
-  articleSection,
-}: SocialMetaInput): ReadonlyArray<MetaTag> => [
+export const socialMeta = ({ title, description, canonical, image, language, ogType = "website", articleSection }: SocialMetaInput): ReadonlyArray<MetaTag> => [
   { property: "og:title", content: title },
   { property: "og:description", content: description },
   // The absolute HTTPS og:image makes the optional url and secure_url aliases redundant

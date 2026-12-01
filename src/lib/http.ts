@@ -1,7 +1,3 @@
-// The one HTTP module: the response directives, the header policy every surface shares, and the
-// response envelopes HTML, Markdown and the discovery documents are framed in. Feature services
-// decide what a document says; this module decides how it travels on the wire.
-
 // services, features, and other libraries
 import { Array, Option, Record, String, pipe } from "effect";
 import { aiIndexLinkHeader, canonicalLink, joinLinkHeader, AI_INDEX_LINK_HEADER, AI_INDEX_LINKS } from "@/domain/links";
@@ -118,7 +114,6 @@ const mdFailureResponse = (body: string, status: 404 | 503, contentLocation?: st
   });
 
 const markdownLocation = (markdownPath: Option.Option<string>) => pipe(markdownPath, Option.map(absoluteUrl), Option.getOrUndefined);
-
 export const mdNotFoundResponse = (body: string, markdownPath: Option.Option<string>) => mdFailureResponse(body, 404, markdownLocation(markdownPath));
 
 // A retryable error still names the source document the crawler requested

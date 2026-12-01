@@ -1,10 +1,3 @@
-// The static page catalogue: the authored identity, copy and Markdown twin of every static route
-// It is one declaration shared by HTML heads, Markdown twins, the sitemap and the AI indexes, so a
-// route added here is a route every surface picks up
-//
-// The copy is authored once in English and registered with `msg`; `localizedStaticPage` resolves the
-// reader's language for HTML while the Markdown twins and sitemap explicitly request English source
-
 // services, features, and other libraries
 import { Record } from "effect";
 import { msg } from "gt-i18n";
@@ -87,8 +80,7 @@ export const STATIC_PAGE_PATHS = Record.keys(STATIC_PAGES);
 
 // The visible heading each static route renders above its content; the root loader primes the
 // language, so this synchronous read matches the head and JSON-LD on the same render
-export const pageHeading = (pagePath: PagePath, language: SiteLanguage): string =>
-  translateFor(language)(STATIC_PAGES[pagePath].copy.heading);
+export const pageHeading = (pagePath: PagePath, language: SiteLanguage): string => translateFor(language)(STATIC_PAGES[pagePath].copy.heading);
 
 // Resolves copy and language together so no caller can pair Polish metadata with English prose
 const resolveStaticPageCopy = (pagePath: PagePath, language: SiteLanguage, localize: Translate): StaticPageProjection => {

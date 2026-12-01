@@ -1,12 +1,9 @@
-// The AI index entries every discovery surface reads: the metadata one indexed document carries,
-// and the two experience list projections the home twin and llms.txt publish
-
 // services, features, and other libraries
 import { Array } from "effect";
-import { experienceDescription, experienceSourceIdentity, } from "@/features/experience/domain/seo"; import { inlineText } from "@/domain/helpers";
+import { experienceDescription, experienceSourceIdentity } from "@/features/experience/domain/seo";
+import { inlineText } from "@/domain/helpers";
 import { absoluteUrl } from "@/domain/urls";
-
-import { escapeMdInline, mdBulletList, mdIndexEntry, mdLink, MD_EMPTY_MARKER } from "./format";
+import { escapeMdInline, mdBulletList, mdIndexEntry, mdLink } from "./format";
 
 // types
 import type { PagePath } from "@/domain/models";
@@ -22,6 +19,7 @@ export interface AIIndexEntry {
 
 // constants
 import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
+import { MD_EMPTY_MARKER } from "./format";
 
 export const pageIndexEntry = (pagePath: PagePath): AIIndexEntry => {
   const { label, mdHref, indexSummary } = STATIC_PAGES[pagePath];

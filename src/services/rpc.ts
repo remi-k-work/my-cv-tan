@@ -1,6 +1,3 @@
-// The RPC plumbing shared by every RPC route: the class-style client service for an RPC group, the
-// web handler for that group's HTTP route, and the adapter onto TanStack Start's route-handler shape
-
 // services, features, and other libraries
 import { Context, Layer } from "effect";
 import { RpcClient, RpcGroup, RpcSerialization, RpcServer } from "effect/rpc";

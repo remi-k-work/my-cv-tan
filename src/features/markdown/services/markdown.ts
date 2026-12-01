@@ -1,7 +1,3 @@
-// The Markdown service: the twin routes bind it directly. One record declares each page twin's
-// catalogue entry, the datasets it reads and the pure builder that renders it, so a page is
-// declared once and every route follows from it.
-
 // services, features, and other libraries
 import { Context, Effect, Layer, Option, Record } from "effect";
 import { Datasets } from "@/features/data/services/datasets";
@@ -34,8 +30,6 @@ interface PageTwin {
 import { DEFAULT_LANGUAGE } from "@/domain/language";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 
-// `satisfies` keeps the record exhaustive, so a page path added to the catalogue fails the build
-// until it is declared here; each entry declares only the datasets its builder actually reads.
 export const PAGE_TWINS = {
   [HOME_PATH]: {
     entry: pageIndexEntry(HOME_PATH),
@@ -55,14 +49,12 @@ export const PAGE_TWINS = {
   },
   [CONTACT_PATH]: {
     entry: pageIndexEntry(CONTACT_PATH),
-    // The contact page reads no portfolio dataset, but it is still a document, not an empty one.
-    // The parameter is the record's uniform signature; this builder simply never asks for data.
+    // The contact page reads no portfolio dataset, but it is still a document, not an empty one
     document: Effect.fn("Markdown.page")((_datasets: Datasets["Service"]) => Effect.succeed(buildContactMd({}))),
   },
 } satisfies Record<PagePath, PageTwin>;
 
 const respond = (twin: MarkdownTwin, canonical: string, markdownPath: string) => mdResponse({ body: twinDocument(twin), canonical, markdownPath });
-
 const notFoundTwin = (slug: Option.Option<string>) => mdNotFoundResponse(twinDocument(NOT_FOUND_TWIN), Option.map(slug, experienceMarkdownPath));
 
 // Resolve dependencies once; every document request still reads fresh data
@@ -105,7 +97,7 @@ export class Markdown extends Context.Service<
           const experiences = yield* datasets.experienceList(DEFAULT_LANGUAGE);
           const item = experienceFromList(experiences, slug.value);
           if (Option.isNone(item)) {
-            yield* Effect.logDebug(`[SLUG.MD]: no experience for slug "${slug.value}", emitting markdown 404`);
+            yield* Effect.logError(`[SLUG.MD]: no experience for slug "${slug.value}", emitting markdown 404`);
             return notFoundTwin(slug);
           }
 

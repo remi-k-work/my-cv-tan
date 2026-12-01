@@ -66,8 +66,8 @@ it("sitemap lists every advertised downloadable document", () => {
   const xml = buildSitemapXml([]);
 
   // Single-sourced downloadable documents catalogue.
-  for (const { href } of DOWNLOADABLE_DOCUMENTS) {
-    assert.include(xml, `<loc>https://www.remiforge.dev${href}</loc>`);
+  for (const { path } of DOWNLOADABLE_DOCUMENTS) {
+    assert.include(xml, `<loc>https://www.remiforge.dev${path}</loc>`);
   }
 });
 

@@ -1,11 +1,3 @@
-// The site-identity vocabulary published onto every surface: the origin, the entity ids the
-// JSON-LD graph merges on, the authored copy, the social profiles and images, and the error
-// (not-found / unavailable) copy
-//
-// Every human-readable string is registered as an English `msg` source, so the dictionary decides
-// its translation — including deciding that a brand or a proper noun is identical; URLs, ids, the
-// email, the country code and the address components are protocol data and stay plain
-
 // services, features, and other libraries
 import { Array } from "effect";
 import { msg } from "gt-i18n";

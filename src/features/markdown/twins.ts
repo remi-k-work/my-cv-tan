@@ -1,14 +1,25 @@
-// The Markdown twin builders: one document per page, in the English source every published twin
-// carries. The constructors come from ./format, the index entries from ./index-entries, and the
-// navigation sections both live beside the builders that emit them.
-
 // services, features, and other libraries
 import { Array, Option, Record, String, pipe } from "effect";
 import { isEmployment, partitionExperiences } from "@/features/experience/domain/helpers";
 import { sourceStaticPage } from "@/domain/pages";
-import { experienceImageAltSource, experienceKeywords, experienceLinks, } from "@/features/experience/domain/seo"; import { inlineText } from "@/domain/helpers";
+import { experienceImageAltSource, experienceKeywords, experienceLinks } from "@/features/experience/domain/seo";
+import { inlineText } from "@/domain/helpers";
 import { twinLines } from "./index-entries";
-import { escapeMd, escapeMdInline, mdBody, mdBulletList, mdDocumentLinks, mdFact, mdHeading, mdLink, mdProfileLinks, mdQuote, mdTitledSection, MD_EMPTY_MARKER, mdDocument } from "./format";
+import {
+  escapeMd,
+  escapeMdInline,
+  mdBody,
+  mdBulletList,
+  mdDocumentLinks,
+  mdFact,
+  mdHeading,
+  mdLink,
+  mdProfileLinks,
+  mdQuote,
+  mdTitledSection,
+  MD_EMPTY_MARKER,
+  mdDocument,
+} from "./format";
 import { pageFacts, twinBaseFacts, twinIdentity } from "./models";
 import { LLMS_TXT_INDEX } from "@/domain/public-documents";
 import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
@@ -34,18 +45,13 @@ import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/public-documents";
 import { CONTACT_EMAIL, HOME_LOCATION, NOT_FOUND_COPY, SOCIAL_PROFILES } from "@/domain/site";
 
-// Error prose belongs to the English source document, so it never depends on the visitor's locale.
-// One message per state keeps the 404 and 503 documents the same shape: a heading, the message,
-// and the same dead-end escape back into the site.
+// Error prose belongs to the English source document, so it never depends on the visitor's locale
 const NOT_FOUND_MESSAGE = "No page for this address.";
 const UNAVAILABLE_MESSAGE = "The required portfolio content could not be loaded. Please try again shortly.";
 
-// Standalone twins carry their citation target in the body; aggregated documents provide their own
-// source link
+// Standalone twins carry their citation target in the body; aggregated documents provide their own source link
 const canonicalSourceLink = (canonical: string) => mdLink("Canonical HTML", canonical);
-
 const staticTwinLink = (path: PagePath) => mdLink(STATIC_PAGES[path].label, absoluteUrl(STATIC_PAGES[path].mdHref));
-
 const AI_INDEX_MARKDOWN_LINKS: ReadonlyArray<string> = [mdLink(LLMS_TXT_INDEX.name, LLMS_TXT_INDEX.url)];
 
 // Sibling twins for a static page, plus the AI index (excludes self)
@@ -59,7 +65,6 @@ const twinIndexLinks = (pagePath: PagePath) =>
   ]);
 
 const navigationSection = (links: string) => mdTitledSection("Related documents", links);
-
 const pagesSection = (pagePath: PagePath) => navigationSection(twinIndexLinks(pagePath));
 
 // Detail twins share one Related documents section: the home twin plus the AI index
@@ -159,11 +164,13 @@ export const buildExperienceMd = ({ seo }: ExperienceMdInput): MarkdownTwin => {
     ["live", "Live Link", live],
     ["video", "Watch Video", video],
   ] as const;
+
   const links = pipe(
     resources,
     Array.map(([, label, href]) => Option.map(href, (url) => mdLink(label, url))),
     Array.getSomes
   );
+
   const skillsText = Array.join(skills, ", ");
 
   return {

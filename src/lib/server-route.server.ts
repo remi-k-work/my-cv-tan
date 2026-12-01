@@ -37,7 +37,8 @@ const headResponse = (request: Request, response: Response) =>
   request.method === "HEAD" ? new Response(null, { status: response.status, statusText: response.statusText, headers: response.headers }) : response;
 
 // Machine-readable documents are public and visitor-independent, so stripping is unconditional
-export const documentRoute = <R extends ServerServices>(document: MachineDocument<R>): DocumentRoute =>
+export const documentRoute =
+  <R extends ServerServices>(document: MachineDocument<R>): DocumentRoute =>
   ({ request }: { request: Request }) =>
     // The finalizer rides the Effect, so it also runs when the document fails or the runtime
     // interrupts it — the same guarantee try/finally gave at the promise boundary
@@ -49,11 +50,12 @@ export const documentRoute = <R extends ServerServices>(document: MachineDocumen
       { signal: request.signal }
     );
 
-// A machine route binds one document to both verbs in one place. GET and HEAD cannot be given
-// different handlers, because a route file can no longer spell them separately — the property the
-// route test used to assert over every route by hand.
-export const machineRoute = <R extends ServerServices>(document: MachineDocument<R>) => {
+// A machine document binds one document to both verbs in one place. GET and HEAD cannot be given
+// different handlers. The route file must still spell `server` literally: TanStack only marks a
+// route server-only when the route options are an object literal whose only property is `server`,
+// so returning the whole route-options object here would hide that boundary from the route tree.
+export const machineHandlers = <R extends ServerServices>(document: MachineDocument<R>) => {
   const handler = documentRoute(document);
 
-  return { server: { handlers: { GET: handler, HEAD: handler } } };
+  return { GET: handler, HEAD: handler };
 };

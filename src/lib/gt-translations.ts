@@ -58,5 +58,4 @@ export const localizerFor = (language: SiteLanguage): Localizer => ({ language, 
 
 // Primes the cache from the root loader on the server and from the client entry before hydration;
 // the committed dictionaries are immutable, so one resolved translate serves the whole process
-export const primeLocalizedCopy = (language: SiteLanguage): Promise<Translate> =>
-  Effect.runPromise(resolveTranslate(language));
+export const primeLocalizedCopy = (language: SiteLanguage): Promise<Translate> => Effect.runPromise(resolveTranslate(language));

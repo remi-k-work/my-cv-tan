@@ -1,6 +1,3 @@
-// The Markdown emission vocabulary: escaping authored text so it cannot build structure, and
-// every construct a twin or discovery document serializes through
-
 // services, features, and other libraries
 import { Array, Option, Predicate, Record, String, flow, pipe } from "effect";
 import { absoluteUrl, encodeDestination, httpUrlOption } from "@/domain/urls";
@@ -132,8 +129,8 @@ export const mdIndexEntry = (label: string, canonical: string, markdownUrl: stri
   return `${mdLink(label, markdownUrl)}: ${summaryPrefix}${mdLink("HTML", canonical)}`;
 };
 
-export const mdDocumentLinks = (documents: ReadonlyArray<{ readonly label: string; readonly href: string }>) =>
-  mdBulletList(Array.map(documents, ({ label, href }) => mdLink(label, absoluteUrl(href))));
+export const mdDocumentLinks = (documents: ReadonlyArray<{ readonly label: string; readonly path: string }>) =>
+  mdBulletList(Array.map(documents, ({ label, path }) => mdLink(label, absoluteUrl(path))));
 
 // Explicit links keep profile citations actionable without relying on optional bare-URL autolinking
 export const mdProfileLinks = (profiles: ReadonlyArray<{ readonly name: string; readonly href: string }>) =>

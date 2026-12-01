@@ -1,7 +1,3 @@
-// The `<link>` vocabulary every surface publishes: the LinkTag shape, RFC 8288 serialization,
-// the canonical/author/alternate builders, and the discovery projections (sitemap, llms indexes,
-// rel=me) built from ./public-documents
-
 // services, features, and other libraries
 import { Array, Option, String, pipe } from "effect";
 import { absoluteUrl } from "./urls";
@@ -45,9 +41,7 @@ export const markdownRepresentationLink = (markdownPath: string): LinkTag => ({
 export const SITEMAP_LINK = { rel: "sitemap", href: SITEMAP_INDEX.url } as const;
 
 // The one AI index also feeds Markdown navigation, so every projection discovers the same document
-export const AI_INDEX_LINKS: ReadonlyArray<LinkTag> = [
-  { rel: "describedby", type: "text/plain", title: LLMS_TXT_INDEX.name, href: LLMS_TXT_INDEX.url },
-];
+export const AI_INDEX_LINKS: ReadonlyArray<LinkTag> = [{ rel: "describedby", type: "text/plain", title: LLMS_TXT_INDEX.name, href: LLMS_TXT_INDEX.url }];
 
 // Discovery documents name other crawl surfaces, never a redundant reference to themselves
 export const aiIndexLinkHeader = (selfUrl?: string) => joinLinkHeader(Array.filter(AI_INDEX_LINKS, ({ href }) => href !== selfUrl));

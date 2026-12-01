@@ -1,7 +1,3 @@
-// The language vocabulary: the languages the site serves, the schema and constants that name them,
-// and the normalizer that maps any incoming locale onto a served language. Every surface resolves
-// the site language through this one module.
-
 // services, features, and other libraries
 import { Option, Schema, pipe } from "effect";
 
@@ -17,4 +13,7 @@ const decodePreferredLanguage = Schema.decodeUnknownOption(SiteLanguage);
 
 // Normalizes any locale string a caller can hand us onto the site's supported languages
 export const preferredLanguageFromLocale = (locale: string): SiteLanguage =>
-  pipe(decodePreferredLanguage(locale), Option.getOrElse(() => DEFAULT_LANGUAGE));
+  pipe(
+    decodePreferredLanguage(locale),
+    Option.getOrElse(() => DEFAULT_LANGUAGE)
+  );

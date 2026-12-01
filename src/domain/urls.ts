@@ -1,6 +1,3 @@
-// Canonical URL math shared by every surface: validating authored links, resolving site paths,
-// and encoding experience routes
-
 // services, features, and other libraries
 import { Option, Schema, String, pipe } from "effect";
 

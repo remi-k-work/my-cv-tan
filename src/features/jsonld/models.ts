@@ -1,7 +1,4 @@
-// The JSON-LD feature's contracts: the serialized script element every head publishes, and the open
-// node shapes the graph builders emit; nodes are deliberately open records so builders can add
-// schema.org fields without a central struct enumerating every property
-
+// types
 export interface JsonLdScript {
   readonly type: "application/ld+json";
   readonly children: string;

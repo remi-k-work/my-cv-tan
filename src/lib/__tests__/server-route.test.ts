@@ -4,12 +4,9 @@ import { createServerEntry, getResponseHeader, setCookie } from "@tanstack/react
 // services, features, and other libraries
 import { assert, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { documentRoute } from "../server-route";
+import { documentRoute } from "../server-route.server";
 
-const cookieStateAfter = async (
-  document: Parameters<typeof documentRoute>[0] = () => Effect.sync(() => new Response("document")),
-  signal?: AbortSignal
-) => {
+const cookieStateAfter = async (document: Parameters<typeof documentRoute>[0] = () => Effect.sync(() => new Response("document")), signal?: AbortSignal) => {
   const route = documentRoute(document);
   const entry = createServerEntry({
     fetch: async (request) => {

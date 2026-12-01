@@ -1,6 +1,3 @@
-// robotics: the crawl policy. The same predicate feeds robots.txt and the sitemap's path filter,
-// so the two documents can never disagree on which paths are disallowed.
-
 // services, features, and other libraries
 import { Array, String } from "effect";
 

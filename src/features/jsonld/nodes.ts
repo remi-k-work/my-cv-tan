@@ -1,6 +1,3 @@
-// The JSON-LD node vocabulary: the page and item nodes the graph builders emit, and the site-wide
-// root entities every page graph merges into
-
 // services, features, and other libraries
 import { Array, Option, Predicate, Record, pipe } from "effect";
 
@@ -143,22 +140,12 @@ export const breadcrumb = (translate: Translate, url: string, name: string) =>
   }) as const;
 
 // Builds an EmployeeRole for employment or SoftwareSourceCode/CreativeWork for projects
-export const experienceItemNode = ({
-  employment,
-  id,
-  url,
-  role,
-  description,
-  language,
-  keywords,
-  image,
-  repository,
-}: ExperienceItemNodeInput): JsonLdNode =>
+export const experienceItemNode = ({ employment, id, url, role, description, language, keywords, image, repository }: ExperienceItemNodeInput): JsonLdNode =>
   employment
     ? {
-        // EmployeeRole describes employment without implying that a historical role is current.
+        // EmployeeRole describes employment without implying that a historical role is current
         // Known limitation: the dataset carries no structured start/end dates, so the role is not
-        // date-bounded; a date-aware employment model is a separate content project.
+        // date-bounded; a date-aware employment model is a separate content project
         "@type": "EmployeeRole",
         "@id": id,
         roleName: role,

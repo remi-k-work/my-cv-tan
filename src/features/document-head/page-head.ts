@@ -73,11 +73,7 @@ export const experienceHead = (input: Localized<{ readonly experience: Experienc
 
 // Resolves the page's copy once, then derives its graph from that same copy, so the head and the
 // graph can never name different descriptions, languages or canonical URLs
-const staticPageHead = (
-  translation: Localizer,
-  path: PagePath,
-  graph: (copy: StaticPageProjection, translate: Translate) => JsonLdNodes
-): PageHead => {
+const staticPageHead = (translation: Localizer, path: PagePath, graph: (copy: StaticPageProjection, translate: Translate) => JsonLdNodes): PageHead => {
   const copy = localizedStaticPage(path, translation);
 
   return pageHead({
@@ -100,5 +96,4 @@ export const homeHead = (input: Localizer & { readonly experienceList: Experienc
 export const educationHead = (input: Localizer & { readonly educationList: EducationList }): PageHead =>
   staticPageHead(input, EDUCATION_PATH, (copy, translate) => educationJsonLd({ ...copy, translate, educationList: input.educationList }));
 
-export const contactHead = (input: Localizer): PageHead =>
-  staticPageHead(input, CONTACT_PATH, (copy, translate) => contactJsonLd({ ...copy, translate }));
+export const contactHead = (input: Localizer): PageHead => staticPageHead(input, CONTACT_PATH, (copy, translate) => contactJsonLd({ ...copy, translate }));

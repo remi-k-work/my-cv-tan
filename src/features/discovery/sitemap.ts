@@ -9,7 +9,7 @@ import type { ExperienceList } from "@/features/experience/domain/models";
 import type { ImageFacts } from "@/domain/models";
 
 // constants
-import { DOWNLOADABLE_DOCUMENT_PATHS } from "@/domain/public-documents";
+import { DOWNLOADABLE_DOCUMENTS } from "@/domain/public-documents";
 import { STATIC_PAGE_PATHS, sourceStaticPage } from "@/domain/pages";
 import { GLOBAL_SOCIAL_IMAGE } from "@/domain/site";
 
@@ -22,6 +22,7 @@ const XML_ENTITIES = new Map([
   ['"', "&quot;"],
   ["'", "&apos;"],
 ]);
+
 // oxlint-disable-next-line no-control-regex -- the ranges are the XML 1.0 character production, not accidental control characters
 const XML_INVALID_CHARACTERS = /[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
 const XML_SPECIAL_CHARACTERS = /[&<>"']/g;
@@ -57,7 +58,10 @@ const CATALOGUE_ENTRIES = [
       images: imageElements(title, GLOBAL_SOCIAL_IMAGE.src),
     };
   }),
-  ...Array.map(DOWNLOADABLE_DOCUMENT_PATHS, (path) => ({ path, loc: absoluteUrl(path), images: Array.empty<string>() })),
+  ...pipe(
+    DOWNLOADABLE_DOCUMENTS,
+    Array.map(({ path }) => ({ path, loc: absoluteUrl(path), images: Array.empty<string>() }))
+  ),
 ];
 
 // Reuses each page's SEO identity so sitemap URLs and image metadata cannot drift from HTML or Markdown
