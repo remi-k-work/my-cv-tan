@@ -1,7 +1,7 @@
 # 05 — Tests and docs
 
 Type: task
-Status: open
+Status: resolved
 Phase: 5
 
 ## Task

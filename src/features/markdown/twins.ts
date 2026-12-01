@@ -58,15 +58,15 @@ const twinIndexLinks = (pagePath: PagePath) =>
     ...AI_INDEX_MARKDOWN_LINKS,
   ]);
 
-export const navigationSection = (links: string) => mdTitledSection("Related documents", links);
+const navigationSection = (links: string) => mdTitledSection("Related documents", links);
 
-export const pagesSection = (pagePath: PagePath) => navigationSection(twinIndexLinks(pagePath));
+const pagesSection = (pagePath: PagePath) => navigationSection(twinIndexLinks(pagePath));
 
 // Detail twins share one Related documents section: the home twin plus the AI index
-export const DETAIL_PAGES_SECTION = navigationSection(mdBulletList([staticTwinLink(HOME_PATH), ...AI_INDEX_MARKDOWN_LINKS]));
+const DETAIL_PAGES_SECTION = navigationSection(mdBulletList([staticTwinLink(HOME_PATH), ...AI_INDEX_MARKDOWN_LINKS]));
 
 // A dead-end (404/503) twin escapes back into the site through the home twin and the AI index
-export const DEAD_END_ESCAPE_LINE = `${escapeMdInline("See")} ${staticTwinLink(HOME_PATH)} ${escapeMdInline("or")} ${mdLink(LLMS_TXT_INDEX.name, LLMS_TXT_INDEX.url)}.`;
+const DEAD_END_ESCAPE_LINE = `${escapeMdInline("See")} ${staticTwinLink(HOME_PATH)} ${escapeMdInline("or")} ${mdLink(LLMS_TXT_INDEX.name, LLMS_TXT_INDEX.url)}.`;
 
 // Optional frontmatter stays absent instead of publishing empty values or fabricated resources
 const optionalFacts = (fields: ReadonlyArray<readonly [string, Option.Option<string>]>) =>

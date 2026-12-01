@@ -1,7 +1,7 @@
 # 02 — Vocabulary
 
 Type: task
-Status: open
+Status: resolved
 Phase: 2
 
 ## Task

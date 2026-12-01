@@ -1,7 +1,7 @@
 # 03 — Effect ceremony
 
 Type: task
-Status: open
+Status: resolved
 Phase: 3
 
 ## Task

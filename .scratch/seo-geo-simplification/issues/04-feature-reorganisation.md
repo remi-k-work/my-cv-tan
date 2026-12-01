@@ -1,7 +1,7 @@
 # 04 — Feature reorganisation
 
 Type: task
-Status: open
+Status: resolved
 Phase: 4
 
 ## Task

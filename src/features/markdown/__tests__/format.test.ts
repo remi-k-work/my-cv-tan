@@ -16,6 +16,8 @@ import {
   mdTitledSection,
 } from "../format";
 import { homeTwin, sampleEmployment } from "@/testing/fixtures";
+import { twinDocument } from "../format";
+import type { MarkdownTwin } from "../models";
 
 it("mdHeading renders one level with the text escaped inline", () => {
   assert.strictEqual(mdHeading(1, "Hello *world*"), "# Hello \\*world\\*");
@@ -248,4 +250,116 @@ it("experience twin links percent-encode parentheses that would otherwise close 
   const experience = { ...sampleEmployment, slug: "role (senior)" };
   const home = homeTwin({ experienceList: [experience] });
   assert.include(home, "(https://www.remiforge.dev/role%20%28senior%29.md)");
+});
+
+// --- The escaping properties the specific cases above pin down ---
+
+// Sequentially decodes escape sequences left-to-right to verify round-trip fidelity.
+const decodeEscapes = (markdown: string) => {
+  const escapable = /[\\!"#$%&'()*+,\-./:;<=>?@[\]^_`{|}~]/;
+  let decoded = "";
+
+  for (let index = 0; index < markdown.length; index++) {
+    if (markdown[index] === "\\" && escapable.test(markdown[index + 1] ?? "")) index++;
+    decoded += markdown[index];
+  }
+
+  return decoded;
+};
+
+it("escapeMd never deletes an authored character, whatever the input carries", () => {
+  const hostile = [
+    "# heading",
+    "> quoted",
+    "- item",
+    "1. ordered",
+    "12) ordered",
+    "---",
+    "***",
+    "Sub\n--",
+    "Sub\n===",
+    "~~~",
+    "~~~~",
+    "~~~~~~",
+    "_em_",
+    "__strong__",
+    "intra_word_stays",
+    "![alt](url)",
+    "[link](url)",
+    "`code`",
+    "<div>raw</div>",
+    "a | b",
+    "| a | b |\n|---|---|\n1 | 2",
+    ":--|--:",
+    "| --- |",
+    "|- item|",
+    "literal \\ backslash",
+    "C:\\src\\test",
+    "financed by the EU initiative “STOP Exclusion!”",
+    "ASP.NET and C#",
+    ")> line continuation",
+    "v1.5 draft",
+    "roughly ~30% of the time",
+    "plain = math",
+    "\r\nCRLF line",
+  ];
+
+  for (const source of hostile) {
+    // Stripping backslashes before punctuation restores authored characters without losses.
+    const decoded = escapeMd(source).replace(/\\(?=[\\!"#$%&'()*+,\-./:;<=>?@[\]^_`{|}~])/g, "");
+    assert.strictEqual(
+      decoded
+        .replace(/\r\n?/g, "\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim(),
+      source
+        .replace(/\r\n?/g, "\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim()
+    );
+  }
+});
+
+it("escapeMd renders every authored character back, with no stray backslash of its own", () => {
+  for (const source of ["___", "____", "_ _ _", "literal \\ backslash", "\\_x\\_", "**bold** _em_ ~~gone~~", "roughly ~30% of the time", "C:\\src\\test"]) {
+    assert.strictEqual(decodeEscapes(escapeMd(source)), source);
+  }
+});
+
+it("escapeMdInline always renders one line, so a value cannot become structure below its label", () => {
+  for (const source of ["a\nb", "a\n\n\n\nb", "- x\n- y", "# h\n> q", "a\r\n- b"]) {
+    const escaped = escapeMdInline(source);
+    assert.notInclude(escaped, "\n");
+    assert.notInclude(escaped, "\r");
+  }
+});
+
+it("escapeMd neutralizes the image constructor, so authored data cannot fabricate one", () => {
+  // The "!" rule reads the raw author text and therefore has to run before the bracket rule: once
+  // that rule has written "\[" the lookahead no longer matches, and the "!" would never be escaped
+  assert.strictEqual(escapeMd("![alt](https://evil.test/a-b.png)"), "\\!\\[alt\\](https://evil.test/a-b.png)");
+  // An image marker inside prose is neutralized the same way
+  assert.strictEqual(escapeMdInline("a ![b](c) d"), "a \\!\\[b\\](c) d");
+});
+
+it("escapeMd neutralizes list markers at line end, not only before inline content", () => {
+  // A bare marker opens an empty list item in CommonMark, so trailing markers are structure too
+  assert.strictEqual(escapeMd("Come and see\n-"), "Come and see\n\\-");
+  assert.strictEqual(escapeMd("Ordered steps\n1."), "Ordered steps\n1\\.");
+  assert.strictEqual(escapeMd("Ordered steps\n12)"), "Ordered steps\n12\\)");
+  // The inline case keeps working: the marker binds at the line start either way
+  assert.strictEqual(escapeMd("- item one"), "\\- item one");
+  // An ordered marker escapes at its trailing punctuation, never at the digit: a digit is not
+  // ASCII punctuation, so "\1." would print a literal backslash instead of the authored text
+  assert.strictEqual(escapeMd("1. item one"), "1\\. item one");
+  // A number followed by inline content is prose, not a marker: only "." / ")" + space-or-EOL binds
+  assert.strictEqual(escapeMd("v1.5 draft"), "v1.5 draft");
+});
+
+it("a twin's frontmatter block is delimited, so a value cannot forge a second block", () => {
+  const twin: MarkdownTwin = { facts: { title: "a\n---\nb", description: "---" }, body: "body" };
+  const document = twinDocument(twin);
+
+  assert.strictEqual((document.match(/^---$/gm) ?? []).length, 2);
+  assert.include(document, `title: "a\\n---\\nb"`);
 });

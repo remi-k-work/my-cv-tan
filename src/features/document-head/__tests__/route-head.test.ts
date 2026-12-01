@@ -35,22 +35,51 @@ it("routeHead keeps a canonical noindex fallback when loader data is missing", (
   assert.deepStrictEqual(fallback.scripts, []);
 });
 
-it("routeHead treats null loader data as unavailable without invoking the page builder", () => {
-  let builderCalled = false;
-  const fallback = routeHead({
-    loaderData: null,
-    matches: [{ loaderData: { language: "pl" }, status: "success" }],
-    matchStatus: "success",
-    fallbackPath: "/missing",
-    build: () => {
-      builderCalled = true;
-      return pageHeadFromInput("Stale page data", "pl");
+// One indexability check drives the HTML and the HTTP directives, so a chain that cannot prove the
+// page resolved answers with the route's own noindex unavailable head — the same answer whether the
+// loader data is absent, the match errored, or the match is still pending.
+it("routeHead answers an unresolved or failed chain with its own noindex unavailable head", () => {
+  const chains = [
+    { name: "absent loader data", loaderData: null, fallbackPath: "/missing", matchStatus: "success" as const, matches: [{ loaderData: { language: "pl" }, status: "success" }] as const },
+    {
+      name: "an errored match",
+      loaderData: { title: "Stale page data" },
+      fallbackPath: "/missing",
+      matchStatus: "error" as const,
+      matches: [{ loaderData: { language: "pl" }, status: "error" }] as const,
     },
-  });
+    {
+      name: "a pending match",
+      loaderData: { title: "Previous route data" },
+      fallbackPath: "/contact",
+      matchStatus: "pending" as const,
+      matches: [
+        { loaderData: { language: "pl" }, status: "success" },
+        { loaderData: { title: "Previous route data" }, status: "pending" },
+      ] as const,
+    },
+  ];
 
-  assert.isFalse(builderCalled);
-  assert.include(JSON.stringify(fallback.meta), '"title":"Remi Forge ● Strona niedostępna"');
-  assert.deepStrictEqual(fallback.links, [{ rel: "canonical", href: "https://www.remiforge.dev/missing" }]);
+  for (const { name, loaderData, fallbackPath, matchStatus, matches } of chains) {
+    let builderCalled = false;
+    const head = routeHead({
+      loaderData,
+      matches,
+      matchStatus,
+      fallbackPath,
+      build: () => {
+        builderCalled = true;
+        return pageHeadFromInput("Stale page data", "pl");
+      },
+    });
+
+    assert.isFalse(builderCalled, name);
+    assert.include(JSON.stringify(head.meta), '"title":"Remi Forge ● Strona niedostępna"', name);
+    assert.include(JSON.stringify(head.meta), NOINDEX_FOLLOW, name);
+    assert.deepStrictEqual(head.links, [{ rel: "canonical", href: `https://www.remiforge.dev${fallbackPath}` }], name);
+    // The error head publishes no JSON-LD at all
+    assert.deepStrictEqual(head.scripts, [], name);
+  }
 });
 
 it("routeHead leaves not-found metadata to the root boundary, even with stale loader data", () => {
@@ -76,6 +105,8 @@ it("routeHead leaves not-found metadata to the root boundary, even with stale lo
   assert.include(JSON.stringify(rootFallback.meta), NOINDEX_FOLLOW);
 });
 
+// A stale leaf must never reach the document. The two ways a chain is unresolved produce two
+// different answers, and both are asserted below rather than collapsed into one.
 it("routeHead suppresses a stale successful leaf when another match is not found", () => {
   let builderCalled = false;
   const matches = [
@@ -95,52 +126,10 @@ it("routeHead suppresses a stale successful leaf when another match is not found
     },
   });
 
+  // A not-found state is owned by the root boundary, so the leaf publishes nothing at all
   assert.deepStrictEqual(head, { meta: [], links: [], scripts: [] });
   assert.isFalse(builderCalled);
   assert.include(JSON.stringify(rootHead(matches).meta), '"title":"Remi Forge ● Nie znaleziono"');
-});
-
-it("routeHead uses a noindex unavailable head instead of stale loader data after an error", () => {
-  let builderCalled = false;
-  const fallback = routeHead({
-    loaderData: { title: "Stale page data" },
-    matches: [{ loaderData: { language: "pl" }, status: "error" }],
-    matchStatus: "error",
-    fallbackPath: "/missing",
-    build: () => {
-      builderCalled = true;
-      return pageHeadFromInput("Stale page data", "pl");
-    },
-  });
-
-  assert.isFalse(builderCalled);
-  assert.include(JSON.stringify(fallback.meta), '"title":"Remi Forge ● Strona niedostępna"');
-  assert.include(JSON.stringify(fallback.meta), NOINDEX_FOLLOW);
-  assert.deepStrictEqual(fallback.links, [{ rel: "canonical", href: "https://www.remiforge.dev/missing" }]);
-});
-
-it("routeHead ignores stale loader data while the current match is pending", () => {
-  let builderCalled = false;
-  const fallback = routeHead({
-    loaderData: { title: "Previous route data" },
-    matches: [
-      { loaderData: { language: "pl" }, status: "success" },
-      { loaderData: { title: "Previous route data" }, status: "pending" },
-    ],
-    matchStatus: "pending",
-    fallbackPath: "/contact",
-    build: () => {
-      builderCalled = true;
-      return pageHeadFromInput("Previous route data", "pl");
-    },
-  });
-
-  assert.isFalse(builderCalled);
-  assert.include(JSON.stringify(fallback.meta), '"title":"Remi Forge ● Strona niedostępna"');
-  assert.include(JSON.stringify(fallback.meta), NOINDEX_FOLLOW);
-  assert.deepStrictEqual(fallback.links, [{ rel: "canonical", href: "https://www.remiforge.dev/contact" }]);
-  // The error head publishes no JSON-LD
-  assert.deepStrictEqual(fallback.scripts, []);
 });
 
 it("routeHead suppresses a stale successful leaf while another match is pending", () => {
@@ -162,6 +151,8 @@ it("routeHead suppresses a stale successful leaf while another match is pending"
     },
   });
 
+  // A pending chain is not a not-found state, so the route still names its own canonical — but as
+  // the fail-closed unavailable head, never with the stale leaf's data
   assert.isFalse(builderCalled);
   assert.include(JSON.stringify(head.meta), '"title":"Remi Forge ● Strona niedostępna"');
   assert.include(JSON.stringify(head.meta), NOINDEX_FOLLOW);

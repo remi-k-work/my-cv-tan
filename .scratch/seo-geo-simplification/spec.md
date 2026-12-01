@@ -1,6 +1,6 @@
 # SEO/GEO simplification
 
-Status: approved for implementation (Q1–Q23 answered)
+Status: implemented (Q1–Q23 answered); all phases landed
 Scope: the four SEO/GEO features (`document-head`, `jsonld`, `markdown`, `discovery`),
 the `src/domain` and `src/lib` modules only they use, and the SEO route wiring.
 
@@ -132,8 +132,7 @@ on-page rewrites, and the two strategic limitations recorded by the previous pas
 ## 8. Acceptance
 
 - `npm test`, `npm run type-check` and `npm run lint` green after every phase.
-- `npm run gt:check` green at the end; the dictionaries are byte-unchanged, because no
-  `msg()` source string is added, removed or edited.
+- `npm run gt:check` green at the end. **Expected deviation from the earlier passes' wording:** the committed dictionaries are *not* byte-identical — flattening the feature folders changed the order GT scans sources in, so one existing entry (`bdf6da4f0f740040`, the social card alt) moved position in both `en.json` and `pl.json`. No `msg()` source string was added, removed or edited, every translation is unchanged, and GT resolves by hash, so the published copy is byte-identical. Recorded here rather than quietly accepted.
 - One manual wire spot-check at the end (EN/PL home, one detail page, one 404,
   `sitemap.xml`, `llms.txt`, `index.md`, one experience `.md`, `robots.txt`, plus the
   `Link`, `Content-Language`, `Vary` and `Cache-Control` headers on each), recorded
@@ -142,21 +141,38 @@ on-page rewrites, and the two strategic limitations recorded by the previous pas
 ### Verification result
 
 _Baseline before this pass: 56 test files / 375 tests green; `type-check` clean;
-`lint` clean; `gt:check` clean._
+`lint` clean; `gt:check` clean. SEO/GEO surface: 63 source files / 2,619 lines,
+41 test files / 4,973 lines, 275 assertions._
 
-- Phase 1:
-- Phase 2:
-- Phase 3:
-- Phase 4:
-- Phase 5:
+- Phase 1 — 55 files / 370 tests; `type-check`, `lint` green. Deletions: `page-documents.test.ts`, four duplicated `it` blocks, the GET/HEAD sameness test.
+- Phase 2 — 55 files / 370 tests; `type-check`, `lint`, `gt:check` green. `AI_INDEX_*`, `index-entries.ts`, `AIIndexEntry`, `twinLines`/`indexLines`, `TwinHandler`/`TwinBody`, `documentName`; glossary restated.
+- Phase 3 — 55 files / 370 tests; `type-check`, `lint` green. `route-head.test.ts` passed unmodified, including the `routeHead`/`headRobots` parity case.
+- Phase 4 — 55 files / 370 tests; `type-check`, `lint`, `gt:check` green. Four features flattened; one page-twin record; `src/domain/helpers.ts`; `discovery/constants.ts`.
+- Phase 5 — 52 files / 348 tests; `type-check`, `lint`, `gt:check` green. Final surface: 60 source files / 3,125 lines, 37 test files / 5,253 lines, 248 assertions.
+
+**Honest accounting.** Files and assertions both fell (surface −3 source, −4
+test files; 275 → 248 assertions; overall suite 375 → 348 tests), but test
+*lines* rose from 4,973 to 5,253. Merging four test files into two preserved
+their assertions and their explanatory comments, and the merged files carry
+module-level headers the split files never had. The reduction is in duplicated
+assertions and in the number of places a reader must look, not in raw line
+count — and a pass that aimed at line count alone would have achieved it by
+deleting the comments.
+
+Two planned test merges were reversed after reading the code rather than the
+titles: `routeHead`'s error/pending cases look identical in their `it` names
+but assert different heads (one fail-closed unavailable head, one root-owned
+empty head), and `routeHead`'s notFound/pending suppression pair likewise. Both
+were restored as separate cases with the difference stated in a comment.
+
 - Manual wire spot-check:
 
 ## 9. Issues
 
 | File | Phase | Status |
 | --- | --- | --- |
-| `issues/01-dead-weight-and-route-factory.md` | 1 | claimed |
-| `issues/02-vocabulary.md` | 2 | open |
-| `issues/03-effect-ceremony.md` | 3 | open |
-| `issues/04-feature-reorganisation.md` | 4 | open |
-| `issues/05-tests-and-docs.md` | 5 | open |
+| `issues/01-dead-weight-and-route-factory.md` | 1 | resolved |
+| `issues/02-vocabulary.md` | 2 | resolved |
+| `issues/03-effect-ceremony.md` | 3 | resolved |
+| `issues/04-feature-reorganisation.md` | 4 | resolved |
+| `issues/05-tests-and-docs.md` | 5 | resolved |
