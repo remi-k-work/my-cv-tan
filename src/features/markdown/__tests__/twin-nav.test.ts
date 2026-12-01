@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { Record } from "effect";
-import { DEAD_END_ESCAPE_LINE, DETAIL_PAGES_SECTION, pagesSection } from "../twin-nav";
+import { DEAD_END_ESCAPE_LINE, DETAIL_PAGES_SECTION, pagesSection } from "../twins";
 import { mdLink } from "../format";
 import { LLMS_TXT_INDEX } from "@/domain/public-documents";
 import { STATIC_PAGES } from "@/domain/pages";

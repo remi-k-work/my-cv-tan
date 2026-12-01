@@ -14,8 +14,8 @@ import { HOME_PATH } from "@/domain/constants";
 import { pageHighlights, sampleEducation, samplePortfolio } from "@/testing/fixtures";
 import { initializeTranslations } from "@/testing/translations";
 import { translateFor } from "@/lib/gt-translations";
-import type { PageHead } from "@/features/document-head/domain/models";
-import type { MatchChain, RouteStatus } from "@/features/document-head/domain/route-head";
+import type { PageHead } from "@/features/document-head/models";
+import type { MatchChain, RouteStatus } from "@/features/document-head/route-head";
 
 // Route heads resolve static copy synchronously through the primed dictionary; the root loader
 // primes it in production, so the test primes both languages before calling any head()

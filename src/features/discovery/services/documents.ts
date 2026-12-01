@@ -2,9 +2,9 @@
 import { Context, Effect, Layer } from "effect";
 import { Datasets } from "@/features/data/services/datasets";
 import { recoverDataFailure } from "@/features/data/domain/required";
-import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
-import { buildLlmsTxt, unavailableIndexBody } from "@/features/discovery/domain/llms";
-import { ROBOTS_TXT } from "@/features/discovery/domain/robots";
+import { buildSitemapXml } from "@/features/discovery/sitemap";
+import { buildLlmsTxt, unavailableIndexBody } from "@/features/discovery/llms";
+import { ROBOTS_TXT } from "@/features/discovery/robots";
 import { sitemapResponse, sitemapUnavailableResponse, txtResponse, txtUnavailableResponse } from "@/lib/http";
 import { absoluteUrl } from "@/domain/urls";
 

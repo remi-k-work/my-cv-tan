@@ -5,6 +5,7 @@
 import { Array, Option, String, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { sourceTranslate } from "@/lib/gt-translations";
+import { inlineText } from "@/domain/helpers";
 import { absoluteUrl, experienceMarkdownPath, experiencePath, validatedHref } from "@/domain/urls";
 import { excerpt, experienceHeadlineSource, experienceHeadlineWith, experienceImagePath, isEmployment } from "./helpers";
 
@@ -44,9 +45,6 @@ export const experienceImageAltSource = (title: string) => imageAltWith(sourceTr
 
 // Single source of truth for experience section classification shared across Open Graph and JSON-LD
 export const experienceSection = (experience: Pick<Experience, "type">): ExperienceSection => (isEmployment(experience) ? "employment" : "portfolio");
-
-// Search snippets and single-line frontmatter facts collapse layout whitespace to single spaces
-export const inlineText = (value: string) => pipe(value, String.replace(/\s+/g, " "), String.trim);
 
 // Normalizes whitespace before deduplicating so HTML JSON-LD keywords and Markdown skills stay identical
 export const experienceKeywords = ({ skillsUsed }: Pick<Experience, "skillsUsed">): ReadonlyArray<string> =>

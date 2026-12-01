@@ -4,8 +4,8 @@ import { createFileRoute } from "@tanstack/react-router";
 // services, features, and other libraries
 import { useLocale } from "gt-tanstack-start";
 import { loaderContact } from "@/loaders/contact";
-import { routeHead } from "@/features/document-head/domain/route-head";
-import { contactHead } from "@/features/document-head/domain/page-head";
+import { routeHead } from "@/features/document-head/route-head";
+import { contactHead } from "@/features/document-head/page-head";
 import { preferredLanguageFromLocale } from "@/domain/language";
 import { pageHeading } from "@/domain/pages";
 

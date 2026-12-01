@@ -2,7 +2,7 @@
 
 import { assert, it } from "@effect/vitest";
 import { jsonLdGraph } from "../serialize";
-import { siteNodes } from "../site-nodes";
+import { siteNodes } from "../nodes";
 import { CONTACT_EMAIL, PERSON_DESCRIPTION, SITE_DESCRIPTION } from "@/domain/site";
 import { sourceTranslate, translateFor } from "@/lib/gt-translations";
 import { initializeTranslations } from "@/testing/translations";

@@ -2,7 +2,7 @@
 import { Array, Option, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { isEmployment, partitionExperiences } from "@/features/experience/domain/helpers";
-import { experienceIdentity, experienceKeywords, experienceLinks, inlineText } from "@/features/experience/domain/seo";
+import { experienceIdentity, experienceKeywords, experienceLinks, } from "@/features/experience/domain/seo"; import { inlineText } from "@/domain/helpers";
 import {
   breadcrumb,
   collectionNode,

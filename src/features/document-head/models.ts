@@ -5,7 +5,7 @@
 // crosses a module or feature boundary is here.
 
 // types
-import type { JsonLdScript } from "@/features/jsonld/domain/models";
+import type { JsonLdScript } from "@/features/jsonld/models";
 import type { LinkTag } from "@/domain/links";
 import type { ImageFacts, PageIdentity } from "@/domain/models";
 import type { ExperienceSection } from "@/features/experience/domain/models";

@@ -1,8 +1,8 @@
 import { assert, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { PAGE_TWINS } from "../pages";
-import { pageIndexEntry } from "../../domain/index-entries";
-import { twinDocument } from "../../domain/format";
+import { PAGE_TWINS } from "../markdown";
+import { pageIndexEntry } from "../../index-entries";
+import { twinDocument } from "../../format";
 import { Datasets } from "@/features/data/services/datasets";
 import { RequiredDataError } from "@/features/data/domain/required";
 import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";

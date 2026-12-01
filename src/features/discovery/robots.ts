@@ -1,11 +1,12 @@
+// robotics: the crawl policy. The same predicate feeds robots.txt and the sitemap's path filter,
+// so the two documents can never disagree on which paths are disallowed.
+
 // services, features, and other libraries
 import { Array, String } from "effect";
 
 // constants
+import { ROBOTS_DISALLOW_PATHS } from "./constants";
 import { CONTENT_SIGNAL, LLMS_TXT_INDEX, SITEMAP_INDEX } from "@/domain/public-documents";
-
-// TanStack routes are published under /api/; this prefix leaves public slugs such as /api-portfolio alone
-const ROBOTS_DISALLOW_PATHS = ["/api/"] as const;
 
 // Shared crawl policy predicate so robots.txt and sitemap.xml can never disagree on disallowed paths
 export const isCrawlablePath = (path: string): boolean => Array.every(ROBOTS_DISALLOW_PATHS, (prefix) => !String.startsWith(prefix)(path));

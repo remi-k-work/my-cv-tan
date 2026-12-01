@@ -1,15 +1,15 @@
 // services, features, and other libraries
 import { Option } from "effect";
 import { experienceImageAlt, experienceSection, experienceSeo } from "@/features/experience/domain/seo";
-import { jsonLdGraph } from "@/features/jsonld/domain/serialize";
-import { contactJsonLd, educationJsonLd, experienceJsonLd, homeJsonLd } from "@/features/jsonld/domain/page-graphs";
+import { jsonLdGraph } from "@/features/jsonld/serialize";
+import { contactJsonLd, educationJsonLd, experienceJsonLd, homeJsonLd } from "@/features/jsonld/page-graphs";
 import { globalSocialImage, socialMeta } from "./social";
 import { localizedStaticPage } from "@/domain/pages";
 import { canonicalLink, markdownRepresentationLink } from "@/domain/links";
-import { siteNodes } from "@/features/jsonld/domain/site-nodes";
+import { siteNodes } from "@/features/jsonld/nodes";
 
 // types
-import type { JsonLdNodes } from "@/features/jsonld/domain/models";
+import type { JsonLdNodes } from "@/features/jsonld/models";
 import type { PageHead, SocialImage, SocialMetaInput } from "./models";
 import type { StaticPageProjection } from "@/domain/pages";
 import type { ImageFacts, PagePath, Translate, Localized, Localizer } from "@/domain/models";

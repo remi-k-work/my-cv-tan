@@ -9,7 +9,7 @@ import { Array } from "effect";
 import { GTProvider, initializeGT } from "gt-tanstack-start";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import gtConfig from "../../../../../gt.config.json";
+import gtConfig from "../../../../gt.config.json";
 import { loadTranslations, primeLocalizedCopy, translateFor, localizerFor } from "@/lib/gt-translations";
 import { contactHead, educationHead, experienceHead, homeHead } from "../page-head";
 import { rootHead } from "../root-head";

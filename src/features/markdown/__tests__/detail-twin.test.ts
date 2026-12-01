@@ -1,8 +1,8 @@
 import { assert, it } from "@effect/vitest";
 import { buildExperienceMd } from "../twins";
-import { NOT_FOUND_TWIN } from "../fallback";
+import { NOT_FOUND_TWIN } from "../twins";
 import { twinDocument } from "../format";
-import { escapeMd } from "../escape";
+import { escapeMd } from "../format";
 import { experienceSeo } from "@/features/experience/domain/seo";
 import { BRANDED_TITLE, NOT_FOUND_COPY } from "@/domain/site";
 import { sampleEmployment } from "@/testing/fixtures";

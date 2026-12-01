@@ -3,10 +3,10 @@
 
 // services, features, and other libraries
 import { Array } from "effect";
-import { experienceDescription, experienceSourceIdentity, inlineText } from "@/features/experience/domain/seo";
+import { experienceDescription, experienceSourceIdentity, } from "@/features/experience/domain/seo"; import { inlineText } from "@/domain/helpers";
 import { absoluteUrl } from "@/domain/urls";
-import { escapeMdInline } from "./escape";
-import { mdBulletList, mdIndexEntry, mdLink, MD_EMPTY_MARKER } from "./format";
+
+import { escapeMdInline, mdBulletList, mdIndexEntry, mdLink, MD_EMPTY_MARKER } from "./format";
 
 // types
 import type { PagePath } from "@/domain/models";

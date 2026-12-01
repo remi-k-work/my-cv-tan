@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { escapeMd, escapeMdInline } from "../escape";
+import { escapeMd, escapeMdInline } from "../format";
 import {
   frontmatter,
   mdBody,

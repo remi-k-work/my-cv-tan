@@ -2,12 +2,9 @@
 
 // types
 import type { PageIdentity } from "@/domain/models";
-import type { EducationList } from "@/features/education/domain/models";
-import type { ExperienceList } from "@/features/experience/domain/models";
 import type { StaticPageProjection } from "@/domain/pages";
 
 // constants
-import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 import { DEFAULT_LANGUAGE } from "@/domain/language";
 import { BRANDED_TITLE, SITE_NAME } from "@/domain/site";
 
@@ -15,18 +12,6 @@ import { BRANDED_TITLE, SITE_NAME } from "@/domain/site";
 export interface MarkdownTwin {
   readonly facts: Readonly<Record<string, string>>;
   readonly body: string;
-}
-
-interface PageContent {
-  readonly experienceList: ExperienceList;
-  readonly educationList: EducationList;
-}
-
-// The datasets each page's twin actually reads; the contact page reads none, so its content is empty
-export interface PageDocumentContent {
-  readonly [HOME_PATH]: Pick<PageContent, "experienceList">;
-  readonly [EDUCATION_PATH]: Pick<PageContent, "educationList">;
-  readonly [CONTACT_PATH]: Record<never, never>;
 }
 
 // Every Markdown twin is an English source document: its `lang` fact names the source language

@@ -8,18 +8,18 @@
 // side need their own kind.
 //
 // Readers that parse a rendered document back live with the feature that owns the format:
-// JSON-LD graph readers in `@/features/jsonld/domain/__tests__/fixtures` and meta-tag readers in
-// `@/features/document-head/domain/__tests__/readers`.
+// JSON-LD graph readers in `@/features/jsonld/__tests__/fixtures` and meta-tag readers in
+// `@/features/document-head/__tests__/readers`.
 
 // services, features, and other libraries
-import { twinDocument } from "@/features/markdown/domain/format";
-import { buildContactMd, buildEducationMd, buildHomeMd } from "@/features/markdown/domain/twins";
+import { twinDocument } from "@/features/markdown/format";
+import { buildContactMd, buildEducationMd, buildHomeMd } from "@/features/markdown/twins";
 
 // types
 import type { PageHighlights } from "@/features/data/domain/page-highlights";
 import type { EducationList } from "@/features/education/domain/models";
 import type { Experience } from "@/features/experience/domain/models";
-import type { ContactMdInput, EducationMdInput, HomeMdInput } from "@/features/markdown/domain/twins";
+import type { ContactMdInput, EducationMdInput, HomeMdInput } from "@/features/markdown/twins";
 
 // The employment sample exercises the richer narrative and employment headline every Markdown and
 // llms surface renders, so its `txt` carries the inline Markdown markers those tests assert.

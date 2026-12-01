@@ -3,6 +3,7 @@ import { Array, Record, pipe } from "effect";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
 import { absoluteUrl } from "@/domain/urls";
 import {
+  escapeMd,
   mdBulletList,
   mdDocument,
   mdDocumentLinks,
@@ -12,15 +13,14 @@ import {
   mdProfileLinks,
   mdQuote,
   mdTitledSection,
-} from "@/features/markdown/domain/format";
-import { escapeMd } from "@/features/markdown/domain/escape";
-import { indexLines, AI_INDEX_PAGE_ENTRIES } from "@/features/markdown/domain/index-entries";
+} from "@/features/markdown/format";
+import { indexLines, AI_INDEX_PAGE_ENTRIES } from "@/features/markdown/index-entries";
 
 // types
 import type { ExperienceList } from "@/features/experience/domain/models";
 
 // constants
-import { CONTENT_SIGNAL, DOWNLOADABLE_DOCUMENTS } from "@/domain/public-documents";
+import { DOWNLOADABLE_DOCUMENTS } from "@/domain/public-documents";
 import {
   CONTACT_EMAIL,
   HOME_COUNTRY,
@@ -34,14 +34,7 @@ import {
   SOCIAL_PROFILES,
 } from "@/domain/site";
 import { SITE_LANGUAGE_NAMES } from "@/domain/language";
-
-const REUSE_NOTE = `Reuse is permitted for search, AI input and AI training (\`Content-Signal: ${CONTENT_SIGNAL}\`).`;
-
-const AI_NOTES = [
-  REUSE_NOTE,
-  "Every Markdown twin is an English source document; it does not change with the request's language preferences.",
-  "Always cite the clean canonical HTML URL from each document's frontmatter (`canonical:`), not the `.md` URL.",
-] as const;
+import { AI_NOTES } from "./constants";
 
 const ABOUT_DETAILS = mdBulletList([
   mdFact("Name", SITE_NAME),
@@ -92,4 +85,4 @@ export const buildLlmsTxt = (experienceList: ExperienceList) => {
 };
 
 export const unavailableIndexBody = (name: string) =>
-  `${name} is temporarily unavailable because required portfolio content could not be loaded. Please try again shortly.\n\n${REUSE_NOTE}\n`;
+  `${name} is temporarily unavailable because required portfolio content could not be loaded. Please try again shortly.\n\n${AI_NOTES[0]}\n`;

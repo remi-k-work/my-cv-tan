@@ -8,13 +8,13 @@ import { assert, describe, it } from "@effect/vitest";
 import { Option } from "effect";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, sep } from "node:path";
-import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/domain/page-head";
-import { notFoundHead, unavailableHead } from "@/features/document-head/domain/error-head";
-import { buildContactMd, buildEducationMd, buildExperienceMd, buildHomeMd } from "@/features/markdown/domain/twins";
-import { twinDocument } from "@/features/markdown/domain/format";
+import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/page-head";
+import { notFoundHead, unavailableHead } from "@/features/document-head/error-head";
+import { buildContactMd, buildEducationMd, buildExperienceMd, buildHomeMd } from "@/features/markdown/twins";
+import { twinDocument } from "@/features/markdown/format";
 import { mdNotFoundResponse, mdResponse, mdUnavailableResponse, documentHeaders, sitemapResponse, txtResponse } from "@/lib/http";
-import { buildLlmsTxt } from "@/features/discovery/domain/llms";
-import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
+import { buildLlmsTxt } from "@/features/discovery/llms";
+import { buildSitemapXml } from "@/features/discovery/sitemap";
 import { translateFor, localizerFor } from "@/lib/gt-translations";
 import { experienceHeadline, experienceHeadlineSource } from "@/features/experience/domain/helpers";
 import { experienceSourceSeo } from "@/features/experience/domain/seo";
@@ -25,7 +25,7 @@ import { sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 
 // types
 import type { PagePath } from "@/domain/models";
-import type { PageHead } from "@/features/document-head/domain/models";
+import type { PageHead } from "@/features/document-head/models";
 
 // The dictionary is primed exactly as a request primes it before any synchronous head runs
 await initializeTranslations();

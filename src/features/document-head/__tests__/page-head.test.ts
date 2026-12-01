@@ -12,7 +12,7 @@ import { STATIC_PAGES } from "@/domain/pages";
 import { canonicalLink } from "@/domain/links";
 import { LANGUAGE, metaOf, tagContent } from "./readers";
 import { sampleEducation, samplePortfolio } from "@/testing/fixtures";
-import { contextOf, graphOf, nodeOf, nodesOf, textOf } from "@/features/jsonld/domain/__tests__/fixtures";
+import { contextOf, graphOf, nodeOf, nodesOf, textOf } from "@/features/jsonld/__tests__/fixtures";
 import { translateFor, localizerFor } from "@/lib/gt-translations";
 import { initializeTranslations } from "@/testing/translations";
 import type { PageHead } from "../models";
