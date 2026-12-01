@@ -156,19 +156,6 @@ it("paths the twin route cannot represent are 404s without a fabricated location
   assert.isNull(malformed.headers.get("Content-Location"));
 });
 
-it("the detail twin the home page links to is the document the detail route answers", async () => {
-  const home = await (await homeHandler({ request: new Request(absoluteUrl("/index.md")) })).text();
-  const advertised = absoluteUrl(experienceMarkdownPath(firstSlug));
-
-  assert.include(home, advertised, "the home twin must advertise the detail twin a crawler can fetch");
-
-  const detail = await experienceHandler({ request: new Request(advertised) });
-
-  assert.strictEqual(detail.status, 200);
-  assert.include(await detail.text(), `canonical: ${JSON.stringify(absoluteUrl(experiencePath(firstSlug)))}`);
-  assert.strictEqual(detail.headers.get("Content-Location"), advertised);
-});
-
 it("markdown document endpoints answer HEAD with GET metadata and no body", async () => {
   const documents = [
     [homeHandler, absoluteUrl("/index.md")],

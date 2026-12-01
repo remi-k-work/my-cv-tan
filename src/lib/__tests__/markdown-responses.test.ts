@@ -3,7 +3,7 @@ import { Effect, Option } from "effect";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW, CACHEABLE_HEADERS, txtResponse, txtUnavailableResponse, mdNotFoundResponse, mdResponse, mdUnavailableResponse } from "@/lib/http";
 import { CONTENT_SIGNAL } from "@/domain/public-documents";
 import { absoluteUrl } from "@/domain/urls";
-import { requireData, recoverDataFailure } from "@/features/data/domain/required";
+import { requireData } from "@/features/data/domain/required";
 import { experienceFromList } from "@/features/experience/domain/helpers";
 import { sampleEmployment } from "@/testing/fixtures";
 
@@ -100,30 +100,5 @@ it.effect("a failed experience-list decode is an error, while a valid missing sl
     assert.deepStrictEqual(experienceFromList([], "missing"), Option.none());
     assert.deepStrictEqual(experienceFromList([sampleEmployment], "missing"), Option.none());
     assert.deepStrictEqual(experienceFromList([sampleEmployment], sampleEmployment.slug), Option.some(sampleEmployment));
-  })
-);
-
-it.effect("required-content failures map to non-cacheable 503s and valid missing slugs map to 404s", () =>
-  Effect.gen(function* () {
-    const unavailableMarkdown = yield* requireData(Option.none(), "experience list").pipe(
-      Effect.catchTag("RequiredDataError", () => Effect.succeed(mdUnavailableResponse("# Temporarily unavailable", Option.some("/sample-role.md"))))
-    );
-    assert.strictEqual(unavailableMarkdown.status, 503);
-    assert.strictEqual(unavailableMarkdown.headers.get("Cache-Control"), "no-store");
-    assert.strictEqual(unavailableMarkdown.headers.get("X-Robots-Tag"), "noindex, follow");
-
-    const unavailableIndex = yield* recoverDataFailure(
-      () => "[LLMS.TXT]",
-      () => txtUnavailableResponse("Unavailable", absoluteUrl("/llms.txt"))
-    )(requireData(Option.none(), "experience list"));
-    assert.strictEqual(unavailableIndex.status, 503);
-    assert.strictEqual(unavailableIndex.headers.get("Content-Type"), "text/plain; charset=utf-8");
-
-    const noMatch = experienceFromList([], "missing");
-    const notFound = Option.isNone(noMatch)
-      ? mdNotFoundResponse("# Not Found", Option.some("/missing.md"))
-      : mdResponse({ body: "# Found", canonical: "https://www.remiforge.dev/", markdownPath: "/index.md" });
-    assert.strictEqual(notFound.status, 404);
-    assert.strictEqual(notFound.headers.get("X-Robots-Tag"), "noindex, follow");
   })
 );

@@ -1,37 +1,19 @@
-// The discovery documents over the real runtime and the real routes: llms.txt advertises the
-// English twins, and every advertised twin is the document its route actually answers on
+// The discovery documents over the real runtime and the real routes: llms.txt serves the
+// portfolio as the English AI index, and answers every request with the same document
 
 import { assert, it } from "@effect/vitest";
-import { Route as HomeMdRoute } from "@/routes/index[.]md";
-import { Route as EducationMdRoute } from "@/routes/education[.]md";
-import { Route as ContactMdRoute } from "@/routes/contact[.]md";
-import { Route as ExperienceMdRoute } from "@/routes/{$slug}[.]md";
 import { Route as LlmsTxtRoute } from "@/routes/llms[.]txt";
 import { Route as RobotsRoute } from "@/routes/robots[.]txt";
 import { Route as SitemapRoute } from "@/routes/sitemap[.]xml";
 import { routeHandler, routeHandlers } from "@/testing/route-handlers";
-import { absoluteUrl, experienceMarkdownPath, experiencePath } from "@/domain/urls";
+import { absoluteUrl, experiencePath } from "@/domain/urls";
 import { CONTENT_SIGNAL, LLMS_TXT_INDEX } from "@/domain/public-documents";
-import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import experienceEn from "@/assets/data/en/experience.json";
 import experiencePl from "@/assets/data/pl/experience.json";
 
 const llmsTxtHandler = routeHandler(LlmsTxtRoute);
 
 const slugs = new Set([...experienceEn, ...experiencePl].map(({ slug }) => slug));
-
-const STATIC_TWIN_HANDLERS = {
-  [STATIC_PAGES["/"].mdHref]: routeHandler(HomeMdRoute),
-  [STATIC_PAGES["/education"].mdHref]: routeHandler(EducationMdRoute),
-  [STATIC_PAGES["/contact"].mdHref]: routeHandler(ContactMdRoute),
-} as Readonly<Record<string, (event: { readonly request: Request }) => Promise<Response>>>;
-
-const twinHandlerFor = (pathname: string) => STATIC_TWIN_HANDLERS[pathname] ?? routeHandler(ExperienceMdRoute);
-
-const advertisedTwins: ReadonlyArray<readonly [twinUrl: string, canonical: string]> = [
-  ...STATIC_PAGE_PATHS.map((path) => [absoluteUrl(STATIC_PAGES[path].mdHref), absoluteUrl(path)] as const),
-  ...slugs.values().map((slug: string) => [absoluteUrl(experienceMarkdownPath(slug)), absoluteUrl(experiencePath(slug))] as const),
-];
 
 it("llms.txt serves the real portfolio assets as the AI index with the discovery header set", async () => {
   const response = await llmsTxtHandler({ request: new Request(LLMS_TXT_INDEX.url) });
@@ -82,20 +64,5 @@ it("every discovery document answers HEAD with GET metadata and no body", async 
     assert.strictEqual(headResponse.status, getResponse.status, url);
     assert.deepStrictEqual(Object.fromEntries(headResponse.headers), Object.fromEntries(getResponse.headers), url);
     assert.strictEqual(await headResponse.text(), "", url);
-  }
-});
-
-it("every twin URL the index advertises is the address the twin routes answer on", async () => {
-  const txt = await (await llmsTxtHandler({ request: new Request(LLMS_TXT_INDEX.url) })).text();
-  const advertised = [...txt.matchAll(/\]\((https:\/\/www\.remiforge\.dev\/[^)\s]+\.md)\)/g)].map(([, url]) => url!);
-
-  assert.deepStrictEqual([...new Set(advertised)].sort(), advertisedTwins.map(([twinUrl]) => twinUrl).sort());
-
-  for (const [twinUrl, canonical] of advertisedTwins) {
-    const response = await twinHandlerFor(new URL(twinUrl).pathname)({ request: new Request(twinUrl) });
-
-    assert.strictEqual(response.status, 200, `${twinUrl} is not served`);
-    assert.strictEqual(response.headers.get("Content-Location"), twinUrl, `${twinUrl} names another representation`);
-    assert.include(await response.text(), `canonical: ${JSON.stringify(canonical)}`, `${twinUrl} cites another page`);
   }
 });

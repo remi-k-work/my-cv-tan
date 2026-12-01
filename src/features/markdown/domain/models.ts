@@ -17,11 +17,6 @@ export interface MarkdownTwin {
   readonly body: string;
 }
 
-// Aggregated documents own discovery links, so embedded twins omit their repeated navigation
-export interface TwinOptions {
-  readonly includeNavigation?: boolean;
-}
-
 interface PageContent {
   readonly experienceList: ExperienceList;
   readonly educationList: EducationList;

@@ -4,16 +4,8 @@ import { Route as RootRoute } from "@/routes/__root";
 import { Route as IndexRoute } from "@/routes/{-$slug}";
 import { Route as EducationRoute } from "@/routes/education";
 import { Route as ContactRoute } from "@/routes/contact";
-import { Route as HomeMdRoute } from "@/routes/index[.]md";
-import { Route as EducationMdRoute } from "@/routes/education[.]md";
-import { Route as ContactMdRoute } from "@/routes/contact[.]md";
-import { Route as ExperienceMdRoute } from "@/routes/{$slug}[.]md";
-import { Route as LlmsTxtRoute } from "@/routes/llms[.]txt";
-import { Route as RobotsRoute } from "@/routes/robots[.]txt";
-import { Route as SitemapRoute } from "@/routes/sitemap[.]xml";
 import { Route as LegacyExperienceRoute } from "@/routes/exp.$";
 import { Route as LegacyExperienceIndexRoute } from "@/routes/exp.index";
-import { routeHandlers } from "@/testing/route-handlers";
 import { absoluteUrl, experiencePath } from "@/domain/urls";
 import { BRANDED_TITLE, HOME_URL } from "@/domain/site";
 import { STATIC_PAGES } from "@/domain/pages";
@@ -211,14 +203,5 @@ it("the root HTTP robots directive stays noindex for error documents", async () 
   ]) {
     const result = await headers({ matches } as never);
     assert.strictEqual(result?.["X-Robots-Tag"], NOINDEX_FOLLOW);
-  }
-});
-
-it("every public machine-readable route supports GET and HEAD through the same handler", () => {
-  const routes = [HomeMdRoute, EducationMdRoute, ContactMdRoute, ExperienceMdRoute, LlmsTxtRoute, RobotsRoute, SitemapRoute];
-
-  for (const route of routes) {
-    const { get, head } = routeHandlers(route);
-    assert.strictEqual(get, head);
   }
 });

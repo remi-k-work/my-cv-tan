@@ -14,17 +14,17 @@ import type { PagePath } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
 import type { ExperienceList, ExperienceSeo } from "@/features/experience/domain/models";
 import type { StaticPageProjection } from "@/domain/pages";
-import type { MarkdownTwin, PageDocumentContent, TwinOptions } from "./models";
+import type { MarkdownTwin, PageDocumentContent } from "./models";
 
-export type HomeMdInput = TwinOptions & { readonly experienceList: ExperienceList };
-export type EducationMdInput = TwinOptions & { readonly educationList: EducationList };
-export type ContactMdInput = TwinOptions;
+export type HomeMdInput = { readonly experienceList: ExperienceList };
+export type EducationMdInput = { readonly educationList: EducationList };
+export type ContactMdInput = Record<never, never>;
 
-interface ExperienceMdInput extends TwinOptions {
+interface ExperienceMdInput {
   readonly seo: ExperienceSeo;
 }
 
-type PageDocumentBuilder<P extends PagePath> = (content: PageDocumentContent[P], options: TwinOptions) => MarkdownTwin;
+type PageDocumentBuilder<P extends PagePath> = (content: PageDocumentContent[P]) => MarkdownTwin;
 
 // constants
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
@@ -76,11 +76,7 @@ const contactChannels = (canonical: string) =>
     mdBulletList([`${mdLink("Contact Form", canonical)} (${escapeMdInline("same page in HTML")})`, mdFact("Email", CONTACT_EMAIL), ...profileLinks])
   );
 
-const staticTwinDocument = (
-  { includeNavigation = true }: TwinOptions,
-  pagePath: PagePath,
-  sections: (copy: StaticPageProjection) => ReadonlyArray<string>
-): MarkdownTwin => {
+const staticTwinDocument = (pagePath: PagePath, sections: (copy: StaticPageProjection) => ReadonlyArray<string>): MarkdownTwin => {
   const copy = sourceStaticPage(pagePath);
 
   return {
@@ -88,10 +84,10 @@ const staticTwinDocument = (
     body: mdBody([
       mdHeading(1, copy.heading),
       mdQuote(copy.description),
-      includeNavigation ? canonicalSourceLink(copy.canonical) : "",
+      canonicalSourceLink(copy.canonical),
       escapeMd(copy.intro),
       ...sections(copy),
-      includeNavigation ? pagesSection(copy.path) : "",
+      pagesSection(copy.path),
     ]),
   };
 };
@@ -100,7 +96,7 @@ export const buildHomeMd = (input: HomeMdInput): MarkdownTwin => {
   const { experienceList } = input;
   const [employment, projects] = partitionExperiences(experienceList);
 
-  return staticTwinDocument(input, HOME_PATH, () => [
+  return staticTwinDocument(HOME_PATH, () => [
     mdTitledSection("Experience", experienceLines({ experiences: employment, mode: "twin" })),
     mdTitledSection("Portfolio Projects", experienceLines({ experiences: projects, mode: "twin" })),
   ]);
@@ -108,13 +104,14 @@ export const buildHomeMd = (input: HomeMdInput): MarkdownTwin => {
 
 export const buildEducationMd = (input: EducationMdInput): MarkdownTwin => {
   const { educationList } = input;
-  return staticTwinDocument(input, EDUCATION_PATH, () => [schoolSections(educationList), DOCUMENTS_SECTION]);
+  return staticTwinDocument(EDUCATION_PATH, () => [schoolSections(educationList), DOCUMENTS_SECTION]);
 };
 
-export const buildContactMd = (input: ContactMdInput): MarkdownTwin => staticTwinDocument(input, CONTACT_PATH, (copy) => [contactChannels(copy.canonical)]);
+// The contact page reads no portfolio dataset, so its content is the empty record
+export const buildContactMd = (_content: ContactMdInput): MarkdownTwin => staticTwinDocument(CONTACT_PATH, (copy) => [contactChannels(copy.canonical)]);
 
 // Builds the Markdown twin for an experience detail page
-export const buildExperienceMd = ({ seo, includeNavigation = true }: ExperienceMdInput): MarkdownTwin => {
+export const buildExperienceMd = ({ seo }: ExperienceMdInput): MarkdownTwin => {
   const { experience, canonical, title, description } = seo;
   const { role, company, txt, year } = experience;
   const skills = experienceKeywords(experience);
@@ -148,7 +145,7 @@ export const buildExperienceMd = ({ seo, includeNavigation = true }: ExperienceM
     body: mdBody([
       mdHeading(1, title),
       mdQuote(description),
-      includeNavigation ? canonicalSourceLink(canonical) : "",
+      canonicalSourceLink(canonical),
       mdTitledSection("Overview", escapeMd(txt)),
       mdTitledSection("Details", mdBulletList([mdFact("Role", role), mdFact("Company", company), mdFact("Year", year)])),
       Array.match(skills, {
@@ -160,16 +157,15 @@ export const buildExperienceMd = ({ seo, includeNavigation = true }: ExperienceM
         onEmpty: () => "",
         onNonEmpty: (entries) => mdTitledSection("Links", mdBulletList(entries)),
       }),
-      includeNavigation ? DETAIL_PAGES_SECTION : "",
+      DETAIL_PAGES_SECTION,
     ]),
   };
 };
 
 const PAGE_DOCUMENT_BUILDERS: { readonly [P in PagePath]: PageDocumentBuilder<P> } = {
-  [HOME_PATH]: (content, options) => buildHomeMd({ ...content, ...options }),
-  [EDUCATION_PATH]: (content, options) => buildEducationMd({ ...content, ...options }),
-  [CONTACT_PATH]: (content, options) => buildContactMd({ ...content, ...options }),
+  [HOME_PATH]: (content) => buildHomeMd(content),
+  [EDUCATION_PATH]: (content) => buildEducationMd(content),
+  [CONTACT_PATH]: (content) => buildContactMd(content),
 };
 
-export const buildPageDocument = <P extends PagePath>(pagePath: P, content: PageDocumentContent[P], options: TwinOptions = {}): MarkdownTwin =>
-  PAGE_DOCUMENT_BUILDERS[pagePath](content, options);
+export const buildPageDocument = <P extends PagePath>(pagePath: P, content: PageDocumentContent[P]): MarkdownTwin => PAGE_DOCUMENT_BUILDERS[pagePath](content);
