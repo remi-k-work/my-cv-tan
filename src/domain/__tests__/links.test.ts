@@ -55,13 +55,13 @@ it("link builders name the canonical and author documents", () => {
   assert.deepStrictEqual(authorLink("https://www.remiforge.dev/"), { rel: "author", href: "https://www.remiforge.dev/" });
 });
 
-it("the AI discovery links project into the head and Link header with spec-compliant relations", () => {
+it("the AI index links project into the head and Link header with spec-compliant relations", () => {
   assert.strictEqual(AI_INDEX_LINK_HEADER, '<https://www.remiforge.dev/llms.txt>; rel="describedby"; type="text/plain"; title="llms.txt"');
   assert.strictEqual(AI_INDEX_LINK_HEADER, joinLinkHeader(AI_INDEX_LINKS));
 });
 
 it("discovery response headers omit the document currently being served", () => {
-  // llms.txt is the only AI discovery document, so serving it advertises no sibling index
+  // llms.txt is the only AI index, so serving it advertises no sibling index
   assert.strictEqual(aiIndexLinkHeader(LLMS_TXT_INDEX.url), "");
 });
 

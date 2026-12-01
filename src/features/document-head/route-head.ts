@@ -30,12 +30,13 @@ import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/lib/http";
 
 const decodeRootLoaderData = Schema.decodeUnknownOption(Schema.Struct({ language: SiteLanguage }));
 
-// TanStack orders the root match first; missing or malformed loader data safely falls back to English
+// TanStack orders the root match first; a missing match or malformed loader data safely falls back
+// to English; the only Option left is the codec's own answer, unwrapped once
 export const headLanguage = (matches: MatchChain): SiteLanguage => {
   const [root] = matches;
-  const resolved = root === undefined ? Option.none() : decodeRootLoaderData(root.loaderData);
+  if (root === undefined) return DEFAULT_LANGUAGE;
 
-  return Option.getOrUndefined(resolved)?.language ?? DEFAULT_LANGUAGE;
+  return Option.getOrUndefined(decodeRootLoaderData(root.loaderData))?.language ?? DEFAULT_LANGUAGE;
 };
 
 export const isNotFoundMatch = (match: MatchChain[number]): boolean => match.status === "notFound" || match._notFound === true;

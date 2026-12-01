@@ -144,6 +144,12 @@ it("mdLink keeps a raw destination intact by encoding the whitespace that would 
   assert.strictEqual(mdLink("Label", "https://x.test/a-b"), "[Label](https://x.test/a-b)");
 });
 
+it("mdLink escapes ampersands in a destination so Markdown cannot decode entities", () => {
+  // An entity reference inside a destination changes the URL a parser resolves, so every "&" the
+  // caller authored has to be neutralized rather than passed through as Markdown syntax.
+  assert.strictEqual(mdLink("site", "https://example.test/?a=1&copy;=2&plain=1"), "[site](https://example.test/?a=1\\&copy;=2\\&plain=1)");
+});
+
 it("mdLink publishes only absolute HTTP(S) destinations and degrades unsafe input to text", () => {
   for (const href of ["javascript:alert(1)", "data:text/html,hello", "vbscript:msgbox(1)", "/relative", "//other.test/path"]) {
     assert.strictEqual(mdLink("Unsafe *label*", href), "Unsafe \\*label\\*");

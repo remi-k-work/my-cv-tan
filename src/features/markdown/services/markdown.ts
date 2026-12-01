@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Context, Effect, Layer, Option, Record } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 import { Datasets } from "@/features/data/services/datasets";
 import { recoverDataFailure } from "@/features/data/domain/required";
 import { experienceFromList } from "@/features/experience/domain/helpers";
@@ -16,43 +16,46 @@ import type { PagePath } from "@/domain/models";
 import type { RequiredDataError } from "@/features/data/domain/required";
 import type { AIIndexEntry } from "@/features/markdown/index-entries";
 import type { MarkdownTwin } from "@/features/markdown/models";
+import type { ContactMdInput, EducationMdInput, HomeMdInput } from "@/features/markdown/twins";
 
 type TwinBody = (request: Request) => Effect.Effect<Response, RequiredDataError>;
 type TwinHandler = (request: Request) => Effect.Effect<Response>;
 
-// One page twin: the entry every discovery surface reads, and the document the route serves
-interface PageTwin {
+// The datasets one page twin reads; the contact page reads none, so its content is the empty record
+type PageContent<P extends PagePath> = P extends typeof HOME_PATH ? HomeMdInput : P extends typeof EDUCATION_PATH ? EducationMdInput : ContactMdInput;
+
+// One page twin: the entry every discovery surface reads, the datasets it reads them from, and the pure builder that renders them
+interface PageTwin<P extends PagePath> {
   readonly entry: AIIndexEntry;
-  readonly document: (datasets: Datasets["Service"]) => Effect.Effect<MarkdownTwin, RequiredDataError>;
+  readonly read: (datasets: Datasets["Service"]) => Effect.Effect<PageContent<P>, RequiredDataError>;
+  readonly build: (content: PageContent<P>) => MarkdownTwin;
 }
+
+// Annotating with the mapped type rather than `satisfies`-ing one widened shape keeps the record exhaustive and per-page
+type PageTwins = { readonly [P in PagePath]: PageTwin<P> };
 
 // constants
 import { DEFAULT_LANGUAGE } from "@/domain/language";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 
-export const PAGE_TWINS = {
+export const PAGE_TWINS: PageTwins = {
   [HOME_PATH]: {
     entry: pageIndexEntry(HOME_PATH),
-    document: Effect.fn("Markdown.page")(function* (datasets: Datasets["Service"]) {
-      const experienceList = yield* datasets.experienceList(DEFAULT_LANGUAGE);
-
-      return buildHomeMd({ experienceList });
-    }),
+    read: (datasets) => Effect.map(datasets.experienceList(DEFAULT_LANGUAGE), (experienceList) => ({ experienceList })),
+    build: buildHomeMd,
   },
   [EDUCATION_PATH]: {
     entry: pageIndexEntry(EDUCATION_PATH),
-    document: Effect.fn("Markdown.page")(function* (datasets: Datasets["Service"]) {
-      const educationList = yield* datasets.educationList(DEFAULT_LANGUAGE);
-
-      return buildEducationMd({ educationList });
-    }),
+    read: (datasets) => Effect.map(datasets.educationList(DEFAULT_LANGUAGE), (educationList) => ({ educationList })),
+    build: buildEducationMd,
   },
   [CONTACT_PATH]: {
     entry: pageIndexEntry(CONTACT_PATH),
     // The contact page reads no portfolio dataset, but it is still a document, not an empty one
-    document: Effect.fn("Markdown.page")((_datasets: Datasets["Service"]) => Effect.succeed(buildContactMd({}))),
+    read: () => Effect.succeed({}),
+    build: buildContactMd,
   },
-} satisfies Record<PagePath, PageTwin>;
+};
 
 const respond = (twin: MarkdownTwin, canonical: string, markdownPath: string) => mdResponse({ body: twinDocument(twin), canonical, markdownPath });
 const notFoundTwin = (slug: Option.Option<string>) => mdNotFoundResponse(twinDocument(NOT_FOUND_TWIN), Option.map(slug, experienceMarkdownPath));
@@ -80,18 +83,28 @@ export class Markdown extends Context.Service<
           );
         });
 
-      const pages = Record.map(PAGE_TWINS, (twin) =>
+      // Generic over the page so each keeps its own content shape
+      const pageDocument = <P extends PagePath>(twin: PageTwin<P>): TwinHandler =>
         serveDocument(
           () => Option.some(twin.entry.mdHref),
-          () => Effect.map(twin.document(datasets), (document) => respond(document, twin.entry.canonical, twin.entry.mdHref))
-        )
-      );
+          Effect.fn("Markdown.page")(function* () {
+            const content = yield* twin.read(datasets);
+
+            return respond(twin.build(content), twin.entry.canonical, twin.entry.mdHref);
+          })
+        );
+
+      const pages: Record<PagePath, TwinHandler> = {
+        [HOME_PATH]: pageDocument(PAGE_TWINS[HOME_PATH]),
+        [EDUCATION_PATH]: pageDocument(PAGE_TWINS[EDUCATION_PATH]),
+        [CONTACT_PATH]: pageDocument(PAGE_TWINS[CONTACT_PATH]),
+      };
 
       const experience = serveDocument(
         (request) => Option.map(slugFromMdPathname(request.url), experienceMarkdownPath),
         Effect.fn("Markdown.experience")(function* (request: Request) {
           const slug = slugFromMdPathname(request.url);
-          // Reject malformed addresses before reading the portfolio dataset.
+          // Reject malformed addresses before reading the portfolio dataset
           if (Option.isNone(slug)) return notFoundTwin(Option.none());
 
           const experiences = yield* datasets.experienceList(DEFAULT_LANGUAGE);
@@ -106,10 +119,7 @@ export class Markdown extends Context.Service<
         })
       );
 
-      return Markdown.of({
-        pages,
-        experience,
-      });
+      return Markdown.of({ pages, experience });
     })
   );
 }

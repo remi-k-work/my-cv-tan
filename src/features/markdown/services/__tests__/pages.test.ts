@@ -28,7 +28,7 @@ it("the page twin record is exhaustive over the page catalogue", () => {
 
 it.effect("the contact twin still renders: a body that reads no portfolio dataset is not an empty document", () =>
   Effect.gen(function* () {
-    const twin = yield* PAGE_TWINS[CONTACT_PATH].document(datasets({}));
+    const twin = PAGE_TWINS[CONTACT_PATH].build(yield* PAGE_TWINS[CONTACT_PATH].read(datasets({})));
     const md = twinDocument(twin);
 
     assert.include(md, `title: "Remi Forge ● Contact"`);
@@ -41,13 +41,13 @@ it.effect("each page twin reads only the datasets its document declares", () =>
   Effect.gen(function* () {
     // The unused accessors fail on read, so a page that quietly widened its data requirements
     // would fail the test instead of merely fetching more than it needs.
-    const home = yield* PAGE_TWINS[HOME_PATH].document(datasets({ experienceList: true }));
+    const home = PAGE_TWINS[HOME_PATH].build(yield* PAGE_TWINS[HOME_PATH].read(datasets({ experienceList: true })));
     assert.include(home.body, STATIC_PAGES[HOME_PATH].copy.heading);
 
-    const education = yield* PAGE_TWINS[EDUCATION_PATH].document(datasets({ educationList: true }));
+    const education = PAGE_TWINS[EDUCATION_PATH].build(yield* PAGE_TWINS[EDUCATION_PATH].read(datasets({ educationList: true })));
     assert.include(education.body, STATIC_PAGES[EDUCATION_PATH].copy.heading);
 
-    const contact = yield* PAGE_TWINS[CONTACT_PATH].document(datasets({}));
+    const contact = PAGE_TWINS[CONTACT_PATH].build(yield* PAGE_TWINS[CONTACT_PATH].read(datasets({})));
     assert.include(contact.body, STATIC_PAGES[CONTACT_PATH].copy.heading);
   })
 );

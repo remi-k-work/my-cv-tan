@@ -68,11 +68,11 @@ it("root head carries no JSON-LD, so a page's single block is not duplicated", (
   // keeps the "exactly one block per page" invariant below from silently regressing.
   assert.notInclude(JSON.stringify(SITE_HEAD), "ld+json");
   // The root still declares the site-wide facts every page shares: icons, identity links, and the
-  // AI discovery documents an unmatched route needs to point AI fetchers at the document graph
+  // AI indexs an unmatched route needs to point AI fetchers at the document graph
   assert.include(JSON.stringify(SITE_HEAD.links), "https://www.remiforge.dev/llms.txt");
 });
 
-it("the root publishes every AI discovery link without misclassifying it as a page alternate", () => {
+it("the root publishes every AI index link without misclassifying it as a page alternate", () => {
   for (const link of AI_INDEX_LINKS) assert.include(SITE_HEAD.links, link);
   assert.isFalse(SITE_HEAD.links.some(({ rel, type }) => rel === "alternate" && type === "text/plain"));
 });

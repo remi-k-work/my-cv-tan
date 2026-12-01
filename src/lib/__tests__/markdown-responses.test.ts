@@ -1,6 +1,15 @@
 import { assert, it } from "@effect/vitest";
 import { Effect, Option } from "effect";
-import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW, CACHEABLE_HEADERS, txtResponse, txtUnavailableResponse, mdNotFoundResponse, mdResponse, mdUnavailableResponse } from "@/lib/http";
+import {
+  INDEXABLE_ROBOTS,
+  NOINDEX_FOLLOW,
+  CACHEABLE_HEADERS,
+  txtResponse,
+  txtUnavailableResponse,
+  mdNotFoundResponse,
+  mdResponse,
+  mdUnavailableResponse,
+} from "@/lib/http";
 import { CONTENT_SIGNAL } from "@/domain/public-documents";
 import { absoluteUrl } from "@/domain/urls";
 import { requireData } from "@/features/data/domain/required";
@@ -79,7 +88,7 @@ it("discovery text helpers set content types, indexing, cache, canonical, and di
   assert.strictEqual(unavailableTxt.headers.get("Retry-After"), "300");
   assert.strictEqual(unavailableTxt.headers.get("Content-Signal"), CONTENT_SIGNAL);
   assert.strictEqual(unavailableTxt.headers.get("X-Content-Type-Options"), "nosniff");
-  // llms.txt is the only AI discovery index, so its own response advertises no sibling link
+  // llms.txt is the only AI index, so its own response advertises no sibling link
   assert.isNull(unavailableTxt.headers.get("Link"));
 
   const discovery = txtResponse("# Index", absoluteUrl("/llms.txt"));

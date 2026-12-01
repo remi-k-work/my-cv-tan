@@ -7,10 +7,9 @@ tests and issues.
 
 One authored career or project record: the unit the whole catalogue is built from.
 An experience carries a role, a year, a narrative, optional outbound links, an
-optional screenshot and its skills.
-
-An experience is exactly one of two kinds, and every surface asks the same
-question of it:
+optional screenshot and its skills. Every experience is exactly one of the two
+kinds below, and every surface asks the same question of it rather than each
+re-deriving the answer.
 
 ## Employment
 
@@ -75,9 +74,14 @@ surface names the same file with the same dimensions.
 ## Page head
 
 The head one indexable page publishes: its meta tags, canonical and Markdown
-links, and the JSON-LD graph. The root boundary owns the shared shell head, the
-not-found and unavailable variants, and the choice between them, so a page head
-never resolves a translator or a match state of its own.
+links, and the JSON-LD graph. A page head resolves no translator and no match
+state of its own: the route boundary resolves both and hands each branch its
+inputs. The boundary then splits by outcome — the root boundary owns the
+not-found copy for the whole match chain, because a stale leaf must not be able
+to overwrite a not-found state, and the route owns the unavailable fallback that
+still names its own canonical. The two are deliberately different heads, and the
+cross-surface test proves a not-found page publishes neither canonical nor
+structured data.
 
 ## Discovery document
 
@@ -91,7 +95,11 @@ surfaces, never a redundant reference to themselves, and are English-only
 `llms.txt`: the concise machine-readable index of pages, experiences and
 downloads. Advertised in `robots.txt`, the HTML `Link:` header and the root head.
 It is not a sitemap and does not replace one. The `Link:` vocabulary that
-advertises it belongs to the AI index, not to discovery generally.
+advertises it belongs to the AI index, not to discovery generally, and the code
+names it `AI_INDEX_*`. One served byte retains the older phrase: the comment
+line `robots.txt` publishes above its Sitemap directive is a published value the
+semantic freeze holds unchanged, so it reads "AI discovery" while every symbol
+around it reads "AI index".
 
 ## Negotiated HTML
 

@@ -18,8 +18,8 @@ one optional field with an English fallback through a four-stage
 synchronous array predicates. `routeHead`'s tail routed one branch per state
 through `Option.fromNullishOr → Option.filter → Option.map →
 Option.getOrElse`. In each case the machinery composed nothing: the code was a
-lookup with a fallback, and the pipeline said so less plainly than an
-early return would have.
+lookup with a fallback, and the pipeline said so less plainly than an early
+return would have.
 
 Meanwhile the places Effect genuinely earns its keep were untouched and
 unmistakable: the `Option`/`Array` algebra in the Markdown format module, the
@@ -41,10 +41,47 @@ The test is whether removing the pipeline would lose a *step* or merely lose a
 *wrapper*. If every stage would collapse into one expression, the wrapper was
 ceremony.
 
+A codec's own answer is not ceremony. `Schema.decodeUnknownOption` returns an
+`Option` because that is what it returns; unwrapping it once with
+`Option.getOrUndefined` is a read, not a pipeline. Guard the input first with a
+plain early return, then unwrap the codec once.
+
 This supersedes the `seo-geo-optimization` decision Q8 ("only delete code; do
 not rewrite them as plain TypeScript"). ADR-0003 is unchanged and still
 governs the services/projections boundary; this ADR governs the idiom inside
 the pure projections.
+
+## Decision: feature file layout
+
+Feature folders are flat and name their files by **role**, following
+`src/features/experience/domain/` as the existing example:
+
+```
+src/features/<feature>/
+  constants.ts   feature-local constants
+  models.ts      the contracts that cross a module or feature boundary
+  helpers.ts     helpers two modules in the feature share
+  <builder>.ts   role-named builders, one per responsibility
+  services/      only where an Effect service lives
+  __tests__/     tests, colocated by convention
+```
+
+Rules it carries:
+
+- No `domain/` nesting. It was only ever a two-level version of `models.ts`
+  plus builders, and it forced every importer to spell an extra path segment.
+- `services/` survives only where an Effect service actually lives, so the
+  presence of the folder *means* a runtime boundary.
+- A module that only feeds one builder folds into it. `escape.ts`,
+  `fallback.ts`, `twin-nav.ts` and `site-nodes.ts` were each smaller than the
+  file they served and existed to be named, not to be reused.
+- A `constants.ts` earns its place only by holding constants genuinely shared
+  *within* the feature. Hoisting single-use constants out of the behaviour that
+  reads them is ritual, not clarity — `markdown` has no `constants.ts` for
+  exactly that reason.
+- A helper belongs in the **domain** (`src/domain/helpers.ts`) only when two
+  different features read it and its name means the same thing to both.
+  `inlineText` qualifies; `excerpt` does not, because only `experience` reads it.
 
 ## Consequences
 
@@ -52,6 +89,9 @@ the pure projections.
   combinators it used to get there.
 - `route-head.ts` lost three pipelines and gained nothing else; its tests,
   including the `routeHead`/`headRobots` parity check, pass unmodified.
+- A feature's file list reads as a table of responsibilities rather than a
+  stack of folders, and adding a page or a surface means touching one place
+  rather than two parallel records.
 - The line is a judgement, not a rule a linter can check, so future edits
   reason about it rather than apply it mechanically.
 - Revisit if the pure projections start needing an Effect runtime again, which

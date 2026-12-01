@@ -3,7 +3,8 @@
 // address names no page.
 
 import { assert, it } from "@effect/vitest";
-import { buildExperienceMd, NOT_FOUND_TWIN } from "../twins";
+import { Record } from "effect";
+import { buildContactMd, buildEducationMd, buildExperienceMd, buildHomeMd, NOT_FOUND_TWIN } from "../twins";
 import { escapeMd, twinDocument } from "../format";
 import { experienceSeo } from "@/features/experience/domain/seo";
 import { BRANDED_TITLE, NOT_FOUND_COPY } from "@/domain/site";
@@ -12,6 +13,8 @@ import { CONTACT_EMAIL } from "@/domain/site";
 import { contactTwin, educationTwin, homeTwin, sampleEmployment } from "@/testing/fixtures";
 import { localizerFor } from "@/lib/gt-translations";
 import type { ExperienceList } from "@/features/experience/domain/models";
+import type { PagePath } from "@/domain/models";
+import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 
 // --- The static page twins ---
 
@@ -135,6 +138,36 @@ it("the contact twin advertises the same social profiles as the HTML page", () =
   assert.include(md, `[GitHub](https://github.com/remi-k-work)`);
   assert.include(md, `[LinkedIn](https://linkedin.com/in/remi-k-work)`);
   assert.include(md, "- Base: Rzeszów, Poland");
+});
+
+it("every static twin enumerates its siblings and the AI index from the one declaration", () => {
+  // The sibling set is derived from STATIC_PAGES — the same table the HTML head, the sitemap and
+  // the twin routes walk — so a page added there is picked up here, and one that never was cannot
+  // appear. Counting the links is what catches a sibling set that silently drifted.
+  const staticPaths = Record.keys(STATIC_PAGES);
+  const staticTwin = (path: PagePath) =>
+    twinDocument(
+      {
+        [HOME_PATH]: buildHomeMd({ experienceList: [] }),
+        [EDUCATION_PATH]: buildEducationMd({ educationList: [] }),
+        [CONTACT_PATH]: buildContactMd({}),
+      }[path]
+    );
+  // The Related documents section is the document's last, so everything after its heading is it
+  const relatedOf = (document: string) => document.split("## Related documents\n")[1] ?? "";
+
+  for (const path of staticPaths) {
+    const links = relatedOf(staticTwin(path));
+
+    // Every other static page plus the AI index — nothing else, exactly once each
+    assert.strictEqual((links.match(/^- \[/gm) ?? []).length, staticPaths.length - 1 + 1, `${path} sibling count`);
+    assert.include(links, "[llms.txt](https://www.remiforge.dev/llms.txt)");
+    // No twin advertises itself, and every sibling is named
+    assert.notInclude(links, STATIC_PAGES[path].mdHref);
+    for (const sibling of staticPaths.filter((other) => other !== path)) {
+      assert.include(links, STATIC_PAGES[sibling].mdHref);
+    }
+  }
 });
 
 it("every static twin links its siblings and the AI index (the GEO crawl graph)", () => {

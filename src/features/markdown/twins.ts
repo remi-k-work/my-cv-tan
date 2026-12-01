@@ -53,6 +53,7 @@ const UNAVAILABLE_MESSAGE = "The required portfolio content could not be loaded.
 const canonicalSourceLink = (canonical: string) => mdLink("Canonical HTML", canonical);
 const staticTwinLink = (path: PagePath) => mdLink(STATIC_PAGES[path].label, absoluteUrl(STATIC_PAGES[path].mdHref));
 const AI_INDEX_MARKDOWN_LINKS: ReadonlyArray<string> = [mdLink(LLMS_TXT_INDEX.name, LLMS_TXT_INDEX.url)];
+const [AI_INDEX_LINK] = AI_INDEX_MARKDOWN_LINKS;
 
 // Sibling twins for a static page, plus the AI index (excludes self)
 const twinIndexLinks = (pagePath: PagePath) =>
@@ -71,7 +72,7 @@ const pagesSection = (pagePath: PagePath) => navigationSection(twinIndexLinks(pa
 const DETAIL_PAGES_SECTION = navigationSection(mdBulletList([staticTwinLink(HOME_PATH), ...AI_INDEX_MARKDOWN_LINKS]));
 
 // A dead-end (404/503) twin escapes back into the site through the home twin and the AI index
-const DEAD_END_ESCAPE_LINE = `${escapeMdInline("See")} ${staticTwinLink(HOME_PATH)} ${escapeMdInline("or")} ${mdLink(LLMS_TXT_INDEX.name, LLMS_TXT_INDEX.url)}.`;
+const DEAD_END_ESCAPE_LINE = `${escapeMdInline("See")} ${staticTwinLink(HOME_PATH)} ${escapeMdInline("or")} ${AI_INDEX_LINK}.`;
 
 // Optional frontmatter stays absent instead of publishing empty values or fabricated resources
 const optionalFacts = (fields: ReadonlyArray<readonly [string, Option.Option<string>]>) =>

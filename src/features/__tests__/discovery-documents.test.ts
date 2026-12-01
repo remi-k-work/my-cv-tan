@@ -23,7 +23,7 @@ it("llms.txt serves the real portfolio assets as the AI index with the discovery
   assert.strictEqual(response.headers.get("Content-Language"), "en");
   assert.strictEqual(response.headers.get("Content-Signal"), CONTENT_SIGNAL);
   assert.strictEqual(response.headers.get("Content-Location"), LLMS_TXT_INDEX.url);
-  // llms.txt is the only AI discovery index, so it advertises no sibling and never links itself
+  // llms.txt is the only AI index, so it advertises no sibling and never links itself
   assert.isNull(response.headers.get("Link"));
   assert.strictEqual(response.headers.get("X-Robots-Tag"), "noindex, follow");
 

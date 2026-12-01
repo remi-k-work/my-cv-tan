@@ -10,13 +10,13 @@ Consolidate the suite, restate the glossary, and record ADR-0004.
 
 ## Merge
 
-1. **`escape.test.ts` + `format.test.ts` → `escape.test.ts`.** Both files assert
+1. **`escape.test.ts` + `format.test.ts` → `format.test.ts`.** (The survivor is named for its dominant subject: both files assert the format module.) Both files assert
    `escapeMd`, `escapeMdInline`, `mdLink` destinations and frontmatter YAML safety;
    `format.test.ts:176–232` duplicates `escape.test.ts:101/117/123/165/188` almost
    line for line. Keep the round-trip and "never deletes an authored character"
    properties, which only `escape.test.ts` has, and the `mdLink` and `frontmatter`
    destination tests, which only `format.test.ts` has.
-2. **`twins.test.ts` + `detail-twin.test.ts` → `detail-twin.test.ts`.** They overlap
+2. **`twins.test.ts` + `detail-twin.test.ts` → `twins.test.ts`.** (All three files test the one `twins` module, so the survivor carries its name.) They overlap
    on frontmatter, H1, sections, link encoding and the "indent cannot revive a marker"
    regression guard. `twins.test.ts:129` (sibling and AI-index links) is already owned
    by `twin-nav.test.ts:40`, and `twins.test.ts:116` (the contact twin's social
