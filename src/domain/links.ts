@@ -45,12 +45,12 @@ export const markdownRepresentationLink = (markdownPath: string): LinkTag => ({
 export const SITEMAP_LINK = { rel: "sitemap", href: SITEMAP_INDEX.url } as const;
 
 // The one AI index also feeds Markdown navigation, so every projection discovers the same document
-export const AI_DISCOVERY_LINKS: ReadonlyArray<LinkTag> = [
+export const AI_INDEX_LINKS: ReadonlyArray<LinkTag> = [
   { rel: "describedby", type: "text/plain", title: LLMS_TXT_INDEX.name, href: LLMS_TXT_INDEX.url },
 ];
 
 // Discovery documents name other crawl surfaces, never a redundant reference to themselves
-export const aiDiscoveryLinkHeader = (selfUrl?: string) => joinLinkHeader(Array.filter(AI_DISCOVERY_LINKS, ({ href }) => href !== selfUrl));
-export const AI_DISCOVERY_LINK_HEADER = aiDiscoveryLinkHeader();
+export const aiIndexLinkHeader = (selfUrl?: string) => joinLinkHeader(Array.filter(AI_INDEX_LINKS, ({ href }) => href !== selfUrl));
+export const AI_INDEX_LINK_HEADER = aiIndexLinkHeader();
 
 export const ME_LINKS: ReadonlyArray<LinkTag> = Array.map(SOCIAL_LINKS, (href) => ({ rel: "me", href }));

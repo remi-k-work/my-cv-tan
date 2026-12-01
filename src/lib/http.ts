@@ -4,7 +4,7 @@
 
 // services, features, and other libraries
 import { Array, Option, Record, String, pipe } from "effect";
-import { aiDiscoveryLinkHeader, canonicalLink, joinLinkHeader, AI_DISCOVERY_LINK_HEADER, AI_DISCOVERY_LINKS } from "@/domain/links";
+import { aiIndexLinkHeader, canonicalLink, joinLinkHeader, AI_INDEX_LINK_HEADER, AI_INDEX_LINKS } from "@/domain/links";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
@@ -33,7 +33,7 @@ export const INDEXABLE_ROBOTS = "index, follow, max-snippet:-1, max-image-previe
 const NEGOTIATION_VARY_TOKENS = ["Cookie", "Accept-Language"] as const;
 
 const BASE_HEADERS = { "Content-Signal": CONTENT_SIGNAL, "X-Content-Type-Options": "nosniff" } as const;
-const SHARED_HEADERS = { ...BASE_HEADERS, Link: AI_DISCOVERY_LINK_HEADER } as const;
+const SHARED_HEADERS = { ...BASE_HEADERS, Link: AI_INDEX_LINK_HEADER } as const;
 
 export const CACHEABLE_HEADERS = { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" } as const;
 
@@ -57,7 +57,7 @@ const optionalHeader = (name: string, value: string | undefined): Readonly<Recor
     })
   );
 
-const txtHeaders = (contentLocation?: string) => ({ ...TXT_HEADERS, ...optionalHeader("Link", aiDiscoveryLinkHeader(contentLocation)) });
+const txtHeaders = (contentLocation?: string) => ({ ...TXT_HEADERS, ...optionalHeader("Link", aiIndexLinkHeader(contentLocation)) });
 
 // Base response headers for rendered HTML documents; error routes override the indexing policy
 export const documentHeaders = (language: SiteLanguage, robots: string = INDEXABLE_ROBOTS) =>
@@ -99,7 +99,7 @@ const markdownHeaders = (links: string) => ({
   Link: links,
 });
 
-const markdownLinks = (canonical: string) => joinLinkHeader([canonicalLink(canonical), ...AI_DISCOVERY_LINKS]);
+const markdownLinks = (canonical: string) => joinLinkHeader([canonicalLink(canonical), ...AI_INDEX_LINKS]);
 
 export const mdResponse = (input: { readonly body: string; readonly canonical: string; readonly markdownPath: string }) =>
   responseEnvelope(200, input.body, {
@@ -112,7 +112,7 @@ const failureStatusHeaders = (status: 404 | 503) => (status === 503 ? SERVICE_UN
 
 const mdFailureResponse = (body: string, status: 404 | 503, contentLocation?: string) =>
   responseEnvelope(status, body, {
-    ...markdownHeaders(AI_DISCOVERY_LINK_HEADER),
+    ...markdownHeaders(AI_INDEX_LINK_HEADER),
     ...failureStatusHeaders(status),
     ...locationHeader(contentLocation),
   });

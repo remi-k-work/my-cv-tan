@@ -1,7 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import { rootHead } from "../root-head";
 import { homeHead, contactHead, educationHead } from "../page-head";
-import { AI_DISCOVERY_LINKS, authorLink, canonicalLink, joinLinkHeader, markdownRepresentationLink, SITEMAP_LINK } from "@/domain/links";
+import { AI_INDEX_LINKS, authorLink, canonicalLink, joinLinkHeader, markdownRepresentationLink, SITEMAP_LINK } from "@/domain/links";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/lib/http";
 import { SITE_DESCRIPTION } from "@/domain/site";
 import { localizerFor } from "@/lib/gt-translations";
@@ -73,7 +73,7 @@ it("root head carries no JSON-LD, so a page's single block is not duplicated", (
 });
 
 it("the root publishes every AI discovery link without misclassifying it as a page alternate", () => {
-  for (const link of AI_DISCOVERY_LINKS) assert.include(SITE_HEAD.links, link);
+  for (const link of AI_INDEX_LINKS) assert.include(SITE_HEAD.links, link);
   assert.isFalse(SITE_HEAD.links.some(({ rel, type }) => rel === "alternate" && type === "text/plain"));
 });
 
@@ -160,7 +160,7 @@ const publishedLinks: ReadonlyArray<LinkTag> = [
   canonicalLink("https://www.remiforge.dev/education"),
   authorLink("https://www.remiforge.dev/"),
   SITEMAP_LINK,
-  ...AI_DISCOVERY_LINKS,
+  ...AI_INDEX_LINKS,
 ];
 
 it("every link the site publishes carries only the two parameters the serializer knows", () => {

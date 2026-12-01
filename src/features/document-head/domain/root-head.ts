@@ -3,7 +3,7 @@ import { Array } from "effect";
 import { localizerFor } from "@/lib/gt-translations";
 import { notFoundHead } from "./error-head";
 import { headLanguage, isNotFoundMatch } from "./route-head";
-import { authorLink, AI_DISCOVERY_LINKS, ME_LINKS, SITEMAP_LINK } from "@/domain/links";
+import { authorLink, AI_INDEX_LINKS, ME_LINKS, SITEMAP_LINK } from "@/domain/links";
 
 // types
 import type { Localizer } from "@/domain/models";
@@ -36,7 +36,7 @@ const ROOT_HEAD: PageHead = {
     authorLink(AUTHOR_URL),
     SITEMAP_LINK,
     ...ME_LINKS,
-    ...AI_DISCOVERY_LINKS,
+    ...AI_INDEX_LINKS,
   ],
   // A document with no route-level head still publishes an empty script list, never an absent one
   scripts: [],

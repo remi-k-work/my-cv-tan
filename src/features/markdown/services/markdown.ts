@@ -15,8 +15,8 @@ import type { PagePath } from "@/domain/models";
 import type { RequiredDataError } from "@/features/data/domain/required";
 import type { MarkdownTwin } from "@/features/markdown/domain/models";
 
-type DocumentBody = (request: Request) => Effect.Effect<Response, RequiredDataError>;
-type Document = (request: Request) => Effect.Effect<Response>;
+type TwinBody = (request: Request) => Effect.Effect<Response, RequiredDataError>;
+type TwinHandler = (request: Request) => Effect.Effect<Response>;
 
 // constants
 import { DEFAULT_LANGUAGE } from "@/domain/language";
@@ -31,8 +31,8 @@ const notFoundTwin = (slug: Option.Option<string>) => mdNotFoundResponse(twinDoc
 export class Markdown extends Context.Service<
   Markdown,
   {
-    readonly pages: Record<PagePath, Document>;
-    readonly experience: Document;
+    readonly pages: Record<PagePath, TwinHandler>;
+    readonly experience: TwinHandler;
   }
 >()("my-cv-v4-tan/features/markdown/services/Markdown") {
   static readonly layer = Layer.effect(
@@ -40,7 +40,7 @@ export class Markdown extends Context.Service<
     Effect.gen(function* () {
       const datasets = yield* Datasets;
 
-      const serveDocument = (markdownPath: (request: Request) => Option.Option<string>, render: DocumentBody): Document =>
+      const serveDocument = (markdownPath: (request: Request) => Option.Option<string>, render: TwinBody): TwinHandler =>
         Effect.fn("Markdown.document")(function* (request: Request) {
           return yield* render(request).pipe(
             recoverDataFailure(

@@ -14,7 +14,7 @@ import {
   mdTitledSection,
 } from "@/features/markdown/domain/format";
 import { escapeMd } from "@/features/markdown/domain/escape";
-import { experienceLines, PAGE_ENTRIES } from "@/features/markdown/domain/catalogue";
+import { indexLines, AI_INDEX_PAGE_ENTRIES } from "@/features/markdown/domain/index-entries";
 
 // types
 import type { ExperienceList } from "@/features/experience/domain/models";
@@ -61,7 +61,7 @@ const SITE_OPENING: ReadonlyArray<string> = [mdHeading(1, SITE_NAME), mdQuote(HO
 
 const PAGES_SECTION = mdTitledSection(
   "Pages",
-  mdBulletList(Array.map(PAGE_ENTRIES, (entry) => mdIndexEntry(entry.name, entry.canonical, absoluteUrl(entry.mdHref), entry.summary)))
+  mdBulletList(Array.map(AI_INDEX_PAGE_ENTRIES, (entry) => mdIndexEntry(entry.name, entry.canonical, absoluteUrl(entry.mdHref), entry.summary)))
 );
 
 const OPTIONAL_SECTION = mdTitledSection("Optional", mdDocumentLinks(DOWNLOADABLE_DOCUMENTS));
@@ -72,7 +72,7 @@ const experienceIndexSection = (title: string, experiences: ExperienceList) =>
     // An empty file list has no discovery value; omit its section rather than publishing a bullet
     // without the link every llms.txt file-list item requires
     onEmpty: () => "",
-    onNonEmpty: () => mdTitledSection(title, experienceLines({ experiences, mode: "index" })),
+    onNonEmpty: () => mdTitledSection(title, indexLines(experiences)),
   });
 
 // Builds the concise llms.txt discovery index

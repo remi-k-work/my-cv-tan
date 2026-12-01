@@ -3,7 +3,7 @@ import { Array, Option, Record, String, pipe } from "effect";
 import { isEmployment, partitionExperiences } from "@/features/experience/domain/helpers";
 import { sourceStaticPage } from "@/domain/pages";
 import { experienceImageAltSource, experienceKeywords, experienceLinks, inlineText } from "@/features/experience/domain/seo";
-import { experienceLines } from "./catalogue";
+import { twinLines } from "./index-entries";
 import { escapeMd, escapeMdInline } from "./escape";
 import { mdBody, mdBulletList, mdDocumentLinks, mdFact, mdHeading, mdLink, mdProfileLinks, mdQuote, mdTitledSection, MD_EMPTY_MARKER } from "./format";
 import { pageFacts, twinIdentity } from "./models";
@@ -97,8 +97,8 @@ export const buildHomeMd = (input: HomeMdInput): MarkdownTwin => {
   const [employment, projects] = partitionExperiences(experienceList);
 
   return staticTwinDocument(HOME_PATH, () => [
-    mdTitledSection("Experience", experienceLines({ experiences: employment, mode: "twin" })),
-    mdTitledSection("Portfolio Projects", experienceLines({ experiences: projects, mode: "twin" })),
+    mdTitledSection("Experience", twinLines(employment)),
+    mdTitledSection("Portfolio Projects", twinLines(projects)),
   ]);
 };
 

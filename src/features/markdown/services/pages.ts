@@ -1,17 +1,17 @@
 // services, features, and other libraries
 import { Effect } from "effect";
 import { Datasets } from "@/features/data/services/datasets";
-import { pageEntry } from "@/features/markdown/domain/catalogue";
+import { pageIndexEntry } from "@/features/markdown/domain/index-entries";
 import { buildPageDocument } from "@/features/markdown/domain/twins";
 
 // types
 import type { PagePath } from "@/domain/models";
 import type { RequiredDataError } from "@/features/data/domain/required";
-import type { IndexEntry } from "@/features/markdown/domain/catalogue";
+import type { AIIndexEntry } from "@/features/markdown/domain/index-entries";
 import type { MarkdownTwin, PageDocumentContent } from "@/features/markdown/domain/models";
 
 interface PageTwin {
-  readonly entry: IndexEntry;
+  readonly entry: AIIndexEntry;
   readonly document: (datasets: Datasets["Service"]) => Effect.Effect<MarkdownTwin, RequiredDataError>;
 }
 
@@ -23,7 +23,7 @@ import { DEFAULT_LANGUAGE } from "@/domain/language";
 
 // One pipeline owns catalogue lookup, dataset loading, tracing and pure rendering for every page
 const pageTwin = <P extends PagePath>(pagePath: P, load: LoadPageContent<P>): PageTwin => ({
-  entry: pageEntry(pagePath),
+  entry: pageIndexEntry(pagePath),
   document: Effect.fn("Markdown.page")(function* (datasets: Datasets["Service"]) {
     const content = yield* load(datasets);
     return buildPageDocument(pagePath, content);

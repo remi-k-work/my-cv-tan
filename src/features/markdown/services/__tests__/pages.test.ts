@@ -1,7 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { PAGE_TWINS } from "../pages";
-import { pageEntry } from "../../domain/catalogue";
+import { pageIndexEntry } from "../../domain/index-entries";
 import { twinDocument } from "../../domain/format";
 import { Datasets } from "@/features/data/services/datasets";
 import { RequiredDataError } from "@/features/data/domain/required";
@@ -21,7 +21,7 @@ it("the page twin record is exhaustive over the page catalogue", () => {
   assert.deepStrictEqual(Object.keys(PAGE_TWINS).sort(), [...STATIC_PAGE_PATHS].sort());
 
   for (const path of STATIC_PAGE_PATHS) {
-    assert.deepStrictEqual(PAGE_TWINS[path].entry, pageEntry(path), `${path} entry`);
+    assert.deepStrictEqual(PAGE_TWINS[path].entry, pageIndexEntry(path), `${path} entry`);
     assert.strictEqual(PAGE_TWINS[path].entry.mdHref, STATIC_PAGES[path].mdHref, `${path} twin route`);
   }
 });

@@ -15,9 +15,4 @@ export const slugFromMdPathname = (url: string) =>
   );
 
 // Names the failing document in a log line without trusting the URL to parse
-export const documentName = (url: string) =>
-  pipe(
-    decodeUrlOption(url),
-    Option.map(({ pathname }) => pathname),
-    Option.getOrElse(() => url)
-  );
+export const documentName = (url: string) => Option.getOrUndefined(Option.map(decodeUrlOption(url), ({ pathname }) => pathname)) ?? url;

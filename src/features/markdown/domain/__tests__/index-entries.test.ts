@@ -1,17 +1,17 @@
 import { assert, it } from "@effect/vitest";
-import { PAGE_ENTRIES, experienceLines, pageEntry } from "../catalogue";
+import { AI_INDEX_PAGE_ENTRIES, indexLines, pageIndexEntry, twinLines } from "../index-entries";
 import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { absoluteUrl } from "@/domain/urls";
 import { sampleEmployment } from "@/testing/fixtures";
 
 it("the catalogue declares every static page exactly once", () => {
   assert.deepStrictEqual(
-    PAGE_ENTRIES.map(({ name }) => name),
+    AI_INDEX_PAGE_ENTRIES.map(({ name }) => name),
     STATIC_PAGE_PATHS.map((path) => STATIC_PAGES[path].label)
   );
 
   for (const path of STATIC_PAGE_PATHS) {
-    const entry = pageEntry(path);
+    const entry = pageIndexEntry(path);
 
     assert.strictEqual(entry.name, STATIC_PAGES[path].label, `${path} name`);
     assert.strictEqual(entry.mdHref, STATIC_PAGES[path].mdHref, `${path} twin route`);
@@ -21,7 +21,7 @@ it("the catalogue declares every static page exactly once", () => {
 });
 
 it("page entries advertise the canonical HTML URL and their single English twin", () => {
-  for (const entry of PAGE_ENTRIES) {
+  for (const entry of AI_INDEX_PAGE_ENTRIES) {
     assert.isFalse(entry.canonical.includes(".md"), `canonical advertised a twin: ${entry.canonical}`);
     assert.include(entry.mdHref, ".md");
     assert.include(absoluteUrl(entry.mdHref), ".md");
@@ -30,10 +30,7 @@ it("page entries advertise the canonical HTML URL and their single English twin"
 });
 
 it("experience index summaries collapse authored whitespace before truncation", () => {
-  const line = experienceLines({
-    experiences: [{ ...sampleEmployment, txt: "First line.\n\tSecond   line." }],
-    mode: "index",
-  });
+  const line = indexLines([{ ...sampleEmployment, txt: "First line.\n\tSecond   line." }]);
 
   assert.include(line, "First line. Second line.");
   assert.notInclude(line, "\t");
@@ -41,7 +38,7 @@ it("experience index summaries collapse authored whitespace before truncation", 
 });
 
 it("experience twin lines link the English Markdown without a redundant HTML citation", () => {
-  const line = experienceLines({ experiences: [sampleEmployment], mode: "twin" });
+  const line = twinLines([sampleEmployment]);
 
   assert.include(line, "](https://www.remiforge.dev/sample-role.md):");
   assert.notInclude(line, "[HTML]");

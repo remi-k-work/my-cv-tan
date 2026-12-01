@@ -4,9 +4,9 @@
 
 import { assert, it } from "@effect/vitest";
 import {
-  AI_DISCOVERY_LINK_HEADER,
-  AI_DISCOVERY_LINKS,
-  aiDiscoveryLinkHeader,
+  AI_INDEX_LINK_HEADER,
+  AI_INDEX_LINKS,
+  aiIndexLinkHeader,
   authorLink,
   canonicalLink,
   joinLinkHeader,
@@ -56,18 +56,18 @@ it("link builders name the canonical and author documents", () => {
 });
 
 it("the AI discovery links project into the head and Link header with spec-compliant relations", () => {
-  assert.strictEqual(AI_DISCOVERY_LINK_HEADER, '<https://www.remiforge.dev/llms.txt>; rel="describedby"; type="text/plain"; title="llms.txt"');
-  assert.strictEqual(AI_DISCOVERY_LINK_HEADER, joinLinkHeader(AI_DISCOVERY_LINKS));
+  assert.strictEqual(AI_INDEX_LINK_HEADER, '<https://www.remiforge.dev/llms.txt>; rel="describedby"; type="text/plain"; title="llms.txt"');
+  assert.strictEqual(AI_INDEX_LINK_HEADER, joinLinkHeader(AI_INDEX_LINKS));
 });
 
 it("discovery response headers omit the document currently being served", () => {
   // llms.txt is the only AI discovery document, so serving it advertises no sibling index
-  assert.strictEqual(aiDiscoveryLinkHeader(LLMS_TXT_INDEX.url), "");
+  assert.strictEqual(aiIndexLinkHeader(LLMS_TXT_INDEX.url), "");
 });
 
 it("discovery links declare the sitemap and every catalogued AI index", () => {
   assert.deepStrictEqual(SITEMAP_LINK, { rel: "sitemap", href: "https://www.remiforge.dev/sitemap.xml" });
-  assert.deepStrictEqual(AI_DISCOVERY_LINKS, [
+  assert.deepStrictEqual(AI_INDEX_LINKS, [
     {
       rel: "describedby",
       type: "text/plain",
