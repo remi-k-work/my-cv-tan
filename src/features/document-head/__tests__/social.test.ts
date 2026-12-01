@@ -115,7 +115,9 @@ it("the Open Graph locale vocabulary names one locale per supported language", (
   // declared without a locale would publish an invalid tag on every page in that language. Read
   // the rendered locales back rather than the module-internal map.
   const ownLocales = (["en", "pl"] as const).map((language) => {
-    const own = tagsOf({ ...input, language }).filter((tag) => tag.property === "og:locale").map((tag) => tag.content);
+    const own = tagsOf({ ...input, language })
+      .filter((tag) => tag.property === "og:locale")
+      .map((tag) => tag.content);
     assert.strictEqual(own.length, 1, `${language} must declare exactly one og:locale`);
     return own[0];
   });

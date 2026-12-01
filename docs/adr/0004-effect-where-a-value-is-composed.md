@@ -37,8 +37,8 @@ where a value is **read**.
 - Reading: one field lookup, one null check, one fallback. These use native
   syntax — optional chaining, `??`, `every`, `slice`, an early `return`.
 
-The test is whether removing the pipeline would lose a *step* or merely lose a
-*wrapper*. If every stage would collapse into one expression, the wrapper was
+The test is whether removing the pipeline would lose a _step_ or merely lose a
+_wrapper_. If every stage would collapse into one expression, the wrapper was
 ceremony.
 
 A codec's own answer is not ceremony. `Schema.decodeUnknownOption` returns an
@@ -71,12 +71,12 @@ Rules it carries:
 - No `domain/` nesting. It was only ever a two-level version of `models.ts`
   plus builders, and it forced every importer to spell an extra path segment.
 - `services/` survives only where an Effect service actually lives, so the
-  presence of the folder *means* a runtime boundary.
+  presence of the folder _means_ a runtime boundary.
 - A module that only feeds one builder folds into it. `escape.ts`,
   `fallback.ts`, `twin-nav.ts` and `site-nodes.ts` were each smaller than the
   file they served and existed to be named, not to be reused.
 - A `constants.ts` earns its place only by holding constants genuinely shared
-  *within* the feature. Hoisting single-use constants out of the behaviour that
+  _within_ the feature. Hoisting single-use constants out of the behaviour that
   reads them is ritual, not clarity — `markdown` has no `constants.ts` for
   exactly that reason.
 - A helper belongs in the **domain** (`src/domain/helpers.ts`) only when two

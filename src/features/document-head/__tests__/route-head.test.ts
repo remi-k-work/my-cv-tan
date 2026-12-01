@@ -40,7 +40,13 @@ it("routeHead keeps a canonical noindex fallback when loader data is missing", (
 // loader data is absent, the match errored, or the match is still pending.
 it("routeHead answers an unresolved or failed chain with its own noindex unavailable head", () => {
   const chains = [
-    { name: "absent loader data", loaderData: null, fallbackPath: "/missing", matchStatus: "success" as const, matches: [{ loaderData: { language: "pl" }, status: "success" }] as const },
+    {
+      name: "absent loader data",
+      loaderData: null,
+      fallbackPath: "/missing",
+      matchStatus: "success" as const,
+      matches: [{ loaderData: { language: "pl" }, status: "success" }] as const,
+    },
     {
       name: "an errored match",
       loaderData: { title: "Stale page data" },
@@ -134,11 +140,7 @@ it("routeHead suppresses a stale successful leaf when another match is not found
 
 it("routeHead suppresses a stale successful leaf while another match is pending", () => {
   let builderCalled = false;
-  const matches = [
-    { loaderData: { language: "pl" }, status: "success" },
-    { status: "pending" },
-    { loaderData: { stale: "data" }, status: "success" },
-  ] as const;
+  const matches = [{ loaderData: { language: "pl" }, status: "success" }, { status: "pending" }, { loaderData: { stale: "data" }, status: "success" }] as const;
 
   const head = routeHead({
     loaderData: { stale: "data" },

@@ -17,3 +17,7 @@ Issues and specs live as markdown files under `.scratch/<feature>/`. See `docs/a
 ### Domain docs
 
 Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### Conventions
+
+See `docs/agents/conventions.md`.

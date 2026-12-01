@@ -14,5 +14,4 @@ initializeGT({ ...gtConfig, loadTranslations, _reload: () => {} });
 
 // Resolves and caches a translate for every served language; awaiting this once at the top of a test
 // module makes every later synchronous read observe the same dictionary a request would
-export const initializeTranslations = (): Promise<void> =>
-  Promise.all(SITE_LANGUAGES.map((language) => primeLocalizedCopy(language))).then(() => undefined);
+export const initializeTranslations = (): Promise<void> => Promise.all(SITE_LANGUAGES.map((language) => primeLocalizedCopy(language))).then(() => undefined);

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Format, lint and type-check the commit's own files. `vp staged` fixes formatting and
+# exits non-zero on a lint or type error, which blocks the commit.
+# Default is empty, not "0": an unset variable must not read as the bypass request.
+if [ "${VP_GIT_HOOKS:-}" = "0" ]; then exit 0; fi
+PATH="$(dirname "$0")/../node_modules/.bin:$PATH"
+vp staged

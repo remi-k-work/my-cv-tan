@@ -12,7 +12,7 @@
     "preview": "vp preview",
     "start": "vp preview",
     "lint": "vp lint",
-    "test": "vp test --reporter=verbose",
+    "test": "vp test",
     "type-check": "tsc --noEmit",
     "upload": "npm run build && wrangler versions upload --preview-alias staging",
     "deploy": "npm run build && wrangler deploy",

@@ -27,6 +27,9 @@ export default defineConfig({
     },
     options: { typeAware: true, typeCheck: true },
   },
+  staged: {
+    "*": "vp check --fix",
+  },
   fmt: {
     endOfLine: "lf",
     semi: true,
@@ -36,7 +39,7 @@ export default defineConfig({
     printWidth: 160,
     sortPackageJson: false,
     sortTailwindcss: { stylesheet: "src/assets/styles/globals.css", functions: ["cn", "cva"] },
-    ignorePatterns: [".agents/**", ".vscode/**", "tsconfig.json", "wrangler.jsonc"],
+    ignorePatterns: [".agents/**", ".vscode/**", ".scratch/**", "src/routeTree.gen.ts", "tsconfig.json", "wrangler.jsonc"],
   },
   resolve: {
     tsconfigPaths: true,

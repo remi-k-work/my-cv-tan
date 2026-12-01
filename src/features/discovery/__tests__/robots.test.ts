@@ -10,7 +10,10 @@ it("robots.txt allows content, disallows API endpoints, and advertises the sitem
   assert.include(directives, "Disallow: /api/");
   assert.notInclude(directives, "Disallow: /api");
   // The only disallowed prefix, read back from the document itself
-  assert.deepStrictEqual(directives.filter((line) => line.startsWith("Disallow: ")), ["Disallow: /api/"]);
+  assert.deepStrictEqual(
+    directives.filter((line) => line.startsWith("Disallow: ")),
+    ["Disallow: /api/"]
+  );
   const disallowedPrefixes = directives.filter((line) => line.startsWith("Disallow: ")).map((line) => line.slice("Disallow: ".length));
   const isDisallowed = (path: string) => disallowedPrefixes.some((prefix) => path.startsWith(prefix));
   for (const path of ["/api/", "/api/captcha", "/api/rpc/captcha", "/api/rpc/contact-me", "/api/rpc/data"]) {
