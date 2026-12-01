@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Option, Schema, pipe } from "effect";
+import { Option, Schema } from "effect";
 import { SiteLanguage, DEFAULT_LANGUAGE } from "@/domain/language";
 import { localizerFor } from "@/lib/gt-translations";
 import { emptyHead, unavailableHead } from "./error-head";
@@ -31,26 +31,27 @@ import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/lib/http";
 const decodeRootLoaderData = Schema.decodeUnknownOption(Schema.Struct({ language: SiteLanguage }));
 
 // TanStack orders the root match first; missing or malformed loader data safely falls back to English
-export const headLanguage = (matches: MatchChain): SiteLanguage =>
-  pipe(
-    Array.head(matches),
-    Option.flatMap(({ loaderData }) => decodeRootLoaderData(loaderData)),
-    Option.map(({ language }) => language),
-    Option.getOrElse(() => DEFAULT_LANGUAGE)
-  );
+export const headLanguage = (matches: MatchChain): SiteLanguage => {
+  const [root] = matches;
+  const resolved = root === undefined ? Option.none() : decodeRootLoaderData(root.loaderData);
+
+  return Option.getOrUndefined(resolved)?.language ?? DEFAULT_LANGUAGE;
+};
 
 export const isNotFoundMatch = (match: MatchChain[number]): boolean => match.status === "notFound" || match._notFound === true;
 
 // One completeness check drives both HTTP and HTML robots directives, so they cannot drift apart
 const isIndexableMatchChain = (matches: MatchChain): boolean =>
-  matches.length > 1 &&
-  Array.every(matches, (match) => match.status === "success" && !isNotFoundMatch(match)) &&
   // Root loader data may still be resolving while headLanguage uses its safe English fallback
-  Array.every(Array.drop(matches, 1), ({ loaderData }) => loaderData !== null && loaderData !== undefined);
+  matches.length > 1 &&
+  matches.every((match) => match.status === "success" && !isNotFoundMatch(match)) &&
+  matches
+    .slice(1)
+    .every(({ loaderData }) => loaderData !== null && loaderData !== undefined);
 
 export const headRobots = (matches: MatchChain) => (isIndexableMatchChain(matches) ? INDEXABLE_ROBOTS : NOINDEX_FOLLOW);
 
-const hasNotFound = (matchStatus: RouteStatus, matches: MatchChain): boolean => matchStatus === "notFound" || Array.some(matches, isNotFoundMatch);
+const hasNotFound = (matchStatus: RouteStatus, matches: MatchChain): boolean => matchStatus === "notFound" || matches.some(isNotFoundMatch);
 
 // Builds route head metadata, suppressing stale data on errors and delegating 404s to root
 export const routeHead = <TData>({ loaderData, matches, matchStatus, fallbackPath, build }: RouteHeadSpec<TData>): PageHead => {
@@ -62,10 +63,7 @@ export const routeHead = <TData>({ loaderData, matches, matchStatus, fallbackPat
 
   // The one indexability check headRobots shares, so the HTML and HTTP directives cannot drift:
   // a stale leaf (pending/error) or an unresolved loader keeps the fail-closed noindex head
-  return pipe(
-    Option.fromNullishOr(loaderData),
-    Option.filter(() => isIndexableMatchChain(matches)),
-    Option.map((data) => build(data, translation)),
-    Option.getOrElse(() => unavailableHead(fallbackPath, translation))
-  );
+  if (!isIndexableMatchChain(matches) || loaderData === null || loaderData === undefined) return unavailableHead(fallbackPath, translation);
+
+  return build(loaderData, translation);
 };
