@@ -165,7 +165,30 @@ but assert different heads (one fail-closed unavailable head, one root-owned
 empty head), and `routeHead`'s notFound/pending suppression pair likewise. Both
 were restored as separate cases with the difference stated in a comment.
 
-- Manual wire spot-check:
+- Manual wire spot-check: 20/20 checks passed against the local Vite dev server
+  (`localhost:5173`), 2026-12-01.
+  - Machine documents: `robots.txt`, `sitemap.xml`, `llms.txt`, `index.md`,
+    `education.md`, `contact.md`, `benefit-finance.md` all 200 with the
+    documented envelope — `Content-Language: en`, `Content-Location`, `Link`,
+    `X-Robots-Tag`, `Cache-Control: public, max-age=3600, stale-while-revalidate=86400`
+    for the twins and the two indexes.
+  - `llms.txt` publishes no self-referential `Link`; the twins publish
+    `rel="canonical"` to the HTML page plus the AI-index advertisement.
+  - HTML: `/`, `/education`, `/contact` and `/benefit-finance` each publish one
+    canonical, one `text/markdown` alternate, exactly one `application/ld+json`
+    block, `Vary: Cookie, Accept-Language` and `Cache-Control: private, no-cache`.
+  - Negotiation: `Accept-Language: pl` yields `Content-Language: pl`,
+    `<html lang="pl">`, `og:locale=pl_PL`, `inLanguage=pl` and Polish copy, while
+    the canonical URL is unchanged.
+  - English-only guarantee: `benefit-finance.md` requested with
+    `Accept-Language: pl` still returns `Content-Language: en` and English
+    frontmatter naming the HTML canonical.
+  - 404: status 404 with `noindex, follow`, no canonical, no Markdown alternate
+    and no JSON-LD.
+  - Dev-server note: the local Vite dev server adds `Vary: Origin` to machine
+    responses, and that header is visible above. It is a CORS artifact, not locale
+    negotiation; the application envelope adds no locale `Vary` and the unit
+    tests pin that.
 
 ## 9. Issues
 
