@@ -14,7 +14,7 @@ import { PageTitle } from "@/ui/page-title";
 import { BRANDED_TITLE } from "@/domain/site";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { absoluteUrl } from "@/domain/urls";
-import { documentHeaders, mdResponse } from "@/lib/http";
+import { documentHeaders, machineDocument } from "@/lib/http";
 import { DEFAULT_LANGUAGE } from "@/domain/language";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { buildLlmsTxt } from "@/features/discovery/domain/llms";
@@ -248,7 +248,13 @@ it("a page's advertised twin URL is the very URL the twin route answers on", asy
     };
 
     for (const path of Record.keys(STATIC_PAGES)) {
-      const response = mdResponse({ body: "", canonical: absoluteUrl(path), twinPath: STATIC_PAGES[path].twinPath });
+      const response = machineDocument({
+        kind: "twin",
+        outcome: "ok",
+        body: "",
+        canonical: absoluteUrl(path),
+        contentLocation: absoluteUrl(STATIC_PAGES[path].twinPath),
+      });
 
       assert.strictEqual(twinLocationOf(heads[path]), response.headers.get("Content-Location"), `${path} (${language}) advertised twin URL`);
     }
@@ -256,10 +262,13 @@ it("a page's advertised twin URL is the very URL the twin route answers on", asy
 
   // The detail page does the same off its SEO record, so the two surfaces agree for every page kind.
   const detail = experienceHead({ experience: sampleEmployment, ...testLocalizer("en") });
-  const detailResponse = mdResponse({
+  const detailIdentity = experiencePageIdentity(sampleEmployment, testLocalizer("en"));
+  const detailResponse = machineDocument({
+    kind: "twin",
+    outcome: "ok",
     body: "",
-    canonical: experiencePageIdentity(sampleEmployment, testLocalizer("en")).canonical,
-    twinPath: experiencePageIdentity(sampleEmployment, testLocalizer("en")).twinPath,
+    canonical: detailIdentity.canonical,
+    contentLocation: absoluteUrl(detailIdentity.twinPath),
   });
 
   assert.strictEqual(twinLocationOf(detail), detailResponse.headers.get("Content-Location"), "detail page advertised twin URL");

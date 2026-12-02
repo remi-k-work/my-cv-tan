@@ -5,14 +5,14 @@
 
 // services, features, and other libraries
 import { assert, describe, it } from "@effect/vitest";
-import { Option, Record } from "effect";
+import { Record } from "effect";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, sep } from "node:path";
 import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/domain/page-head";
 import { notFoundHead, unavailableHead } from "@/features/document-head/domain/route-heads";
 import { buildContactMd, buildEducationMd, buildExperienceMd, buildHomeMd } from "@/features/markdown/domain/twins";
 import { twinDocument } from "@/features/markdown/domain/format";
-import { mdNotFoundResponse, mdResponse, mdUnavailableResponse, documentHeaders, sitemapResponse, txtResponse } from "@/lib/http";
+import { documentHeaders, machineDocument } from "@/lib/http";
 import { buildLlmsTxt } from "@/features/discovery/domain/llms";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
@@ -20,12 +20,15 @@ import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import { experienceHeadline } from "@/features/experience/domain/helpers";
 import { experiencePageIdentity } from "@/features/experience/domain/page-identity";
 import { STATIC_PAGES, staticPage } from "@/domain/pages";
+import { LLMS_TXT_INDEX, SITEMAP_INDEX } from "@/domain/links";
+import { absoluteUrl } from "@/domain/urls";
 import { DEFAULT_LANGUAGE, SITE_LANGUAGES } from "@/domain/language";
 import { sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 
 // types
 import type { PagePath } from "@/domain/models";
 import type { PageHead } from "@/features/document-head/domain/models";
+import type { MachineDocumentRequest } from "@/lib/http";
 
 // The dictionary is primed exactly as a request primes it before any synchronous head runs
 await initializeTranslations();
@@ -164,15 +167,21 @@ describe("the machine-readable surfaces stay English", () => {
   });
 
   it("every machine response pins Content-Language to English and never varies on locale", () => {
-    const responses = [
-      mdResponse({ body: "", canonical: "https://www.remiforge.dev/", twinPath: "/index.md" }),
-      mdNotFoundResponse("", Option.none()),
-      mdUnavailableResponse("", Option.none()),
-      txtResponse(buildLlmsTxt([])),
-      sitemapResponse(buildSitemapXml([])),
+    // One response per kind × outcome cell a surface serves today: the guarantee is asserted once
+    // per cell rather than once per constructor
+    const cells: ReadonlyArray<MachineDocumentRequest> = [
+      { kind: "twin", outcome: "ok", body: "", canonical: absoluteUrl("/"), contentLocation: absoluteUrl("/index.md") },
+      { kind: "twin", outcome: "notFound", body: "" },
+      { kind: "twin", outcome: "unavailable", body: "" },
+      { kind: "txt", outcome: "ok", body: buildLlmsTxt([]), contentLocation: LLMS_TXT_INDEX.url },
+      { kind: "txt", outcome: "unavailable", body: "" },
+      { kind: "xml", outcome: "ok", body: buildSitemapXml([]), contentLocation: SITEMAP_INDEX.url },
+      { kind: "xml", outcome: "unavailable", body: "" },
     ];
 
-    for (const response of responses) {
+    for (const cell of cells) {
+      const response = machineDocument(cell);
+
       assert.strictEqual(response.headers.get("Content-Language"), DEFAULT_LANGUAGE);
       // The bytes are identical for every visitor, so a cache must not key them on a locale header
       assert.isNull(response.headers.get("Vary"));

@@ -4,10 +4,26 @@
 
 **Blocked by:** 02 (Serve the Discovery documents through the seam), 03 (Serve the Twins through the seam)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] None of the seven constructor symbols survive anywhere in the codebase, production or test
-- [ ] The enforcement test iterates the seam's used cells (twin ok/notFound/unavailable, txt ok/unavailable, xml ok/unavailable) and asserts Content-Language pinned to English and no `Vary` once per cell
-- [ ] The cross-surface identity test's advertised-twin-URL comparison still holds: the URL the head advertises equals the Content-Location the seam derives
-- [ ] Type-check, full test suite and lint are green
-- [ ] Per-document envelope assertions in the discovery and twin route tests remain, unchanged in substance — they now pass through the seam
+- [x] None of the seven constructor symbols survive anywhere in the codebase, production or test
+- [x] The enforcement test iterates the seam's used cells (twin ok/notFound/unavailable, txt ok/unavailable, xml ok/unavailable) and asserts Content-Language pinned to English and no `Vary` once per cell
+- [x] The cross-surface identity test's advertised-twin-URL comparison still holds: the URL the head advertises equals the Content-Location the seam derives
+- [x] Type-check, full test suite and lint are green
+- [x] Per-document envelope assertions in the discovery and twin route tests remain, unchanged in substance — they now pass through the seam
+
+## Comments
+
+Applied. `src/lib/http.ts` is now the seam plus the negotiated-HTML header builder and the shared
+directives: the seven constructors and their private header builders (`txtHeaders`,
+`SITEMAP_HEADERS`, `markdownHeaders`, `mdFailureResponse`) are gone, along with the legacy copy of
+the sitemap's unavailable XML and the imports only they used (`Option`, `absoluteUrl`,
+`SITEMAP_INDEX`). The enforcement test's five-constructor loop became a typed walk over the seven
+used cells (`ReadonlyArray<MachineDocumentRequest>`): twin ok/notFound/unavailable, txt
+ok/unavailable, xml ok/unavailable, asserting English and no `Vary` once per cell. The identity test
+now builds its advertised-twin comparison through the seam (static and detail Twins), hoisting the
+repeated detail identity; its assertion — head URL equals derived `Content-Location` — is unchanged.
+
+Every per-document route assertion survived untouched and still passes: discovery documents (26
+tests incl. HEAD parity), twin document routes, and the cross-surface identity test. Gate: type-check
+clean, full suite 37 files / 275 tests, lint clean.
