@@ -1,15 +1,16 @@
 // services, features, and other libraries
 import { Array, Option, Record, String, flow, pipe } from "effect";
 import { isCrawlablePath } from "./robots";
-import { experienceScreenshot, sourceExperienceIdentity } from "@/features/experience/domain/page-identity";
+import { experienceIdentity, experienceScreenshot } from "@/features/experience/domain/page-identity";
 import { absoluteUrl } from "@/domain/urls";
-import { sourceStaticPage } from "@/domain/pages";
+import { staticPage } from "@/domain/pages";
 
 // types
 import type { ExperienceList } from "@/features/experience/domain/models";
 import type { ImageFacts } from "@/domain/models";
 
 // constants
+import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { STATIC_PAGES } from "@/domain/pages";
 import { GLOBAL_SOCIAL_IMAGE } from "@/domain/site";
@@ -48,7 +49,7 @@ const experienceImages = (title: string, screenshot: Option.Option<ImageFacts>) 
 // The catalogue half of the sitemap is immutable, so it is built once at module load
 const CATALOGUE_ENTRIES = [
   ...Array.map(Record.keys(STATIC_PAGES), (path) => {
-    const { canonical: loc, title } = sourceStaticPage(path);
+    const { canonical: loc, title } = staticPage(path, SOURCE_LOCALIZER);
     return { path, loc, images: imageElements(title, GLOBAL_SOCIAL_IMAGE.src) };
   }),
   ...pipe(
@@ -60,7 +61,7 @@ const CATALOGUE_ENTRIES = [
 // Reuses each page's SEO identity so sitemap URLs and image metadata cannot drift from HTML or Twins
 export const buildSitemapXml = (experiences: ExperienceList) => {
   const experienceEntries = Array.map(experiences, (experience) => {
-    const identity = sourceExperienceIdentity(experience);
+    const identity = experienceIdentity(experience, SOURCE_LOCALIZER);
 
     return {
       path: identity.path,

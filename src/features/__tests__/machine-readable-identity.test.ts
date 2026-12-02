@@ -8,7 +8,7 @@ import { Schema, Record } from "effect";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/domain/page-head";
-import { STATIC_PAGES, localizedStaticPage } from "@/domain/pages";
+import { STATIC_PAGES, staticPage } from "@/domain/pages";
 import { ExperienceIdentity } from "@/features/experience/ui/experience-identity";
 import { PageTitle } from "@/ui/page-title";
 import { BRANDED_TITLE } from "@/domain/site";
@@ -18,6 +18,7 @@ import { documentHeaders, mdResponse } from "@/lib/http";
 import { DEFAULT_LANGUAGE } from "@/domain/language";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { buildLlmsTxt } from "@/features/discovery/domain/llms";
+import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import { buildContactMd, buildEducationMd, buildExperienceMd, buildHomeMd } from "@/features/markdown/domain/twins";
 import { twinDocument } from "@/features/markdown/domain/format";
 import { sampleEmployment } from "@/testing/fixtures";
@@ -27,7 +28,7 @@ import { metaOf } from "@/features/document-head/domain/__tests__/readers";
 import type { PagePath } from "@/domain/models";
 import type { SiteLanguage } from "@/domain/language";
 import type { PageHead } from "@/features/document-head/domain/models";
-import { experienceImageAlt, experiencePageIdentity, sourceExperienceIdentity } from "@/features/experience/domain/page-identity";
+import { experienceImageAlt, experienceIdentity, experiencePageIdentity } from "@/features/experience/domain/page-identity";
 import { ExperienceList } from "@/features/experience/domain/models";
 import experienceEn from "@/assets/data/en/experience.json";
 
@@ -36,8 +37,8 @@ await initializeTranslations();
 
 it("the head, JSON-LD, Markdown twin and visible detail heading share one experience identity", () => {
   const language = "pl";
-  const identity = experiencePageIdentity({ experience: sampleEmployment, ...testLocalizer(language) });
-  const source = experiencePageIdentity({ experience: sampleEmployment, ...testLocalizer(DEFAULT_LANGUAGE) });
+  const identity = experiencePageIdentity(sampleEmployment, testLocalizer(language));
+  const source = experiencePageIdentity(sampleEmployment, SOURCE_LOCALIZER);
   const head = experienceHead({ experience: sampleEmployment, ...testLocalizer(language) });
   const graph = graphOf(head.scripts?.[0]?.children);
   const webPage = graph.find((node) => node["@type"] === "WebPage");
@@ -81,7 +82,7 @@ it("the head, JSON-LD, Markdown twin and visible detail heading share one experi
   assert.strictEqual(primaryImage?.url, metaContent("og:image"));
   assert.include(metaContent("og:image") ?? "", "/images/01-a.webp");
   assert.include(twin, `image: ${JSON.stringify(metaContent("og:image"))}`);
-  assert.include(twin, `image_alt: ${JSON.stringify(experienceImageAlt(source.title, testTranslate(DEFAULT_LANGUAGE)))}`);
+  assert.include(twin, `image_alt: ${JSON.stringify(experienceImageAlt(source.title, SOURCE_LOCALIZER))}`);
 
   // The repository stays structured in both machine-readable representations, not just a body link.
   assert.include(twin, `repository: "https://github.com/example/repo"`);
@@ -110,8 +111,8 @@ it("each static page's head, JSON-LD graph and English twin publish one canonica
   const index = buildLlmsTxt([]);
 
   for (const { path, head: buildHead, twin: buildTwin } of pages) {
-    const copy = localizedStaticPage(path, testLocalizer(language));
-    const source = localizedStaticPage(path, testLocalizer(DEFAULT_LANGUAGE));
+    const copy = staticPage(path, testLocalizer(language));
+    const source = staticPage(path, SOURCE_LOCALIZER);
     const head = buildHead({ experienceList: [], educationList: [], ...testLocalizer(language) });
     const twin = twinDocument(buildTwin([]));
     const graph = graphOf(head.scripts[0]?.children);
@@ -208,8 +209,8 @@ it("every authored experience reaches the sitemap, the AI index and the home twi
   const index = buildLlmsTxt(experiences);
   const home = twinDocument(buildHomeMd(experiences));
 
-  const expectedCanonicals = new Set(experiences.map((experience) => sourceExperienceIdentity(experience).canonical));
-  const expectedTwins = new Set(experiences.map((experience) => absoluteUrl(sourceExperienceIdentity(experience).twinPath)));
+  const expectedCanonicals = new Set(experiences.map((experience) => experienceIdentity(experience, SOURCE_LOCALIZER).canonical));
+  const expectedTwins = new Set(experiences.map((experience) => absoluteUrl(experienceIdentity(experience, SOURCE_LOCALIZER).twinPath)));
   assert.strictEqual(expectedCanonicals.size, experiences.length, "the authored catalogue has duplicate canonical URLs");
   assert.strictEqual(expectedTwins.size, experiences.length, "the authored catalogue has duplicate twin URLs");
 
@@ -257,8 +258,8 @@ it("a page's advertised twin URL is the very URL the twin route answers on", asy
   const detail = experienceHead({ experience: sampleEmployment, ...testLocalizer("en") });
   const detailResponse = mdResponse({
     body: "",
-    canonical: experiencePageIdentity({ experience: sampleEmployment, ...testLocalizer("en") }).canonical,
-    twinPath: experiencePageIdentity({ experience: sampleEmployment, ...testLocalizer("en") }).twinPath,
+    canonical: experiencePageIdentity(sampleEmployment, testLocalizer("en")).canonical,
+    twinPath: experiencePageIdentity(sampleEmployment, testLocalizer("en")).twinPath,
   });
 
   assert.strictEqual(twinLocationOf(detail), detailResponse.headers.get("Content-Location"), "detail page advertised twin URL");

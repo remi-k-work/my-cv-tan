@@ -1,12 +1,10 @@
 // services, features, and other libraries
 import { Record } from "effect";
 import { msg } from "gt-i18n";
-import { sourceTranslate } from "@/lib/gt-translations";
 import { absoluteUrl } from "./urls";
 
 // types
-import type { PageIdentity, PagePath, Translate, Localizer } from "./models";
-import type { SiteLanguage } from "./language";
+import type { PageIdentity, PagePath, Localizer } from "./models";
 
 type StaticPageType = "overview" | "education" | "contact";
 
@@ -38,7 +36,6 @@ interface StaticPageSettings {
 
 // constants
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "./constants";
-import { DEFAULT_LANGUAGE } from "./language";
 import { HOME_TITLE, PERSON_DESCRIPTION, SITE_DESCRIPTION } from "./site";
 
 // Static page definitions shared between HTML heads and Twin frontmatter
@@ -76,10 +73,12 @@ export const STATIC_PAGES = {
   },
 } as const satisfies Record<PagePath, StaticPageSettings>;
 
-// Resolves copy and language together so no caller can pair Polish metadata with English prose
-const resolveStaticPageCopy = (pagePath: PagePath, language: SiteLanguage, localize: Translate): StaticPageProjection => {
+// Resolves copy and language together so no caller can pair Polish metadata with English prose;
+// the English source is one Localizer (SOURCE_LOCALIZER), not a second function
+export const staticPage = (pagePath: PagePath, localizer: Localizer): StaticPageProjection => {
   const { twinPath, type, copy } = STATIC_PAGES[pagePath];
   const { heading, lead, title, description } = copy;
+  const { language, translate: localize } = localizer;
 
   return {
     path: pagePath,
@@ -93,9 +92,3 @@ const resolveStaticPageCopy = (pagePath: PagePath, language: SiteLanguage, local
     language,
   };
 };
-
-export const localizedStaticPage = (pagePath: PagePath, localizer: Localizer): StaticPageProjection =>
-  resolveStaticPageCopy(pagePath, localizer.language, localizer.translate);
-
-// The machine-readable projection: authored English, independent of whichever locale the request resolved
-export const sourceStaticPage = (pagePath: PagePath): StaticPageProjection => resolveStaticPageCopy(pagePath, DEFAULT_LANGUAGE, sourceTranslate);

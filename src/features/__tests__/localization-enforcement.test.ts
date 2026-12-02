@@ -16,9 +16,10 @@ import { mdNotFoundResponse, mdResponse, mdUnavailableResponse, documentHeaders,
 import { buildLlmsTxt } from "@/features/discovery/domain/llms";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
-import { experienceHeadlineWith, sourceExperienceHeadline } from "@/features/experience/domain/helpers";
-import { sourceExperiencePageIdentity } from "@/features/experience/domain/page-identity";
-import { STATIC_PAGES, sourceStaticPage } from "@/domain/pages";
+import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
+import { experienceHeadline } from "@/features/experience/domain/helpers";
+import { experiencePageIdentity } from "@/features/experience/domain/page-identity";
+import { STATIC_PAGES, staticPage } from "@/domain/pages";
 import { DEFAULT_LANGUAGE, SITE_LANGUAGES } from "@/domain/language";
 import { sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 
@@ -130,7 +131,7 @@ describe("the machine-readable surfaces stay English", () => {
 
     for (const path of Record.keys(STATIC_PAGES)) {
       const twin = twins[path];
-      const source = sourceStaticPage(path);
+      const source = staticPage(path, SOURCE_LOCALIZER);
       const polish = testTranslate("pl")(STATIC_PAGES[path].copy.heading);
 
       assert.include(twin, `lang: ${JSON.stringify(DEFAULT_LANGUAGE)}`, `${path}: twin language`);
@@ -145,13 +146,13 @@ describe("the machine-readable surfaces stay English", () => {
     // The lexical scan below proves the features do not call the translator; this proves the
     // projections they do call cannot resolve Polish. Both halves are needed: a feature can stop
     // calling `translateFor` and still accept a localized identity object from its caller.
-    const sourceHeadline = sourceExperienceHeadline(samplePortfolio);
-    const polishHeadline = experienceHeadlineWith(testTranslate("pl"), samplePortfolio);
+    const sourceHeadline = experienceHeadline(samplePortfolio, SOURCE_LOCALIZER);
+    const polishHeadline = experienceHeadline(samplePortfolio, testLocalizer("pl"));
     assert.notStrictEqual(sourceHeadline, polishHeadline, "the two headlines must differ for this test to mean anything");
 
     const documents = [
       twinDocument(buildHomeMd([samplePortfolio])),
-      twinDocument(buildExperienceMd(sourceExperiencePageIdentity(samplePortfolio))),
+      twinDocument(buildExperienceMd(experiencePageIdentity(samplePortfolio, SOURCE_LOCALIZER))),
       buildLlmsTxt([samplePortfolio]),
       buildSitemapXml([samplePortfolio]),
     ];

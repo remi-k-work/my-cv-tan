@@ -1,10 +1,9 @@
 // services, features, and other libraries
 import { Array, HashSet, Number, Option, pipe, Result, String } from "effect";
 import { msg } from "gt-i18n";
-import { sourceTranslate } from "@/lib/gt-translations";
 
 // types
-import type { Translate } from "@/domain/models";
+import type { Localizer } from "@/domain/models";
 import type { Experience, ExperienceList } from "./models";
 
 // constants
@@ -45,14 +44,15 @@ export const partitionExperiences = (experienceList: ExperienceList) =>
 const EMPLOYMENT_HEADLINE = msg("{role} at {company}");
 const PORTFOLIO_HEADLINE = msg("Portfolio project: {role}");
 
-// Keep headlines consistent across route metadata, JSON-LD, UI headings, and Twins
-export const experienceHeadlineWith = (translate: Translate, experience: Pick<Experience, "type" | "role" | "company">) =>
-  isEmployment(experience)
+// Keep headlines consistent across route metadata, JSON-LD, UI headings, and Twins; the English
+// source is the same function resolved through SOURCE_LOCALIZER
+export const experienceHeadline = (experience: Pick<Experience, "type" | "role" | "company">, localizer: Localizer) => {
+  const { translate } = localizer;
+
+  return isEmployment(experience)
     ? translate(EMPLOYMENT_HEADLINE, { role: experience.role, company: experience.company })
     : translate(PORTFOLIO_HEADLINE, { role: experience.role });
-
-// The English source headline for the surfaces that never localize
-export const sourceExperienceHeadline = (experience: Pick<Experience, "type" | "role" | "company">) => experienceHeadlineWith(sourceTranslate, experience);
+};
 
 // The page and its social card use the same encoded frame path, so an image name stays one URL segment on both surfaces
 export const experienceImagePath = (imageName: string, suffix: "a" | "b" | "c") => `/images/${encodeURIComponent(imageName)}-${suffix}.webp`;

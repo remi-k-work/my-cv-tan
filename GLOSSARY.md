@@ -73,8 +73,8 @@ The resolved site language paired with its synchronous translator, threaded into
 _Avoid_: Translation, translator, locale context
 
 **Source projection**:
-The English-only projection of a **Page identity** used by **Twins** and **Discovery documents** so machine-readable bytes never depend on visitor language.
-_Avoid_: Default projection, English copy
+The English-only projection of a **Page identity**, built by the same identity builders as any other projection from the English-source `Localizer`, and used by **Twins** and **Discovery documents** so machine-readable bytes never depend on visitor language.
+_Avoid_: Default projection, English copy, source-prefixed function families
 
 **Negotiated HTML**:
 The localized HTML response whose language is negotiated from the locale cookie or `Accept-Language` and whose canonical URL stays invariant across languages.

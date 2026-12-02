@@ -4,7 +4,7 @@ import { Data } from "@/features/data/services/data";
 import { recoverDataFailure } from "@/features/data/domain/required";
 import { experienceFromList } from "@/features/experience/domain/helpers";
 import { absoluteUrl, experienceTwinPath } from "@/domain/urls";
-import { sourceExperiencePageIdentity } from "@/features/experience/domain/page-identity";
+import { experiencePageIdentity } from "@/features/experience/domain/page-identity";
 import { twinDocument } from "@/features/markdown/domain/format";
 import { buildContactMd, buildEducationMd, buildExperienceMd, buildHomeMd, NOT_FOUND_TWIN, UNAVAILABLE_MARKDOWN_BODY } from "@/features/markdown/domain/twins";
 import { documentName, slugFromMdPathname } from "@/features/markdown/domain/helpers";
@@ -19,6 +19,7 @@ type TwinBody = (request: Request) => Effect.Effect<Response, RequiredDataError>
 type TwinHandler = (request: Request) => Effect.Effect<Response>;
 
 // constants
+import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import { DEFAULT_LANGUAGE } from "@/domain/language";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 import { STATIC_PAGES } from "@/domain/pages";
@@ -70,7 +71,7 @@ export class Markdown extends Context.Service<Markdown>()("my-cv-v4-tan/features
           return notFoundTwin(slug);
         }
 
-        const identity = sourceExperiencePageIdentity(item.value);
+        const identity = experiencePageIdentity(item.value, SOURCE_LOCALIZER);
         return respond(buildExperienceMd(identity), identity.canonical, identity.twinPath);
       })
     );

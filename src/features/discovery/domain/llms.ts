@@ -1,7 +1,7 @@
 // services, features, and other libraries
 import { Array, Record, pipe } from "effect";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
-import { experienceDescription, sourceExperienceIdentity } from "@/features/experience/domain/page-identity";
+import { experienceDescription, experienceIdentity } from "@/features/experience/domain/page-identity";
 import { inlineText } from "@/domain/helpers";
 import { absoluteUrl } from "@/domain/urls";
 import {
@@ -21,6 +21,7 @@ import {
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 
 // constants
+import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import { CONTENT_SIGNAL } from "@/domain/constants";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { STATIC_PAGES } from "@/domain/pages";
@@ -78,7 +79,7 @@ const experienceSummary = (experience: Experience) => `${experienceDescription(e
 const indexLines = (experiences: ExperienceList) =>
   mdBulletList(
     Array.map(experiences, (experience) => {
-      const identity = sourceExperienceIdentity(experience);
+      const identity = experienceIdentity(experience, SOURCE_LOCALIZER);
       return mdIndexEntry(identity.title, identity.canonical, absoluteUrl(identity.twinPath), experienceSummary(experience));
     })
   );

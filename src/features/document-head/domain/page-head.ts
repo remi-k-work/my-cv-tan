@@ -4,7 +4,7 @@ import { experienceImageAlt, experiencePageIdentity, experienceSection } from "@
 import { jsonLdGraph } from "@/features/jsonld/domain/serialize";
 import { contactJsonLd, educationJsonLd, experienceJsonLd, homeJsonLd } from "@/features/jsonld/domain/page-graphs";
 import { globalSocialImage, socialMeta } from "./social";
-import { localizedStaticPage } from "@/domain/pages";
+import { staticPage } from "@/domain/pages";
 import { canonicalLink, twinLink } from "@/domain/links";
 import { siteNodes } from "@/features/jsonld/domain/nodes";
 
@@ -40,24 +40,24 @@ const pageHead = ({ social, twinPath, graph, localizer }: PageHeadSpec): PageHea
   scripts: [jsonLdGraph([...siteNodes(localizer.translate), ...graph])],
 });
 
-const experienceCardImage = (title: string, image: Option.Option<ImageFacts>, translate: Translate): SocialImage =>
+const experienceCardImage = (title: string, image: Option.Option<ImageFacts>, localizer: Localizer): SocialImage =>
   Option.match(image, {
-    onNone: () => globalSocialImage(translate),
+    onNone: () => globalSocialImage(localizer.translate),
     onSome: (screenshot) => ({
       ...screenshot,
-      alt: experienceImageAlt(title, translate),
+      alt: experienceImageAlt(title, localizer),
     }),
   });
 
 export const experienceHead = (input: Localized<{ readonly experience: Experience }>): PageHead => {
-  const identity = experiencePageIdentity(input);
+  const identity = experiencePageIdentity(input.experience, input);
 
   return pageHead({
     social: {
       title: identity.title,
       description: identity.description,
       canonical: identity.canonical,
-      image: experienceCardImage(identity.title, identity.screenshot, input.translate),
+      image: experienceCardImage(identity.title, identity.screenshot, input),
       language: identity.language,
       ogType: "article",
       articleSection: experienceSection(identity.experience),
@@ -70,7 +70,7 @@ export const experienceHead = (input: Localized<{ readonly experience: Experienc
 
 // Resolves the page's copy once, then derives its graph from that same copy
 const staticPageHead = (localizer: Localizer, path: PagePath, graph: (copy: StaticPageProjection, translate: Translate) => JsonLdNodes): PageHead => {
-  const copy = localizedStaticPage(path, localizer);
+  const copy = staticPage(path, localizer);
 
   return pageHead({
     social: {

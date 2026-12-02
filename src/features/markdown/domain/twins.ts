@@ -1,14 +1,8 @@
 // services, features, and other libraries
 import { Array, Option, Record, String, pipe } from "effect";
 import { isEmployment, partitionExperiences } from "@/features/experience/domain/helpers";
-import { sourceStaticPage } from "@/domain/pages";
-import {
-  experienceDescription,
-  experienceKeywords,
-  experienceLinks,
-  sourceExperienceIdentity,
-  sourceExperienceImageAlt,
-} from "@/features/experience/domain/page-identity";
+import { staticPage } from "@/domain/pages";
+import { experienceDescription, experienceIdentity, experienceImageAlt, experienceKeywords, experienceLinks } from "@/features/experience/domain/page-identity";
 import { inlineText } from "@/domain/helpers";
 import { optionalFacts } from "./helpers";
 import {
@@ -35,6 +29,7 @@ import type { StaticPageProjection } from "@/domain/pages";
 import type { Twin } from "./format";
 
 // constants
+import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { DEFAULT_LANGUAGE } from "@/domain/language";
@@ -90,7 +85,7 @@ const screenshotFacts = (screenshot: ExperiencePageIdentity["screenshot"], title
     onNone: Record.empty<string, string>,
     onSome: ({ src, mime, width, height }) => ({
       image: src,
-      image_alt: sourceExperienceImageAlt(title),
+      image_alt: experienceImageAlt(title, SOURCE_LOCALIZER),
       image_type: mime,
       image_width: `${width}`,
       image_height: `${height}`,
@@ -119,7 +114,7 @@ const twinLines = (experiences: ExperienceList) =>
     onNonEmpty: (entries) =>
       mdBulletList(
         Array.map(entries, (experience) => {
-          const identity = sourceExperienceIdentity(experience);
+          const identity = experienceIdentity(experience, SOURCE_LOCALIZER);
           const summary = `${experienceDescription(experience)} (${inlineText(experience.year)})`;
           return `${mdLink(identity.title, absoluteUrl(identity.twinPath))}: ${escapeMdInline(summary)}`;
         })
@@ -135,7 +130,7 @@ const contactChannels = (canonical: string) =>
   );
 
 const staticTwinDocument = (pagePath: PagePath, sections: (copy: StaticPageProjection) => ReadonlyArray<string>): Twin => {
-  const copy = sourceStaticPage(pagePath);
+  const copy = staticPage(pagePath, SOURCE_LOCALIZER);
 
   return {
     facts: pageFacts(copy),

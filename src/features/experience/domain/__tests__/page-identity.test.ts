@@ -14,7 +14,7 @@ import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 await initializeTranslations();
 
 it("derives canonical, path, markdownPath, title and description from one experience", () => {
-  const identity = experiencePageIdentity({ experience: sampleExperience, ...testLocalizer("en") });
+  const identity = experiencePageIdentity(sampleExperience, testLocalizer("en"));
 
   assert.strictEqual(identity.path, "/sample-role");
   assert.strictEqual(identity.canonical, "https://www.remiforge.dev/sample-role");
@@ -34,24 +34,24 @@ it("derives canonical, path, markdownPath, title and description from one experi
 });
 
 it("normalizes authored layout whitespace before publishing snippet metadata", () => {
-  const identity = experiencePageIdentity({
-    experience: {
+  const identity = experiencePageIdentity(
+    {
       ...sampleExperience,
       role: "  Full-Stack\nDeveloper  ",
       company: "Sample\tCo",
       txt: "Built things\n\nwith\t care.  ",
       type: "e",
     },
-    ...testLocalizer("en"),
-  });
+    testLocalizer("en")
+  );
 
   assert.strictEqual(identity.title, "Full-Stack Developer at Sample Co");
   assert.strictEqual(identity.description, "Built things with care.");
 });
 
 it("localizes title and description for Polish", () => {
-  const en = experiencePageIdentity({ experience: sampleExperience, ...testLocalizer("en") });
-  const pl = experiencePageIdentity({ experience: sampleExperience, ...testLocalizer("pl") });
+  const en = experiencePageIdentity(sampleExperience, testLocalizer("en"));
+  const pl = experiencePageIdentity(sampleExperience, testLocalizer("pl"));
 
   // Same canonical/path regardless of language
   assert.strictEqual(en.canonical, pl.canonical);
@@ -64,7 +64,7 @@ it("localizes title and description for Polish", () => {
 });
 
 it("resolves screenshot facts when an image is published", () => {
-  const withShot = experiencePageIdentity({ experience: sampleExperience, ...testLocalizer("en") });
+  const withShot = experiencePageIdentity(sampleExperience, testLocalizer("en"));
   assert.deepStrictEqual(Option.getOrThrow(withShot.screenshot), {
     src: "https://www.remiforge.dev/images/01-a.webp",
     mime: "image/webp",
@@ -72,10 +72,7 @@ it("resolves screenshot facts when an image is published", () => {
     height: 900,
   });
 
-  const withoutShot = experiencePageIdentity({
-    experience: { ...sampleExperience, imageName: "" },
-    ...testLocalizer("en"),
-  });
+  const withoutShot = experiencePageIdentity({ ...sampleExperience, imageName: "" }, testLocalizer("en"));
   assert.deepStrictEqual(withoutShot.screenshot, Option.none());
 });
 
@@ -98,7 +95,7 @@ it("experienceScreenshot resolves verified WebP facts and ignores an unpublished
 });
 
 it("encodes slugs consistently in path, canonical and markdownPath", () => {
-  const identity = experiencePageIdentity({ experience: { ...sampleExperience, slug: "role (senior) & more" }, ...testLocalizer("en") });
+  const identity = experiencePageIdentity({ ...sampleExperience, slug: "role (senior) & more" }, testLocalizer("en"));
   const encoded = "/role%20%28senior%29%20%26%20more";
 
   assert.strictEqual(identity.path, encoded);

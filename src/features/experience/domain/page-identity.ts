@@ -1,19 +1,17 @@
 // services, features, and other libraries
 import { Array, Option, String, pipe } from "effect";
 import { msg } from "gt-i18n";
-import { sourceTranslate } from "@/lib/gt-translations";
 import { inlineText } from "@/domain/helpers";
 import { absoluteUrl, experiencePath, experienceTwinPath, validatedHref } from "@/domain/urls";
-import { excerpt, experienceHeadlineWith, experienceImagePath, isEmployment, sourceExperienceHeadline } from "./helpers";
+import { excerpt, experienceHeadline, experienceImagePath, isEmployment } from "./helpers";
 
 // types
-import type { ImageFacts, Localized, Translate } from "@/domain/models";
+import type { ImageFacts, Localizer, Translate } from "@/domain/models";
 import type { SiteLanguage } from "@/domain/language";
 import type { Experience, ExperienceIdentity, ExperiencePageIdentity, ExperienceSection } from "./models";
 
 // constants
 import { SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "./constants";
-import { DEFAULT_LANGUAGE } from "@/domain/language";
 import { META_DESCRIPTION_LENGTH } from "@/domain/constants";
 
 // An empty image name means "no screenshot"
@@ -33,10 +31,7 @@ export const experienceScreenshot = (imageName: string): Option.Option<ImageFact
 const SCREENSHOT_ALT = msg("Screenshot of {title}");
 const imageAltWith = (translate: Translate, title: string) => translate(SCREENSHOT_ALT, { title });
 
-export const experienceImageAlt = (title: string, translate: Translate) => imageAltWith(translate, title);
-
-// The English source alternative text for the surfaces that never localize
-export const sourceExperienceImageAlt = (title: string) => imageAltWith(sourceTranslate, title);
+export const experienceImageAlt = (title: string, localizer: Localizer) => imageAltWith(localizer.translate, title);
 
 // Single source of truth for experience section classification shared across Open Graph and JSON-LD
 export const experienceSection = (experience: Pick<Experience, "type">): ExperienceSection => (isEmployment(experience) ? "employment" : "portfolio");
@@ -64,12 +59,8 @@ const identityOf = (experience: Experience, language: SiteLanguage, title: strin
   };
 };
 
-export const experienceIdentity = ({ experience, language, translate }: Localized<{ readonly experience: Experience }>): ExperienceIdentity =>
-  identityOf(experience, language, inlineText(experienceHeadlineWith(translate, experience)));
-
-// The English source identity for the surfaces that never localize
-export const sourceExperienceIdentity = (experience: Experience): ExperienceIdentity =>
-  identityOf(experience, DEFAULT_LANGUAGE, inlineText(sourceExperienceHeadline(experience)));
+export const experienceIdentity = (experience: Experience, localizer: Localizer): ExperienceIdentity =>
+  identityOf(experience, localizer.language, inlineText(experienceHeadline(experience, localizer)));
 
 // One truncation policy for every surface that describes the experience in prose
 export const experienceDescription = (experience: Pick<Experience, "txt">) => excerpt(inlineText(experience.txt), META_DESCRIPTION_LENGTH);
@@ -81,9 +72,5 @@ const pageIdentityOf = (identity: ExperienceIdentity, experience: Experience): E
   screenshot: experienceScreenshot(experience.imageName),
 });
 
-export const experiencePageIdentity = (input: Localized<{ readonly experience: Experience }>): ExperiencePageIdentity =>
-  pageIdentityOf(experienceIdentity(input), input.experience);
-
-// The English source Page identity for the surfaces that never localize
-export const sourceExperiencePageIdentity = (experience: Experience): ExperiencePageIdentity =>
-  pageIdentityOf(sourceExperienceIdentity(experience), experience);
+export const experiencePageIdentity = (experience: Experience, localizer: Localizer): ExperiencePageIdentity =>
+  pageIdentityOf(experienceIdentity(experience, localizer), experience);

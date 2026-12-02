@@ -77,7 +77,7 @@ const experienceCollection = ({
           name,
           language: localizer.language,
           parts: Array.map(entries, (experience) => {
-            const { canonical, title } = experienceIdentity({ experience, ...localizer });
+            const { canonical, title } = experienceIdentity(experience, localizer);
             return collectionPartNode(canonical, title);
           }),
         })
