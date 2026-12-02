@@ -15,7 +15,13 @@
 
 Applied. The three static Twins and the experience Twin — ok, 404 and 503 alike — now name themselves
 through `machineDocument`, passing the canonical the Twin describes and the absolute location it
-answers at. A small `twinContentLocation` helper keeps the Option-to-header composition in one place,
-so the nested-path and malformed-URL 404s still publish no `Content-Location` and the experience 404
-still names the queried Twin. Twin tests pass unchanged (6 files / 70 tests); full suite and lint
-green with this commit.
+answers at. A small `twinContentLocation` helper unwraps the optional location once, so the
+nested-path and malformed-URL 404s still publish no `Content-Location` and the experience 404 still
+names the queried Twin. Twin tests pass unchanged (6 files / 70 tests); full suite and lint green
+with this commit.
+
+Code review applied no code change here. The reviewer suggested renaming `twinContentLocation` and
+routing the served-Twin path through it as well; declined — the name matches the field it fills, and
+the happy path holds a required path, so wrapping it in `Option.some` to reuse the unwrap would add
+ceremony the repo's idiom rules argue against. The caller-side `absoluteUrl` was reviewed and judged
+consistent with the settled seam signature.

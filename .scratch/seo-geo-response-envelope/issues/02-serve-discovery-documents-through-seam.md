@@ -22,3 +22,11 @@ of the literal until ticket 04 deletes it, so the string exists twice for one ti
 self-exclusion now holds by construction: the seam derives the Link set from the location, so the
 index response carries no `Link` at all. Discovery tests: 4 files / 26 tests green, unchanged;
 type-check clean. Full suite and lint run with the ticket 03 commit.
+
+Code review folded the per-document `respond`/`unavailable` callbacks into the `catalogueDocument`
+descriptor: each catalogue document now declares its `kind`, `contentLocation`, builder and
+unavailable body once, and the helper issues both seam calls, so a future discovery document is one
+descriptor rather than two pass-through closures. The reviewer also noted that `Effect.succeed`
+would state the robots constructor's purity better; declined — it would evaluate once at layer
+construction and share a single `Response` across reads, breaking the freshness contract the
+existing test pins.

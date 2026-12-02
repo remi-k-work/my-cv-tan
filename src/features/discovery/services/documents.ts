@@ -22,14 +22,20 @@ const catalogueDocument = (
   document: {
     readonly span: string;
     readonly logPrefix: string;
+    readonly kind: "txt" | "xml";
+    readonly contentLocation: string;
     readonly build: (experiences: ExperienceList) => string;
-    readonly respond: (body: string) => Response;
-    readonly unavailable: () => Response;
+    readonly unavailableBody: string;
   }
 ) =>
   requiredExperienceList(DEFAULT_LANGUAGE).pipe(
-    Effect.map((experiences) => document.respond(document.build(experiences))),
-    recoverDataFailure(() => document.logPrefix, document.unavailable),
+    Effect.map((experiences) =>
+      machineDocument({ kind: document.kind, outcome: "ok", body: document.build(experiences), contentLocation: document.contentLocation })
+    ),
+    recoverDataFailure(
+      () => document.logPrefix,
+      () => machineDocument({ kind: document.kind, outcome: "unavailable", body: document.unavailableBody, contentLocation: document.contentLocation })
+    ),
     Effect.withSpan(`DiscoveryDocuments.${document.span}`)
   );
 
@@ -43,18 +49,19 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
     const sitemap = catalogueDocument(requiredExperienceList, {
       span: "sitemap",
       logPrefix: "[SITEMAP.XML]",
+      kind: "xml",
+      contentLocation: SITEMAP_INDEX.url,
       build: buildSitemapXml,
-      respond: (body) => machineDocument({ kind: "xml", outcome: "ok", body, contentLocation: SITEMAP_INDEX.url }),
-      unavailable: () => machineDocument({ kind: "xml", outcome: "unavailable", body: SITEMAP_UNAVAILABLE_XML, contentLocation: SITEMAP_INDEX.url }),
+      unavailableBody: SITEMAP_UNAVAILABLE_XML,
     });
 
     const llms = catalogueDocument(requiredExperienceList, {
       span: "llms",
       logPrefix: "[LLMS.TXT]",
+      kind: "txt",
+      contentLocation: LLMS_TXT_INDEX.url,
       build: buildLlmsTxt,
-      respond: (body) => machineDocument({ kind: "txt", outcome: "ok", body, contentLocation: LLMS_TXT_INDEX.url }),
-      unavailable: () =>
-        machineDocument({ kind: "txt", outcome: "unavailable", body: unavailableIndexBody(LLMS_TXT_INDEX.name), contentLocation: LLMS_TXT_INDEX.url }),
+      unavailableBody: unavailableIndexBody(LLMS_TXT_INDEX.name),
     });
 
     return { robots, sitemap, llms } as const;
