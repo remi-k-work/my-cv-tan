@@ -178,27 +178,32 @@ it("each card's alt describes the picture that card actually shows", () => {
   assert.strictEqual(contentOf(polish, "og:image:alt"), "Zrzut ekranu przedstawiający Projekt osobisty: Full-Stack Developer");
   assert.strictEqual(contentOf(polish, "twitter:image:alt"), contentOf(polish, "og:image:alt"));
 
+  // The localized banner alt was the old card unit test's only live assertion of this translation
+  const barePolish = experienceHead({ experience: { ...samplePortfolio, imageName: "" }, ...testLocalizer("pl") });
+  assert.strictEqual(contentOf(barePolish, "og:image:alt"), "Kolaż portfolio przedstawiający umiejętności tworzenia stron i zrzuty projektów");
+  assert.strictEqual(contentOf(barePolish, "twitter:image:alt"), contentOf(barePolish, "og:image:alt"));
+
   // A screen-reader user hears a sentence, not a bare repeat of the title the card already shows
   assert.include(contentOf(head, "og:image:alt") ?? "", "Full-Stack Developer");
   assert.notStrictEqual(contentOf(head, "og:image:alt"), "Full-Stack Developer");
 });
 
-it("the card assembly publishes site-level Open Graph and Twitter facts through the public heads", () => {
+it("the public heads publish the shared Open Graph and Twitter card facts", () => {
   // The card assembly is private to the head builder; read it back through the public heads so the
   // assertions survive the module's deletion and fail only when the emitted tags change.
-  const english = metaOf(homeHead({ experienceList: [], ...testLocalizer("en") }));
-  assert.strictEqual(tagContent(english, "property", "og:site_name"), SITE_NAME);
-  assert.strictEqual(tagContent(english, "name", "twitter:card"), "summary_large_image");
-  assert.deepStrictEqual(
-    english.filter((tag) => tag.property === "og:locale:alternate").map((tag) => tag.content),
-    ["pl_PL"]
-  );
+  const alternatesOf = (head: PageHead) =>
+    metaOf(head)
+      .filter((tag) => tag.property === "og:locale:alternate")
+      .map((tag) => tag.content);
 
-  const polish = metaOf(homeHead({ experienceList: [], ...testLocalizer("pl") }));
-  assert.deepStrictEqual(
-    polish.filter((tag) => tag.property === "og:locale:alternate").map((tag) => tag.content),
-    ["en_US"]
-  );
+  const english = homeHead({ experienceList: [], ...testLocalizer("en") });
+  const englishTags = metaOf(english);
+  assert.strictEqual(tagContent(englishTags, "property", "og:site_name"), SITE_NAME);
+  assert.strictEqual(tagContent(englishTags, "name", "twitter:card"), "summary_large_image");
+  assert.deepStrictEqual(alternatesOf(english), ["pl_PL"]);
+
+  const polish = homeHead({ experienceList: [], ...testLocalizer("pl") });
+  assert.deepStrictEqual(alternatesOf(polish), ["en_US"]);
 
   const article = metaOf(experienceHead({ experience: samplePortfolio, ...testLocalizer("en") }));
   assert.strictEqual(tagContent(article, "property", "article:publisher"), PUBLISHER_URL);

@@ -40,3 +40,11 @@ duplicated, and the route-head test's now-unused imports were pruned.
 
 Gate: type-check clean, full suite 37 files / 275 tests (the moved test replaces the old one
 one-for-one), lint clean. Existing head, document-head, and route expectations are unchanged.
+
+Code review accepted one coverage fix: the old card test was the only live assertion of the Polish
+global-banner alt, so the page-head layout test now reads it back through a screenshot-less Polish
+experience head, beside the English banner and Polish screenshot alts. The new card test was renamed
+to describe the emitted head facts rather than the deleted module, and its repeated alternate-locale
+read became a local `alternatesOf` helper. Declined: rewriting the historical "social builder"
+phrase in ADR-0003 (ADRs record the architecture of their time) and cutting the
+`globalSocialImage` wrapper (it names the glossary's card concept and has two callers).

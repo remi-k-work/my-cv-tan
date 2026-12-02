@@ -1,6 +1,6 @@
 # Spec: Fold the card assembly into the page-head builder
 
-**Status:** ready-for-agent
+**Status:** resolved (ticket 01 implemented and reviewed)
 **Source:** improve-codebase-architecture review (candidate 4), grilling rounds 1–2, all settled.
 
 ## Problem Statement
