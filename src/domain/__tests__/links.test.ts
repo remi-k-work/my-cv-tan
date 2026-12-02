@@ -11,7 +11,7 @@ import {
   canonicalLink,
   joinLinkHeader,
   LLMS_TXT_INDEX,
-  markdownRepresentationLink,
+  twinLink,
   SITEMAP_LINK,
 } from "@/domain/links";
 
@@ -42,7 +42,7 @@ it("quoted Link parameters cannot escape their values", () => {
 });
 
 it("a Markdown alternate names the English source document without claiming hreflang", () => {
-  const link = markdownRepresentationLink("/index.md");
+  const link = twinLink("/index.md");
   assert.deepStrictEqual(link, { rel: "alternate", type: "text/markdown", href: "https://www.remiforge.dev/index.md" });
   assert.notInclude(joinLinkHeader([link]), "hreflang");
 });

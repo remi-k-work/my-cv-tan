@@ -4,7 +4,7 @@ import { RuntimeServer } from "@/lib/runtime-server";
 import { DocumentHead } from "./services/document-head";
 
 // types
-import type { MatchChain, PageHead, RouteHeadSpec } from "./models";
+import type { MatchChain, PageHead, RouteHeadSpec } from "./domain/models";
 
 export const runServerRootHead = (matches: MatchChain): Promise<PageHead> =>
   RuntimeServer.runPromise(Effect.flatMap(DocumentHead, (head) => head.root(matches)));

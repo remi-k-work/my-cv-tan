@@ -7,7 +7,7 @@ import { Outlet, createRootRoute, HeadContent, Scripts } from "@tanstack/react-r
 import { cn } from "@/lib/utils";
 import { getLocale, getTranslationsSnapshot, useGT, GTProvider } from "gt-tanstack-start";
 import { runRootHead } from "@/features/document-head/run-head";
-import { headLanguage, headRobots } from "@/features/document-head/helpers";
+import { headLanguage, headRobots } from "@/features/document-head/domain/helpers";
 import { documentHeaders } from "@/lib/http";
 import { preferredLanguageFromLocale } from "@/domain/language";
 

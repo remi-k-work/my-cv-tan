@@ -53,35 +53,31 @@ the pure projections.
 
 ## Decision: feature file layout
 
-Feature folders are flat and name their files by **role**, following
-`src/features/experience/domain/` as the existing example:
+Feature folders group files by **layer and role**, matching `src/features/captcha` and `src/features/experience`:
 
 ```
 src/features/<feature>/
-  constants.ts   feature-local constants
-  models.ts      the contracts that cross a module or feature boundary
-  helpers.ts     helpers two modules in the feature share
-  <builder>.ts   role-named builders, one per responsibility
-  services/      only where an Effect service lives
-  __tests__/     tests, colocated by convention
+  domain/
+    constants.ts   feature-local constants (shared within the feature)
+    models.ts      the contracts that cross a module or feature boundary
+    helpers.ts     shared pure helpers within the feature
+    <builder>.ts   subject-specific pure builders, one per responsibility
+    __tests__/     pure domain tests
+  services/        Effect services (Context.Service) and their __tests__/
+  ui/              React components (when the feature renders UI)
+  hooks/           React hooks (when needed)
+  rpc/             RPC client/server definitions (when needed)
+  http/            HTTP handlers (when needed)
+  state/           client state/atoms (when needed)
 ```
 
 Rules it carries:
 
-- No `domain/` nesting. It was only ever a two-level version of `models.ts`
-  plus builders, and it forced every importer to spell an extra path segment.
-- `services/` survives only where an Effect service actually lives, so the
-  presence of the folder _means_ a runtime boundary.
-- A module that only feeds one builder folds into it. `escape.ts`,
-  `fallback.ts`, `twin-nav.ts` and `site-nodes.ts` were each smaller than the
-  file they served and existed to be named, not to be reused.
-- A `constants.ts` earns its place only by holding constants genuinely shared
-  _within_ the feature. Hoisting single-use constants out of the behaviour that
-  reads them is ritual, not clarity — `markdown` has no `constants.ts` for
-  exactly that reason.
-- A helper belongs in the **domain** (`src/domain/helpers.ts`) only when two
-  different features read it and its name means the same thing to both.
-  `inlineText` qualifies; `excerpt` does not, because only `experience` reads it.
+- `domain/` holds pure models, constants, helpers, and builders; `services/` holds Effect services and runtime boundaries.
+- Framework/runtime adapters that bridge a feature to TanStack or the runtime (such as `run-head.ts` / `run-head.server.ts`) sit at the feature root alongside `hooks/`, `rpc/`, or `ui/`.
+- A module that only feeds one builder folds into it. `escape.ts`, `fallback.ts`, `twin-nav.ts` and `site-nodes.ts` were each smaller than the file they served and existed to be named, not to be reused.
+- A `constants.ts` earns its place only by holding constants genuinely shared _within_ the feature. Hoisting single-use constants out of the behaviour that reads them is ritual, not clarity.
+- A helper belongs in the **domain** (`src/domain/helpers.ts`) only when two different features read it and its name means the same thing to both. `inlineText` qualifies; `excerpt` does not, because only `experience` reads it.
 
 ## Consequences
 

@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Option, Schema, pipe } from "effect";
+import { Option, Schema } from "effect";
 
 export const SITE_LANGUAGES = ["en", "pl"] as const;
 
@@ -12,8 +12,4 @@ export const SITE_LANGUAGE_NAMES = { en: "English", pl: "Polish" } as const sati
 const decodePreferredLanguage = Schema.decodeUnknownOption(SiteLanguage);
 
 // Normalizes any locale string a caller can hand us onto the site's supported languages
-export const preferredLanguageFromLocale = (locale: string): SiteLanguage =>
-  pipe(
-    decodePreferredLanguage(locale),
-    Option.getOrElse(() => DEFAULT_LANGUAGE)
-  );
+export const preferredLanguageFromLocale = (locale: string): SiteLanguage => Option.getOrUndefined(decodePreferredLanguage(locale)) ?? DEFAULT_LANGUAGE;

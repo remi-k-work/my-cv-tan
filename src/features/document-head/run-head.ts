@@ -8,7 +8,7 @@ import { DocumentHead } from "./services/document-head";
 import { runServerRootHead, runServerRouteHead } from "./run-head.server";
 
 // types
-import type { MatchChain, PageHead, RouteHeadSpec } from "./models";
+import type { MatchChain, PageHead, RouteHeadSpec } from "./domain/models";
 
 export const runRootHead = createIsomorphicFn()
   .server((matches: MatchChain): Promise<PageHead> => runServerRootHead(matches))

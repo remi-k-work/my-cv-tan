@@ -2,9 +2,10 @@
 import { Context, Effect, Layer } from "effect";
 import { Data } from "@/features/data/services/data";
 import { recoverDataFailure } from "@/features/data/domain/required";
-import { buildSitemapXml } from "@/features/discovery/sitemap";
-import { buildLlmsTxt, unavailableIndexBody } from "@/features/discovery/llms";
+import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
+import { buildLlmsTxt, unavailableIndexBody } from "@/features/discovery/domain/llms";
 import { sitemapResponse, sitemapUnavailableResponse, txtResponse, txtUnavailableResponse } from "@/lib/http";
+import { absoluteUrl } from "@/domain/urls";
 
 // types
 import type { ExperienceList } from "@/features/experience/domain/models";
@@ -12,8 +13,9 @@ import type { ExperienceList } from "@/features/experience/domain/models";
 // constants
 import { DEFAULT_LANGUAGE } from "@/domain/language";
 import { LLMS_TXT_INDEX } from "@/domain/links";
-import { ROBOTS_URL } from "@/features/discovery/constants";
-import { ROBOTS_TXT } from "@/features/discovery/robots";
+import { ROBOTS_TXT } from "@/features/discovery/domain/robots";
+
+const ROBOTS_URL = absoluteUrl("/robots.txt");
 
 const catalogueDocument = (
   requiredExperienceList: Data["Service"]["requiredExperienceList"],

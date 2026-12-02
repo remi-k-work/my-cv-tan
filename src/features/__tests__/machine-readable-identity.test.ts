@@ -7,7 +7,7 @@ import { assert, it } from "@effect/vitest";
 import { Schema, Record } from "effect";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/page-head";
+import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/domain/page-head";
 import { STATIC_PAGES, localizedStaticPage } from "@/domain/pages";
 import { ExperienceIdentity } from "@/features/experience/ui/experience-identity";
 import { PageTitle } from "@/ui/page-title";
@@ -16,18 +16,18 @@ import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { absoluteUrl } from "@/domain/urls";
 import { documentHeaders, mdResponse } from "@/lib/http";
 import { DEFAULT_LANGUAGE } from "@/domain/language";
-import { buildSitemapXml } from "@/features/discovery/sitemap";
-import { buildLlmsTxt } from "@/features/discovery/llms";
-import { buildContactMd, buildEducationMd, buildExperienceMd, buildHomeMd } from "@/features/markdown/twins";
-import { twinDocument } from "@/features/markdown/format";
+import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
+import { buildLlmsTxt } from "@/features/discovery/domain/llms";
+import { buildContactMd, buildEducationMd, buildExperienceMd, buildHomeMd } from "@/features/markdown/domain/twins";
+import { twinDocument } from "@/features/markdown/domain/format";
 import { sampleEmployment } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
-import { graphOf } from "@/features/jsonld/__tests__/fixtures";
-import { metaOf } from "@/features/document-head/__tests__/readers";
+import { graphOf } from "@/features/jsonld/domain/__tests__/fixtures";
+import { metaOf } from "@/features/document-head/domain/__tests__/readers";
 import type { PagePath } from "@/domain/models";
 import type { SiteLanguage } from "@/domain/language";
-import type { PageHead } from "@/features/document-head/models";
-import { experienceImageAlt, experienceSeo, sourceExperienceIdentity } from "@/features/experience/domain/seo";
+import type { PageHead } from "@/features/document-head/domain/models";
+import { experienceImageAlt, experiencePageIdentity, sourceExperienceIdentity } from "@/features/experience/domain/page-identity";
 import { ExperienceList } from "@/features/experience/domain/models";
 import experienceEn from "@/assets/data/en/experience.json";
 
@@ -36,8 +36,8 @@ await initializeTranslations();
 
 it("the head, JSON-LD, Markdown twin and visible detail heading share one experience identity", () => {
   const language = "pl";
-  const seo = experienceSeo({ experience: sampleEmployment, ...testLocalizer(language) });
-  const source = experienceSeo({ experience: sampleEmployment, ...testLocalizer(DEFAULT_LANGUAGE) });
+  const identity = experiencePageIdentity({ experience: sampleEmployment, ...testLocalizer(language) });
+  const source = experiencePageIdentity({ experience: sampleEmployment, ...testLocalizer(DEFAULT_LANGUAGE) });
   const head = experienceHead({ experience: sampleEmployment, ...testLocalizer(language) });
   const graph = graphOf(head.scripts?.[0]?.children);
   const webPage = graph.find((node) => node["@type"] === "WebPage");
@@ -49,32 +49,32 @@ it("the head, JSON-LD, Markdown twin and visible detail heading share one experi
   };
 
   // One headline: the og:title, the WebPage node and the twin's H1.
-  assert.strictEqual(metaContent("og:title"), seo.title);
-  assert.strictEqual(webPage?.["name"], seo.title);
+  assert.strictEqual(metaContent("og:title"), identity.title);
+  assert.strictEqual(webPage?.["name"], identity.title);
   assert.include(twin, `# ${source.title}`);
 
   // One description: the meta description, the WebPage node, and the twin frontmatter plus pull
   // quote. The twin reuses the excerpt verbatim rather than summarizing the body a second way.
-  assert.strictEqual(metaContent("description"), seo.description);
-  assert.strictEqual(webPage?.["description"], seo.description);
+  assert.strictEqual(metaContent("description"), identity.description);
+  assert.strictEqual(webPage?.["description"], identity.description);
   assert.include(twin, `description: ${JSON.stringify(source.description)}`);
 
   // One language: the HTTP envelope and WebPage node follow the served HTML language, while the
   // Markdown twin is always the English source document.
-  assert.strictEqual(documentHeaders(seo.language)["Content-Language"], seo.language);
-  assert.strictEqual(webPage?.["inLanguage"], seo.language);
+  assert.strictEqual(documentHeaders(identity.language)["Content-Language"], identity.language);
+  assert.strictEqual(webPage?.["inLanguage"], identity.language);
   assert.include(twin, `lang: ${JSON.stringify(DEFAULT_LANGUAGE)}`);
 
   // One canonical: the <link>, og:url, the WebPage url and the twin frontmatter.
-  assert.strictEqual(head.links?.find(({ rel }) => rel === "canonical")?.href, seo.canonical);
-  assert.strictEqual(metaContent("og:url"), seo.canonical);
-  assert.strictEqual(webPage?.["url"], seo.canonical);
-  assert.include(twin, `canonical: ${JSON.stringify(seo.canonical)}`);
-  assert.include(twin, `[Canonical HTML](${seo.canonical})`);
+  assert.strictEqual(head.links?.find(({ rel }) => rel === "canonical")?.href, identity.canonical);
+  assert.strictEqual(metaContent("og:url"), identity.canonical);
+  assert.strictEqual(webPage?.["url"], identity.canonical);
+  assert.include(twin, `canonical: ${JSON.stringify(identity.canonical)}`);
+  assert.include(twin, `[Canonical HTML](${identity.canonical})`);
 
   // The route's visible H1 uses this same localized headline rather than the homepage heading.
-  const identity = renderToStaticMarkup(createElement(ExperienceIdentity, { experience: sampleEmployment, heading: seo.title, headingLevel: 1 }));
-  assert.include(identity, `<h1 class="text-xl">${seo.title}</h1>`);
+  const renderedIdentity = renderToStaticMarkup(createElement(ExperienceIdentity, { experience: sampleEmployment, heading: identity.title, headingLevel: 1 }));
+  assert.include(renderedIdentity, `<h1 class="text-xl">${identity.title}</h1>`);
 
   // One screenshot: the social card, JSON-LD and queryable twin facts name the same verified file.
   const primaryImage = webPage?.["primaryImageOfPage"] as { readonly url?: string } | undefined;
@@ -88,12 +88,12 @@ it("the head, JSON-LD, Markdown twin and visible detail heading share one experi
   assert.include(JSON.stringify(webPage?.relatedLink), "https://github.com/example/repo");
 
   // Crawl discovery names the same canonical and verified image, never a separately rebuilt URL.
-  const sitemapEntry = buildSitemapXml([sampleEmployment]).split(`<loc>${seo.canonical}</loc>`)[1]?.split("</url>")[0] ?? "";
+  const sitemapEntry = buildSitemapXml([sampleEmployment]).split(`<loc>${identity.canonical}</loc>`)[1]?.split("</url>")[0] ?? "";
   assert.notStrictEqual(sitemapEntry, "");
   assert.include(sitemapEntry, `<image:loc>${metaContent("og:image")}</image:loc>`);
   const index = buildLlmsTxt([sampleEmployment]);
-  assert.include(index, `](${absoluteUrl(seo.markdownPath)})`);
-  assert.include(index, `[HTML](${seo.canonical})`);
+  assert.include(index, `](${absoluteUrl(identity.markdownPath)})`);
+  assert.include(index, `[HTML](${identity.canonical})`);
 });
 
 it("each static page's head, JSON-LD graph and English twin publish one canonical, description and language", () => {
@@ -257,8 +257,8 @@ it("a page's advertised twin URL is the very URL the twin route answers on", asy
   const detail = experienceHead({ experience: sampleEmployment, ...testLocalizer("en") });
   const detailResponse = mdResponse({
     body: "",
-    canonical: experienceSeo({ experience: sampleEmployment, ...testLocalizer("en") }).canonical,
-    markdownPath: experienceSeo({ experience: sampleEmployment, ...testLocalizer("en") }).markdownPath,
+    canonical: experiencePageIdentity({ experience: sampleEmployment, ...testLocalizer("en") }).canonical,
+    markdownPath: experiencePageIdentity({ experience: sampleEmployment, ...testLocalizer("en") }).markdownPath,
   });
 
   assert.strictEqual(twinLocationOf(detail), detailResponse.headers.get("Content-Location"), "detail page advertised twin URL");

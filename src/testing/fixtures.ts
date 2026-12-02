@@ -8,12 +8,12 @@
 // side need their own kind.
 //
 // Readers that parse a rendered document back live with the feature that owns the format:
-// JSON-LD graph readers in `@/features/jsonld/__tests__/fixtures` and meta-tag readers in
-// `@/features/document-head/__tests__/readers`.
+// JSON-LD graph readers in `@/features/jsonld/domain/__tests__/fixtures` and meta-tag readers in
+// `@/features/document-head/domain/__tests__/readers`.
 
 // services, features, and other libraries
-import { twinDocument } from "@/features/markdown/format";
-import { buildContactMd, buildEducationMd, buildHomeMd } from "@/features/markdown/twins";
+import { twinDocument } from "@/features/markdown/domain/format";
+import { buildContactMd, buildEducationMd, buildHomeMd } from "@/features/markdown/domain/twins";
 
 // types
 import type { PageHighlights } from "@/features/data/domain/page-highlights";

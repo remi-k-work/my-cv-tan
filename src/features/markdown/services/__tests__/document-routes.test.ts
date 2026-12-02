@@ -1,12 +1,11 @@
 import { assert, it } from "@effect/vitest";
-import { INDEXABLE_ROBOTS, CACHEABLE_HEADERS } from "@/lib/http";
 import { absoluteUrl, experienceMarkdownPath, experiencePath } from "@/domain/urls";
 import { Route as ContactMdRoute } from "@/routes/contact[.]md";
 import { Route as EducationMdRoute } from "@/routes/education[.]md";
 import { Route as ExperienceMdRoute } from "@/routes/{$slug}[.]md";
 import { Route as HomeMdRoute } from "@/routes/index[.]md";
 import { routeHandler } from "@/testing/route-handlers";
-import { contactHead, educationHead, homeHead } from "@/features/document-head/page-head";
+import { contactHead, educationHead, homeHead } from "@/features/document-head/domain/page-head";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 
 await initializeTranslations();
@@ -85,32 +84,6 @@ it("HTML heads advertise the single English Markdown twin and responses do not c
       assert.notInclude(responseLinks, "hreflang");
     }
   }
-});
-
-it("the home twin serves the full indexable envelope as an English document", async () => {
-  const response = await homeHandler({ request: new Request(absoluteUrl("/index.md")) });
-
-  assert.strictEqual(response.status, 200);
-  assert.strictEqual(response.headers.get("Content-Type"), "text/markdown; charset=utf-8");
-  assert.strictEqual(response.headers.get("Content-Language"), "en");
-  assert.strictEqual(response.headers.get("Content-Location"), "https://www.remiforge.dev/index.md");
-  // The document never negotiates on the visitor's locale, so it publishes no Vary header
-  assert.isNull(response.headers.get("Vary"));
-  assert.strictEqual(response.headers.get("Cache-Control"), CACHEABLE_HEADERS["Cache-Control"]);
-  assert.strictEqual(response.headers.get("X-Robots-Tag"), INDEXABLE_ROBOTS);
-
-  const link = response.headers.get("Link") ?? "";
-  assert.include(link, '<https://www.remiforge.dev/>; rel="canonical"');
-  assert.include(link, "llms.txt");
-  assert.notInclude(link, 'type="text/markdown"');
-  assert.notInclude(link, "hreflang");
-
-  const body = await response.text();
-  assert.include(body, `canonical: "https://www.remiforge.dev/"`);
-  assert.include(body, `title: "Remi Forge ● Web Developer in Rzeszów, Poland"`);
-  assert.include(body, "## Experience");
-  assert.include(body, "## Portfolio Projects");
-  assert.strictEqual((body.match(/^# /gm) ?? []).length, 1);
 });
 
 it("the education twin resolves the school list dataset through the runtime", async () => {

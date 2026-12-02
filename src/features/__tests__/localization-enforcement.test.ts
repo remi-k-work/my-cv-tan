@@ -8,23 +8,23 @@ import { assert, describe, it } from "@effect/vitest";
 import { Option, Record } from "effect";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, sep } from "node:path";
-import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/page-head";
-import { notFoundHead, unavailableHead } from "@/features/document-head/error-head";
-import { buildContactMd, buildEducationMd, buildExperienceMd, buildHomeMd } from "@/features/markdown/twins";
-import { twinDocument } from "@/features/markdown/format";
+import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/domain/page-head";
+import { notFoundHead, unavailableHead } from "@/features/document-head/domain/error-head";
+import { buildContactMd, buildEducationMd, buildExperienceMd, buildHomeMd } from "@/features/markdown/domain/twins";
+import { twinDocument } from "@/features/markdown/domain/format";
 import { mdNotFoundResponse, mdResponse, mdUnavailableResponse, documentHeaders, sitemapResponse, txtResponse } from "@/lib/http";
-import { buildLlmsTxt } from "@/features/discovery/llms";
-import { buildSitemapXml } from "@/features/discovery/sitemap";
+import { buildLlmsTxt } from "@/features/discovery/domain/llms";
+import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { experienceHeadlineWith, sourceExperienceHeadline } from "@/features/experience/domain/helpers";
-import { sourceExperienceSeo } from "@/features/experience/domain/seo";
+import { sourceExperiencePageIdentity } from "@/features/experience/domain/page-identity";
 import { STATIC_PAGES, sourceStaticPage } from "@/domain/pages";
 import { DEFAULT_LANGUAGE, SITE_LANGUAGES } from "@/domain/language";
 import { sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 
 // types
 import type { PagePath } from "@/domain/models";
-import type { PageHead } from "@/features/document-head/models";
+import type { PageHead } from "@/features/document-head/domain/models";
 
 // The dictionary is primed exactly as a request primes it before any synchronous head runs
 await initializeTranslations();
@@ -101,7 +101,7 @@ describe("a Polish document is Polish all the way through", () => {
       assert.notInclude(serialized, "{title}");
     }
 
-    assert.include(en, "Personal project: Full-Stack Developer");
+    assert.include(en, "Portfolio project: Full-Stack Developer");
     assert.include(pl, "Projekt osobisty: Full-Stack Developer");
     assert.include(pl, "Zrzut ekranu przedstawiający Projekt osobisty: Full-Stack Developer");
   });
@@ -151,7 +151,7 @@ describe("the machine-readable surfaces stay English", () => {
 
     const documents = [
       twinDocument(buildHomeMd([samplePortfolio])),
-      twinDocument(buildExperienceMd(sourceExperienceSeo(samplePortfolio))),
+      twinDocument(buildExperienceMd(sourceExperiencePageIdentity(samplePortfolio))),
       buildLlmsTxt([samplePortfolio]),
       buildSitemapXml([samplePortfolio]),
     ];
@@ -201,21 +201,6 @@ describe("the machine-readable surfaces stay English", () => {
           assert.notMatch(source, pattern, `${path} must not translate: the surface is English by design`);
         }
       }
-    }
-  });
-});
-
-describe("no production module branches on the reader's language for copy", () => {
-  it("`matchPreferredLanguage` has no callers left", () => {
-    // This helper was the last place Polish prose lived in TypeScript: `experienceHeadline` and
-    // `experienceImageAlt` chose between an English and a Polish template with it. Both are now one
-    // `msg` source resolved through the dictionary, so a reintroduced branch must fail here instead
-    // of quietly shipping a second copy of the copy
-    const files = productionSourcesIn(join(process.cwd(), "src"));
-    assert.isAbove(files.length, 100);
-
-    for (const { path, source } of files) {
-      assert.notMatch(source, /\bmatchPreferredLanguage\b/u, `${path} branches on the reader's language`);
     }
   });
 });

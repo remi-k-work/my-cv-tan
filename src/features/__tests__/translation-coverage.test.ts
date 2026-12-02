@@ -23,7 +23,7 @@ const sources = Object.entries(english);
 // GT's own interpolator, so the expected value never re-implements the placeholder syntax
 const INTERPOLATION_SAMPLES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   "{role} at {company}": { role: "Developer", company: "Acme" },
-  "Personal project: {role}": { role: "Developer" },
+  "Portfolio project: {role}": { role: "Developer" },
   "Screenshot of {title}": { title: "Developer" },
 };
 const variablesFor = (source: string) => INTERPOLATION_SAMPLES[source] ?? {};

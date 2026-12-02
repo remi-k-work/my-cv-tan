@@ -1,7 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import { Option } from "effect";
 import { absoluteUrl, experienceMarkdownPath } from "@/domain/urls";
-import { documentName, slugFromMdPathname } from "../../helpers";
+import { documentName, slugFromMdPathname } from "../../domain/helpers";
 
 it("slugFromMdPathname extracts one decodable segment and never throws on hostile input", () => {
   assert.deepStrictEqual(slugFromMdPathname("https://x.test/benefit-finance.md"), Option.some("benefit-finance"));

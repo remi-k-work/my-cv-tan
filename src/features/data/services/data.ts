@@ -9,8 +9,8 @@ import { requireDataFrom } from "@/features/data/domain/required";
 import { preferredLanguageFromLocale } from "@/domain/language";
 
 // assets
-import pageTitlesEn from "@/assets/data/en/page-titles.json";
-import pageTitlesPl from "@/assets/data/pl/page-titles.json";
+import pageHighlightsEn from "@/assets/data/en/page-highlights.json";
+import pageHighlightsPl from "@/assets/data/pl/page-highlights.json";
 import experienceEn from "@/assets/data/en/experience.json";
 import experiencePl from "@/assets/data/pl/experience.json";
 import educationEn from "@/assets/data/en/education.json";
@@ -53,7 +53,7 @@ const decodeEducationList = Schema.decodeOption(EducationList);
 
 export class Data extends Context.Service<Data>()("my-cv-v4-tan/features/data/services/Data", {
   make: Effect.sync(() => {
-    const pageTitlesAsset = { en: decodePageHighlightsList(pageTitlesEn), pl: decodePageHighlightsList(pageTitlesPl) };
+    const pageHighlightsAsset = { en: decodePageHighlightsList(pageHighlightsEn), pl: decodePageHighlightsList(pageHighlightsPl) };
     const experienceAsset = localizedExperienceAsset(decodeExperienceList(experienceEn), decodeExperienceList(experiencePl));
     const educationAsset = { en: decodeEducationList(educationEn), pl: decodeEducationList(educationPl) };
 
@@ -62,7 +62,7 @@ export class Data extends Context.Service<Data>()("my-cv-v4-tan/features/data/se
     // The visible page rotates only its eyebrow and intro; the heading is the page's stable identity
     const randomPageHighlights = (language: Option.Option<SiteLanguage>) =>
       Effect.suspend(() =>
-        Option.match(localized(language, pageTitlesAsset), {
+        Option.match(localized(language, pageHighlightsAsset), {
           onNone: () => Effect.succeedNone,
           onSome: (highlights) => Effect.option(Random.choice(highlights)),
         })

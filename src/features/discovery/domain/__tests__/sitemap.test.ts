@@ -1,0 +1,128 @@
+import { Record } from "effect";
+import { assert, it } from "@effect/vitest";
+import { STATIC_PAGES } from "@/domain/pages";
+import { GLOBAL_SOCIAL_IMAGE } from "@/domain/site";
+import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
+import { buildSitemapXml } from "../sitemap";
+import { isCrawlablePath } from "../helpers";
+import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
+
+it("sitemap omits fabricated last-modification dates and leads with the canonical homepage", () => {
+  const xml = buildSitemapXml([sampleExperience]);
+  assert.include(xml, "https://www.remiforge.dev/sample-role");
+  assert.notInclude(xml, "<lastmod>");
+  // Canonical homepage leads the sitemap document.
+  assert.isTrue(xml.indexOf("<loc>https://www.remiforge.dev/</loc>") < xml.indexOf("<loc>https://www.remiforge.dev/sample-role</loc>"));
+});
+
+it("sitemap home URL equals the homepage canonical exactly", () => {
+  const xml = buildSitemapXml([]);
+  assert.include(xml, "<loc>https://www.remiforge.dev/</loc>");
+  assert.notInclude(xml, "<loc>https://www.remiforge.dev</loc>");
+});
+
+it("sitemap includes one negotiated canonical per static page and no language-specific duplicates", () => {
+  const xml = buildSitemapXml([]);
+
+  for (const path of Record.keys(STATIC_PAGES)) {
+    const location = `<loc>https://www.remiforge.dev${path}</loc>`;
+    assert.strictEqual(xml.split(location).length - 1, 1, `${path} must appear exactly once`);
+  }
+  // HTML locales share one negotiated canonical; query variants and Markdown twins stay out.
+  assert.notInclude(xml, "?lang=");
+  assert.notInclude(xml, ".md</loc>");
+});
+
+it("sitemap publishes the verified global social image for every static page", () => {
+  const xml = buildSitemapXml([]);
+
+  for (const path of Record.keys(STATIC_PAGES)) {
+    const entry = xml.split(`<loc>https://www.remiforge.dev${path}</loc>`)[1]?.split("</url>")[0] ?? "";
+    assert.include(entry, `<image:loc>${GLOBAL_SOCIAL_IMAGE.src}</image:loc>`, `${path} image`);
+    const escapedTitle = STATIC_PAGES[path].copy.title.replaceAll("&", "&amp;");
+    assert.include(entry, `<image:title>${escapedTitle}</image:title>`, `${path} image title`);
+  }
+
+  assert.strictEqual((xml.match(/<image:image>/g) ?? []).length, Record.keys(STATIC_PAGES).length);
+});
+
+it("sitemap lists every advertised downloadable document", () => {
+  const xml = buildSitemapXml([]);
+
+  // Single-sourced downloadable documents catalogue.
+  for (const { path } of DOWNLOADABLE_DOCUMENTS) {
+    assert.include(xml, `<loc>https://www.remiforge.dev${path}</loc>`);
+  }
+});
+
+it("sitemap never advertises a crawl-disallowed URL", () => {
+  const xml = buildSitemapXml([sampleExperience]);
+  const paths = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => new URL(match[1]!).pathname);
+
+  assert.isNotEmpty(paths);
+  // Both crawl surfaces read one policy: a future disallowed page cannot slip into the sitemap unnoticed
+  for (const path of paths) {
+    assert.isTrue(isCrawlablePath(path), `${path} is disallowed by robots.txt`);
+  }
+
+  for (const disallowed of ["/api/", "/api/captcha", "/api/rpc/data"]) {
+    assert.isFalse(isCrawlablePath(disallowed), `${disallowed} must fail shared crawlability policy`);
+  }
+  for (const publicPath of ["/api", "/api-portfolio", "/api.md"]) {
+    assert.isTrue(isCrawlablePath(publicPath), `${publicPath} is a public slug, not an API endpoint`);
+  }
+});
+
+it("sitemap publishes verified experience screenshots and omits pages without one", () => {
+  const xml = buildSitemapXml([sampleExperience, { ...sampleExperience, slug: "without-image", imageName: "" }]);
+
+  assert.include(xml, 'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"');
+  assert.include(xml, "<image:loc>https://www.remiforge.dev/images/01-a.webp</image:loc>");
+  assert.include(xml, "<image:title>Portfolio project: Full-Stack Developer</image:title>");
+  // One page-specific screenshot in addition to each static page's global share image
+  assert.strictEqual((xml.match(/<image:image>/g) ?? []).length, Record.keys(STATIC_PAGES).length + 1);
+});
+
+it("sitemap escapes image titles with the same XML boundary as URLs", () => {
+  const xml = buildSitemapXml([{ ...sampleExperience, role: `<Role> & "Studio"` }]);
+
+  assert.include(xml, "<image:title>Portfolio project: &lt;Role&gt; &amp; &quot;Studio&quot;</image:title>");
+});
+
+it("sitemap drops XML-invalid controls without damaging valid Unicode", () => {
+  const xml = buildSitemapXml([{ ...sampleExperience, role: "Bad\u0000\u000B Role 🚀" }]);
+
+  assert.include(xml, "<image:title>Portfolio project: Bad Role 🚀</image:title>");
+  // oxlint-disable-next-line no-control-regex -- assert the same XML 1.0 character production as the serializer
+  assert.notMatch(xml, /[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/u);
+});
+
+it("sitemap percent-encodes unsafe slug characters in generated URLs", () => {
+  const xml = buildSitemapXml([{ ...sampleExperience, slug: `danger<&>"'` }]);
+  assert.include(xml, "https://www.remiforge.dev/danger%3C%26%3E%22&apos;");
+  assert.notInclude(xml, "<loc>https://www.remiforge.dev/danger<&>");
+});
+
+it("sitemap encodes experience paths the same way canonical pages and twins do", () => {
+  // Percent-encodes parentheses in experience paths for markdown and XML compatibility.
+  const xml = buildSitemapXml([{ ...sampleExperience, slug: "role (senior) & more" }]);
+  assert.include(xml, "<loc>https://www.remiforge.dev/role%20%28senior%29%20%26%20more</loc>");
+  assert.notInclude(xml, "role%20(senior)");
+});
+
+it("sitemap preserves distinct slugs in caller order without emitting duplicate URLs", () => {
+  const translatedOnly = { ...sampleExperience, slug: "translated-only" };
+  const xml = buildSitemapXml([sampleExperience, translatedOnly]);
+
+  assert.strictEqual((xml.match(/<loc>https:\/\/www\.remiforge\.dev\/sample-role<\/loc>/g) ?? []).length, 1);
+  // Preserves insertion order during deduplication.
+  assert.isTrue(xml.indexOf("<loc>https://www.remiforge.dev/translated-only</loc>") > xml.indexOf("<loc>https://www.remiforge.dev/sample-role</loc>"));
+});
+
+it("sitemap builder removes duplicate locations regardless of its caller", () => {
+  const xml = buildSitemapXml([sampleExperience, sampleExperience, { ...sampleExperience, slug: "education" }]);
+
+  assert.strictEqual((xml.match(/<loc>https:\/\/www\.remiforge\.dev\/sample-role<\/loc>/g) ?? []).length, 1);
+  // Dedupes against static paths.
+  assert.strictEqual((xml.match(/<loc>https:\/\/www\.remiforge\.dev\/education<\/loc>/g) ?? []).length, 1);
+});

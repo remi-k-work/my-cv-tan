@@ -28,7 +28,7 @@ const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, slug: Opt
     return yield* Option.match(experienceFromList(experiences, slug.value), {
       // Defect by design so TanStack's notFound() bypasses the loader's typed-error handling
       onNone: () => Effect.die(notFound()),
-      onSome: (experience) => Effect.succeed({ type: "item" as const, experience }),
+      onSome: (experience) => Effect.succeed({ type: "experience" as const, experience }),
     });
   }
 

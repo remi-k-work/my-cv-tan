@@ -40,7 +40,7 @@ export const partitionExperiences = (experienceList: ExperienceList) =>
   Array.partition(experienceList, (experience) => (isEmployment(experience) ? Result.succeed(experience) : Result.fail(experience)));
 
 const EMPLOYMENT_HEADLINE = msg("{role} at {company}");
-const PORTFOLIO_HEADLINE = msg("Personal project: {role}");
+const PORTFOLIO_HEADLINE = msg("Portfolio project: {role}");
 
 // Keep headlines consistent across route metadata, JSON-LD, UI headings, and Twins
 export const experienceHeadlineWith = (translate: Translate, experience: Pick<Experience, "type" | "role" | "company">) =>

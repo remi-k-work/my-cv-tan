@@ -9,8 +9,8 @@ import { RequiredDataError } from "@/features/data/domain/required";
 import { haveSameExperienceSlugs } from "@/features/experience/domain/helpers";
 
 // assets
-import pageTitlesEn from "@/assets/data/en/page-titles.json";
-import pageTitlesPl from "@/assets/data/pl/page-titles.json";
+import pageHighlightsEn from "@/assets/data/en/page-highlights.json";
+import pageHighlightsPl from "@/assets/data/pl/page-highlights.json";
 import experiencePl from "@/assets/data/pl/experience.json";
 import educationPl from "@/assets/data/pl/education.json";
 
@@ -35,13 +35,13 @@ it.effect("randomPageHighlights selects from the requested locale", () =>
     assert.isTrue(
       Option.match(english, {
         onNone: () => false,
-        onSome: (entry) => pageTitlesEn.some((variant) => variant["/"].eyebrow === entry["/"].eyebrow),
+        onSome: (entry) => pageHighlightsEn.some((variant) => variant["/"].eyebrow === entry["/"].eyebrow),
       })
     );
     assert.isTrue(
       Option.match(polish, {
         onNone: () => false,
-        onSome: (entry) => pageTitlesPl.some((variant) => variant["/"].eyebrow === entry["/"].eyebrow),
+        onSome: (entry) => pageHighlightsPl.some((variant) => variant["/"].eyebrow === entry["/"].eyebrow),
       })
     );
   }).pipe(Effect.provide(Data.layer))
@@ -63,7 +63,7 @@ it.effect("data accessors resolve an implicit request locale when they execute",
     assert.isTrue(
       Option.match(randomHighlights, {
         onNone: () => false,
-        onSome: (entry) => pageTitlesPl.some((variant) => variant["/"].eyebrow === entry["/"].eyebrow),
+        onSome: (entry) => pageHighlightsPl.some((variant) => variant["/"].eyebrow === entry["/"].eyebrow),
       })
     );
     assert.deepStrictEqual(

@@ -6,7 +6,7 @@ import { Option } from "effect";
 import { useGT, useMessages } from "gt-tanstack-start";
 import { loaderIndex } from "@/loaders/pages";
 import { runRouteHead } from "@/features/document-head/run-head";
-import { experienceHead, homeHead } from "@/features/document-head/page-head";
+import { experienceHead, homeHead } from "@/features/document-head/domain/page-head";
 import { experienceHeadlineWith, partitionExperiences } from "@/features/experience/domain/helpers";
 import { experiencePath } from "@/domain/urls";
 
@@ -36,7 +36,7 @@ export const Route = createFileRoute("/{-$slug}")({
       matchStatus: match.status,
       fallbackPath: params.slug ? experiencePath(params.slug) : HOME_PATH,
       build: (data, localizer) => {
-        if (data.type === "item") return experienceHead({ experience: data.experience, ...localizer });
+        if (data.type === "experience") return experienceHead({ experience: data.experience, ...localizer });
         return homeHead({ experienceList: data.experienceList, ...localizer });
       },
     }),
@@ -47,7 +47,7 @@ function IndexRoutePage() {
   const loaderData = Route.useLoaderData();
 
   if (loaderData.type === "list") return <HomeListPage pageHighlights={loaderData.randomPageHighlights} experienceList={loaderData.experienceList} />;
-  return <ExperienceItemPage experience={loaderData.experience} />;
+  return <ExperienceDetailPage experience={loaderData.experience} />;
 }
 
 function HomeListPage({ pageHighlights, experienceList }: { pageHighlights: PageHighlights; experienceList: ExperienceList }) {
@@ -70,7 +70,7 @@ function HomeListPage({ pageHighlights, experienceList }: { pageHighlights: Page
   );
 }
 
-function ExperienceItemPage({ experience }: { experience: Experience }) {
+function ExperienceDetailPage({ experience }: { experience: Experience }) {
   const m = useMessages();
   const headline = experienceHeadlineWith(m, experience);
 
