@@ -12,12 +12,16 @@ import {
   experienceNode,
   imageObject,
   personEdge,
+  siteNodes,
   webPageNode,
 } from "../nodes";
-import { HOME_URL, PERSON_ID, PUBLISHER_ID, WEBSITE_ID } from "@/domain/site";
+import { jsonLdGraph } from "../serialize";
+import { CONTACT_EMAIL, HOME_URL, PERSON_DESCRIPTION, PERSON_ID, PUBLISHER_ID, SITE_DESCRIPTION, WEBSITE_ID } from "@/domain/site";
 import { STATIC_PAGES } from "@/domain/pages";
 import { HOME_PATH } from "@/domain/constants";
+import { sourceTranslate } from "@/lib/gt-translations";
 import { initializeTranslations, testTranslate } from "@/testing/translations";
+import { graphOf, nodeOf } from "./fixtures";
 import type { SiteLanguage } from "@/domain/language";
 
 // The breadcrumb's root label reads the primed catalogue, so prime the dictionaries first
@@ -263,4 +267,45 @@ it("domain node builders emit canonical EducationalOrganization, ContactPoint, a
     url: "https://www.remiforge.dev/job",
     name: "Dev at Acme",
   });
+});
+
+it("siteNodes publishes bilingual site entities and falls back safely with sourceTranslate", () => {
+  const enGraph = graphOf(jsonLdGraph(siteNodes(testTranslate("en"))).children);
+  assert.deepStrictEqual(nodeOf(enGraph, "WebSite")?.inLanguage, ["en", "pl"]);
+  assert.strictEqual(nodeOf(enGraph, "Person")?.description, PERSON_DESCRIPTION);
+  assert.strictEqual(nodeOf(enGraph, "Person")?.email, CONTACT_EMAIL);
+  assert.deepStrictEqual(nodeOf(enGraph, "Organization")?.member, { "@id": PERSON_ID });
+
+  const plGraph = graphOf(jsonLdGraph(siteNodes(testTranslate("pl"))).children);
+  assert.strictEqual(nodeOf(plGraph, "WebSite")?.description, testTranslate("pl")(SITE_DESCRIPTION));
+  assert.strictEqual(nodeOf(plGraph, "Person")?.jobTitle, "Programista Stron Internetowych");
+  assert.deepStrictEqual(nodeOf(plGraph, "Person")?.homeLocation, {
+    "@type": "Place",
+    name: "Rzeszów, Polska",
+    address: { "@type": "PostalAddress", addressLocality: "Rzeszów", addressCountry: "PL" },
+  });
+
+  const sourceGraph = graphOf(jsonLdGraph(siteNodes(sourceTranslate)).children);
+  assert.strictEqual(nodeOf(sourceGraph, "Person")?.description, PERSON_DESCRIPTION);
+});
+
+it("jsonLdGraph merges nodes by @id, keeps anonymous nodes separate, and escapes <", () => {
+  const merged = graphOf(
+    jsonLdGraph([
+      { "@type": "Person", "@id": PERSON_ID, name: "Remi Forge", description: "Keep." },
+      { "@id": PERSON_ID, name: undefined, description: "</script><script>alert(1)</script>" },
+      { "@type": "ListItem", position: 1 },
+      { "@type": "ListItem", position: 2 },
+    ]).children
+  );
+
+  assert.strictEqual(merged.length, 3);
+  assert.strictEqual(merged[0]?.["name"], "Remi Forge");
+  assert.strictEqual(merged[0]?.["description"], "</script><script>alert(1)</script>");
+  assert.strictEqual(merged[1]?.["position"], 1);
+  assert.strictEqual(merged[2]?.["position"], 2);
+
+  const script = jsonLdGraph([{ "@type": "Thing", name: "</script>" }]);
+  assert.notInclude(script.children, "<");
+  assert.include(script.children, "\\u003C");
 });

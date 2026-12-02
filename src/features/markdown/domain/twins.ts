@@ -2,10 +2,15 @@
 import { Array, Option, Record, String, pipe } from "effect";
 import { isEmployment, partitionExperiences } from "@/features/experience/domain/helpers";
 import { sourceStaticPage } from "@/domain/pages";
-import { experienceKeywords, experienceLinks, sourceExperienceImageAlt } from "@/features/experience/domain/page-identity";
+import {
+  experienceDescription,
+  experienceKeywords,
+  experienceLinks,
+  sourceExperienceIdentity,
+  sourceExperienceImageAlt,
+} from "@/features/experience/domain/page-identity";
 import { inlineText } from "@/domain/helpers";
 import { optionalFacts } from "./helpers";
-import { twinLines } from "./index-entries";
 import {
   escapeMd,
   escapeMdInline,
@@ -20,32 +25,51 @@ import {
   mdQuote,
   mdTitledSection,
 } from "./format";
-import { pageFacts, twinBaseFacts, twinIdentity } from "./models";
 import { absoluteUrl } from "@/domain/urls";
 
 // types
-import type { PagePath } from "@/domain/models";
+import type { PageIdentity, PagePath } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
 import type { ExperienceList, ExperiencePageIdentity } from "@/features/experience/domain/models";
 import type { StaticPageProjection } from "@/domain/pages";
-import type { Twin } from "./models";
+import type { Twin } from "./format";
 
 // constants
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
-import { CONTACT_EMAIL, HOME_LOCATION, NOT_FOUND_COPY, SOCIAL_PROFILES } from "@/domain/site";
-import { MD_EMPTY_MARKER } from "./constants";
+import { DEFAULT_LANGUAGE } from "@/domain/language";
 import { LLMS_TXT_INDEX } from "@/domain/links";
 import { STATIC_PAGES } from "@/domain/pages";
+import { BRANDED_TITLE, CONTACT_EMAIL, HOME_LOCATION, NOT_FOUND_COPY, SITE_NAME, SOCIAL_PROFILES } from "@/domain/site";
+
+const MD_EMPTY_MARKER = "_No entries._";
 
 // Error prose belongs to the English source document, so it never depends on the visitor's locale
 const NOT_FOUND_MESSAGE = "No page for this address.";
 const UNAVAILABLE_MESSAGE = "The required portfolio content could not be loaded. Please try again shortly.";
 
+// Every Markdown twin is an English source document: its `lang` fact names the source language
+const twinBaseFacts = (title: string, description: string) =>
+  ({
+    title: BRANDED_TITLE(title),
+    description,
+    author: SITE_NAME,
+    lang: DEFAULT_LANGUAGE,
+  }) as const;
+
+const twinIdentity = ({ title, description, canonical }: PageIdentity) => ({
+  ...twinBaseFacts(title, description),
+  canonical,
+});
+
+const pageFacts = (copy: StaticPageProjection) => ({
+  ...twinIdentity(copy),
+  type: copy.type,
+});
+
 const canonicalSourceLink = (canonical: string) => mdLink("Canonical HTML", canonical);
-const staticTwinLink = (path: PagePath) => mdLink(STATIC_PAGES[path].label, absoluteUrl(STATIC_PAGES[path].mdHref));
-const AI_INDEX_MARKDOWN_LINKS: ReadonlyArray<string> = [mdLink(LLMS_TXT_INDEX.name, LLMS_TXT_INDEX.url)];
-const [AI_INDEX_LINK] = AI_INDEX_MARKDOWN_LINKS;
+const staticTwinLink = (path: PagePath) => mdLink(STATIC_PAGES[path].label, absoluteUrl(STATIC_PAGES[path].twinPath));
+const AI_INDEX_LINK = mdLink(LLMS_TXT_INDEX.name, LLMS_TXT_INDEX.url);
 
 // Sibling Twins for a static page, plus the AI index (excludes self)
 const twinIndexLinks = (pagePath: PagePath) =>
@@ -54,13 +78,11 @@ const twinIndexLinks = (pagePath: PagePath) =>
       Array.filter(Record.keys(STATIC_PAGES), (path) => path !== pagePath),
       staticTwinLink
     ),
-    ...AI_INDEX_MARKDOWN_LINKS,
+    AI_INDEX_LINK,
   ]);
 
 const navigationSection = (links: string) => mdTitledSection("Related documents", links);
-const pagesSection = (pagePath: PagePath) => navigationSection(twinIndexLinks(pagePath));
-
-const DETAIL_PAGES_SECTION = navigationSection(mdBulletList([staticTwinLink(HOME_PATH), ...AI_INDEX_MARKDOWN_LINKS]));
+const DETAIL_PAGES_SECTION = navigationSection(mdBulletList([staticTwinLink(HOME_PATH), AI_INDEX_LINK]));
 const DEAD_END_ESCAPE_LINE = `${escapeMdInline("See")} ${staticTwinLink(HOME_PATH)} ${escapeMdInline("or")} ${AI_INDEX_LINK}.`;
 
 const screenshotFacts = (screenshot: ExperiencePageIdentity["screenshot"], title: string) =>
@@ -91,6 +113,19 @@ const schoolSections = (educationList: EducationList) =>
     })
   );
 
+const twinLines = (experiences: ExperienceList) =>
+  Array.match(experiences, {
+    onEmpty: () => MD_EMPTY_MARKER,
+    onNonEmpty: (entries) =>
+      mdBulletList(
+        Array.map(entries, (experience) => {
+          const identity = sourceExperienceIdentity(experience);
+          const summary = `${experienceDescription(experience)} (${inlineText(experience.year)})`;
+          return `${mdLink(identity.title, absoluteUrl(identity.twinPath))}: ${escapeMdInline(summary)}`;
+        })
+      ),
+  });
+
 const DOCUMENTS_SECTION = mdTitledSection("Documents", mdDocumentLinks(DOWNLOADABLE_DOCUMENTS));
 
 const contactChannels = (canonical: string) =>
@@ -110,7 +145,7 @@ const staticTwinDocument = (pagePath: PagePath, sections: (copy: StaticPageProje
       canonicalSourceLink(copy.canonical),
       escapeMd(copy.lead),
       ...sections(copy),
-      pagesSection(copy.path),
+      navigationSection(twinIndexLinks(copy.path)),
     ]),
   };
 };
@@ -124,9 +159,8 @@ export const buildHomeMd = (experienceList: ExperienceList): Twin => {
   ]);
 };
 
-export const buildEducationMd = (educationList: EducationList): Twin => {
-  return staticTwinDocument(EDUCATION_PATH, () => [schoolSections(educationList), DOCUMENTS_SECTION]);
-};
+export const buildEducationMd = (educationList: EducationList): Twin =>
+  staticTwinDocument(EDUCATION_PATH, () => [schoolSections(educationList), DOCUMENTS_SECTION]);
 
 export const buildContactMd = (): Twin => staticTwinDocument(CONTACT_PATH, (copy) => [contactChannels(copy.canonical)]);
 
@@ -182,11 +216,9 @@ export const buildExperienceMd = (identity: ExperiencePageIdentity): Twin => {
   };
 };
 
-const NOT_FOUND_TITLE = NOT_FOUND_COPY.title;
-
-export const NOT_FOUND_TWIN = {
-  facts: twinBaseFacts(NOT_FOUND_TITLE, NOT_FOUND_MESSAGE),
-  body: mdBody([mdHeading(1, NOT_FOUND_TITLE), NOT_FOUND_MESSAGE, DEAD_END_ESCAPE_LINE]),
+export const NOT_FOUND_TWIN: Twin = {
+  facts: twinBaseFacts(NOT_FOUND_COPY.title, NOT_FOUND_MESSAGE),
+  body: mdBody([mdHeading(1, NOT_FOUND_COPY.title), NOT_FOUND_MESSAGE, DEAD_END_ESCAPE_LINE]),
 };
 
 export const UNAVAILABLE_MARKDOWN_BODY = mdDocument([mdHeading(1, "Content temporarily unavailable"), escapeMd(UNAVAILABLE_MESSAGE), DEAD_END_ESCAPE_LINE]);

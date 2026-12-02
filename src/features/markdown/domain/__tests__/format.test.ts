@@ -14,10 +14,9 @@ import {
   mdQuote,
   mdTitledSection,
 } from "../format";
-import { MD_EMPTY_MARKER } from "../constants";
 import { homeTwin, sampleEmployment } from "@/testing/fixtures";
 import { twinDocument } from "../format";
-import type { Twin } from "../models";
+import type { Twin } from "../format";
 
 it("mdHeading renders one level with the text escaped inline", () => {
   assert.strictEqual(mdHeading(1, "Hello *world*"), "# Hello \\*world\\*");
@@ -68,10 +67,6 @@ it("mdDocument joins blocks with blank lines and ends with a newline", () => {
   assert.strictEqual(mdDocument(["only"]), "only\n");
   assert.strictEqual(mdDocument([]), "");
   assert.strictEqual(mdDocument(["", " \n\t "]), "");
-});
-
-it("MD_EMPTY_MARKER wraps the fixed English marker in emphasis after escaping", () => {
-  assert.strictEqual(MD_EMPTY_MARKER, "_No entries._");
 });
 
 it("mdProfileLinks renders one explicit Markdown link per profile", () => {

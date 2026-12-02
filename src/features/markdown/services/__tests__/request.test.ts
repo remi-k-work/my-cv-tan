@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { Option } from "effect";
-import { absoluteUrl, experienceMarkdownPath } from "@/domain/urls";
+import { absoluteUrl, experienceTwinPath } from "@/domain/urls";
 import { documentName, slugFromMdPathname } from "../../domain/helpers";
 
 it("slugFromMdPathname extracts one decodable segment and never throws on hostile input", () => {
@@ -24,7 +24,7 @@ it("slugFromMdPathname extracts one decodable segment and never throws on hostil
 
 it("a published twin route parses back to the very slug it was built from", () => {
   for (const slug of ["benefit-finance", "my project", "résumé & more", "role (senior)", "C# .NET", "a/b"]) {
-    assert.deepStrictEqual(slugFromMdPathname(absoluteUrl(experienceMarkdownPath(slug))), Option.some(slug), `${slug} twin route`);
+    assert.deepStrictEqual(slugFromMdPathname(absoluteUrl(experienceTwinPath(slug))), Option.some(slug), `${slug} twin route`);
   }
 });
 

@@ -1,6 +1,6 @@
 // services, features, and other libraries
 import { Array, HashMap, Option, Predicate, String, pipe } from "effect";
-import { definedNode } from "./helpers";
+import { definedNode } from "./nodes";
 
 // types
 import type { JsonLdNode, JsonLdObject, JsonLdScript } from "./models";

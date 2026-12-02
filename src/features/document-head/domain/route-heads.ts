@@ -1,15 +1,17 @@
 // services, features, and other libraries
 import { absoluteUrl } from "@/domain/urls";
 import { canonicalLink } from "@/domain/links";
+import { isIndexableMatchChain, isNotFoundMatch } from "./helpers";
 
 // types
 import type { LinkTag } from "@/domain/links";
 import type { Localizer } from "@/domain/models";
-import type { PageHead } from "./models";
+import type { MatchChain, PageHead, RouteHeadSpec, RouteStatus } from "./models";
 
 // constants
 import { NOINDEX_FOLLOW } from "@/lib/http";
 import { BRANDED_TITLE, NOT_FOUND_COPY, UNAVAILABLE_COPY } from "@/domain/site";
+import { ROOT_HEAD, SHELL_META } from "./constants";
 
 // A fresh empty head per call keeps callers from sharing (and mutating) one module-level object
 export const emptyHead = (): PageHead => ({ meta: [], links: [], scripts: [] });
@@ -33,4 +35,25 @@ export const notFoundHead = (localizer: Localizer): PageHead => {
   const { translate } = localizer;
 
   return errorHead(translate(NOT_FOUND_COPY.title), translate(NOT_FOUND_COPY.description), []);
+};
+
+// Builds the root head elements, handling root-level not-found fallbacks if matched
+export const rootHead = (matches: MatchChain, localizer: Localizer): PageHead => {
+  if (matches.some(isNotFoundMatch)) {
+    const fallback = notFoundHead(localizer);
+    return { meta: [...SHELL_META, ...fallback.meta], links: [...ROOT_HEAD.links, ...fallback.links], scripts: fallback.scripts };
+  }
+
+  // Each document gets its own meta and link arrays
+  return { ...ROOT_HEAD, meta: [...ROOT_HEAD.meta], links: [...ROOT_HEAD.links] };
+};
+
+const hasNotFound = (matchStatus: RouteStatus, matches: MatchChain): boolean => matchStatus === "notFound" || matches.some(isNotFoundMatch);
+
+// Builds route head metadata, suppressing stale data on errors and delegating 404s to root
+export const routeHead = <TData>({ loaderData, matches, matchStatus, fallbackPath, build }: RouteHeadSpec<TData>, localizer: Localizer): PageHead => {
+  if (hasNotFound(matchStatus, matches)) return emptyHead();
+  if (!isIndexableMatchChain(matches) || loaderData === null || loaderData === undefined) return unavailableHead(fallbackPath, localizer);
+
+  return build(loaderData, localizer);
 };

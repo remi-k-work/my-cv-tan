@@ -1,7 +1,7 @@
 // services, features, and other libraries
 import { Context, Effect, Layer, Option, Random, Schema, pipe } from "effect";
 import { getLocale } from "gt-tanstack-start";
-import { haveSameExperienceSlugs } from "@/features/experience/domain/helpers";
+import { hasUniqueSlugs, haveSameExperienceSlugs } from "@/features/experience/domain/helpers";
 import { ExperienceList } from "@/features/experience/domain/models";
 import { PageHighlightsList } from "@/features/data/domain/page-highlights";
 import { EducationList } from "@/features/education/domain/models";
@@ -39,8 +39,8 @@ export const localizedExperienceAsset = <A extends ReadonlyArray<Pick<Experience
   if (disagrees) return { en: Option.none<A>(), pl: Option.none<A>() };
 
   return {
-    en: Option.filter(english, (experiences) => haveSameExperienceSlugs(experiences, experiences)),
-    pl: Option.filter(polish, (experiences) => haveSameExperienceSlugs(experiences, experiences)),
+    en: Option.filter(english, hasUniqueSlugs),
+    pl: Option.filter(polish, hasUniqueSlugs),
   };
 };
 

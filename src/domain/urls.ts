@@ -36,4 +36,4 @@ const decodeSegment = Option.liftThrowable(decodeURIComponent);
 export const decodeExperienceSlug = (segment: string): Option.Option<string> => pipe(segment, decodeSegment, Option.filter(String.isNonEmpty));
 
 export const experiencePath = (slug: string) => `/${encodeParens(encodeURIComponent(slug))}`;
-export const experienceMarkdownPath = (slug: string) => `${experiencePath(slug)}.md`;
+export const experienceTwinPath = (slug: string) => `${experiencePath(slug)}.md`;

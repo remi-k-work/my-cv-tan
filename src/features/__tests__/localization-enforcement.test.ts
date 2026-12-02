@@ -9,7 +9,7 @@ import { Option, Record } from "effect";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, sep } from "node:path";
 import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/domain/page-head";
-import { notFoundHead, unavailableHead } from "@/features/document-head/domain/error-head";
+import { notFoundHead, unavailableHead } from "@/features/document-head/domain/route-heads";
 import { buildContactMd, buildEducationMd, buildExperienceMd, buildHomeMd } from "@/features/markdown/domain/twins";
 import { twinDocument } from "@/features/markdown/domain/format";
 import { mdNotFoundResponse, mdResponse, mdUnavailableResponse, documentHeaders, sitemapResponse, txtResponse } from "@/lib/http";
@@ -164,7 +164,7 @@ describe("the machine-readable surfaces stay English", () => {
 
   it("every machine response pins Content-Language to English and never varies on locale", () => {
     const responses = [
-      mdResponse({ body: "", canonical: "https://www.remiforge.dev/", markdownPath: "/index.md" }),
+      mdResponse({ body: "", canonical: "https://www.remiforge.dev/", twinPath: "/index.md" }),
       mdNotFoundResponse("", Option.none()),
       mdUnavailableResponse("", Option.none()),
       txtResponse(buildLlmsTxt([])),

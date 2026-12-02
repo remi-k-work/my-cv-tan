@@ -23,6 +23,9 @@ export const experienceFromList = (experienceList: ExperienceList, slug: string)
 export const isEmployment = (experience: Pick<Experience, "type">) => experience.type === "e";
 
 // Localized records share canonical URLs, so every language must publish the same unique slugs
+export const hasUniqueSlugs = (experiences: ReadonlyArray<Pick<Experience, "slug">>) =>
+  HashSet.size(HashSet.fromIterable(Array.map(experiences, ({ slug }) => slug))) === experiences.length;
+
 export const haveSameExperienceSlugs = (left: ReadonlyArray<Pick<Experience, "slug">>, right: ReadonlyArray<Pick<Experience, "slug">>) => {
   const leftSlugs = HashSet.fromIterable(Array.map(left, ({ slug }) => slug));
   const rightSlugs = HashSet.fromIterable(Array.map(right, ({ slug }) => slug));

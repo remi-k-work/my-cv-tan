@@ -4,7 +4,7 @@ import { STATIC_PAGES } from "@/domain/pages";
 import { GLOBAL_SOCIAL_IMAGE } from "@/domain/site";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { buildSitemapXml } from "../sitemap";
-import { isCrawlablePath } from "../helpers";
+import { isCrawlablePath } from "../robots";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 
 it("sitemap omits fabricated last-modification dates and leads with the canonical homepage", () => {

@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { absoluteUrl, experienceMarkdownPath, experiencePath } from "@/domain/urls";
+import { absoluteUrl, experiencePath, experienceTwinPath } from "@/domain/urls";
 import { Route as ContactMdRoute } from "@/routes/contact[.]md";
 import { Route as EducationMdRoute } from "@/routes/education[.]md";
 import { Route as ExperienceMdRoute } from "@/routes/{$slug}[.]md";
@@ -52,7 +52,7 @@ it("a served twin's response canonical names the very page its frontmatter cites
     assert.include(await response.text(), `canonical: ${JSON.stringify(canonical)}`);
   }
 
-  const detail = await experienceHandler({ request: new Request(absoluteUrl(experienceMarkdownPath(firstSlug))) });
+  const detail = await experienceHandler({ request: new Request(absoluteUrl(experienceTwinPath(firstSlug))) });
   const detailCanonical = headerCanonical(detail.headers.get("Link"));
 
   assert.strictEqual(detailCanonical, absoluteUrl(experiencePath(firstSlug)));
@@ -97,7 +97,7 @@ it("the education twin resolves the school list dataset through the runtime", as
 });
 
 it("the experience twin renders the real page identity behind its canonical URL", async () => {
-  const response = await experienceHandler({ request: new Request(absoluteUrl(experienceMarkdownPath(firstSlug))) });
+  const response = await experienceHandler({ request: new Request(absoluteUrl(experienceTwinPath(firstSlug))) });
 
   assert.strictEqual(response.status, 200);
   const body = await response.text();
@@ -136,7 +136,7 @@ it("markdown document endpoints answer HEAD with GET metadata and no body", asyn
     [homeHandler, absoluteUrl("/index.md")],
     [educationHandler, absoluteUrl("/education.md")],
     [contactHandler, absoluteUrl("/contact.md")],
-    [experienceHandler, absoluteUrl(experienceMarkdownPath(firstSlug))],
+    [experienceHandler, absoluteUrl(experienceTwinPath(firstSlug))],
   ] as const;
 
   for (const [handler, url] of documents) {

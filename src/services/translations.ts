@@ -1,32 +1,34 @@
 // services, features, and other libraries
-import { Context, Effect, Layer } from "effect";
+import { Cache, Context, Effect, Layer } from "effect";
 import { getGTInternal } from "gt-i18n/internal";
 import { sourceTranslate } from "@/lib/gt-translations";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
-import type { Localizer, Translate } from "@/domain/models";
+import type { Localizer } from "@/domain/models";
 
-// Encapsulates GT dictionary resolution and per-language translator memoization inside an Effect
+// constants
+import { SITE_LANGUAGES } from "@/domain/language";
+
+// Encapsulates GT dictionary resolution and per-language translator caching inside an Effect
 // service so heads and builders never read module-global mutable state
 export class Translations extends Context.Service<Translations>()("my-cv-v4-tan/services/Translations", {
-  make: Effect.sync(() => {
-    const cache = new Map<SiteLanguage, Translate>();
-
-    const translateFor = Effect.fnUntraced(function* (language: SiteLanguage) {
-      const cached = cache.get(language);
-      if (cached !== undefined) return cached;
-
-      const translate = yield* Effect.tryPromise(() => getGTInternal({ locale: language, enableI18n: true })).pipe(
-        Effect.catch((error) =>
-          Effect.logWarning(`Failed to resolve translations for "${language}"; falling back to source`, error).pipe(Effect.as(sourceTranslate))
-        )
-      );
-      cache.set(language, translate);
-      return translate;
+  make: Effect.gen(function* () {
+    const cache = yield* Cache.make({
+      capacity: SITE_LANGUAGES.length,
+      lookup: (language: SiteLanguage) =>
+        Effect.tryPromise(() => getGTInternal({ locale: language, enableI18n: true })).pipe(
+          Effect.catch((error) =>
+            Effect.logWarning(`Failed to resolve translations for "${language}"; falling back to source`, error).pipe(Effect.as(sourceTranslate))
+          )
+        ),
     });
 
-    const localizerFor = (language: SiteLanguage): Effect.Effect<Localizer> => Effect.map(translateFor(language), (translate) => ({ language, translate }));
+    const translateFor = (language: SiteLanguage) => Cache.get(cache, language);
+    const localizerFor = Effect.fnUntraced(function* (language: SiteLanguage): Effect.fn.Return<Localizer> {
+      const translate = yield* translateFor(language);
+      return { language, translate };
+    });
 
     return { translateFor, localizerFor } as const;
   }),

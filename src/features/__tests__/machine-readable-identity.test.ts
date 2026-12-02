@@ -92,7 +92,7 @@ it("the head, JSON-LD, Markdown twin and visible detail heading share one experi
   assert.notStrictEqual(sitemapEntry, "");
   assert.include(sitemapEntry, `<image:loc>${metaContent("og:image")}</image:loc>`);
   const index = buildLlmsTxt([sampleEmployment]);
-  assert.include(index, `](${absoluteUrl(identity.markdownPath)})`);
+  assert.include(index, `](${absoluteUrl(identity.twinPath)})`);
   assert.include(index, `[HTML](${identity.canonical})`);
 });
 
@@ -145,7 +145,7 @@ it("each static page's head, JSON-LD graph and English twin publish one canonica
     const sitemapEntry = sitemap.split(`<loc>${copy.canonical}</loc>`)[1]?.split("</url>")[0] ?? "";
     assert.notStrictEqual(sitemapEntry, "", `${path} sitemap entry`);
     assert.include(sitemapEntry, `<image:loc>${metaContent("og:image")}</image:loc>`, `${path} sitemap image`);
-    const sourceTwin = absoluteUrl(STATIC_PAGES[path].mdHref);
+    const sourceTwin = absoluteUrl(STATIC_PAGES[path].twinPath);
     const indexEntry = index.split("\n").find((line) => line.includes(`](${sourceTwin})`));
     assert.isDefined(indexEntry, `${path} AI index entry`);
     assert.include(indexEntry ?? "", `[HTML](${copy.canonical})`, `${path} AI index canonical`);
@@ -158,7 +158,7 @@ it("each static page's head, JSON-LD graph and English twin publish one canonica
     assert.include(twin, `title: ${JSON.stringify(BRANDED_TITLE(source.title))}`);
     // Every page advertises the single English Markdown twin, whatever language the head serves.
     const markdownLink = head.links.find(({ rel, type }) => rel === "alternate" && type === "text/markdown");
-    assert.strictEqual(markdownLink?.href, absoluteUrl(STATIC_PAGES[path].mdHref));
+    assert.strictEqual(markdownLink?.href, absoluteUrl(STATIC_PAGES[path].twinPath));
 
     // The visible H1 reads the served catalogue copy while the twin's H1 reads the English source;
     // nothing else pins the two together, so a drift between the rendered page and its
@@ -209,7 +209,7 @@ it("every authored experience reaches the sitemap, the AI index and the home twi
   const home = twinDocument(buildHomeMd(experiences));
 
   const expectedCanonicals = new Set(experiences.map((experience) => sourceExperienceIdentity(experience).canonical));
-  const expectedTwins = new Set(experiences.map((experience) => absoluteUrl(sourceExperienceIdentity(experience).markdownPath)));
+  const expectedTwins = new Set(experiences.map((experience) => absoluteUrl(sourceExperienceIdentity(experience).twinPath)));
   assert.strictEqual(expectedCanonicals.size, experiences.length, "the authored catalogue has duplicate canonical URLs");
   assert.strictEqual(expectedTwins.size, experiences.length, "the authored catalogue has duplicate twin URLs");
 
@@ -222,7 +222,7 @@ it("every authored experience reaches the sitemap, the AI index and the home twi
   assert.deepStrictEqual(new Set(sitemapLocations.filter((location) => !nonExperienceLocations.has(location))), expectedCanonicals);
 
   // AI index and home twin: remove the static page twins, then compare the remaining Markdown links
-  const pageTwinUrls = new Set(Record.keys(STATIC_PAGES).map((path) => absoluteUrl(STATIC_PAGES[path].mdHref)));
+  const pageTwinUrls = new Set(Record.keys(STATIC_PAGES).map((path) => absoluteUrl(STATIC_PAGES[path].twinPath)));
   const detailTwinsIn = (document: string) =>
     new Set(Array.from(document.matchAll(/\]\((https:\/\/[^)\s]+\.md)\)/g), (match) => match[1]!).filter((url) => !pageTwinUrls.has(url)));
   assert.deepStrictEqual(detailTwinsIn(index), expectedTwins);
@@ -247,7 +247,7 @@ it("a page's advertised twin URL is the very URL the twin route answers on", asy
     };
 
     for (const path of Record.keys(STATIC_PAGES)) {
-      const response = mdResponse({ body: "", canonical: absoluteUrl(path), markdownPath: STATIC_PAGES[path].mdHref });
+      const response = mdResponse({ body: "", canonical: absoluteUrl(path), twinPath: STATIC_PAGES[path].twinPath });
 
       assert.strictEqual(twinLocationOf(heads[path]), response.headers.get("Content-Location"), `${path} (${language}) advertised twin URL`);
     }
@@ -258,7 +258,7 @@ it("a page's advertised twin URL is the very URL the twin route answers on", asy
   const detailResponse = mdResponse({
     body: "",
     canonical: experiencePageIdentity({ experience: sampleEmployment, ...testLocalizer("en") }).canonical,
-    markdownPath: experiencePageIdentity({ experience: sampleEmployment, ...testLocalizer("en") }).markdownPath,
+    twinPath: experiencePageIdentity({ experience: sampleEmployment, ...testLocalizer("en") }).twinPath,
   });
 
   assert.strictEqual(twinLocationOf(detail), detailResponse.headers.get("Content-Location"), "detail page advertised twin URL");

@@ -18,7 +18,7 @@ import type { Experience, ExperienceList } from "@/features/experience/domain/mo
 
 interface PageHeadSpec {
   readonly social: SocialMetaInput;
-  readonly markdownPath: string;
+  readonly twinPath: string;
   readonly graph: JsonLdNodes;
   readonly localizer: Localizer;
 }
@@ -29,14 +29,14 @@ import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 import { BRANDED_TITLE } from "@/domain/site";
 
 // The caller's one Localizer feeds both the site entities and the page graph
-const pageHead = ({ social, markdownPath, graph, localizer }: PageHeadSpec): PageHead => ({
+const pageHead = ({ social, twinPath, graph, localizer }: PageHeadSpec): PageHead => ({
   meta: [
     { title: BRANDED_TITLE(social.title) },
     { name: "description", content: social.description },
     { name: "robots", content: INDEXABLE_ROBOTS },
     ...socialMeta(social),
   ],
-  links: [canonicalLink(social.canonical), twinLink(markdownPath)],
+  links: [canonicalLink(social.canonical), twinLink(twinPath)],
   scripts: [jsonLdGraph([...siteNodes(localizer.translate), ...graph])],
 });
 
@@ -62,7 +62,7 @@ export const experienceHead = (input: Localized<{ readonly experience: Experienc
       ogType: "article",
       articleSection: experienceSection(identity.experience),
     },
-    markdownPath: identity.markdownPath,
+    twinPath: identity.twinPath,
     graph: experienceJsonLd({ ...identity, translate: input.translate }),
     localizer: input,
   });
@@ -80,7 +80,7 @@ const staticPageHead = (localizer: Localizer, path: PagePath, graph: (copy: Stat
       image: globalSocialImage(localizer.translate),
       language: copy.language,
     },
-    markdownPath: copy.mdHref,
+    twinPath: copy.twinPath,
     graph: graph(copy, localizer.translate),
     localizer,
   });

@@ -38,12 +38,7 @@ interface PageGraphSpec extends Localizer {
 import { CONTACT_EMAIL, EXPERIENCE_LIST_ID, GLOBAL_SOCIAL_IMAGE, PERSON_ID, PORTFOLIO_LIST_ID } from "@/domain/site";
 
 // Matches the og:image published on static pages so JSON-LD extractors see the same sized asset
-const STATIC_PRIMARY_IMAGE = {
-  "@type": "ImageObject",
-  url: GLOBAL_SOCIAL_IMAGE.src,
-  width: GLOBAL_SOCIAL_IMAGE.width,
-  height: GLOBAL_SOCIAL_IMAGE.height,
-} as const;
+const STATIC_PRIMARY_IMAGE = imageObject(GLOBAL_SOCIAL_IMAGE);
 
 // Builds the page node and its breadcrumb trail from the canonical identity every other surface cites
 const pageGraph = ({ type, url, name, description, language, translate, mainEntity, primaryImageOfPage, relatedLinks }: PageGraphSpec): JsonLdNodes => [

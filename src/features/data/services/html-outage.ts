@@ -10,13 +10,14 @@ export class HtmlOutage extends Context.Service<HtmlOutage>()("my-cv-v4-tan/feat
   make: Effect.sync(() => {
     const unavailableRequests = new WeakSet<Request>();
 
-    const mark = (request: Request, error: unknown) =>
-      Effect.sync(() => {
+    const mark = Effect.fnUntraced(function* (request: Request, error: unknown) {
+      yield* Effect.sync(() => {
         if (Predicate.isTagged("RequiredDataError")(error)) unavailableRequests.add(request);
       });
+    });
 
-    const apply = (request: Request, response: Response) =>
-      Effect.sync(() => {
+    const apply = Effect.fnUntraced(function* (request: Request, response: Response) {
+      return yield* Effect.sync(() => {
         // Consume the mark on read so it never outlives the failed loader run it was raised for
         if (!unavailableRequests.delete(request)) return response;
 
@@ -30,6 +31,7 @@ export class HtmlOutage extends Context.Service<HtmlOutage>()("my-cv-v4-tan/feat
 
         return new Response(response.body, { status: 503, statusText: "Service Unavailable", headers });
       });
+    });
 
     return { mark, apply } as const;
   }),

@@ -161,9 +161,9 @@ it("every static twin enumerates its siblings and the AI index from the one decl
     assert.strictEqual((links.match(/^- \[/gm) ?? []).length, staticPaths.length - 1 + 1, `${path} sibling count`);
     assert.include(links, "[llms.txt](https://www.remiforge.dev/llms.txt)");
     // No twin advertises itself, and every sibling is named
-    assert.notInclude(links, STATIC_PAGES[path].mdHref);
+    assert.notInclude(links, STATIC_PAGES[path].twinPath);
     for (const sibling of staticPaths.filter((other) => other !== path)) {
-      assert.include(links, STATIC_PAGES[sibling].mdHref);
+      assert.include(links, STATIC_PAGES[sibling].twinPath);
     }
   }
 });

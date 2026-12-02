@@ -13,7 +13,7 @@ type StaticPageType = "overview" | "education" | "contact";
 // A static page resolved for one surface: localized HTML copy or the English machine-readable source
 export interface StaticPageProjection extends PageIdentity {
   readonly path: PagePath;
-  readonly mdHref: string;
+  readonly twinPath: string;
   readonly type: StaticPageType;
   readonly heading: string;
   readonly lead: string;
@@ -29,7 +29,7 @@ interface StaticPageCopySource {
 
 // One catalogue entry: the page identity plus its authored English copy
 interface StaticPageSettings {
-  readonly mdHref: string;
+  readonly twinPath: string;
   readonly label: string;
   readonly type: StaticPageType;
   readonly indexSummary: string;
@@ -44,14 +44,14 @@ import { HOME_TITLE, PERSON_DESCRIPTION, SITE_DESCRIPTION } from "./site";
 // Static page definitions shared between HTML heads and Twin frontmatter
 export const STATIC_PAGES = {
   [HOME_PATH]: {
-    mdHref: "/index.md",
+    twinPath: "/index.md",
     label: msg("Home page"),
     type: "overview",
     indexSummary: "portfolio overview with experience and project lists.",
     copy: { heading: msg("My Resume"), lead: PERSON_DESCRIPTION, title: HOME_TITLE, description: SITE_DESCRIPTION },
   },
   [EDUCATION_PATH]: {
-    mdHref: "/education.md",
+    twinPath: "/education.md",
     label: msg("Education & Certificates"),
     type: "education",
     indexSummary: "schools, courses and certificates.",
@@ -63,7 +63,7 @@ export const STATIC_PAGES = {
     },
   },
   [CONTACT_PATH]: {
-    mdHref: "/contact.md",
+    twinPath: "/contact.md",
     label: msg("Contact"),
     type: "contact",
     indexSummary: "contact form, location and social profiles.",
@@ -78,12 +78,12 @@ export const STATIC_PAGES = {
 
 // Resolves copy and language together so no caller can pair Polish metadata with English prose
 const resolveStaticPageCopy = (pagePath: PagePath, language: SiteLanguage, localize: Translate): StaticPageProjection => {
-  const { mdHref, type, copy } = STATIC_PAGES[pagePath];
+  const { twinPath, type, copy } = STATIC_PAGES[pagePath];
   const { heading, lead, title, description } = copy;
 
   return {
     path: pagePath,
-    mdHref,
+    twinPath,
     type,
     heading: localize(heading),
     title: localize(title),

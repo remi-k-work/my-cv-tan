@@ -43,8 +43,8 @@ One representation of a **Page identity**: HTML head, JSON-LD graph, **Twin**, s
 _Avoid_: Channel, output, endpoint
 
 **Twin**:
-The English-only Markdown representation of a single page, sharing the page's canonical HTML URL without claiming to be a localized alternate.
-_Avoid_: Markdown twin, md document, markdown representation
+The English-only Markdown representation of a single page at its `twinPath`, sharing the page's canonical HTML URL without claiming to be a localized alternate.
+_Avoid_: Markdown twin, md document, markdown representation, mdHref, markdownPath
 
 **Discovery document**:
 A machine-readable English-only document (`robots.txt`, `sitemap.xml`, or **AI index**) that points crawlers and AI fetchers at other surfaces without self-referencing.

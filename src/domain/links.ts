@@ -36,10 +36,10 @@ export const authorLink = (href: string): LinkTag => ({ rel: "author", href });
 
 // Every HTML page advertises the single English Twin, whatever language the page serves
 // hreflang belongs on distinct localized HTML URLs, not on this alternate media type
-export const twinLink = (markdownPath: string): LinkTag => ({
+export const twinLink = (twinPath: string): LinkTag => ({
   rel: "alternate",
   type: "text/markdown",
-  href: absoluteUrl(markdownPath),
+  href: absoluteUrl(twinPath),
 });
 
 export const SITEMAP_LINK = { rel: "sitemap", href: SITEMAP_INDEX.url } as const;

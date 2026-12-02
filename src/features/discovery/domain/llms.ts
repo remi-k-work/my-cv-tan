@@ -1,6 +1,8 @@
 // services, features, and other libraries
 import { Array, Record, pipe } from "effect";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
+import { experienceDescription, sourceExperienceIdentity } from "@/features/experience/domain/page-identity";
+import { inlineText } from "@/domain/helpers";
 import { absoluteUrl } from "@/domain/urls";
 import {
   escapeMd,
@@ -14,14 +16,14 @@ import {
   mdQuote,
   mdTitledSection,
 } from "@/features/markdown/domain/format";
-import { indexLines } from "@/features/markdown/domain/index-entries";
 
 // types
-import type { ExperienceList } from "@/features/experience/domain/models";
+import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 
 // constants
 import { CONTENT_SIGNAL } from "@/domain/constants";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
+import { STATIC_PAGES } from "@/domain/pages";
 import {
   CONTACT_EMAIL,
   HOME_COUNTRY,
@@ -35,7 +37,6 @@ import {
   SOCIAL_PROFILES,
 } from "@/domain/site";
 import { SITE_LANGUAGE_NAMES } from "@/domain/language";
-import { AI_INDEX_PAGE_ENTRIES } from "@/features/markdown/domain/index-entries";
 
 const AI_NOTES = [
   `Reuse is permitted for search, AI input and AI training (\`Content-Signal: ${CONTENT_SIGNAL}\`).`,
@@ -61,11 +62,26 @@ const SITE_OPENING: ReadonlyArray<string> = [mdHeading(1, SITE_NAME), mdQuote(HO
 
 const PAGES_SECTION = mdTitledSection(
   "Pages",
-  mdBulletList(Array.map(AI_INDEX_PAGE_ENTRIES, (entry) => mdIndexEntry(entry.name, entry.canonical, absoluteUrl(entry.mdHref), entry.summary)))
+  mdBulletList(
+    Array.map(Record.keys(STATIC_PAGES), (path) => {
+      const { label, twinPath, indexSummary } = STATIC_PAGES[path];
+      return mdIndexEntry(label, absoluteUrl(path), absoluteUrl(twinPath), indexSummary);
+    })
+  )
 );
 
 const OPTIONAL_SECTION = mdTitledSection("Optional", mdDocumentLinks(DOWNLOADABLE_DOCUMENTS));
 const PROFILES_SECTION = mdTitledSection("Profiles", mdBulletList(mdProfileLinks(SOCIAL_PROFILES)));
+
+const experienceSummary = (experience: Experience) => `${experienceDescription(experience)} (${inlineText(experience.year)})`;
+
+const indexLines = (experiences: ExperienceList) =>
+  mdBulletList(
+    Array.map(experiences, (experience) => {
+      const identity = sourceExperienceIdentity(experience);
+      return mdIndexEntry(identity.title, identity.canonical, absoluteUrl(identity.twinPath), experienceSummary(experience));
+    })
+  );
 
 const experienceIndexSection = (title: string, experiences: ExperienceList) =>
   Array.match(experiences, {

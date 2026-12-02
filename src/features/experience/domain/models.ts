@@ -66,7 +66,7 @@ export const ExperienceList = Schema.Array(Experience);
 // description or image and should not process the full narrative
 export interface ExperienceIdentity extends Pick<PageIdentity, "language" | "canonical" | "title"> {
   readonly path: string;
-  readonly markdownPath: string;
+  readonly twinPath: string;
 }
 
 // Full detail projections add narrative and image facts to the lightweight identity; the shared

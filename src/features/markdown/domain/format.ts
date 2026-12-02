@@ -3,7 +3,10 @@ import { Array, Option, Predicate, Record, String, flow, pipe } from "effect";
 import { absoluteUrl, encodeDestination, httpUrlOption } from "@/domain/urls";
 
 // types
-import type { Twin } from "./models";
+export interface Twin {
+  readonly facts: Readonly<Record<string, string>>;
+  readonly body: string;
+}
 
 // constants
 const FRONTMATTER_DELIMITER = "---";

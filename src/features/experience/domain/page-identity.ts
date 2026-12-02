@@ -3,7 +3,7 @@ import { Array, Option, String, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { sourceTranslate } from "@/lib/gt-translations";
 import { inlineText } from "@/domain/helpers";
-import { absoluteUrl, experienceMarkdownPath, experiencePath, validatedHref } from "@/domain/urls";
+import { absoluteUrl, experiencePath, experienceTwinPath, validatedHref } from "@/domain/urls";
 import { excerpt, experienceHeadlineWith, experienceImagePath, isEmployment, sourceExperienceHeadline } from "./helpers";
 
 // types
@@ -59,7 +59,7 @@ const identityOf = (experience: Experience, language: SiteLanguage, title: strin
     language,
     path,
     canonical: absoluteUrl(path),
-    markdownPath: experienceMarkdownPath(experience.slug),
+    twinPath: experienceTwinPath(experience.slug),
     title,
   };
 };

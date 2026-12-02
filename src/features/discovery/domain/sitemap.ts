@@ -1,6 +1,6 @@
 // services, features, and other libraries
-import { Array, Option, pipe, Record } from "effect";
-import { escapeXml, isCrawlablePath } from "./helpers";
+import { Array, Option, Record, String, flow, pipe } from "effect";
+import { isCrawlablePath } from "./robots";
 import { experienceScreenshot, sourceExperienceIdentity } from "@/features/experience/domain/page-identity";
 import { absoluteUrl } from "@/domain/urls";
 import { sourceStaticPage } from "@/domain/pages";
@@ -13,6 +13,23 @@ import type { ImageFacts } from "@/domain/models";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { STATIC_PAGES } from "@/domain/pages";
 import { GLOBAL_SOCIAL_IMAGE } from "@/domain/site";
+
+const XML_ENTITIES: Readonly<Record<string, string>> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&apos;",
+};
+
+// oxlint-disable-next-line no-control-regex -- the ranges are the XML 1.0 character production, not accidental control characters
+const XML_INVALID_CHARACTERS = /[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
+const XML_SPECIAL_CHARACTERS = /[&<>"']/g;
+
+const replaceXmlEntities = (value: string) => value.replace(XML_SPECIAL_CHARACTERS, (character) => XML_ENTITIES[character] ?? character);
+
+// XML 1.0 cannot represent these controls or lone surrogates, even as entity references
+export const escapeXml = flow(String.replace(XML_INVALID_CHARACTERS, ""), replaceXmlEntities);
 
 const imageElements = (title: string, src: string) => [
   "  <image:image>",

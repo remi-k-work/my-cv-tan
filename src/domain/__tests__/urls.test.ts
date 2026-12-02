@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { Option } from "effect";
-import { absoluteUrl, decodeExperienceSlug, experienceMarkdownPath, experiencePath, httpUrlOption, validatedHref } from "@/domain/urls";
+import { absoluteUrl, decodeExperienceSlug, experiencePath, experienceTwinPath, httpUrlOption, validatedHref } from "@/domain/urls";
 
 // These tests pin the URL math the HTML heads, Markdown twins, discovery documents and HTTP
 // responses share. The Link-header serialization itself is covered in links.test.ts.
@@ -40,7 +40,7 @@ it("experience paths encode one URL segment, including parentheses that would cl
   // Non-ASCII slugs are percent-encoded rather than emitted raw
   assert.strictEqual(experiencePath("résumé"), "/r%C3%A9sum%C3%A9");
   // The twin route is the detail path with one suffix, so both always name the same document
-  assert.strictEqual(experienceMarkdownPath("role (senior)"), "/role%20%28senior%29.md");
+  assert.strictEqual(experienceTwinPath("role (senior)"), "/role%20%28senior%29.md");
 });
 
 it("decodeExperienceSlug is the exact inverse of experiencePath for every encoded segment", () => {

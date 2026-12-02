@@ -18,7 +18,7 @@ it("derives canonical, path, markdownPath, title and description from one experi
 
   assert.strictEqual(identity.path, "/sample-role");
   assert.strictEqual(identity.canonical, "https://www.remiforge.dev/sample-role");
-  assert.strictEqual(identity.markdownPath, "/sample-role.md");
+  assert.strictEqual(identity.twinPath, "/sample-role.md");
   assert.strictEqual(identity.title, "Portfolio project: Full-Stack Developer");
   assert.strictEqual(identity.description, "Built things with care.");
   assert.strictEqual(identity.language, "en");
@@ -56,7 +56,7 @@ it("localizes title and description for Polish", () => {
   // Same canonical/path regardless of language
   assert.strictEqual(en.canonical, pl.canonical);
   assert.strictEqual(en.path, pl.path);
-  assert.strictEqual(en.markdownPath, pl.markdownPath);
+  assert.strictEqual(en.twinPath, pl.twinPath);
   // Localized title differs
   assert.notStrictEqual(en.title, pl.title);
   // Description is excerpted to the meta length cap
@@ -103,5 +103,5 @@ it("encodes slugs consistently in path, canonical and markdownPath", () => {
 
   assert.strictEqual(identity.path, encoded);
   assert.strictEqual(identity.canonical, `https://www.remiforge.dev${encoded}`);
-  assert.strictEqual(identity.markdownPath, `${encoded}.md`);
+  assert.strictEqual(identity.twinPath, `${encoded}.md`);
 });

@@ -1,6 +1,5 @@
 // services, features, and other libraries
-import { Array, Predicate } from "effect";
-import { definedNode, keywordsText, nonEmptyOrUndefined } from "./helpers";
+import { Array, Option, Predicate, Record, pipe } from "effect";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
@@ -65,6 +64,17 @@ import {
   WEBSITE_ID,
 } from "@/domain/site";
 import { STATIC_PAGES } from "@/domain/pages";
+
+// Strip undefined properties so JSON-LD nodes never publish unset optional keys
+export const definedNode = <T extends JsonLdObject>(node: T): JsonLdNode => Record.filter(node, Predicate.isNotUndefined);
+
+const nonEmptyItems = <A>(items: ReadonlyArray<A> | undefined): Option.Option<Array.NonEmptyReadonlyArray<A>> =>
+  pipe(Option.fromUndefinedOr(items), Option.filter(Array.isReadonlyArrayNonEmpty));
+
+const nonEmptyOrUndefined = <A>(items: ReadonlyArray<A> | undefined): ReadonlyArray<A> | undefined => Option.getOrUndefined(nonEmptyItems(items));
+
+const keywordsText = (keywords: ReadonlyArray<string>): string | undefined =>
+  pipe(nonEmptyItems(keywords), Option.map(Array.join(", ")), Option.getOrUndefined);
 
 // The address is protocol data: locality and country code stay as authored
 const POSTAL_ADDRESS = { "@type": "PostalAddress", addressLocality: HOME_LOCALITY, addressCountry: HOME_COUNTRY } as const;
