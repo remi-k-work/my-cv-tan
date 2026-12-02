@@ -27,3 +27,12 @@ repeated detail identity; its assertion — head URL equals derived `Content-Loc
 Every per-document route assertion survived untouched and still passes: discovery documents (26
 tests incl. HEAD parity), twin document routes, and the cross-surface identity test. Gate: type-check
 clean, full suite 37 files / 275 tests, lint clean.
+
+Code review tightened the matrix walk. The cells are now keyed by `MachineDocumentKind` in a
+`Record`, so adding a media family is a compile error until the guarantee names its cells — the
+ticket's "joins the guarantee by existing" made as strong as the type system allows. The assertion
+now pins the literal `"en"` rather than `DEFAULT_LANGUAGE` (the seam derives from that same
+constant, so comparing against it was circular), and each cell reports its `kind/outcome` on
+failure. Declined: branding `contentLocation` (settled plain-value signature), table-driving the
+seam (its two cascades read different axes), the unused `notFound` cells (deliberate full matrix),
+and scrubbing the closed `.scratch/seo-geo` effort's historical prose.

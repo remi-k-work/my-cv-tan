@@ -1,6 +1,6 @@
 # Spec: One response envelope seam for machine-readable documents
 
-**Status:** ready-for-agent
+**Status:** resolved (tickets 01–04 implemented and reviewed)
 **Source:** improve-codebase-architecture review (candidate 1), grilling session rounds 1–3, all settled.
 
 ## Problem Statement

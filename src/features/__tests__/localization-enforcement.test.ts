@@ -28,7 +28,7 @@ import { sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 // types
 import type { PagePath } from "@/domain/models";
 import type { PageHead } from "@/features/document-head/domain/models";
-import type { MachineDocumentRequest } from "@/lib/http";
+import type { MachineDocumentKind, MachineDocumentRequest } from "@/lib/http";
 
 // The dictionary is primed exactly as a request primes it before any synchronous head runs
 await initializeTranslations();
@@ -167,24 +167,32 @@ describe("the machine-readable surfaces stay English", () => {
   });
 
   it("every machine response pins Content-Language to English and never varies on locale", () => {
-    // One response per kind × outcome cell a surface serves today: the guarantee is asserted once
-    // per cell rather than once per constructor
-    const cells: ReadonlyArray<MachineDocumentRequest> = [
-      { kind: "twin", outcome: "ok", body: "", canonical: absoluteUrl("/"), contentLocation: absoluteUrl("/index.md") },
-      { kind: "twin", outcome: "notFound", body: "" },
-      { kind: "twin", outcome: "unavailable", body: "" },
-      { kind: "txt", outcome: "ok", body: buildLlmsTxt([]), contentLocation: LLMS_TXT_INDEX.url },
-      { kind: "txt", outcome: "unavailable", body: "" },
-      { kind: "xml", outcome: "ok", body: buildSitemapXml([]), contentLocation: SITEMAP_INDEX.url },
-      { kind: "xml", outcome: "unavailable", body: "" },
-    ];
+    // Every media family declares the cells a surface serves today, so a new kind is a compile
+    // error here until the guarantee names it; each cell is asserted once
+    const cellsByKind: Readonly<Record<MachineDocumentKind, ReadonlyArray<MachineDocumentRequest>>> = {
+      twin: [
+        { kind: "twin", outcome: "ok", body: "", canonical: absoluteUrl("/"), contentLocation: absoluteUrl("/index.md") },
+        { kind: "twin", outcome: "notFound", body: "" },
+        { kind: "twin", outcome: "unavailable", body: "" },
+      ],
+      txt: [
+        { kind: "txt", outcome: "ok", body: buildLlmsTxt([]), contentLocation: LLMS_TXT_INDEX.url },
+        { kind: "txt", outcome: "unavailable", body: "" },
+      ],
+      xml: [
+        { kind: "xml", outcome: "ok", body: buildSitemapXml([]), contentLocation: SITEMAP_INDEX.url },
+        { kind: "xml", outcome: "unavailable", body: "" },
+      ],
+    };
 
-    for (const cell of cells) {
+    for (const cell of Object.values(cellsByKind).flat()) {
       const response = machineDocument(cell);
+      const cellName = `${cell.kind}/${cell.outcome}`;
 
-      assert.strictEqual(response.headers.get("Content-Language"), DEFAULT_LANGUAGE);
+      // The literal, not DEFAULT_LANGUAGE: the guarantee is English, so a constant drift must fail
+      assert.strictEqual(response.headers.get("Content-Language"), "en", cellName);
       // The bytes are identical for every visitor, so a cache must not key them on a locale header
-      assert.isNull(response.headers.get("Vary"));
+      assert.isNull(response.headers.get("Vary"), cellName);
     }
   });
 
