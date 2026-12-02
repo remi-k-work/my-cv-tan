@@ -6,7 +6,7 @@
 import { assert, it } from "@effect/vitest";
 import { Option, pipe } from "effect";
 import { experienceHead, contactHead, educationHead, homeHead } from "../page-head";
-import { BRANDED_TITLE, GLOBAL_SOCIAL_IMAGE, SITE_NAME, AUTHOR_URL } from "@/domain/site";
+import { BRANDED_TITLE, GLOBAL_SOCIAL_IMAGE, SITE_NAME, AUTHOR_URL, PUBLISHER_URL } from "@/domain/site";
 import { INDEXABLE_ROBOTS } from "@/lib/http";
 import { STATIC_PAGES } from "@/domain/pages";
 import { canonicalLink } from "@/domain/links";
@@ -181,6 +181,27 @@ it("each card's alt describes the picture that card actually shows", () => {
   // A screen-reader user hears a sentence, not a bare repeat of the title the card already shows
   assert.include(contentOf(head, "og:image:alt") ?? "", "Full-Stack Developer");
   assert.notStrictEqual(contentOf(head, "og:image:alt"), "Full-Stack Developer");
+});
+
+it("the card assembly publishes site-level Open Graph and Twitter facts through the public heads", () => {
+  // The card assembly is private to the head builder; read it back through the public heads so the
+  // assertions survive the module's deletion and fail only when the emitted tags change.
+  const english = metaOf(homeHead({ experienceList: [], ...testLocalizer("en") }));
+  assert.strictEqual(tagContent(english, "property", "og:site_name"), SITE_NAME);
+  assert.strictEqual(tagContent(english, "name", "twitter:card"), "summary_large_image");
+  assert.deepStrictEqual(
+    english.filter((tag) => tag.property === "og:locale:alternate").map((tag) => tag.content),
+    ["pl_PL"]
+  );
+
+  const polish = metaOf(homeHead({ experienceList: [], ...testLocalizer("pl") }));
+  assert.deepStrictEqual(
+    polish.filter((tag) => tag.property === "og:locale:alternate").map((tag) => tag.content),
+    ["en_US"]
+  );
+
+  const article = metaOf(experienceHead({ experience: samplePortfolio, ...testLocalizer("en") }));
+  assert.strictEqual(tagContent(article, "property", "article:publisher"), PUBLISHER_URL);
 });
 
 it("localized metadata uses authored SEO copy and emits the English Markdown representation", () => {

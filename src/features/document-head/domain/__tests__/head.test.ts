@@ -1,12 +1,10 @@
 import { assert, it } from "@effect/vitest";
-import { AUTHOR_URL, PUBLISHER_URL, SITE_DESCRIPTION, SITE_NAME } from "@/domain/site";
+import { SITE_DESCRIPTION } from "@/domain/site";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/lib/http";
-import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
+import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { headLanguage, headRobots } from "../helpers";
 import { rootHead, routeHead } from "../route-heads";
-import { globalSocialImage, socialMeta } from "../social";
-import { LANGUAGE, metaTagsOf, tagContent } from "./readers";
-import type { PageHead, SocialMetaInput } from "../models";
+import type { PageHead } from "../models";
 
 await initializeTranslations();
 
@@ -113,41 +111,4 @@ it("headLanguage resolves the root loader locale and falls back safely", () => {
   assert.strictEqual(headLanguage([{ loaderData: { language: "pl" } }, { loaderData: { language: "de" } }]), "pl");
   assert.strictEqual(headLanguage([{ loaderData: { language: "de" } }]), "en");
   assert.strictEqual(headLanguage([]), "en");
-});
-
-it("socialMeta publishes Open Graph, alternate locales, Twitter Cards, and article attribution", () => {
-  const input: SocialMetaInput = {
-    title: "Headline",
-    description: "Description.",
-    canonical: "https://www.remiforge.dev/test",
-    image: {
-      src: "https://www.remiforge.dev/images/01-a.webp",
-      mime: "image/webp",
-      width: 1600,
-      height: 900,
-      alt: "Screenshot of Full-Stack Developer",
-    },
-    language: LANGUAGE,
-  };
-
-  const enTags = metaTagsOf(socialMeta(input));
-  assert.strictEqual(tagContent(enTags, "property", "og:site_name"), SITE_NAME);
-  assert.strictEqual(tagContent(enTags, "property", "og:locale"), "en_US");
-  assert.deepStrictEqual(
-    enTags.filter((tag) => tag.property === "og:locale:alternate").map((tag) => tag.content),
-    ["pl_PL"]
-  );
-  assert.notInclude(JSON.stringify(enTags), "article:author");
-  assert.strictEqual(tagContent(enTags, "name", "twitter:card"), "summary_large_image");
-
-  const articleTags = metaTagsOf(socialMeta({ ...input, language: "pl", ogType: "article", articleSection: "employment" }));
-  assert.strictEqual(tagContent(articleTags, "property", "og:locale"), "pl_PL");
-  assert.deepStrictEqual(
-    articleTags.filter((tag) => tag.property === "og:locale:alternate").map((tag) => tag.content),
-    ["en_US"]
-  );
-  assert.strictEqual(tagContent(articleTags, "property", "article:author"), AUTHOR_URL);
-  assert.strictEqual(tagContent(articleTags, "property", "article:publisher"), PUBLISHER_URL);
-  assert.strictEqual(tagContent(articleTags, "property", "article:section"), "employment");
-  assert.strictEqual(globalSocialImage(testTranslate("pl")).alt, "Kolaż portfolio przedstawiający umiejętności tworzenia stron i zrzuty projektów");
 });

@@ -1,8 +1,7 @@
 // types
 import type { JsonLdScript } from "@/features/jsonld/domain/models";
 import type { LinkTag } from "@/domain/links";
-import type { ImageFacts, Localizer, PageIdentity } from "@/domain/models";
-import type { ExperienceSection } from "@/features/experience/domain/models";
+import type { Localizer } from "@/domain/models";
 
 export type MetaTag =
   | { readonly charSet: "utf-8" }
@@ -15,17 +14,6 @@ export interface PageHead {
   readonly meta: Array<MetaTag>;
   readonly links: Array<LinkTag>;
   readonly scripts: Array<JsonLdScript>;
-}
-
-export interface SocialImage extends ImageFacts {
-  readonly alt: string;
-}
-
-// The social facts the head publishes: the page identity plus the card image and article overrides
-export interface SocialMetaInput extends PageIdentity {
-  readonly image: SocialImage;
-  readonly ogType?: "website" | "article";
-  readonly articleSection?: ExperienceSection;
 }
 
 // The route statuses a TanStack match reports
