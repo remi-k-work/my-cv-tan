@@ -8,7 +8,7 @@ import { experiencePageIdentity } from "@/features/experience/domain/page-identi
 import { twinDocument } from "@/features/markdown/domain/format";
 import { buildContactMd, buildEducationMd, buildExperienceMd, buildHomeMd, NOT_FOUND_TWIN, UNAVAILABLE_MARKDOWN_BODY } from "@/features/markdown/domain/twins";
 import { documentName, slugFromMdPathname } from "@/features/markdown/domain/helpers";
-import { mdNotFoundResponse, mdResponse, mdUnavailableResponse } from "@/lib/http";
+import { machineDocument } from "@/lib/http";
 
 // types
 import type { PagePath } from "@/domain/models";
@@ -24,8 +24,18 @@ import { DEFAULT_LANGUAGE } from "@/domain/language";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 import { STATIC_PAGES } from "@/domain/pages";
 
-const respond = (twin: Twin, canonical: string, twinPath: string) => mdResponse({ body: twinDocument(twin), canonical, twinPath });
-const notFoundTwin = (slug: Option.Option<string>) => mdNotFoundResponse(twinDocument(NOT_FOUND_TWIN), Option.map(slug, experienceTwinPath));
+const twinContentLocation = (twinPath: Option.Option<string>) => Option.getOrUndefined(Option.map(twinPath, absoluteUrl));
+
+const respond = (twin: Twin, canonical: string, twinPath: string) =>
+  machineDocument({ kind: "twin", outcome: "ok", body: twinDocument(twin), canonical, contentLocation: absoluteUrl(twinPath) });
+
+const notFoundTwin = (slug: Option.Option<string>) =>
+  machineDocument({
+    kind: "twin",
+    outcome: "notFound",
+    body: twinDocument(NOT_FOUND_TWIN),
+    contentLocation: twinContentLocation(Option.map(slug, experienceTwinPath)),
+  });
 
 // Resolve dependencies once; every Twin request still reads fresh data
 export class Markdown extends Context.Service<Markdown>()("my-cv-v4-tan/features/markdown/services/Markdown", {
@@ -35,7 +45,13 @@ export class Markdown extends Context.Service<Markdown>()("my-cv-v4-tan/features
         return yield* render(request).pipe(
           recoverDataFailure(
             () => `[${documentName(request.url)}]`,
-            () => mdUnavailableResponse(UNAVAILABLE_MARKDOWN_BODY, twinPath(request))
+            () =>
+              machineDocument({
+                kind: "twin",
+                outcome: "unavailable",
+                body: UNAVAILABLE_MARKDOWN_BODY,
+                contentLocation: twinContentLocation(twinPath(request)),
+              })
           )
         );
       });

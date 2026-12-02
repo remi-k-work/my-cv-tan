@@ -4,9 +4,18 @@
 
 **Blocked by:** 01 (Add the envelope seam beside the constructors it replaces)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] All Twin responses in the markdown service — ok, not-found and unavailable — are produced through the seam, including the nested-path and malformed-URL 404s that publish no Content-Location
-- [ ] The twin document-routes tests pass unchanged: Content-Type, Content-Language, the canonical Link header, Content-Location, the 404 envelope (no-store, noindex, no Vary), and HEAD parity
-- [ ] No constructor call remains anywhere in the markdown feature
-- [ ] Type-check, full test suite and lint are green
+- [x] All Twin responses in the markdown service — ok, not-found and unavailable — are produced through the seam, including the nested-path and malformed-URL 404s that publish no Content-Location
+- [x] The twin document-routes tests pass unchanged: Content-Type, Content-Language, the canonical Link header, Content-Location, the 404 envelope (no-store, noindex, no Vary), and HEAD parity
+- [x] No constructor call remains anywhere in the markdown feature
+- [x] Type-check, full test suite and lint are green
+
+## Comments
+
+Applied. The three static Twins and the experience Twin — ok, 404 and 503 alike — now name themselves
+through `machineDocument`, passing the canonical the Twin describes and the absolute location it
+answers at. A small `twinContentLocation` helper keeps the Option-to-header composition in one place,
+so the nested-path and malformed-URL 404s still publish no `Content-Location` and the experience 404
+still names the queried Twin. Twin tests pass unchanged (6 files / 70 tests); full suite and lint
+green with this commit.
