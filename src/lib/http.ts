@@ -22,6 +22,7 @@ export const CACHEABLE_HEADERS = { "Cache-Control": "public, max-age=3600, stale
 
 const BASE_HEADERS = { "Content-Signal": CONTENT_SIGNAL, "X-Content-Type-Options": "nosniff" } as const;
 const NOINDEX_HEADERS = { "X-Robots-Tag": NOINDEX_FOLLOW } as const;
+const NOT_FOUND_HEADERS = { "Cache-Control": NO_STORE, ...NOINDEX_HEADERS } as const;
 const UNAVAILABLE_HEADERS = { "Cache-Control": NO_STORE, "Retry-After": RETRY_AFTER, ...NOINDEX_HEADERS } as const;
 
 const SITEMAP_UNAVAILABLE_XML = '<?xml version="1.0" encoding="UTF-8"?><error>Sitemap is temporarily unavailable.</error>';
@@ -88,14 +89,16 @@ const STATUSES = {
   unavailable: 503,
 } as const;
 
-// A served Twin links its canonical alongside the AI index; every fallback Twin and the sitemap
-// link the index alone. A Discovery document links the index minus itself — llms.txt links nothing
-// at all, which optionalHeader drops rather than emitting a blank value.
+// A served Twin links its canonical alongside the AI index; every fallback Twin links the index
+// alone. A Discovery document links the index minus itself — llms.txt links nothing at all,
+// which optionalHeader drops rather than emitting a blank value.
 const machineDocumentLinks = (document: MachineDocumentRequest): Readonly<Record<string, string>> => {
   if (document.kind === "twin") {
     return document.outcome === "ok" ? { Link: joinLinkHeader([canonicalLink(document.canonical), ...AI_INDEX_LINKS]) } : { Link: AI_INDEX_LINK_HEADER };
   }
-  return document.kind === "xml" ? { Link: AI_INDEX_LINK_HEADER } : optionalHeader("Link", aiIndexLinkHeader(document.contentLocation));
+  // The rule belongs to the whole discovery family, not one kind: whatever document this response
+  // is, it never links itself
+  return optionalHeader("Link", aiIndexLinkHeader(document.contentLocation));
 };
 
 // A served Twin is the only indexable machine document; the crawl catalogues are noindex by
@@ -103,8 +106,8 @@ const machineDocumentLinks = (document: MachineDocumentRequest): Readonly<Record
 // retry.
 const machineDocumentOutcomeHeaders = ({ kind, outcome }: MachineDocumentRequest): Readonly<Record<string, string>> => {
   if (outcome === "unavailable") return UNAVAILABLE_HEADERS;
-  if (outcome === "notFound") return { "Cache-Control": NO_STORE, ...NOINDEX_HEADERS };
-  return kind === "twin" ? { ...CACHEABLE_HEADERS, "X-Robots-Tag": INDEXABLE_ROBOTS } : { ...CACHEABLE_HEADERS, ...NOINDEX_HEADERS };
+  if (outcome === "notFound") return NOT_FOUND_HEADERS;
+  return kind === "twin" ? { "X-Robots-Tag": INDEXABLE_ROBOTS, ...CACHEABLE_HEADERS } : { ...CACHEABLE_HEADERS, ...NOINDEX_HEADERS };
 };
 
 // The one response envelope for machine-readable documents. Callers keep naming their documents
@@ -173,7 +176,7 @@ const mdFailureResponse = (body: string, status: 404 | 503, twinPath: Option.Opt
     body,
     {
       ...markdownHeaders(AI_INDEX_LINK_HEADER),
-      ...(status === 503 ? UNAVAILABLE_HEADERS : { "Cache-Control": NO_STORE, ...NOINDEX_HEADERS }),
+      ...(status === 503 ? UNAVAILABLE_HEADERS : NOT_FOUND_HEADERS),
     },
     Option.isSome(twinPath) ? absoluteUrl(twinPath.value) : undefined
   );

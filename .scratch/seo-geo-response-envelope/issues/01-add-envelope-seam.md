@@ -30,3 +30,12 @@ Byte-identity was proven with a throwaway parity test (deleted before commit) th
 cell's status, body and full header set against the corresponding constructor — ten comparisons,
 identical, including the llms.txt self-exclusion and the twin 404 with and without a location. The
 unused cells were smoke-checked for the same outcome policy.
+
+**Code review (Standards + Spec axes) applied three fixes on top.** The not-found policy is now a
+`NOT_FOUND_HEADERS` constant beside its `UNAVAILABLE_HEADERS` sibling, used by both the seam and the
+legacy not-found constructor, so the interim state states it once. The discovery documents'
+never-links-themselves rule is now one rule for the whole family — the `xml` branch no longer
+hardcodes the AI-index link, it runs the same self-exclusion as `txt` (byte-identical for the
+sitemap, which is never the index). And the twin-ok cell emits its headers in the same order as
+`mdResponse`, so even a raw byte dump matches. Parity was re-proven — twelve comparisons including
+header order — and the full suite re-ran 275/275 with type-check and lint clean.
