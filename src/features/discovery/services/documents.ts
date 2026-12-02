@@ -2,9 +2,9 @@
 import { Context, Effect, Layer } from "effect";
 import { Data } from "@/features/data/services/data";
 import { recoverDataFailure } from "@/features/data/domain/required";
-import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
+import { buildSitemapXml, SITEMAP_UNAVAILABLE_XML } from "@/features/discovery/domain/sitemap";
 import { buildLlmsTxt, unavailableIndexBody } from "@/features/discovery/domain/llms";
-import { sitemapResponse, sitemapUnavailableResponse, txtResponse, txtUnavailableResponse } from "@/lib/http";
+import { machineDocument } from "@/lib/http";
 import { absoluteUrl } from "@/domain/urls";
 
 // types
@@ -12,7 +12,7 @@ import type { ExperienceList } from "@/features/experience/domain/models";
 
 // constants
 import { DEFAULT_LANGUAGE } from "@/domain/language";
-import { LLMS_TXT_INDEX } from "@/domain/links";
+import { LLMS_TXT_INDEX, SITEMAP_INDEX } from "@/domain/links";
 import { ROBOTS_TXT } from "@/features/discovery/domain/robots";
 
 const ROBOTS_URL = absoluteUrl("/robots.txt");
@@ -36,22 +36,25 @@ const catalogueDocument = (
 // The three public discovery documents share one service because they share one question: what should a crawler read about this site?
 export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("my-cv-v4-tan/features/discovery/services/DiscoveryDocuments", {
   make: Effect.map(Data, ({ requiredExperienceList }) => {
-    const robots = Effect.sync(() => txtResponse(ROBOTS_TXT, ROBOTS_URL)).pipe(Effect.withSpan("DiscoveryDocuments.robots"));
+    const robots = Effect.sync(() => machineDocument({ kind: "txt", outcome: "ok", body: ROBOTS_TXT, contentLocation: ROBOTS_URL })).pipe(
+      Effect.withSpan("DiscoveryDocuments.robots")
+    );
 
     const sitemap = catalogueDocument(requiredExperienceList, {
       span: "sitemap",
       logPrefix: "[SITEMAP.XML]",
       build: buildSitemapXml,
-      respond: sitemapResponse,
-      unavailable: sitemapUnavailableResponse,
+      respond: (body) => machineDocument({ kind: "xml", outcome: "ok", body, contentLocation: SITEMAP_INDEX.url }),
+      unavailable: () => machineDocument({ kind: "xml", outcome: "unavailable", body: SITEMAP_UNAVAILABLE_XML, contentLocation: SITEMAP_INDEX.url }),
     });
 
     const llms = catalogueDocument(requiredExperienceList, {
       span: "llms",
       logPrefix: "[LLMS.TXT]",
       build: buildLlmsTxt,
-      respond: (body) => txtResponse(body, LLMS_TXT_INDEX.url),
-      unavailable: () => txtUnavailableResponse(unavailableIndexBody(LLMS_TXT_INDEX.name), LLMS_TXT_INDEX.url),
+      respond: (body) => machineDocument({ kind: "txt", outcome: "ok", body, contentLocation: LLMS_TXT_INDEX.url }),
+      unavailable: () =>
+        machineDocument({ kind: "txt", outcome: "unavailable", body: unavailableIndexBody(LLMS_TXT_INDEX.name), contentLocation: LLMS_TXT_INDEX.url }),
     });
 
     return { robots, sitemap, llms } as const;

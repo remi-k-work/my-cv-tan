@@ -90,3 +90,6 @@ export const buildSitemapXml = (experiences: ExperienceList) => {
     "\n"
   );
 };
+
+// The document's own unavailable fallback body, owned beside the builder rather than the response envelope
+export const SITEMAP_UNAVAILABLE_XML = '<?xml version="1.0" encoding="UTF-8"?><error>Sitemap is temporarily unavailable.</error>';

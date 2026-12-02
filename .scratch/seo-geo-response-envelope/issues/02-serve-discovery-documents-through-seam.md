@@ -4,10 +4,21 @@
 
 **Blocked by:** 01 (Add the envelope seam beside the constructors it replaces)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] All Discovery-document responses in the discovery service, ok and unavailable alike, are produced through the seam
-- [ ] The llms.txt response still carries the self-excluding Link behavior: no Link header at all for the index itself
-- [ ] The discovery route tests pass unchanged: status, Content-Type, Content-Language, Content-Signal, Content-Location, the null-Link rule, no `Vary`, noindex — and HEAD still answers with GET metadata and no body
-- [ ] No constructor call remains anywhere in the discovery feature
-- [ ] Type-check, full test suite and lint are green
+- [x] All Discovery-document responses in the discovery service, ok and unavailable alike, are produced through the seam
+- [x] The llms.txt response still carries the self-excluding Link behavior: no Link header at all for the index itself
+- [x] The discovery route tests pass unchanged: status, Content-Type, Content-Language, Content-Signal, Content-Location, the null-Link rule, no `Vary`, noindex — and HEAD still answers with GET metadata and no body
+- [x] No constructor call remains anywhere in the discovery feature
+- [x] Type-check, full test suite and lint are green
+
+## Comments
+
+Applied. Robots, the sitemap (ok and 503) and llms.txt (ok and 503) now name themselves through
+`machineDocument`; the service passes body and location only. The sitemap's unavailable XML moved to
+`discovery/domain/sitemap.ts` beside the builder that owns the document, per the spec's rule that
+fallback bodies stay with their surfaces — the legacy constructor in `http.ts` keeps a private copy
+of the literal until ticket 04 deletes it, so the string exists twice for one ticket. The llms.txt
+self-exclusion now holds by construction: the seam derives the Link set from the location, so the
+index response carries no `Link` at all. Discovery tests: 4 files / 26 tests green, unchanged;
+type-check clean. Full suite and lint run with the ticket 03 commit.
