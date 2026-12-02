@@ -7,8 +7,7 @@
 // services, features, and other libraries
 import { assert, describe, it } from "@effect/vitest";
 import { gtFallback } from "gt-i18n";
-import { translateFor } from "@/lib/gt-translations";
-import { initializeTranslations } from "@/testing/translations";
+import { initializeTranslations, testTranslate } from "@/testing/translations";
 import en from "../../_gt/en.json";
 import pl from "../../_gt/pl.json";
 
@@ -69,14 +68,14 @@ describe("the primed translator resolves every source", () => {
     // lookup misses, and the Polish page quietly renders English (the B4 contact-intro bug)
     for (const [id, source] of sources) {
       const variables = variablesFor(source);
-      assert.strictEqual(translateFor("pl")(source, variables), gtFallback(polish[id], variables), `${JSON.stringify(source)} (${id})`);
+      assert.strictEqual(testTranslate("pl")(source, variables), gtFallback(polish[id], variables), `${JSON.stringify(source)} (${id})`);
     }
   });
 
   it("English returns the source itself", () => {
     for (const [, source] of sources) {
       const variables = variablesFor(source);
-      assert.strictEqual(translateFor("en")(source, variables), gtFallback(source, variables));
+      assert.strictEqual(testTranslate("en")(source, variables), gtFallback(source, variables));
     }
   });
 });

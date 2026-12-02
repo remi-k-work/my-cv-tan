@@ -4,8 +4,8 @@ import { assert, it } from "@effect/vitest";
 import { jsonLdGraph } from "../serialize";
 import { siteNodes } from "../nodes";
 import { CONTACT_EMAIL, PERSON_DESCRIPTION, SITE_DESCRIPTION } from "@/domain/site";
-import { sourceTranslate, translateFor } from "@/lib/gt-translations";
-import { initializeTranslations } from "@/testing/translations";
+import { sourceTranslate } from "@/lib/gt-translations";
+import { initializeTranslations, testTranslate } from "@/testing/translations";
 import { graphOf, nodeOf } from "./fixtures";
 import type { SiteLanguage } from "@/domain/language";
 
@@ -13,7 +13,7 @@ import type { SiteLanguage } from "@/domain/language";
 // loader primes it before the head runs
 await initializeTranslations();
 
-const siteGraph = (language: SiteLanguage = "en") => graphOf(jsonLdGraph(siteNodes(translateFor(language))).children);
+const siteGraph = (language: SiteLanguage = "en") => graphOf(jsonLdGraph(siteNodes(testTranslate(language))).children);
 
 it("site graph declares the bilingual audience on WebSite and Person", () => {
   const graph = siteGraph();
@@ -62,8 +62,8 @@ it("site graph URLs match the homepage canonical byte for byte and close the Per
 it("site graph translates the human-readable prose for Polish and keeps the protocol fields as authored", () => {
   const graph = siteGraph("pl");
 
-  assert.strictEqual(nodeOf(graph, "WebSite")?.description, translateFor("pl")(SITE_DESCRIPTION));
-  assert.strictEqual(nodeOf(graph, "Person")?.description, translateFor("pl")(PERSON_DESCRIPTION));
+  assert.strictEqual(nodeOf(graph, "WebSite")?.description, testTranslate("pl")(SITE_DESCRIPTION));
+  assert.strictEqual(nodeOf(graph, "Person")?.description, testTranslate("pl")(PERSON_DESCRIPTION));
   assert.strictEqual(nodeOf(graph, "Person")?.jobTitle, "Programista Stron Internetowych");
   assert.include(JSON.stringify(nodeOf(graph, "Person")?.knowsAbout), "Tworzenie Stron Internetowych");
 

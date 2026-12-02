@@ -1,12 +1,10 @@
 // services, features, and other libraries
-import { Array, String } from "effect";
+import { Array } from "effect";
 
 // constants
 import { ROBOTS_DISALLOW_PATHS } from "./constants";
-import { CONTENT_SIGNAL, LLMS_TXT_INDEX, SITEMAP_INDEX } from "@/domain/public-documents";
-
-// Shared crawl policy predicate so robots.txt and sitemap.xml can never disagree on disallowed paths
-export const isCrawlablePath = (path: string): boolean => Array.every(ROBOTS_DISALLOW_PATHS, (prefix) => !String.startsWith(prefix)(path));
+import { CONTENT_SIGNAL } from "@/domain/constants";
+import { LLMS_TXT_INDEX, SITEMAP_INDEX } from "@/domain/links";
 
 const DISALLOW_LINES = Array.join(
   Array.map(ROBOTS_DISALLOW_PATHS, (path) => `Disallow: ${path}`),

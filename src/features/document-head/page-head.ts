@@ -16,12 +16,11 @@ import type { ImageFacts, PagePath, Translate, Localized, Localizer } from "@/do
 import type { EducationList } from "@/features/education/domain/models";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 
-// The ingredients of one indexable page head: its social facts, its Markdown twin and its graph
 interface PageHeadSpec {
   readonly social: SocialMetaInput;
   readonly markdownPath: string;
   readonly graph: JsonLdNodes;
-  readonly translation: Localizer;
+  readonly localizer: Localizer;
 }
 
 // constants
@@ -29,18 +28,16 @@ import { INDEXABLE_ROBOTS } from "@/lib/http";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 import { BRANDED_TITLE } from "@/domain/site";
 
-// The shared layout never resolves a translator; the caller's one Localizer feeds both the site
-// entities and the page graph, so one head carries one language throughout
-const pageHead = ({ social, markdownPath, graph, translation }: PageHeadSpec): PageHead => ({
+// The caller's one Localizer feeds both the site entities and the page graph
+const pageHead = ({ social, markdownPath, graph, localizer }: PageHeadSpec): PageHead => ({
   meta: [
     { title: BRANDED_TITLE(social.title) },
     { name: "description", content: social.description },
     { name: "robots", content: INDEXABLE_ROBOTS },
     ...socialMeta(social),
   ],
-  // The canonical leads, then the single English Markdown twin; the negotiated HTML URL stays canonical
   links: [canonicalLink(social.canonical), markdownRepresentationLink(markdownPath)],
-  scripts: [jsonLdGraph([...siteNodes(translation.translate), ...graph])],
+  scripts: [jsonLdGraph([...siteNodes(localizer.translate), ...graph])],
 });
 
 const experienceCardImage = (title: string, image: Option.Option<ImageFacts>, translate: Translate): SocialImage =>
@@ -67,26 +64,25 @@ export const experienceHead = (input: Localized<{ readonly experience: Experienc
     },
     markdownPath: seo.markdownPath,
     graph: experienceJsonLd({ ...seo, translate: input.translate }),
-    translation: input,
+    localizer: input,
   });
 };
 
-// Resolves the page's copy once, then derives its graph from that same copy, so the head and the
-// graph can never name different descriptions, languages or canonical URLs
-const staticPageHead = (translation: Localizer, path: PagePath, graph: (copy: StaticPageProjection, translate: Translate) => JsonLdNodes): PageHead => {
-  const copy = localizedStaticPage(path, translation);
+// Resolves the page's copy once, then derives its graph from that same copy
+const staticPageHead = (localizer: Localizer, path: PagePath, graph: (copy: StaticPageProjection, translate: Translate) => JsonLdNodes): PageHead => {
+  const copy = localizedStaticPage(path, localizer);
 
   return pageHead({
     social: {
       title: copy.title,
       description: copy.description,
       canonical: copy.canonical,
-      image: globalSocialImage(translation.translate),
+      image: globalSocialImage(localizer.translate),
       language: copy.language,
     },
     markdownPath: copy.mdHref,
-    graph: graph(copy, translation.translate),
-    translation,
+    graph: graph(copy, localizer.translate),
+    localizer,
   });
 };
 

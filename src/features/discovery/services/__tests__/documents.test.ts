@@ -1,11 +1,8 @@
-// The one service behind robots.txt, sitemap.xml and llms.txt: every document is rebuilt per
-// request from the same Datasets accessor, and each owns the failure envelope its format can carry
-
 import { assert, it } from "@effect/vitest";
 import { Effect, Layer } from "effect";
-import { Datasets } from "@/features/data/services/datasets";
+import { Data } from "@/features/data/services/data";
 import { RequiredDataError } from "@/features/data/domain/required";
-import { LLMS_TXT_INDEX } from "@/domain/public-documents";
+import { LLMS_TXT_INDEX } from "@/domain/links";
 import { NOINDEX_FOLLOW, CACHEABLE_HEADERS } from "@/lib/http";
 import { ROBOTS_TXT } from "@/features/discovery/robots";
 import { buildLlmsTxt } from "@/features/discovery/llms";
@@ -19,23 +16,27 @@ import type { SiteLanguage } from "@/domain/language";
 
 const failed = (dataset: string) => Effect.fail(new RequiredDataError({ dataset, message: `test outage: ${dataset}` }));
 
-// The sitemap and the index both read the default language; a stub records each access so a test
-// can prove neither document negotiates a language of its own
-const availableDatasets = (reads: Array<SiteLanguage>) => ({
-  experienceList: (language: SiteLanguage) =>
+const availableData = (reads: Array<SiteLanguage>): Data["Service"] => ({
+  randomPageHighlights: () => Effect.succeedNone,
+  experienceList: () => Effect.succeedSome([sampleEmployment]),
+  educationList: () => Effect.succeedSome([]),
+  requiredExperienceList: (language: SiteLanguage) =>
     Effect.sync(() => {
       reads.push(language);
       return [sampleEmployment];
     }),
-  educationList: () => Effect.die("discovery documents must not read education"),
+  requiredEducationList: () => Effect.die("discovery documents must not read education"),
 });
 
-const unavailableDatasets = {
-  experienceList: () => failed("experience list"),
-  educationList: () => failed("education list"),
+const unavailableData: Data["Service"] = {
+  randomPageHighlights: () => Effect.succeedNone,
+  experienceList: () => Effect.succeedNone,
+  educationList: () => Effect.succeedNone,
+  requiredExperienceList: () => failed("experience list"),
+  requiredEducationList: () => failed("education list"),
 };
 
-const testLayer = (datasets: Datasets["Service"]) => DiscoveryDocuments.layer.pipe(Layer.provide(Layer.succeed(Datasets, datasets)));
+const testLayer = (data: Data["Service"]) => Layer.effect(DiscoveryDocuments, DiscoveryDocuments.make).pipe(Layer.provide(Layer.succeed(Data, data)));
 
 it.effect("robots.txt is a fresh cacheable document on every read", () => {
   const reads: Array<SiteLanguage> = [];
@@ -53,11 +54,10 @@ it.effect("robots.txt is a fresh cacheable document on every read", () => {
       assert.strictEqual(response.headers.get("Content-Language"), DEFAULT_LANGUAGE);
       assert.strictEqual(response.headers.get("Content-Location"), "https://www.remiforge.dev/robots.txt");
       assert.strictEqual(response.headers.get("Cache-Control"), CACHEABLE_HEADERS["Cache-Control"]);
-      // Every discovery text advertises the AI index without linking itself
       assert.include(response.headers.get("Link") ?? "", LLMS_TXT_INDEX.url);
       assert.strictEqual(yield* Effect.promise(() => response.text()), ROBOTS_TXT);
     }
-  }).pipe(Effect.provide(testLayer(availableDatasets(reads))));
+  }).pipe(Effect.provide(testLayer(availableData(reads))));
 });
 
 it.effect("sitemap.xml re-reads the shared canonical slug set from the default language", () => {
@@ -74,7 +74,7 @@ it.effect("sitemap.xml re-reads the shared canonical slug set from the default l
       assert.strictEqual(response.status, 200);
       assert.strictEqual(yield* Effect.promise(() => response.text()), buildSitemapXml([sampleEmployment]));
     }
-  }).pipe(Effect.provide(testLayer(availableDatasets(reads))));
+  }).pipe(Effect.provide(testLayer(availableData(reads))));
 });
 
 it.effect("llms.txt re-reads the default-language experience list on every request", () => {
@@ -97,7 +97,7 @@ it.effect("llms.txt re-reads the default-language experience list on every reque
       assert.isNull(response.headers.get("Vary"));
       assert.strictEqual(yield* Effect.promise(() => response.text()), buildLlmsTxt([sampleEmployment]));
     }
-  }).pipe(Effect.provide(testLayer(availableDatasets(reads))));
+  }).pipe(Effect.provide(testLayer(availableData(reads))));
 });
 
 it.effect("sitemap.xml recovers a dataset failure as a fresh non-cacheable 503", () =>
@@ -114,7 +114,7 @@ it.effect("sitemap.xml recovers a dataset failure as a fresh non-cacheable 503",
       assert.strictEqual(response.headers.get("Retry-After"), "300");
       assert.include(yield* Effect.promise(() => response.text()), "<error>Sitemap is temporarily unavailable.</error>");
     }
-  }).pipe(Effect.provide(testLayer(unavailableDatasets)))
+  }).pipe(Effect.provide(testLayer(unavailableData)))
 );
 
 it.effect("llms.txt recovers a dataset failure as a fresh non-cacheable 503", () =>
@@ -132,5 +132,5 @@ it.effect("llms.txt recovers a dataset failure as a fresh non-cacheable 503", ()
       assert.strictEqual(response.headers.get("Retry-After"), "300");
       assert.include(yield* Effect.promise(() => response.text()), "temporarily unavailable");
     }
-  }).pipe(Effect.provide(testLayer(unavailableDatasets)))
+  }).pipe(Effect.provide(testLayer(unavailableData)))
 );

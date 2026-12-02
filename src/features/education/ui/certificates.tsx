@@ -23,7 +23,7 @@ interface CertificateSheetProps {
 }
 
 // constants
-import { DOWNLOADABLE_DOCUMENTS } from "@/domain/public-documents";
+import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 
 const CERTIFICATES = [
   { src: artcom, width: 1222, height: 870, alt: "ARTCOM" },

@@ -6,7 +6,7 @@ import { absoluteUrl, encodeDestination, httpUrlOption } from "@/domain/urls";
 import type { MarkdownTwin } from "./models";
 
 // constants
-const FRONTMATTER_DELIMITER = "---";
+import { FRONTMATTER_DELIMITER } from "./constants";
 
 // Escapes DEL, C1 controls, and Unicode line separators for YAML double-quoted scalars
 const YAML_UNSAFE_CHARACTERS = /[\u007f-\u009f\u2028\u2029]/g;
@@ -99,24 +99,20 @@ export const mdBody = (blocks: ReadonlyArray<string>) => pipe(blocks, Array.filt
 export const mdTitledSection = (title: string, body: string) => mdBody([mdHeading(2, title), body]);
 export const mdDocument = (blocks: ReadonlyArray<string>) => {
   const body = mdBody(blocks);
-  // An empty block list is an empty representation, not a document containing one blank line
   return String.isEmpty(body) ? "" : `${body}\n`;
 };
-export const MD_EMPTY_MARKER = `_${escapeMdInline("No entries.")}_`;
 
 export const mdLink = (label: string, href: string) =>
   pipe(
-    // Encode before parsing so whitespace cannot be silently removed or terminate the destination
     encodeDestination(href),
     httpUrlOption,
-    // Backslash-escape ampersands so Markdown cannot decode entity references inside the URL
     Option.map(String.replaceAll("&", "\\&")),
     Option.match({
-      // Unsafe or relative destinations remain readable text instead of becoming active links
       onNone: () => escapeMdInline(label),
       onSome: (url) => `[${escapeMdInline(label)}](${url})`,
     })
   );
+
 export const mdIndexEntry = (label: string, canonical: string, markdownUrl: string, summary?: string) => {
   const summaryPrefix = pipe(
     Option.fromUndefinedOr(summary),
@@ -132,6 +128,5 @@ export const mdIndexEntry = (label: string, canonical: string, markdownUrl: stri
 export const mdDocumentLinks = (documents: ReadonlyArray<{ readonly label: string; readonly path: string }>) =>
   mdBulletList(Array.map(documents, ({ label, path }) => mdLink(label, absoluteUrl(path))));
 
-// Explicit links keep profile citations actionable without relying on optional bare-URL autolinking
 export const mdProfileLinks = (profiles: ReadonlyArray<{ readonly name: string; readonly href: string }>) =>
   Array.map(profiles, ({ name, href }) => mdLink(name, href));

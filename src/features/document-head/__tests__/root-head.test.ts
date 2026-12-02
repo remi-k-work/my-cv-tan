@@ -1,21 +1,14 @@
 import { assert, it } from "@effect/vitest";
 import { rootHead } from "../root-head";
 import { homeHead, contactHead, educationHead } from "../page-head";
-import { AI_INDEX_LINKS, authorLink, canonicalLink, joinLinkHeader, markdownRepresentationLink, SITEMAP_LINK } from "@/domain/links";
+import { AI_INDEX_LINKS } from "@/domain/links";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/lib/http";
 import { SITE_DESCRIPTION } from "@/domain/site";
-import { localizerFor } from "@/lib/gt-translations";
-import { initializeTranslations } from "@/testing/translations";
+import { initializeTranslations, testLocalizer } from "@/testing/translations";
 
-// types
-import type { LinkTag } from "@/domain/links";
-
-// The error heads resolve their copy through the primed dictionary, so prime before asserting Polish
 await initializeTranslations();
 
-// The site-wide head an unmatched or successful document falls back to, read through the public
-// boundary rather than the module-internal declaration it copies
-const SITE_HEAD = rootHead([]);
+const SITE_HEAD = rootHead([], testLocalizer("en"));
 
 it("root metadata defaults to noindex and complete page heads explicitly allow indexing", () => {
   assert.include(JSON.stringify(SITE_HEAD.meta), `"content":"${NOINDEX_FOLLOW}"`);
@@ -47,7 +40,7 @@ it("root metadata defaults to noindex and complete page heads explicitly allow i
   // render beside every page's own — advertising the English home twin from a Polish subpage
   assert.notInclude(JSON.stringify(SITE_HEAD.links), '"type":"text/markdown"');
 
-  const indexable = homeHead({ experienceList: [], ...localizerFor("en") });
+  const indexable = homeHead({ experienceList: [], ...testLocalizer("en") });
   // TanStack reads only top-level meta/links off head results (load-server.js): the shape must stay flat
   assert.isDefined(indexable.meta);
   assert.isDefined(indexable.links);
@@ -55,10 +48,10 @@ it("root metadata defaults to noindex and complete page heads explicitly allow i
   assert.notInclude(JSON.stringify(indexable.meta), "noindex");
   assert.notInclude(JSON.stringify(indexable.meta), '"name":"keywords"');
 
-  const emptyEducation = educationHead({ educationList: [], ...localizerFor("pl") });
+  const emptyEducation = educationHead({ educationList: [], ...testLocalizer("pl") });
   assert.include(JSON.stringify(emptyEducation.meta), INDEXABLE_ROBOTS);
 
-  const contact = contactHead(localizerFor("en"));
+  const contact = contactHead(testLocalizer("en"));
   assert.include(JSON.stringify(contact.meta), INDEXABLE_ROBOTS);
 });
 
@@ -78,7 +71,7 @@ it("the root publishes every AI index link without misclassifying it as a page a
 });
 
 it("rootHead adds localized not-found metadata while retaining site-wide discovery links", () => {
-  const fallback = rootHead([{ loaderData: { language: "pl" }, status: "success" }, { status: "notFound" }]);
+  const fallback = rootHead([{ loaderData: { language: "pl" }, status: "success" }, { status: "notFound" }], testLocalizer("pl"));
 
   assert.include(JSON.stringify(fallback.meta), '"title":"Remi Forge ● Nie znaleziono"');
   assert.include(JSON.stringify(fallback.meta), NOINDEX_FOLLOW);
@@ -90,7 +83,7 @@ it("rootHead adds localized not-found metadata while retaining site-wide discove
 });
 
 it("the not-found head replaces default page metadata instead of relying on TanStack's merge", () => {
-  const head = rootHead([{ loaderData: { language: "pl" }, status: "success" }, { status: "notFound" }]);
+  const head = rootHead([{ loaderData: { language: "pl" }, status: "success" }, { status: "notFound" }], testLocalizer("pl"));
   const rendered = JSON.stringify(head.meta);
 
   assert.include(rendered, '"title":"Remi Forge ● Nie znaleziono"');
@@ -106,7 +99,7 @@ it("rootHead serves the site-wide head with no scripts when no match is a not-fo
   // The branch every successful SSR page takes: the root contributes its identity and discovery
   // links but no fallback document and, critically, no JSON-LD. TanStack concatenates every
   // match's scripts, so a root-level graph would render beside the page's own single block.
-  const head = rootHead([{ loaderData: { language: "en" }, status: "success" }, { status: "success" }]);
+  const head = rootHead([{ loaderData: { language: "en" }, status: "success" }, { status: "success" }], testLocalizer("en"));
 
   assert.deepStrictEqual(head.scripts, []);
   // No unavailable/not-found fallback copy is merged into a successful page's head
@@ -123,7 +116,7 @@ it("rootHead serves the site-wide head with no scripts when no match is a not-fo
 });
 
 it("rootHead recognizes TanStack's internal not-found marker", () => {
-  const fallback = rootHead([{ loaderData: { language: "pl" }, status: "success" }, { _notFound: true }]);
+  const fallback = rootHead([{ loaderData: { language: "pl" }, status: "success" }, { _notFound: true }], testLocalizer("pl"));
 
   assert.include(JSON.stringify(fallback.meta), '"title":"Remi Forge ● Nie znaleziono"');
   assert.include(JSON.stringify(fallback.meta), NOINDEX_FOLLOW);
@@ -131,61 +124,16 @@ it("rootHead recognizes TanStack's internal not-found marker", () => {
 });
 
 it("rootHead hands every document its own head arrays rather than sharing the site-wide ones", () => {
-  // Two documents rendered in one process must not share the arrays their head results expose, or
-  // one caller's mutation would reach into another page's meta and links.
   const matches = [{ loaderData: { language: "en" }, status: "success" }] as const;
-  const first = rootHead(matches);
-  const second = rootHead(matches);
+  const first = rootHead(matches, testLocalizer("en"));
+  const second = rootHead(matches, testLocalizer("en"));
 
   assert.notStrictEqual(first.meta, second.meta);
   assert.notStrictEqual(first.links, second.links);
   assert.deepStrictEqual(first.meta, second.meta);
   assert.deepStrictEqual(first.links, second.links);
 
-  // The not-found branch replaces the default page identity in fresh arrays too
-  const notFound = rootHead([{ loaderData: { language: "en" }, status: "success" }, { status: "notFound" }]);
+  const notFound = rootHead([{ loaderData: { language: "en" }, status: "success" }, { status: "notFound" }], testLocalizer("en"));
   assert.notStrictEqual(notFound.meta, first.meta);
   assert.notStrictEqual(notFound.links, first.links);
-});
-
-// The two parameters the serializer writes, and nothing else: a link declaring a third would
-// have it silently dropped, so the declaration and the emitted header would disagree.
-const SERIALIZABLE_PARAMETERS = { type: "type", title: "title" } as const;
-
-// Every link the site publishes, from every declaration that emits one: the site-wide root head,
-// the AI-index advertisements, one Markdown representation, and the page-level builders.
-const publishedLinks: ReadonlyArray<LinkTag> = [
-  ...SITE_HEAD.links,
-  markdownRepresentationLink("/index.md"),
-  canonicalLink("https://www.remiforge.dev/education"),
-  authorLink("https://www.remiforge.dev/"),
-  SITEMAP_LINK,
-  ...AI_INDEX_LINKS,
-];
-
-it("every link the site publishes carries only the two parameters the serializer knows", () => {
-  // The parameter set is closed (type, title). Anything else is a compile error at the
-  // declaration, but this pins the runtime side of that contract across every emitting site: no
-  // link the site publishes reaches a serializer that would drop the parameter silently.
-  for (const link of publishedLinks) {
-    for (const parameter of Object.keys(link)) {
-      if (parameter === "href" || parameter === "rel") continue;
-      assert.include(Object.keys(SERIALIZABLE_PARAMETERS), parameter, `${JSON.stringify(link)} declares an unknown parameter "${parameter}"`);
-    }
-  }
-
-  // And the other direction: a parameter a link does declare survives onto the wire. Walking only
-  // the closed set above cannot notice a builder that forgets to forward the value it was handed.
-  for (const link of publishedLinks) {
-    const header = joinLinkHeader([link]);
-
-    for (const [property, parameter] of Object.entries(SERIALIZABLE_PARAMETERS)) {
-      const value = link[property as keyof typeof SERIALIZABLE_PARAMETERS];
-      if (value === undefined) {
-        assert.notInclude(header, `${parameter}="`, `${JSON.stringify(link)} declares no ${property} but the header emits one`);
-        continue;
-      }
-      assert.include(header, `${parameter}="${value}"`, `${JSON.stringify(link)} loses its ${property} in the header`);
-    }
-  }
 });

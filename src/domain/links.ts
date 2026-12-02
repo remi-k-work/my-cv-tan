@@ -2,16 +2,20 @@
 import { Array, Option, String, pipe } from "effect";
 import { absoluteUrl } from "./urls";
 
-// constants
-import { SOCIAL_LINKS } from "./site";
-import { LLMS_TXT_INDEX, SITEMAP_INDEX } from "./public-documents";
-
+// types
 export interface LinkTag {
   readonly rel: string;
   readonly href: string;
   readonly type?: string;
   readonly title?: string;
 }
+
+// constants
+import { SOCIAL_LINKS } from "./site";
+
+// One crawl catalogue feeds HTML links, HTTP headers, discovery documents, and Twin navigation
+export const LLMS_TXT_INDEX = { name: "llms.txt", url: absoluteUrl("/llms.txt") } as const;
+export const SITEMAP_INDEX = { name: "sitemap.xml", url: absoluteUrl("/sitemap.xml") } as const;
 
 const quoteParam = String.replaceAll(/["\\]/g, "\\$&");
 const linkParam = (key: string, value: string | undefined) =>
@@ -30,7 +34,7 @@ export const joinLinkHeader = (links: ReadonlyArray<LinkTag>) => Array.join(Arra
 export const canonicalLink = (href: string): LinkTag => ({ rel: "canonical", href });
 export const authorLink = (href: string): LinkTag => ({ rel: "author", href });
 
-// Every HTML page advertises the single English Markdown twin, whatever language the page serves
+// Every HTML page advertises the single English Twin, whatever language the page serves
 // hreflang belongs on distinct localized HTML URLs, not on this alternate media type
 export const markdownRepresentationLink = (markdownPath: string): LinkTag => ({
   rel: "alternate",
@@ -40,7 +44,7 @@ export const markdownRepresentationLink = (markdownPath: string): LinkTag => ({
 
 export const SITEMAP_LINK = { rel: "sitemap", href: SITEMAP_INDEX.url } as const;
 
-// The one AI index also feeds Markdown navigation, so every projection discovers the same document
+// The one AI index also feeds Twin navigation, so every projection discovers the same document
 export const AI_INDEX_LINKS: ReadonlyArray<LinkTag> = [{ rel: "describedby", type: "text/plain", title: LLMS_TXT_INDEX.name, href: LLMS_TXT_INDEX.url }];
 
 // Discovery documents name other crawl surfaces, never a redundant reference to themselves

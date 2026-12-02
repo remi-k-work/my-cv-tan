@@ -35,10 +35,8 @@ interface PageGraphSpec extends Localizer {
 }
 
 // constants
-import { CONTACT_EMAIL, EXPERIENCE_LIST_ID, GLOBAL_SOCIAL_IMAGE, PERSON_ID, PORTFOLIO_LIST_ID } from "@/domain/site";
-
-// Matches the og:image published on static pages so JSON-LD extractors see the same sized asset
-const STATIC_PRIMARY_IMAGE = imageObject(GLOBAL_SOCIAL_IMAGE);
+import { CONTACT_EMAIL, EXPERIENCE_LIST_ID, PERSON_ID, PORTFOLIO_LIST_ID } from "@/domain/site";
+import { STATIC_PRIMARY_IMAGE } from "./constants";
 
 // Builds the page node and its breadcrumb trail from the canonical identity every other surface cites
 const pageGraph = ({ type, url, name, description, language, translate, mainEntity, primaryImageOfPage, relatedLinks }: PageGraphSpec): JsonLdNodes => [
@@ -61,12 +59,12 @@ const experienceCollection = ({
   id,
   name,
   experiences,
-  translation,
+  localizer,
 }: {
   readonly id: string;
   readonly name: string;
   readonly experiences: ExperienceList;
-  readonly translation: Localizer;
+  readonly localizer: Localizer;
 }): Option.Option<JsonLdNode> =>
   Array.match(experiences, {
     onEmpty: () => Option.none(),
@@ -75,26 +73,24 @@ const experienceCollection = ({
         collectionNode({
           id,
           name,
-          language: translation.language,
+          language: localizer.language,
           parts: Array.map(entries, (experience) => {
-            // Derive URL and title through the shared identity projection without building unused detail metadata
-            const { canonical, title } = experienceIdentity({ experience, ...translation });
+            const { canonical, title } = experienceIdentity({ experience, ...localizer });
             return collectionPartNode(canonical, title);
           }),
         })
       ),
   });
 
-export const experienceCollections = (employment: ExperienceList, projects: ExperienceList, translation: Localizer): JsonLdNodes => {
-  // One translator for both collection names; each part keeps its own translated headline
-  const { translate } = translation;
+export const experienceCollections = (employment: ExperienceList, projects: ExperienceList, localizer: Localizer): JsonLdNodes => {
+  const { translate } = localizer;
 
   return pipe(
     [
       [EXPERIENCE_LIST_ID, translate(msg("Experience")), employment],
       [PORTFOLIO_LIST_ID, translate(msg("Portfolio Projects")), projects],
     ] as const,
-    Array.map(([id, name, experiences]) => experienceCollection({ id, name, experiences, translation })),
+    Array.map(([id, name, experiences]) => experienceCollection({ id, name, experiences, localizer })),
     Array.getSomes
   );
 };
@@ -107,7 +103,6 @@ export const schoolSubgraph = (url: string, educationList: EducationList): JsonL
         educationalOrganizationNode({
           id: `${url}#school-${index + 1}`,
           name,
-          // Preserve full study fields (e.g. degree/major) instead of truncating at snippet length
           description: inlineText(info),
           address: location,
         })
@@ -180,12 +175,11 @@ export const experienceJsonLd = ({
   const employment = isEmployment(experience);
   const itemId = `${url}#${employment ? "organization-role" : "project"}`;
 
-  const image = pipe(screenshot, Option.map(imageObject), Option.getOrUndefined);
+  const image = Option.isSome(screenshot) ? imageObject(screenshot.value) : undefined;
 
   const keywords = experienceKeywords(experience);
   const links = experienceLinks(experience);
   const repository = Option.getOrUndefined(links.repository);
-  // Projects publish gitHubLink on SoftwareSourceCode.codeRepository; employment roles carry no codeRepository so WebPage.relatedLink exposes it
   const relatedSources = employment ? [links.repository, links.live, links.video] : [links.live, links.video];
   const relatedLinks = pipe(relatedSources, Array.getSomes, Array.dedupe);
 
@@ -201,7 +195,6 @@ export const experienceJsonLd = ({
     repository,
   });
 
-  // Organization.member attaches the historical role to its employer without claiming it is current
   const employerNodes: JsonLdNodes = employment
     ? [{ "@type": "Organization", "@id": `${url}#organization`, name: inlineText(company), member: { "@id": itemId } }]
     : [];
@@ -214,9 +207,7 @@ export const experienceJsonLd = ({
       description,
       language,
       translate,
-      // The page's subject is the item node itself; the item carries the role/project identity
       mainEntity: { "@id": itemId },
-      // The social cards fall back to the global banner; the page node must name that same image
       primaryImageOfPage: image ?? STATIC_PRIMARY_IMAGE,
       relatedLinks,
     }),
@@ -240,8 +231,6 @@ export const homeJsonLd = ({
   return [
     webPageNode({
       type: "ProfilePage",
-      // The profile is the home document itself, so it is addressable by the canonical URL every
-      // other surface cites, not by a fragment only this graph would know
       id: canonical,
       url: canonical,
       name: title,
@@ -249,7 +238,6 @@ export const homeJsonLd = ({
       language,
       mainEntity: { "@id": PERSON_ID },
       primaryImageOfPage: STATIC_PRIMARY_IMAGE,
-      // Connect the profile to its collections so parsers need not infer their relationship
       hasPart: collectionRefs,
     }),
     ...collections,

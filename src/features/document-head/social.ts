@@ -1,21 +1,14 @@
 // services, features, and other libraries
-import { Array, Option, pipe } from "effect";
-import { msg } from "gt-i18n";
+import { Array, pipe } from "effect";
 
 // types
-import type { SiteLanguage } from "@/domain/language";
 import type { Translate } from "@/domain/models";
 import type { MetaTag, SocialImage, SocialMetaInput } from "./models";
 
 // constants
 import { AUTHOR_URL, GLOBAL_SOCIAL_IMAGE, PUBLISHER_URL, SITE_NAME } from "@/domain/site";
 import { SITE_LANGUAGES } from "@/domain/language";
-
-// Open Graph locale identifiers are not the site's language codes (en -> en_US)
-const OPEN_GRAPH_LOCALES = { en: "en_US", pl: "pl_PL" } as const satisfies Record<SiteLanguage, string>;
-
-// One English source; the dictionary decides how each language describes the same collage
-const GLOBAL_SOCIAL_IMAGE_ALT = msg("Portfolio collage showing web development skills and project screenshots");
+import { GLOBAL_SOCIAL_IMAGE_ALT, OPEN_GRAPH_LOCALES } from "./constants";
 
 export const globalSocialImage = (translate: Translate): SocialImage => ({ ...GLOBAL_SOCIAL_IMAGE, alt: translate(GLOBAL_SOCIAL_IMAGE_ALT) });
 
@@ -23,20 +16,14 @@ const articleTags = (ogType: "website" | "article", articleSection: SocialMetaIn
   ogType === "website"
     ? []
     : [
-        // Only document-like detail pages claim article authorship and a section
         { property: "article:author", content: AUTHOR_URL },
         { property: "article:publisher", content: PUBLISHER_URL },
-        ...pipe(
-          Option.fromUndefinedOr(articleSection),
-          Option.map((section) => ({ property: "article:section", content: section })),
-          Option.toArray
-        ),
+        ...(articleSection ? [{ property: "article:section", content: articleSection }] : []),
       ];
 
 export const socialMeta = ({ title, description, canonical, image, language, ogType = "website", articleSection }: SocialMetaInput): ReadonlyArray<MetaTag> => [
   { property: "og:title", content: title },
   { property: "og:description", content: description },
-  // The absolute HTTPS og:image makes the optional url and secure_url aliases redundant
   { property: "og:image", content: image.src },
   { property: "og:image:alt", content: image.alt },
   { property: "og:image:type", content: image.mime },
@@ -55,7 +42,6 @@ export const socialMeta = ({ title, description, canonical, image, language, ogT
   { name: "twitter:card", content: "summary_large_image" },
   { name: "twitter:title", content: title },
   { name: "twitter:description", content: description },
-  // X supports WebP; use the page-specific image and its matching alt instead of a generic banner
   { name: "twitter:image", content: image.src },
   { name: "twitter:image:alt", content: image.alt },
 ];

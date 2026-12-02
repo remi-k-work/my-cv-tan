@@ -1,108 +1,81 @@
-# Glossary
+# SEO & GEO Glossary
 
-Terms this repository uses for the SEO/GEO surfaces. Prefer these names in code,
-tests and issues.
+Canonical terms for the portfolio's search, generative-engine, and machine-readable publishing surfaces.
 
-## Experience
+## Domain Records & Projections
 
-One authored career or project record: the unit the whole catalogue is built from.
-An experience carries a role, a year, a narrative, optional outbound links, an
-optional screenshot and its skills. Every experience is exactly one of the two
-kinds below, and every surface asks the same question of it rather than each
-re-deriving the answer.
+**Experience**:
+One authored career or project record from which every surface projects. Every **Experience** is either an **Employment** or a **Portfolio project**.
+_Avoid_: Entry, item, record
 
-## Employment
+**Employment**:
+An **Experience** held at an employer, represented in structured data as an `EmployeeRole` attached to the employer without claiming it is current.
+_Avoid_: Job, work history
 
-An experience held at an employer. Its subject in the structured data is an
-`EmployeeRole` attached to the employer, which records a historical role without
-claiming it is current. Known limitation: the dataset carries no structured
-start and end dates, so the role is not date-bounded; a date-aware employment
-model is a separate content project.
+**Portfolio project**:
+A self-directed **Experience**, represented in structured data as `SoftwareSourceCode` when it publishes a repository and `CreativeWork` otherwise.
+_Avoid_: Personal project, side project
 
-## Portfolio project
+**Catalogue**:
+The single authored declaration of static pages and **Downloadable documents** from which every **Surface** derives.
+_Avoid_: Registry, manifest, route table
 
-A self-directed experience. Its subject in the structured data is a
-`SoftwareSourceCode` when it publishes a repository, and a `CreativeWork` when it
-does not.
+**Downloadable document**:
+A static binary file (such as a PDF resume or certificate bundle) published in the **Catalogue** and linked from discovery and navigation surfaces.
+_Avoid_: Public document, attachment
 
-## Page identity
+**Page highlights**:
+Rotating supporting copy (`eyebrow` and `intro`) displayed around a page's stable heading without altering its **Page identity**.
+_Avoid_: Page title copy, rotating header
 
-The canonical facts one page publishes: canonical URL, title, description,
-language and image. Every surface projects the same identity; none rebuilds it.
-A static page resolves to its source projection for the machine-readable surfaces
-and to a localized projection for HTML; an experience does the same.
+**Image facts**:
+The published metadata of an image—source URL, MIME type, width, and height—shared across social cards, structured data, and the sitemap.
+_Avoid_: Image metadata, screenshot info
 
-## Surface
+## Identity & Surfaces
 
-One representation of a page identity. The site has six: the HTML head, the
-JSON-LD graph, the Markdown twin, `sitemap.xml`, `llms.txt`, and the HTTP envelope
-/ `Link:` headers. A change to one surface is incomplete until the cross-surface
-test agrees.
+**Page identity**:
+The canonical facts one page publishes: canonical URL, title, description, language, and image. A static page's authored summary is its **lead**; an **Experience** derives its identity from its role and narrative.
+_Avoid_: Page metadata, SEO record
 
-## Twin
+**Surface**:
+One representation of a **Page identity**: HTML head, JSON-LD graph, **Twin**, sitemap, **AI index**, or HTTP envelope and `Link` headers.
+_Avoid_: Channel, output, endpoint
 
-The Markdown representation of one page. Always the English source document; it
-shares the page's canonical HTML URL and never claims to be a localized HTML
-alternate.
+**Twin**:
+The English-only Markdown representation of a single page, sharing the page's canonical HTML URL without claiming to be a localized alternate.
+_Avoid_: Markdown twin, md document, markdown representation
 
-## Catalogue
+**Discovery document**:
+A machine-readable English-only document (`robots.txt`, `sitemap.xml`, or **AI index**) that points crawlers and AI fetchers at other surfaces without self-referencing.
+_Avoid_: Crawl file, bot file
 
-The one authored declaration of pages and public documents, registered so that
-adding a page path fails the build until every surface registers it. Every other
-view of the catalogue is derived from it, never hand-maintained.
+**AI index**:
+The concise machine-readable index (`llms.txt`) of pages, **Experiences**, and **Downloadable documents**, advertised via `Link` headers, `robots.txt`, and the root **Page head**.
+_Avoid_: AI discovery, LLM index
 
-## Localizer
+**Page head**:
+The head metadata, canonical and **Twin** links, and JSON-LD graph published for an indexable page, split by route outcome into normal, **Unavailable fallback**, or **Not-found fallback**.
+_Avoid_: Head tags, SEO head
 
-The language a request resolved, paired with the translator for it. A builder
-takes one localizer instead of reading the process-wide translator cache, so a
-head is a pure function of its arguments and its tests need no primed dictionary
-(ADR-0003).
+**Unavailable fallback**:
+A non-cacheable `noindex` 503 response or head emitted when required content cannot be loaded, preserving the route's own canonical URL.
+_Avoid_: Error fallback, 503 head
 
-## Source projection
+**Not-found fallback**:
+A `noindex` 404 response or root-owned head emitted when no route or **Experience** matches, publishing neither a canonical URL nor structured data.
+_Avoid_: 404 head, missing page
 
-The English-only projection of a page identity that the machine-readable surfaces
-read: it resolves the identity translator instead of the request's translator, so
-the Markdown twins, `llms.txt`, `sitemap.xml` and `robots.txt` cannot inherit the
-visitor's language (ADR-0002).
+## Localization
 
-## Image facts
+**Localizer**:
+The resolved site language paired with its synchronous translator, threaded into pure projections so they never read ambient translation state.
+_Avoid_: Translation, translator, locale context
 
-The written description of a published image — its source, MIME type, width and
-height — shared by social cards, the JSON-LD graph and the sitemap so every
-surface names the same file with the same dimensions.
+**Source projection**:
+The English-only projection of a **Page identity** used by **Twins** and **Discovery documents** so machine-readable bytes never depend on visitor language.
+_Avoid_: Default projection, English copy
 
-## Page head
-
-The head one indexable page publishes: its meta tags, canonical and Markdown
-links, and the JSON-LD graph. A page head resolves no translator and no match
-state of its own: the route boundary resolves both and hands each branch its
-inputs. The boundary then splits by outcome — the root boundary owns the
-not-found copy for the whole match chain, because a stale leaf must not be able
-to overwrite a not-found state, and the route owns the unavailable fallback that
-still names its own canonical. The two are deliberately different heads, and the
-cross-surface test proves a not-found page publishes neither canonical nor
-structured data.
-
-## Discovery document
-
-A machine-readable document whose job is to point at other crawl surfaces:
-`robots.txt`, `sitemap.xml` and `llms.txt`. Discovery documents name other
-surfaces, never a redundant reference to themselves, and are English-only
-(ADR-0002).
-
-## AI index
-
-`llms.txt`: the concise machine-readable index of pages, experiences and
-downloads. Advertised in `robots.txt`, the HTML `Link:` header and the root head.
-It is not a sitemap and does not replace one. The `Link:` vocabulary that
-advertises it belongs to the AI index, not to discovery generally, and the code
-names it `AI_INDEX_*`. One served byte retains the older phrase: the comment
-line `robots.txt` publishes above its Sitemap directive is a published value the
-semantic freeze holds unchanged, so it reads "AI discovery" while every symbol
-around it reads "AI index".
-
-## Negotiated HTML
-
-The localized HTML response. Its language comes from the locale cookie or
-`Accept-Language`, it varies on both, and its canonical URL does not change with
-the language (ADR-0001).
+**Negotiated HTML**:
+The localized HTML response whose language is negotiated from the locale cookie or `Accept-Language` and whose canonical URL stays invariant across languages.
+_Avoid_: Localized route, translated URL

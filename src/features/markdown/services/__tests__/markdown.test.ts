@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { Effect, Layer } from "effect";
-import { Datasets } from "@/features/data/services/datasets";
+import { Data } from "@/features/data/services/data";
 import { RequiredDataError } from "@/features/data/domain/required";
 import { STATIC_PAGES } from "@/domain/pages";
 import { HOME_PATH } from "@/domain/constants";
@@ -10,17 +10,23 @@ import { Markdown } from "../markdown";
 
 const failed = (dataset: string) => Effect.fail(new RequiredDataError({ dataset, message: `test outage: ${dataset}` }));
 
-const unavailableDatasets = {
-  experienceList: () => failed("experience list"),
-  educationList: () => failed("education list"),
+const unavailableData: Data["Service"] = {
+  randomPageHighlights: () => Effect.succeedNone,
+  experienceList: () => Effect.succeedNone,
+  educationList: () => Effect.succeedNone,
+  requiredExperienceList: () => failed("experience list"),
+  requiredEducationList: () => failed("education list"),
 };
 
-const availableDatasets = {
-  experienceList: () => Effect.succeed([sampleEmployment]),
-  educationList: () => Effect.succeed([]),
+const availableData: Data["Service"] = {
+  randomPageHighlights: () => Effect.succeedNone,
+  experienceList: () => Effect.succeedSome([sampleEmployment]),
+  educationList: () => Effect.succeedSome([]),
+  requiredExperienceList: () => Effect.succeed([sampleEmployment]),
+  requiredEducationList: () => Effect.succeed([]),
 };
 
-const testLayer = (datasets: Datasets["Service"]) => Markdown.layer.pipe(Layer.provide(Layer.succeed(Datasets, datasets)));
+const testLayer = (data: Data["Service"]) => Layer.effect(Markdown, Markdown.make).pipe(Layer.provide(Layer.succeed(Data, data)));
 
 it.effect("Markdown.layer composes its dataset dependency and serves an English source document", () =>
   Effect.gen(function* () {
@@ -30,7 +36,7 @@ it.effect("Markdown.layer composes its dataset dependency and serves an English 
     assert.strictEqual(response.status, 200);
     assert.strictEqual(response.headers.get("Content-Language"), "en");
     assert.include(yield* Effect.promise(() => response.text()), STATIC_PAGES[HOME_PATH].copy.heading);
-  }).pipe(Effect.provide(testLayer(availableDatasets)))
+  }).pipe(Effect.provide(testLayer(availableData)))
 );
 
 it.effect("an unparseable experience address is a 404 without a fabricated location", () =>
@@ -43,7 +49,7 @@ it.effect("an unparseable experience address is a 404 without a fabricated locat
     assert.strictEqual(response.headers.get("X-Robots-Tag"), NOINDEX_FOLLOW);
     assert.isNull(response.headers.get("Content-Location"));
     assert.include(yield* Effect.promise(() => response.text()), "No page for this address.");
-  }).pipe(Effect.provide(testLayer(availableDatasets)))
+  }).pipe(Effect.provide(testLayer(availableData)))
 );
 
 it.effect("Markdown page and experience documents recover required-data failures as fresh non-cacheable 503 responses", () =>
@@ -63,5 +69,5 @@ it.effect("Markdown page and experience documents recover required-data failures
       assert.strictEqual(response.headers.get("Retry-After"), "300");
       assert.include(yield* Effect.promise(() => response.text()), "temporarily unavailable");
     }
-  }).pipe(Effect.provide(testLayer(unavailableDatasets)))
+  }).pipe(Effect.provide(testLayer(unavailableData)))
 );

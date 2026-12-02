@@ -1,5 +1,6 @@
 // services, features, and other libraries
-import { Array, Option, Predicate, Record, pipe } from "effect";
+import { Array, Predicate } from "effect";
+import { definedNode, keywordsText, nonEmptyOrUndefined } from "./helpers";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
@@ -49,8 +50,6 @@ import { SITE_LANGUAGES } from "@/domain/language";
 import {
   AVATAR,
   CONTACT_EMAIL,
-  HOME_COUNTRY,
-  HOME_LOCALITY,
   HOME_LOCATION,
   HOME_URL,
   JOB_TITLE,
@@ -64,19 +63,7 @@ import {
   WEBSITE_ID,
 } from "@/domain/site";
 import { STATIC_PAGES } from "@/domain/pages";
-
-// Strip undefined properties so JSON-LD nodes never publish unset optional keys
-export const definedNode = <T extends JsonLdObject>(node: T): JsonLdNode => Record.filter(node, Predicate.isNotUndefined);
-
-const nonEmptyItems = <A>(items: ReadonlyArray<A> | undefined): Option.Option<Array.NonEmptyReadonlyArray<A>> =>
-  pipe(Option.fromUndefinedOr(items), Option.filter(Array.isReadonlyArrayNonEmpty));
-
-// Converts undefined or empty arrays to undefined so JSON-LD nodes omit empty relation lists
-const nonEmptyOrUndefined = <A>(items: ReadonlyArray<A> | undefined): ReadonlyArray<A> | undefined => Option.getOrUndefined(nonEmptyItems(items));
-
-// Schema.org keywords is a comma-separated text field; an empty list must vanish, not publish ""
-const keywordsText = (keywords: ReadonlyArray<string>): string | undefined =>
-  pipe(nonEmptyItems(keywords), Option.map(Array.join(", ")), Option.getOrUndefined);
+import { POSTAL_ADDRESS } from "./constants";
 
 export const webPageNode = ({
   type,
@@ -113,12 +100,10 @@ export const collectionNode = ({ id, name, language, parts, url }: CollectionNod
     url,
     name,
     inLanguage: language,
-    // Same empty-list omission as webPageNode, so no builder publishes a redundant `hasPart: []`
     hasPart: nonEmptyOrUndefined(parts),
   });
 
-// One ImageObject shape fed straight from any image descriptor (global banner, avatar, screenshot),
-// so callers never destructure to positional arguments and no site re-spells the node by hand
+// One ImageObject shape fed straight from any image descriptor (global banner, avatar, screenshot)
 export const imageObject = ({ src, width, height }: Pick<ImageFacts, "src" | "width" | "height">) =>
   ({ "@type": "ImageObject", url: src, width, height }) as const;
 
@@ -130,8 +115,6 @@ export const breadcrumb = (translate: Translate, url: string, name: string) =>
       {
         "@type": "ListItem",
         position: 1,
-        // The root crumb names the page the header links to, so it reads that page's catalogue label
-        // instead of inventing a second English source for "home"
         name: translate(STATIC_PAGES[HOME_PATH].label),
         item: HOME_URL,
       },
@@ -144,13 +127,11 @@ export const experienceItemNode = ({ employment, id, url, role, description, lan
   employment
     ? {
         // EmployeeRole describes employment without implying that a historical role is current
-        // Known limitation: the dataset carries no structured start/end dates, so the role is not
-        // date-bounded; a date-aware employment model is a separate content project
+        // Known limitation: the dataset carries no structured start/end dates, so the role is not date-bounded
         "@type": "EmployeeRole",
         "@id": id,
         roleName: role,
         description,
-        // The role's member edge records the person without claiming this historical job is current
         member: { "@id": PERSON_ID },
         mainEntityOfPage: { "@id": url },
       }
@@ -165,7 +146,6 @@ export const experienceItemNode = ({ employment, id, url, role, description, lan
         inLanguage: language,
         creator: { "@id": PERSON_ID },
         publisher: { "@id": PUBLISHER_ID },
-        // The same join the Markdown twin's `skills` fact publishes, so the two spellings cannot drift
         keywords: keywordsText(keywords),
         codeRepository: repository,
       });
@@ -213,15 +193,9 @@ export const collectionPartNode = (canonical: string, name: string): JsonLdNode 
   name,
 });
 
-// The address is protocol data: locality and country code stay as authored, and only the human
-// readable `homeLocation.name` below goes through the dictionary
-const POSTAL_ADDRESS = { "@type": "PostalAddress", addressLocality: HOME_LOCALITY, addressCountry: HOME_COUNTRY } as const;
-
 const homePlace = (localize: Translate) => ({ "@type": "Place", name: localize(HOME_LOCATION), address: POSTAL_ADDRESS }) as const;
 
-// The site-wide root entities every page graph merges into; the caller supplies the translator, so
-// a Polish page publishes Polish prose while @type, @id, URLs, the email and the address stay
-// protocol data
+// The site-wide root entities every page graph merges into
 export const siteNodes = (localize: Translate): ReadonlyArray<JsonLdNode> => [
   {
     "@type": "WebSite",
@@ -241,8 +215,6 @@ export const siteNodes = (localize: Translate): ReadonlyArray<JsonLdNode> => [
     description: localize(PERSON_DESCRIPTION),
     url: HOME_URL,
     image: imageObject(AVATAR),
-    // The public address is already published by the AI index and the contact page; keeping it on
-    // the site-wide Person makes the entity self-contained for parsers that never fetch a second page
     email: CONTACT_EMAIL,
     jobTitle: localize(JOB_TITLE),
     knowsAbout: Array.map(KNOWS_ABOUT, (topic) => localize(topic)),

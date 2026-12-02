@@ -2,14 +2,16 @@
 import { Array, Option, Record, String, pipe } from "effect";
 import { isEmployment, partitionExperiences } from "@/features/experience/domain/helpers";
 import { sourceStaticPage } from "@/domain/pages";
-import { experienceImageAltSource, experienceKeywords, experienceLinks } from "@/features/experience/domain/seo";
+import { experienceKeywords, experienceLinks, sourceExperienceImageAlt } from "@/features/experience/domain/seo";
 import { inlineText } from "@/domain/helpers";
+import { optionalFacts } from "./helpers";
 import { twinLines } from "./index-entries";
 import {
   escapeMd,
   escapeMdInline,
   mdBody,
   mdBulletList,
+  mdDocument,
   mdDocumentLinks,
   mdFact,
   mdHeading,
@@ -17,12 +19,8 @@ import {
   mdProfileLinks,
   mdQuote,
   mdTitledSection,
-  MD_EMPTY_MARKER,
-  mdDocument,
 } from "./format";
 import { pageFacts, twinBaseFacts, twinIdentity } from "./models";
-import { LLMS_TXT_INDEX } from "@/domain/public-documents";
-import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { absoluteUrl } from "@/domain/urls";
 
 // types
@@ -32,34 +30,24 @@ import type { ExperienceList, ExperienceSeo } from "@/features/experience/domain
 import type { StaticPageProjection } from "@/domain/pages";
 import type { MarkdownTwin } from "./models";
 
-export type HomeMdInput = { readonly experienceList: ExperienceList };
-export type EducationMdInput = { readonly educationList: EducationList };
-export type ContactMdInput = Record<never, never>;
-
-interface ExperienceMdInput {
-  readonly seo: ExperienceSeo;
-}
-
 // constants
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
-import { DOWNLOADABLE_DOCUMENTS } from "@/domain/public-documents";
+import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { CONTACT_EMAIL, HOME_LOCATION, NOT_FOUND_COPY, SOCIAL_PROFILES } from "@/domain/site";
+import { MD_EMPTY_MARKER, NOT_FOUND_MESSAGE, UNAVAILABLE_MESSAGE } from "./constants";
+import { LLMS_TXT_INDEX } from "@/domain/links";
+import { STATIC_PAGES } from "@/domain/pages";
 
-// Error prose belongs to the English source document, so it never depends on the visitor's locale
-const NOT_FOUND_MESSAGE = "No page for this address.";
-const UNAVAILABLE_MESSAGE = "The required portfolio content could not be loaded. Please try again shortly.";
-
-// Standalone twins carry their citation target in the body; aggregated documents provide their own source link
 const canonicalSourceLink = (canonical: string) => mdLink("Canonical HTML", canonical);
 const staticTwinLink = (path: PagePath) => mdLink(STATIC_PAGES[path].label, absoluteUrl(STATIC_PAGES[path].mdHref));
 const AI_INDEX_MARKDOWN_LINKS: ReadonlyArray<string> = [mdLink(LLMS_TXT_INDEX.name, LLMS_TXT_INDEX.url)];
 const [AI_INDEX_LINK] = AI_INDEX_MARKDOWN_LINKS;
 
-// Sibling twins for a static page, plus the AI index (excludes self)
+// Sibling Twins for a static page, plus the AI index (excludes self)
 const twinIndexLinks = (pagePath: PagePath) =>
   mdBulletList([
     ...Array.map(
-      Array.filter(STATIC_PAGE_PATHS, (path) => path !== pagePath),
+      Array.filter(Record.keys(STATIC_PAGES), (path) => path !== pagePath),
       staticTwinLink
     ),
     ...AI_INDEX_MARKDOWN_LINKS,
@@ -68,27 +56,15 @@ const twinIndexLinks = (pagePath: PagePath) =>
 const navigationSection = (links: string) => mdTitledSection("Related documents", links);
 const pagesSection = (pagePath: PagePath) => navigationSection(twinIndexLinks(pagePath));
 
-// Detail twins share one Related documents section: the home twin plus the AI index
 const DETAIL_PAGES_SECTION = navigationSection(mdBulletList([staticTwinLink(HOME_PATH), ...AI_INDEX_MARKDOWN_LINKS]));
-
-// A dead-end (404/503) twin escapes back into the site through the home twin and the AI index
 const DEAD_END_ESCAPE_LINE = `${escapeMdInline("See")} ${staticTwinLink(HOME_PATH)} ${escapeMdInline("or")} ${AI_INDEX_LINK}.`;
-
-// Optional frontmatter stays absent instead of publishing empty values or fabricated resources
-const optionalFacts = (fields: ReadonlyArray<readonly [string, Option.Option<string>]>) =>
-  pipe(
-    fields,
-    Array.map(([key, value]) => Option.map(value, (fact) => [key, fact] as const)),
-    Array.getSomes,
-    Record.fromEntries
-  );
 
 const screenshotFacts = (screenshot: ExperienceSeo["screenshot"], title: string) =>
   Option.match(screenshot, {
     onNone: Record.empty<string, string>,
     onSome: ({ src, mime, width, height }) => ({
       image: src,
-      image_alt: experienceImageAltSource(title),
+      image_alt: sourceExperienceImageAlt(title),
       image_type: mime,
       image_width: `${width}`,
       image_height: `${height}`,
@@ -128,15 +104,14 @@ const staticTwinDocument = (pagePath: PagePath, sections: (copy: StaticPageProje
       mdHeading(1, copy.heading),
       mdQuote(copy.description),
       canonicalSourceLink(copy.canonical),
-      escapeMd(copy.intro),
+      escapeMd(copy.lead),
       ...sections(copy),
       pagesSection(copy.path),
     ]),
   };
 };
 
-export const buildHomeMd = (input: HomeMdInput): MarkdownTwin => {
-  const { experienceList } = input;
+export const buildHomeMd = (experienceList: ExperienceList): MarkdownTwin => {
   const [employment, projects] = partitionExperiences(experienceList);
 
   return staticTwinDocument(HOME_PATH, () => [
@@ -145,17 +120,14 @@ export const buildHomeMd = (input: HomeMdInput): MarkdownTwin => {
   ]);
 };
 
-export const buildEducationMd = (input: EducationMdInput): MarkdownTwin => {
-  const { educationList } = input;
+export const buildEducationMd = (educationList: EducationList): MarkdownTwin => {
   return staticTwinDocument(EDUCATION_PATH, () => [schoolSections(educationList), DOCUMENTS_SECTION]);
 };
 
-// The contact page reads no portfolio dataset, so its content is the empty record
-export const buildContactMd = (_content: ContactMdInput): MarkdownTwin => staticTwinDocument(CONTACT_PATH, (copy) => [contactChannels(copy.canonical)]);
+export const buildContactMd = (): MarkdownTwin => staticTwinDocument(CONTACT_PATH, (copy) => [contactChannels(copy.canonical)]);
 
-// Builds the Markdown twin for an experience detail page
-export const buildExperienceMd = ({ seo }: ExperienceMdInput): MarkdownTwin => {
-  const { experience, canonical, title, description } = seo;
+export const buildExperienceMd = (experienceSeo: ExperienceSeo): MarkdownTwin => {
+  const { experience, canonical, title, description } = experienceSeo;
   const { role, company, txt, year } = experience;
   const skills = experienceKeywords(experience);
   const { repository, live, video } = experienceLinks(experience);
@@ -176,7 +148,7 @@ export const buildExperienceMd = ({ seo }: ExperienceMdInput): MarkdownTwin => {
 
   return {
     facts: {
-      ...twinIdentity(seo),
+      ...twinIdentity(experienceSeo),
       type: isEmployment(experience) ? "work-experience" : "project",
       role: inlineText(role),
       company: inlineText(company),
@@ -185,7 +157,7 @@ export const buildExperienceMd = ({ seo }: ExperienceMdInput): MarkdownTwin => {
         ["skills", pipe(skillsText, Option.liftPredicate(String.isNonEmpty))],
         ...Array.map(resources, ([key, , href]) => [key, href] as const),
       ]),
-      ...screenshotFacts(seo.screenshot, title),
+      ...screenshotFacts(experienceSeo.screenshot, title),
     },
     body: mdBody([
       mdHeading(1, title),
@@ -197,7 +169,6 @@ export const buildExperienceMd = ({ seo }: ExperienceMdInput): MarkdownTwin => {
         onEmpty: () => "",
         onNonEmpty: (entries) => mdTitledSection("Skills Used", mdBulletList(Array.map(entries, escapeMdInline))),
       }),
-      // An experience with no publishable link gets no Links section at all, rather than an empty one
       Array.match(links, {
         onEmpty: () => "",
         onNonEmpty: (entries) => mdTitledSection("Links", mdBulletList(entries)),
@@ -207,8 +178,6 @@ export const buildExperienceMd = ({ seo }: ExperienceMdInput): MarkdownTwin => {
   };
 };
 
-// The document a twin route serves when the address names no page: the same heading, message and
-// dead-end escape as every other failure document, with only the identity facts it can claim
 const NOT_FOUND_TITLE = NOT_FOUND_COPY.title;
 
 export const NOT_FOUND_TWIN = {

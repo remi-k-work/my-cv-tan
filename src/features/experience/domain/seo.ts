@@ -1,13 +1,10 @@
-// Shared experience projections keep stable identity, narrative content and head-only image facts
-// aligned without making each consumer compute metadata it does not publish
-
 // services, features, and other libraries
 import { Array, Option, String, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { sourceTranslate } from "@/lib/gt-translations";
 import { inlineText } from "@/domain/helpers";
 import { absoluteUrl, experienceMarkdownPath, experiencePath, validatedHref } from "@/domain/urls";
-import { excerpt, experienceHeadlineSource, experienceHeadlineWith, experienceImagePath, isEmployment } from "./helpers";
+import { excerpt, experienceHeadlineWith, experienceImagePath, isEmployment, sourceExperienceHeadline } from "./helpers";
 
 // types
 import type { ImageFacts, Localized, Translate } from "@/domain/models";
@@ -19,8 +16,7 @@ import { SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "./constants";
 import { DEFAULT_LANGUAGE } from "@/domain/language";
 import { META_DESCRIPTION_LENGTH } from "@/domain/constants";
 
-// An empty image name means "no screenshot", so the whole check is one lift into Option: the
-// ternary it replaces had to spell both constructors and split the decision across two branches
+// An empty image name means "no screenshot"
 export const experienceScreenshot = (imageName: string): Option.Option<ImageFacts> =>
   pipe(
     String.trim(imageName),
@@ -33,24 +29,23 @@ export const experienceScreenshot = (imageName: string): Option.Option<ImageFact
     }))
   );
 
-// Social cards and Markdown image facts share the same localized alternative text, written once in
-// English and interpolated with the headline the card already shows
+// Social cards and Twin image facts share the same localized alternative text
 const SCREENSHOT_ALT = msg("Screenshot of {title}");
 const imageAltWith = (translate: Translate, title: string) => translate(SCREENSHOT_ALT, { title });
 
 export const experienceImageAlt = (title: string, translate: Translate) => imageAltWith(translate, title);
 
 // The English source alternative text for the surfaces that never localize
-export const experienceImageAltSource = (title: string) => imageAltWith(sourceTranslate, title);
+export const sourceExperienceImageAlt = (title: string) => imageAltWith(sourceTranslate, title);
 
 // Single source of truth for experience section classification shared across Open Graph and JSON-LD
 export const experienceSection = (experience: Pick<Experience, "type">): ExperienceSection => (isEmployment(experience) ? "employment" : "portfolio");
 
-// Normalizes whitespace before deduplicating so HTML JSON-LD keywords and Markdown skills stay identical
+// Normalizes whitespace before deduplicating so HTML JSON-LD keywords and Twin skills stay identical
 export const experienceKeywords = ({ skillsUsed }: Pick<Experience, "skillsUsed">): ReadonlyArray<string> =>
   pipe(skillsUsed, Array.map(inlineText), Array.filter(String.isNonEmpty), Array.dedupe);
 
-// Validates authored external URLs once so JSON-LD and Markdown twins enforce identical destination safety
+// Validates authored external URLs once so JSON-LD and Twins enforce identical destination safety
 export const experienceLinks = ({ gitHubLink, liveLink, videoLink }: Pick<Experience, "gitHubLink" | "liveLink" | "videoLink">) => ({
   repository: validatedHref(gitHubLink),
   live: validatedHref(liveLink),
@@ -73,8 +68,8 @@ export const experienceIdentity = ({ experience, language, translate }: Localize
   identityOf(experience, language, inlineText(experienceHeadlineWith(translate, experience)));
 
 // The English source identity for the surfaces that never localize
-export const experienceSourceIdentity = (experience: Experience): ExperienceIdentity =>
-  identityOf(experience, DEFAULT_LANGUAGE, inlineText(experienceHeadlineSource(experience)));
+export const sourceExperienceIdentity = (experience: Experience): ExperienceIdentity =>
+  identityOf(experience, DEFAULT_LANGUAGE, inlineText(sourceExperienceHeadline(experience)));
 
 // One truncation policy for every surface that describes the experience in prose
 export const experienceDescription = (experience: Pick<Experience, "txt">) => excerpt(inlineText(experience.txt), META_DESCRIPTION_LENGTH);
@@ -89,4 +84,4 @@ const seoOf = (identity: ExperienceIdentity, experience: Experience): Experience
 export const experienceSeo = (input: Localized<{ readonly experience: Experience }>): ExperienceSeo => seoOf(experienceIdentity(input), input.experience);
 
 // The English source SEO record for the surfaces that never localize
-export const experienceSourceSeo = (experience: Experience): ExperienceSeo => seoOf(experienceSourceIdentity(experience), experience);
+export const sourceExperienceSeo = (experience: Experience): ExperienceSeo => seoOf(sourceExperienceIdentity(experience), experience);

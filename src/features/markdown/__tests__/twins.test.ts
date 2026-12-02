@@ -11,15 +11,17 @@ import { BRANDED_TITLE, NOT_FOUND_COPY } from "@/domain/site";
 import { STATIC_PAGES } from "@/domain/pages";
 import { CONTACT_EMAIL } from "@/domain/site";
 import { contactTwin, educationTwin, homeTwin, sampleEmployment } from "@/testing/fixtures";
-import { localizerFor } from "@/lib/gt-translations";
+import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import type { ExperienceList } from "@/features/experience/domain/models";
 import type { PagePath } from "@/domain/models";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 
+await initializeTranslations();
+
 // --- The static page twins ---
 
 it("buildHomeMd groups work and projects and links to .md twins", () => {
-  const md = homeTwin({ experienceList: [sampleEmployment] });
+  const md = homeTwin([sampleEmployment]);
   assert.include(md, `canonical: "https://www.remiforge.dev/"`);
   assert.include(md, `title: "Remi Forge ● ${STATIC_PAGES["/"].copy.title}"`);
   assert.include(md, `description: "${STATIC_PAGES["/"].copy.description}"`);
@@ -45,7 +47,7 @@ it("the home twin's two experience listings are one split: every experience exac
     { type: "p", slug: "project-b", year: "2025", role: "Art", company: "Co", txt: "Play.", skillsUsed: ["React"], imageName: "" },
     { type: "p", slug: "project-c", year: "2026", role: "Song", company: "Co", txt: "Sang.", skillsUsed: ["Effect"], imageName: "" },
   ];
-  const md = homeTwin({ experienceList });
+  const md = homeTwin(experienceList);
 
   const sectionOf = (title: string) => md.split(`## ${title}\n`)[1]?.split("\n## ")[0] ?? "";
   const employment = sectionOf("Experience");
@@ -72,7 +74,7 @@ it("the home twin's two experience listings are one split: every experience exac
 
 it("home Markdown links encode experience slugs consistently", () => {
   const experience = { ...sampleEmployment, slug: "my project" };
-  const md = homeTwin({ experienceList: [experience] });
+  const md = homeTwin([experience]);
   assert.include(md, "https://www.remiforge.dev/my%20project.md");
 });
 
@@ -80,12 +82,10 @@ it("the education twin nests each school one level below its own section", () =>
   // A school name is a content entry, not a section of the document: rendered at level 2 it sat
   // as a peer of "Documents" and "Related documents", so a reader with no visual context could not tell a
   // school's facts from the page's own structure
-  const md = educationTwin({
-    educationList: [
-      { name: "Example School", year: "2020", location: "Poland", info: "Studied interaction design." },
-      { name: "Second School", year: "2021", location: "Spain", info: "Studied colour." },
-    ],
-  });
+  const md = educationTwin([
+    { name: "Example School", year: "2020", location: "Poland", info: "Studied interaction design." },
+    { name: "Second School", year: "2021", location: "Spain", info: "Studied colour." },
+  ]);
 
   assert.include(md, "## Education");
   assert.include(md, "### Example School");
@@ -98,13 +98,13 @@ it("the education twin nests each school one level below its own section", () =>
   assert.isTrue((md.match(/^## /gm) ?? []).length >= 3); // Education, Documents, Related documents
   assert.strictEqual((md.match(/^### /gm) ?? []).length, 2);
 
-  const empty = educationTwin({ educationList: [] });
+  const empty = educationTwin([]);
   assert.include(empty, "## Education");
   assert.include(empty, "_No entries._");
 });
 
 it("the education twin publishes English identity, documents and school facts", () => {
-  const edu = educationTwin({ educationList: [] });
+  const edu = educationTwin([]);
   assert.include(edu, `lang: "en"`);
   assert.include(edu, `title: "Remi Forge ● ${STATIC_PAGES["/education"].copy.title}"`);
   assert.include(edu, `description: "${STATIC_PAGES["/education"].copy.description}"`);
@@ -114,13 +114,11 @@ it("the education twin publishes English identity, documents and school facts", 
   assert.include(edu, "[Certificates](https://www.remiforge.dev/my-certificates.pdf)");
   assert.include(edu, "_No entries._");
 
-  const populated = educationTwin({
-    educationList: [{ name: "Example School", year: "2020", location: "Poland", info: "Studied interaction design." }],
-  });
+  const populated = educationTwin([{ name: "Example School", year: "2020", location: "Poland", info: "Studied interaction design." }]);
   assert.include(populated, "Years: 2020");
   assert.include(populated, "Location: Poland");
 
-  const missing = contactTwin({});
+  const missing = contactTwin();
   assert.include(missing, `title: "Remi Forge ● ${STATIC_PAGES["/contact"].copy.title}"`);
   assert.include(missing, "## Channels");
   assert.include(missing, "[Contact Form](https://www.remiforge.dev/contact)");
@@ -128,7 +126,7 @@ it("the education twin publishes English identity, documents and school facts", 
 });
 
 it("the contact twin advertises the same social profiles as the HTML page", () => {
-  const md = contactTwin({});
+  const md = contactTwin();
   assert.include(md, `title: "Remi Forge ● ${STATIC_PAGES["/contact"].copy.title}"`);
   assert.notInclude(md, "Notes for AI systems");
   // The Channels line names the contact page's canonical — the same URL the contact <head>
@@ -148,9 +146,9 @@ it("every static twin enumerates its siblings and the AI index from the one decl
   const staticTwin = (path: PagePath) =>
     twinDocument(
       {
-        [HOME_PATH]: buildHomeMd({ experienceList: [] }),
-        [EDUCATION_PATH]: buildEducationMd({ educationList: [] }),
-        [CONTACT_PATH]: buildContactMd({}),
+        [HOME_PATH]: buildHomeMd([]),
+        [EDUCATION_PATH]: buildEducationMd([]),
+        [CONTACT_PATH]: buildContactMd(),
       }[path]
     );
   // The Related documents section is the document's last, so everything after its heading is it
@@ -171,7 +169,7 @@ it("every static twin enumerates its siblings and the AI index from the one decl
 });
 
 it("every static twin links its siblings and the AI index (the GEO crawl graph)", () => {
-  const twins = [homeTwin({ experienceList: [sampleEmployment] }), educationTwin({ educationList: [] }), contactTwin({})];
+  const twins = [homeTwin([sampleEmployment]), educationTwin([]), contactTwin()];
 
   for (const md of twins) {
     assert.include(md, `[llms.txt](https://www.remiforge.dev/llms.txt)`);
@@ -194,7 +192,7 @@ it("every static twin links its siblings and the AI index (the GEO crawl graph)"
 // --- The experience detail twin ---
 
 it("the experience twin renders frontmatter, H1, skills and links without repeated crawler instructions", () => {
-  const md = twinDocument(buildExperienceMd({ seo: experienceSeo({ experience: sampleEmployment, ...localizerFor("en") }) }));
+  const md = twinDocument(buildExperienceMd(experienceSeo({ experience: sampleEmployment, ...testLocalizer("en") })));
   assert.include(md, `canonical: "https://www.remiforge.dev/sample-role"`);
   // author mirrors the HTML author meta on every twin
   assert.include(md, `author: "Remi Forge"`);
@@ -230,12 +228,12 @@ it("the experience twin renders frontmatter, H1, skills and links without repeat
 
 it("experience Markdown canonical encodes a slug as one path segment", () => {
   const experience = { ...sampleEmployment, slug: "résumé & more" };
-  const md = twinDocument(buildExperienceMd({ seo: experienceSeo({ experience, ...localizerFor("en") }) }));
+  const md = twinDocument(buildExperienceMd(experienceSeo({ experience, ...testLocalizer("en") })));
   assert.include(md, `canonical: "https://www.remiforge.dev/r%C3%A9sum%C3%A9%20%26%20more"`);
 });
 
 it("the experience twin omits the Links section when the experience has no links", () => {
-  const md = twinDocument(buildExperienceMd({ seo: experienceSeo({ experience: { ...sampleEmployment, gitHubLink: undefined }, ...localizerFor("en") }) }));
+  const md = twinDocument(buildExperienceMd(experienceSeo({ experience: { ...sampleEmployment, gitHubLink: undefined }, ...testLocalizer("en") })));
   assert.include(md, `## Skills Used`);
   assert.notInclude(md, `## Links`);
 });
@@ -249,7 +247,7 @@ it("an experience without optional content publishes neither empty facts nor emp
     liveLink: undefined,
     videoLink: undefined,
   };
-  const { facts, body } = buildExperienceMd({ seo: experienceSeo({ experience: bare, ...localizerFor("en") }) });
+  const { facts, body } = buildExperienceMd(experienceSeo({ experience: bare, ...testLocalizer("en") }));
 
   for (const key of ["skills", "repository", "live", "video", "image", "image_alt", "image_type", "image_width", "image_height"]) {
     assert.isFalse(key in facts, `${key} must be absent rather than empty`);
@@ -262,12 +260,12 @@ it("experience link builders drop destinations that are not http(s) URLs", () =>
   // The Experience schema accepts any non-empty string, so the link builder is the one place a
   // hostile scheme can be stopped before it reaches a crawler-parseable document.
   const md = twinDocument(
-    buildExperienceMd({
-      seo: experienceSeo({
+    buildExperienceMd(
+      experienceSeo({
         experience: { ...sampleEmployment, gitHubLink: "javascript:alert(1)", liveLink: "ftp://example.com/file" },
-        ...localizerFor("en"),
-      }),
-    })
+        ...testLocalizer("en"),
+      })
+    )
   );
 
   assert.notInclude(md, "javascript:");
@@ -281,7 +279,7 @@ it("experience link builders drop destinations that are not http(s) URLs", () =>
 it("experience link labels are fixed English labels", () => {
   const everyLink = { ...sampleEmployment, liveLink: "https://example.com/live", videoLink: "https://example.com/video" };
 
-  const md = twinDocument(buildExperienceMd({ seo: experienceSeo({ experience: everyLink, ...localizerFor("en") }) }));
+  const md = twinDocument(buildExperienceMd(experienceSeo({ experience: everyLink, ...testLocalizer("en") })));
   assert.include(md, "[GitHub Repo](https://github.com/example/repo)");
   assert.include(md, "[Live Link](https://example.com/live)");
   assert.include(md, "[Watch Video](https://example.com/video)");
@@ -292,9 +290,9 @@ it("authored prose beginning with an indent cannot revive the marker its indent 
   // blank line and so always starts a line. That indent is the only reason the block rules leave a
   // four-space or tab marker literal, so trimming it away published a live heading, bullet or
   // delimiter row: authored prose beginning with "    # x" forged a second H1 in the twin body.
-  const twin = buildExperienceMd({
-    seo: experienceSeo({ experience: { ...sampleEmployment, txt: "    # Injected heading\n\n    - forged bullet" }, ...localizerFor("en") }),
-  });
+  const twin = buildExperienceMd(
+    experienceSeo({ experience: { ...sampleEmployment, txt: "    # Injected heading\n\n    - forged bullet" }, ...testLocalizer("en") })
+  );
 
   assert.include(twin.body, "\\# Injected heading");
   // One H1 per document: the forged heading is neutralized, not merely re-indented
@@ -305,12 +303,12 @@ it("authored prose beginning with an indent cannot revive the marker its indent 
 
 it("buildExperienceMd deduplicates repeated skills after normalizing whitespace in frontmatter and body", () => {
   const md = twinDocument(
-    buildExperienceMd({
-      seo: experienceSeo({
+    buildExperienceMd(
+      experienceSeo({
         experience: { ...sampleEmployment, skillsUsed: ["TypeScript", "React", "  TypeScript\n "] },
-        ...localizerFor("en"),
-      }),
-    })
+        ...testLocalizer("en"),
+      })
+    )
   );
 
   assert.include(md, `skills: "TypeScript, React"`);
@@ -319,7 +317,7 @@ it("buildExperienceMd deduplicates repeated skills after normalizing whitespace 
 
 it("buildExperienceMd normalizes layout whitespace in single-line frontmatter facts", () => {
   const experience = { ...sampleEmployment, role: "  Full-Stack\nDeveloper ", company: "Sample\t Co ", year: " Mar\n2026 " };
-  const twin = buildExperienceMd({ seo: experienceSeo({ experience, ...localizerFor("en") }) });
+  const twin = buildExperienceMd(experienceSeo({ experience, ...testLocalizer("en") }));
 
   assert.strictEqual(twin.facts.role, "Full-Stack Developer");
   assert.strictEqual(twin.facts.company, "Sample Co");

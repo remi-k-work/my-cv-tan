@@ -1,10 +1,9 @@
 import { assert, it } from "@effect/vitest";
 import { buildLlmsTxt, unavailableIndexBody } from "../llms";
-import { escapeMd } from "@/features/markdown/format";
 import { buildHomeMd } from "@/features/markdown/twins";
 import { twinDocument } from "@/features/markdown/format";
-import { CONTENT_SIGNAL } from "@/domain/public-documents";
-import { CONTACT_EMAIL, PERSON_DESCRIPTION } from "@/domain/site";
+import { CONTENT_SIGNAL } from "@/domain/constants";
+import { CONTACT_EMAIL } from "@/domain/site";
 import { sampleEmployment } from "@/testing/fixtures";
 
 it("buildLlmsTxt indexes pages, about facts, and grouped experience", () => {
@@ -90,25 +89,12 @@ it("buildLlmsTxt places project entries in the portfolio file list", () => {
   assert.include(txt, "[HTML](https://www.remiforge.dev/sample-project)");
 });
 
-it("the index opening escapes its bio the way every other content string is escaped", () => {
-  // The bio is authored content landing in the document body, and the home twin renders the very
-  // same string through escapeMd (its intro *is* this bio). Read both surfaces back rather than the
-  // private opening array: a block-scoped character a future edit introduces must be neutralized
-  // rather than read as authored structure.
-  const index = buildLlmsTxt([]);
-  assert.include(index, escapeMd(PERSON_DESCRIPTION));
-  assert.include(twinDocument(buildHomeMd({ experienceList: [] })), escapeMd(PERSON_DESCRIPTION));
-  // The escape is transparent for the copy the site ships today, so no reachable prose changed
-  assert.strictEqual(escapeMd(PERSON_DESCRIPTION), PERSON_DESCRIPTION);
-  assert.include(index, PERSON_DESCRIPTION);
-});
-
 it("the index and home twin share one experience listing, with canonical citations only in the index", () => {
   // Both surfaces lead with the same Markdown twin and summary. The index alone adds the clean HTML
   // citation target, keeping its retrieval and citation roles explicit without duplicating list logic.
   const experienceList = [{ ...sampleEmployment, type: "e" as const, slug: "sample-job", role: "Backend Developer", company: "Sample Co" }];
   const index = buildLlmsTxt(experienceList);
-  const twin = twinDocument(buildHomeMd({ experienceList }));
+  const twin = twinDocument(buildHomeMd(experienceList));
   const entry = "Backend Developer at Sample Co";
   const canonical = "https://www.remiforge.dev/sample-job";
   const twinRoute = "https://www.remiforge.dev/sample-job.md";

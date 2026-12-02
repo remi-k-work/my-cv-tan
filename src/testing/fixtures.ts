@@ -19,7 +19,6 @@ import { buildContactMd, buildEducationMd, buildHomeMd } from "@/features/markdo
 import type { PageHighlights } from "@/features/data/domain/page-highlights";
 import type { EducationList } from "@/features/education/domain/models";
 import type { Experience } from "@/features/experience/domain/models";
-import type { ContactMdInput, EducationMdInput, HomeMdInput } from "@/features/markdown/twins";
 
 // The employment sample exercises the richer narrative and employment headline every Markdown and
 // llms surface renders, so its `txt` carries the inline Markdown markers those tests assert.
@@ -53,6 +52,6 @@ export const pageHighlights: PageHighlights = {
 };
 
 // Builders return a twin; tests almost always want the serialized document.
-export const homeTwin = (input: HomeMdInput) => twinDocument(buildHomeMd(input));
-export const educationTwin = (input: EducationMdInput) => twinDocument(buildEducationMd(input));
-export const contactTwin = (input: ContactMdInput) => twinDocument(buildContactMd(input));
+export const homeTwin = (input: Parameters<typeof buildHomeMd>[0]) => twinDocument(buildHomeMd(input));
+export const educationTwin = (input: Parameters<typeof buildEducationMd>[0]) => twinDocument(buildEducationMd(input));
+export const contactTwin = () => twinDocument(buildContactMd());

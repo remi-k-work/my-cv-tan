@@ -1,27 +1,12 @@
+import { Record } from "effect";
 import { assert, it } from "@effect/vitest";
-import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
+import { STATIC_PAGES } from "@/domain/pages";
 import { GLOBAL_SOCIAL_IMAGE } from "@/domain/site";
-import { DOWNLOADABLE_DOCUMENTS } from "@/domain/public-documents";
+import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { buildSitemapXml } from "../sitemap";
 import { sitemapResponse, sitemapUnavailableResponse } from "@/lib/http";
-import { isCrawlablePath } from "../robots";
-
-// types
-import type { Experience } from "@/features/experience/domain/models";
-
-// A portfolio-kind sample mirrors the shape the sitemap builder reads; kept local so the discovery
-// suite stays independent of the other features' fixture modules.
-const sampleExperience: Experience = {
-  type: "p",
-  slug: "sample-role",
-  year: "Mar 2026",
-  role: "Full-Stack Developer",
-  company: "Sample Co",
-  txt: "Built things with care.",
-  gitHubLink: "https://github.com/example/repo",
-  imageName: "01",
-  skillsUsed: ["TypeScript", "React"],
-};
+import { isCrawlablePath } from "../helpers";
+import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 
 it("sitemap omits fabricated last-modification dates and leads with the canonical homepage", () => {
   const xml = buildSitemapXml([sampleExperience]);
@@ -40,7 +25,7 @@ it("sitemap home URL equals the homepage canonical exactly", () => {
 it("sitemap includes one negotiated canonical per static page and no language-specific duplicates", () => {
   const xml = buildSitemapXml([]);
 
-  for (const path of STATIC_PAGE_PATHS) {
+  for (const path of Record.keys(STATIC_PAGES)) {
     const location = `<loc>https://www.remiforge.dev${path}</loc>`;
     assert.strictEqual(xml.split(location).length - 1, 1, `${path} must appear exactly once`);
   }
@@ -52,14 +37,14 @@ it("sitemap includes one negotiated canonical per static page and no language-sp
 it("sitemap publishes the verified global social image for every static page", () => {
   const xml = buildSitemapXml([]);
 
-  for (const path of STATIC_PAGE_PATHS) {
+  for (const path of Record.keys(STATIC_PAGES)) {
     const entry = xml.split(`<loc>https://www.remiforge.dev${path}</loc>`)[1]?.split("</url>")[0] ?? "";
     assert.include(entry, `<image:loc>${GLOBAL_SOCIAL_IMAGE.src}</image:loc>`, `${path} image`);
     const escapedTitle = STATIC_PAGES[path].copy.title.replaceAll("&", "&amp;");
     assert.include(entry, `<image:title>${escapedTitle}</image:title>`, `${path} image title`);
   }
 
-  assert.strictEqual((xml.match(/<image:image>/g) ?? []).length, STATIC_PAGE_PATHS.length);
+  assert.strictEqual((xml.match(/<image:image>/g) ?? []).length, Record.keys(STATIC_PAGES).length);
 });
 
 it("sitemap lists every advertised downloadable document", () => {
@@ -80,6 +65,13 @@ it("sitemap never advertises a crawl-disallowed URL", () => {
   for (const path of paths) {
     assert.isTrue(isCrawlablePath(path), `${path} is disallowed by robots.txt`);
   }
+
+  for (const disallowed of ["/api/", "/api/captcha", "/api/rpc/data"]) {
+    assert.isFalse(isCrawlablePath(disallowed), `${disallowed} must fail shared crawlability policy`);
+  }
+  for (const publicPath of ["/api", "/api-portfolio", "/api.md"]) {
+    assert.isTrue(isCrawlablePath(publicPath), `${publicPath} is a public slug, not an API endpoint`);
+  }
 });
 
 it("sitemap publishes verified experience screenshots and omits pages without one", () => {
@@ -89,7 +81,7 @@ it("sitemap publishes verified experience screenshots and omits pages without on
   assert.include(xml, "<image:loc>https://www.remiforge.dev/images/01-a.webp</image:loc>");
   assert.include(xml, "<image:title>Personal project: Full-Stack Developer</image:title>");
   // One page-specific screenshot in addition to each static page's global share image
-  assert.strictEqual((xml.match(/<image:image>/g) ?? []).length, STATIC_PAGE_PATHS.length + 1);
+  assert.strictEqual((xml.match(/<image:image>/g) ?? []).length, Record.keys(STATIC_PAGES).length + 1);
 });
 
 it("sitemap escapes image titles with the same XML boundary as URLs", () => {

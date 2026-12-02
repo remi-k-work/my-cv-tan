@@ -6,11 +6,10 @@
 
 import { assert, it } from "@effect/vitest";
 import { Array } from "effect";
-import { GTProvider, initializeGT } from "gt-tanstack-start";
+import { getTranslationsSnapshot, GTProvider } from "gt-tanstack-start";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import gtConfig from "../../../../gt.config.json";
-import { loadTranslations, primeLocalizedCopy, translateFor, localizerFor } from "@/lib/gt-translations";
+import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { contactHead, educationHead, experienceHead, homeHead } from "../page-head";
 import { rootHead } from "../root-head";
 import { routeHead } from "../route-head";
@@ -20,15 +19,9 @@ import { BRANDED_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, SOCIAL_LINKS, UNAVAILA
 import { notFoundHead } from "../error-head";
 import { samplePortfolio } from "@/testing/fixtures";
 import type { LinkTag } from "@/domain/links";
-import type { MetaTag, PageHead } from "../models";
-import type { MatchChain } from "../route-head";
+import type { MatchChain, MetaTag, PageHead } from "../models";
 
-// The not-found page reads the request locale through GT, so the runtime has to be initialized
-// before it renders — exactly as the twin-localization tests do for the same reason.
-initializeGT({ ...gtConfig, loadTranslations, _reload: () => {} });
-// The leaf heads resolve static copy through the primed dictionary; prime Polish up front so the
-// home head below is built from the same copy a Polish request would serve
-await primeLocalizedCopy("pl");
+await initializeTranslations();
 
 // The router's head merge (headContentUtils in @tanstack/react-router), replayed so the assertions
 // below read the merged document: matches are walked leaf-last, the first tag seen for each
@@ -77,19 +70,19 @@ const mergeHeads = (heads: ReadonlyArray<PageHead>): MergedHead => {
 const relsOf = (links: ReadonlyArray<LinkTag>, rel: string) => links.filter((link) => link.rel === rel);
 
 // The match chain a hydrated document carries: a resolved root loader, then the page's own match.
-const successMatches: MatchChain = [{ loaderData: { ...localizerFor("pl") }, status: "success" }, { status: "success" }];
+const successMatches: MatchChain = [{ loaderData: { ...testLocalizer("pl") }, status: "success" }, { status: "success" }];
 
 // Every page kind's own head, built the way its route builds it.
 const pageHeads: ReadonlyArray<PageHead> = [
-  homeHead({ experienceList: [samplePortfolio], ...localizerFor("pl") }),
-  contactHead({ ...localizerFor("en") }),
-  educationHead({ educationList: [], ...localizerFor("en") }),
-  experienceHead({ experience: samplePortfolio, ...localizerFor("en") }),
+  homeHead({ experienceList: [samplePortfolio], ...testLocalizer("pl") }),
+  contactHead({ ...testLocalizer("en") }),
+  educationHead({ educationList: [], ...testLocalizer("en") }),
+  experienceHead({ experience: samplePortfolio, ...testLocalizer("en") }),
 ];
 
 it("a successful page's merged document declares its own title, description, robots and canonical exactly once", () => {
   for (const head of pageHeads) {
-    const document = mergeHeads([rootHead(successMatches), head]);
+    const document = mergeHeads([rootHead(successMatches, testLocalizer("pl")), head]);
 
     // The leaf's own values win the router's per-attribute merge, so the root's site defaults never
     // reach a page that declares its own: the title, description and robots directive a browser
@@ -114,7 +107,7 @@ it("the site-wide discovery and identity links are declared once per document an
   // one relation is a contradiction a verifier has to reconcile. `me` is the one relation published
   // once per social profile, so its count is the profile count.
   for (const head of pageHeads) {
-    const document = mergeHeads([rootHead(successMatches), head]);
+    const document = mergeHeads([rootHead(successMatches, testLocalizer("pl")), head]);
 
     assert.strictEqual(relsOf(document.links, "me").length, SOCIAL_LINKS.length);
     for (const rel of ["author", "describedby", "sitemap"]) {
@@ -131,20 +124,23 @@ it("the site-wide discovery and identity links are declared once per document an
 it("a not-found document carries the root's fallback copy and no canonical, while the page's own head stays silent", () => {
   // The root boundary owns not-found metadata: the leaf route returns nothing so a stale loader
   // payload cannot publish the previous page's canonical or graph over the failure.
-  const notFoundMatches: MatchChain = [{ loaderData: { ...localizerFor("pl") }, status: "success" }, { status: "notFound" }];
-  const leaf = routeHead({
-    loaderData: { stale: "data" },
-    matches: notFoundMatches,
-    matchStatus: "notFound",
-    fallbackPath: "/missing",
-    build: () => homeHead({ experienceList: [], ...localizerFor("en") }),
-  });
+  const notFoundMatches: MatchChain = [{ loaderData: { ...testLocalizer("pl") }, status: "success" }, { status: "notFound" }];
+  const leaf = routeHead(
+    {
+      loaderData: { stale: "data" },
+      matches: notFoundMatches,
+      matchStatus: "notFound",
+      fallbackPath: "/missing",
+      build: () => homeHead({ experienceList: [], ...testLocalizer("en") }),
+    },
+    testLocalizer("pl")
+  );
 
-  const document = mergeHeads([rootHead(notFoundMatches), leaf]);
+  const document = mergeHeads([rootHead(notFoundMatches, testLocalizer("pl")), leaf]);
 
   assert.deepStrictEqual(leaf, { meta: [], links: [], scripts: [] });
-  assert.strictEqual(document.title, BRANDED_TITLE(translateFor("pl")(NOT_FOUND_COPY.title)));
-  assert.strictEqual(document.tagsOf("name", "description"), translateFor("pl")(NOT_FOUND_COPY.description));
+  assert.strictEqual(document.title, BRANDED_TITLE(testTranslate("pl")(NOT_FOUND_COPY.title)));
+  assert.strictEqual(document.tagsOf("name", "description"), testTranslate("pl")(NOT_FOUND_COPY.description));
   assert.strictEqual(document.tagsOf("name", "robots"), NOINDEX_FOLLOW);
   // The fallback's copy wins the merge against the root's own defaults, which is what a browser reads
   assert.notStrictEqual(document.tagsOf("name", "description"), SITE_DESCRIPTION);
@@ -157,18 +153,21 @@ it("a not-found document carries the root's fallback copy and no canonical, whil
 it("a page whose data is unavailable publishes its own fallback beside the site-wide head", () => {
   // A failed revalidation leaves loaderData populated, so the route's own head is the only thing
   // standing between a stale page's graph and a noindex fallback.
-  const unavailable = routeHead({
-    loaderData: undefined,
-    matches: successMatches,
-    matchStatus: "success",
-    fallbackPath: "/contact",
-    build: () => homeHead({ experienceList: [], ...localizerFor("en") }),
-  });
+  const unavailable = routeHead(
+    {
+      loaderData: undefined,
+      matches: successMatches,
+      matchStatus: "success",
+      fallbackPath: "/contact",
+      build: () => homeHead({ experienceList: [], ...testLocalizer("en") }),
+    },
+    testLocalizer("pl")
+  );
 
-  const document = mergeHeads([rootHead(successMatches), unavailable]);
+  const document = mergeHeads([rootHead(successMatches, testLocalizer("pl")), unavailable]);
 
-  assert.strictEqual(document.title, BRANDED_TITLE(translateFor("pl")(UNAVAILABLE_COPY.title)));
-  assert.strictEqual(document.tagsOf("name", "description"), translateFor("pl")(UNAVAILABLE_COPY.description));
+  assert.strictEqual(document.title, BRANDED_TITLE(testTranslate("pl")(UNAVAILABLE_COPY.title)));
+  assert.strictEqual(document.tagsOf("name", "description"), testTranslate("pl")(UNAVAILABLE_COPY.description));
   assert.strictEqual(document.tagsOf("name", "robots"), NOINDEX_FOLLOW);
   assert.deepStrictEqual(relsOf(document.links, "canonical"), [{ rel: "canonical", href: "https://www.remiforge.dev/contact" }]);
   // The root's discovery links survive, and the error head adds no structured data
@@ -176,16 +175,13 @@ it("a page whose data is unavailable publishes its own fallback beside the site-
   assert.strictEqual(document.scripts.length, 0);
 });
 
-it("the not-found head and the not-found page tell a crawler and a visitor the same story", () => {
-  // Both surfaces describe one document, and both read the same English source through the
-  // dictionary: a string re-authored on either side would hand the SERP summary one title and the
-  // reader another.
+it("the not-found head and the not-found page tell a crawler and a visitor the same story", async () => {
   for (const language of ["en", "pl"] as const) {
-    const head = notFoundHead(localizerFor(language));
-    const localize = translateFor(language);
+    const head = notFoundHead(testLocalizer(language));
+    const localize = testTranslate(language);
     const copy = { title: localize(NOT_FOUND_COPY.title), description: localize(NOT_FOUND_COPY.description) };
-    // The page reads its language from the GT provider, the same way the document shell hands it one
-    const page = renderToStaticMarkup(createElement(GTProvider, { locale: language, translations: {} }, createElement(NotFoundPage)));
+    const translations = await getTranslationsSnapshot(language);
+    const page = renderToStaticMarkup(createElement(GTProvider, { locale: language, translations }, createElement(NotFoundPage)));
 
     assert.include(JSON.stringify(head.meta), JSON.stringify({ title: BRANDED_TITLE(copy.title) }));
     assert.include(JSON.stringify(head.meta), JSON.stringify({ name: "description", content: copy.description }));

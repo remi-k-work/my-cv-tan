@@ -1,10 +1,12 @@
 // services, features, and other libraries
 import { Context, Effect, Layer, Option, Random, Schema, pipe } from "effect";
-import { experienceFromList, haveSameExperienceSlugs } from "@/features/experience/domain/helpers";
+import { getLocale } from "gt-tanstack-start";
+import { haveSameExperienceSlugs } from "@/features/experience/domain/helpers";
 import { ExperienceList } from "@/features/experience/domain/models";
 import { PageHighlightsList } from "@/features/data/domain/page-highlights";
 import { EducationList } from "@/features/education/domain/models";
-import { requestPreferredLanguage } from "./request-language";
+import { requireDataFrom } from "@/features/data/domain/required";
+import { preferredLanguageFromLocale } from "@/domain/language";
 
 // assets
 import pageTitlesEn from "@/assets/data/en/page-titles.json";
@@ -24,14 +26,11 @@ type LocalizedAsset<A> = Record<SiteLanguage, Option.Option<A>>;
 
 // Canonical routes are shared across locales, so a pair that decodes but names different paths
 // cannot be served safely: neither locale is published, because one language would 404 on a route
-// the other publishes; if one bundle never decoded, a valid partner remains available because its
-// reader never addresses the missing locale's routes; exported so the invariant is unit-testable
-// rather than only observable through a decode of the real assets
+// the other publishes; if one bundle never decoded, a valid partner remains available
 export const localizedExperienceAsset = <A extends ReadonlyArray<Pick<Experience, "slug">>>(
   english: Option.Option<A>,
   polish: Option.Option<A>
 ): LocalizedAsset<A> => {
-  // Both bundles decoded but disagree on the routes they publish, so neither can be served
   const disagrees = pipe(
     Option.zipWith(english, polish, (en, pl) => !haveSameExperienceSlugs(en, pl)),
     Option.getOrElse(() => false)
@@ -39,18 +38,14 @@ export const localizedExperienceAsset = <A extends ReadonlyArray<Pick<Experience
 
   if (disagrees) return { en: Option.none<A>(), pl: Option.none<A>() };
 
-  // Even without a cross-locale pair to compare, a decoded bundle must not publish ambiguous routes
   return {
     en: Option.filter(english, (experiences) => haveSameExperienceSlugs(experiences, experiences)),
     pl: Option.filter(polish, (experiences) => haveSameExperienceSlugs(experiences, experiences)),
   };
 };
 
-// The decoders are pure values, so they are built once at module scope and reused on every layer
-// construction — the same "build once, use many" the captcha session's sealed-value decoder follows.
-// `decodeOption` keeps compile-time checking where the imported JSON already matches the schema's
-// encoded type; the experience assets mix "e" and "p" entries, which widen to `string` on import,
-// so they need the decoder that accepts unknown input
+const requestPreferredLanguage = (override: Option.Option<SiteLanguage>): SiteLanguage =>
+  Option.getOrElse(override, () => preferredLanguageFromLocale(getLocale()));
 
 const decodePageHighlightsList = Schema.decodeOption(PageHighlightsList);
 const decodeExperienceList = Schema.decodeUnknownOption(ExperienceList);
@@ -58,27 +53,11 @@ const decodeEducationList = Schema.decodeOption(EducationList);
 
 export class Data extends Context.Service<Data>()("my-cv-v4-tan/features/data/services/Data", {
   make: Effect.sync(() => {
-    // Decode once at service construction; decoding to Option turns a malformed asset into None
-    // (missing data downstream) instead of failing the layer
-    const pageTitlesAsset = {
-      en: decodePageHighlightsList(pageTitlesEn),
-      pl: decodePageHighlightsList(pageTitlesPl),
-    };
-    const decodedExperienceAsset = {
-      en: decodeExperienceList(experienceEn),
-      pl: decodeExperienceList(experiencePl),
-    };
-    // Canonical routes are shared across locales, so a mismatched slug set cannot be served safely
-    const experienceAsset = localizedExperienceAsset(decodedExperienceAsset.en, decodedExperienceAsset.pl);
-    const educationAsset = {
-      en: decodeEducationList(educationEn),
-      pl: decodeEducationList(educationPl),
-    };
+    const pageTitlesAsset = { en: decodePageHighlightsList(pageTitlesEn), pl: decodePageHighlightsList(pageTitlesPl) };
+    const experienceAsset = localizedExperienceAsset(decodeExperienceList(experienceEn), decodeExperienceList(experiencePl));
+    const educationAsset = { en: decodeEducationList(educationEn), pl: decodeEducationList(educationPl) };
 
     const localized = <A>(language: Option.Option<SiteLanguage>, asset: LocalizedAsset<A>) => asset[requestPreferredLanguage(language)];
-
-    // Keep request-locale lookup inside the Effect: constructing an accessor outside a request and
-    // running it inside one must resolve the language from the execution context, not the constructor's
 
     // The visible page rotates only its eyebrow and intro; the heading is the page's stable identity
     const randomPageHighlights = (language: Option.Option<SiteLanguage>) =>
@@ -92,10 +71,11 @@ export class Data extends Context.Service<Data>()("my-cv-v4-tan/features/data/se
     const experienceList = (language: Option.Option<SiteLanguage>) => Effect.sync(() => localized(language, experienceAsset));
     const educationList = (language: Option.Option<SiteLanguage>) => Effect.sync(() => localized(language, educationAsset));
 
-    const experience = (slug: Experience["slug"], language: Option.Option<SiteLanguage>) =>
-      Effect.sync(() => Option.flatMap(localized(language, experienceAsset), (experiences) => experienceFromList(experiences, slug)));
+    // Required dataset accessors for machine-readable surfaces (failing with RequiredDataError by dataset name)
+    const requiredExperienceList = (language: SiteLanguage) => requireDataFrom(experienceList(Option.some(language)), "experience list");
+    const requiredEducationList = (language: SiteLanguage) => requireDataFrom(educationList(Option.some(language)), "education list");
 
-    return { randomPageHighlights, experienceList, educationList, experience } as const;
+    return { randomPageHighlights, experienceList, educationList, requiredExperienceList, requiredEducationList } as const;
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make);

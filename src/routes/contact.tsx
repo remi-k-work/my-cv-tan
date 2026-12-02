@@ -2,12 +2,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 // services, features, and other libraries
-import { useLocale } from "gt-tanstack-start";
-import { loaderContact } from "@/loaders/contact";
-import { routeHead } from "@/features/document-head/route-head";
+import { useMessages } from "gt-tanstack-start";
+import { loaderContact } from "@/loaders/pages";
+import { runRouteHead } from "@/features/document-head/run-head";
 import { contactHead } from "@/features/document-head/page-head";
-import { preferredLanguageFromLocale } from "@/domain/language";
-import { pageHeading } from "@/domain/pages";
 
 // components
 import { ContactForm } from "@/features/contact-me/ui/contact-form";
@@ -18,24 +16,26 @@ import { PageTitle } from "@/ui/page-title";
 
 // constants
 import { CONTACT_PATH } from "@/domain/constants";
+import { STATIC_PAGES } from "@/domain/pages";
 
 export const Route = createFileRoute("/contact")({
   loader: ({ abortController }) => loaderContact(abortController.signal),
   head: ({ loaderData, matches, match }) =>
-    routeHead({
+    runRouteHead({
       loaderData,
       matches,
       matchStatus: match.status,
       fallbackPath: CONTACT_PATH,
-      build: (_data, translation) => contactHead(translation),
+      build: (_data, localizer) => contactHead(localizer),
     }),
   component: ContactPage,
 });
 
 function ContactPage() {
+  const m = useMessages();
   const { randomPageHighlights } = Route.useLoaderData();
   const { eyebrow, intro } = randomPageHighlights[CONTACT_PATH];
-  const heading = pageHeading(CONTACT_PATH, preferredLanguageFromLocale(useLocale()));
+  const heading = m(STATIC_PAGES[CONTACT_PATH].copy.heading);
 
   return (
     <>

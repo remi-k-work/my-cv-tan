@@ -21,16 +21,16 @@ const errorHead = (title: string, description: string, links: Array<LinkTag>): P
   scripts: [],
 });
 
-// A data-unavailable (503) document for a route that is still named: it keeps that route's canonical
-export const unavailableHead = (pagePath: string, translation: Localizer): PageHead => {
-  const { translate } = translation;
+// An Unavailable fallback (503) for a route that is still named: it keeps that route's canonical
+export const unavailableHead = (pagePath: string, localizer: Localizer): PageHead => {
+  const { translate } = localizer;
 
   return errorHead(translate(UNAVAILABLE_COPY.title), translate(UNAVAILABLE_COPY.description), [canonicalLink(absoluteUrl(pagePath))]);
 };
 
-// A not-found (404) document with no route to name: it publishes no canonical
-export const notFoundHead = (translation: Localizer): PageHead => {
-  const { translate } = translation;
+// A Not-found fallback (404) with no route to name: it publishes no canonical
+export const notFoundHead = (localizer: Localizer): PageHead => {
+  const { translate } = localizer;
 
   return errorHead(translate(NOT_FOUND_COPY.title), translate(NOT_FOUND_COPY.description), []);
 };

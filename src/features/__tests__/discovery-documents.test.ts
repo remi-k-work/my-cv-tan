@@ -7,7 +7,8 @@ import { Route as RobotsRoute } from "@/routes/robots[.]txt";
 import { Route as SitemapRoute } from "@/routes/sitemap[.]xml";
 import { routeHandler, routeHandlers } from "@/testing/route-handlers";
 import { absoluteUrl, experiencePath } from "@/domain/urls";
-import { CONTENT_SIGNAL, LLMS_TXT_INDEX } from "@/domain/public-documents";
+import { CONTENT_SIGNAL } from "@/domain/constants";
+import { LLMS_TXT_INDEX } from "@/domain/links";
 import experienceEn from "@/assets/data/en/experience.json";
 import experiencePl from "@/assets/data/pl/experience.json";
 

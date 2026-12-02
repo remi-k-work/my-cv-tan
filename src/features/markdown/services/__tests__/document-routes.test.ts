@@ -7,7 +7,9 @@ import { Route as ExperienceMdRoute } from "@/routes/{$slug}[.]md";
 import { Route as HomeMdRoute } from "@/routes/index[.]md";
 import { routeHandler } from "@/testing/route-handlers";
 import { contactHead, educationHead, homeHead } from "@/features/document-head/page-head";
-import { localizerFor } from "@/lib/gt-translations";
+import { initializeTranslations, testLocalizer } from "@/testing/translations";
+
+await initializeTranslations();
 
 import experienceEn from "@/assets/data/en/experience.json";
 
@@ -60,9 +62,9 @@ it("a served twin's response canonical names the very page its frontmatter cites
 
 it("HTML heads advertise the single English Markdown twin and responses do not claim it is a localized HTML page", async () => {
   const pages = [
-    [homeHandler, (language: SiteLanguage) => homeHead({ experienceList: [], ...localizerFor(language) })],
-    [educationHandler, (language: SiteLanguage) => educationHead({ educationList: [], ...localizerFor(language) })],
-    [contactHandler, (language: SiteLanguage) => contactHead(localizerFor(language))],
+    [homeHandler, (language: SiteLanguage) => homeHead({ experienceList: [], ...testLocalizer(language) })],
+    [educationHandler, (language: SiteLanguage) => educationHead({ educationList: [], ...testLocalizer(language) })],
+    [contactHandler, (language: SiteLanguage) => contactHead(testLocalizer(language))],
   ] as const;
 
   for (const [handler, headFor] of pages) {

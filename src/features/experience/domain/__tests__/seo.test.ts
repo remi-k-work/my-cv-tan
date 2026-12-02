@@ -7,30 +7,14 @@ import { Option } from "effect";
 import { SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "../constants";
 import { experienceKeywords, experienceLinks, experienceScreenshot, experienceSection, experienceSeo } from "../seo";
 import { META_DESCRIPTION_LENGTH } from "@/domain/constants";
-import { localizerFor } from "@/lib/gt-translations";
-import { initializeTranslations } from "@/testing/translations";
-
-// types
-import type { Experience } from "../models";
+import { initializeTranslations, testLocalizer } from "@/testing/translations";
+import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 
 // The headline is dictionary source, so the Polish assertion below needs the primed translator
 await initializeTranslations();
 
-// A representative portfolio-kind experience for the SEO projection; kept local to this suite.
-const sampleExperience: Experience = {
-  type: "p",
-  slug: "sample-role",
-  year: "Mar 2026",
-  role: "Full-Stack Developer",
-  company: "Sample Co",
-  txt: "Built things with care.",
-  gitHubLink: "https://github.com/example/repo",
-  imageName: "01",
-  skillsUsed: ["TypeScript", "React"],
-};
-
 it("derives canonical, path, markdownPath, title and description from one experience", () => {
-  const seo = experienceSeo({ experience: sampleExperience, ...localizerFor("en") });
+  const seo = experienceSeo({ experience: sampleExperience, ...testLocalizer("en") });
 
   assert.strictEqual(seo.path, "/sample-role");
   assert.strictEqual(seo.canonical, "https://www.remiforge.dev/sample-role");
@@ -58,7 +42,7 @@ it("normalizes authored layout whitespace before publishing snippet metadata", (
       txt: "Built things\n\nwith\t care.  ",
       type: "e",
     },
-    ...localizerFor("en"),
+    ...testLocalizer("en"),
   });
 
   assert.strictEqual(seo.title, "Full-Stack Developer at Sample Co");
@@ -66,8 +50,8 @@ it("normalizes authored layout whitespace before publishing snippet metadata", (
 });
 
 it("localizes title and description for Polish", () => {
-  const en = experienceSeo({ experience: sampleExperience, ...localizerFor("en") });
-  const pl = experienceSeo({ experience: sampleExperience, ...localizerFor("pl") });
+  const en = experienceSeo({ experience: sampleExperience, ...testLocalizer("en") });
+  const pl = experienceSeo({ experience: sampleExperience, ...testLocalizer("pl") });
 
   // Same canonical/path regardless of language
   assert.strictEqual(en.canonical, pl.canonical);
@@ -80,7 +64,7 @@ it("localizes title and description for Polish", () => {
 });
 
 it("resolves screenshot facts when an image is published", () => {
-  const withShot = experienceSeo({ experience: sampleExperience, ...localizerFor("en") });
+  const withShot = experienceSeo({ experience: sampleExperience, ...testLocalizer("en") });
   assert.deepStrictEqual(Option.getOrThrow(withShot.screenshot), {
     src: "https://www.remiforge.dev/images/01-a.webp",
     mime: "image/webp",
@@ -90,7 +74,7 @@ it("resolves screenshot facts when an image is published", () => {
 
   const withoutShot = experienceSeo({
     experience: { ...sampleExperience, imageName: "" },
-    ...localizerFor("en"),
+    ...testLocalizer("en"),
   });
   assert.deepStrictEqual(withoutShot.screenshot, Option.none());
 });
@@ -114,7 +98,7 @@ it("experienceScreenshot resolves verified WebP facts and ignores an unpublished
 });
 
 it("encodes slugs consistently in path, canonical and markdownPath", () => {
-  const seo = experienceSeo({ experience: { ...sampleExperience, slug: "role (senior) & more" }, ...localizerFor("en") });
+  const seo = experienceSeo({ experience: { ...sampleExperience, slug: "role (senior) & more" }, ...testLocalizer("en") });
   const encoded = "/role%20%28senior%29%20%26%20more";
 
   assert.strictEqual(seo.path, encoded);

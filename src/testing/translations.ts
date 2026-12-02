@@ -1,17 +1,35 @@
-// Boots the GT runtime against the committed dictionaries and primes every language the site
-// serves, so a test that calls a synchronous `head()` or `localizedStaticPage` reads real copy instead
-// of the unprimed identity fallback a request's root loader is responsible for priming in production
-
 // services, features, and other libraries
+import { Effect } from "effect";
 import { initializeGT } from "gt-tanstack-start";
 import gtConfig from "../../gt.config.json";
-import { loadTranslations, primeLocalizedCopy } from "@/lib/gt-translations";
+import { loadTranslations } from "@/lib/gt-translations";
+import { Translations } from "@/services/translations";
+import { RuntimeServer } from "@/lib/runtime-server";
+
+// types
+import type { SiteLanguage } from "@/domain/language";
+import type { Localizer, Translate } from "@/domain/models";
 
 // constants
 import { SITE_LANGUAGES } from "@/domain/language";
 
 initializeGT({ ...gtConfig, loadTranslations, _reload: () => {} });
 
-// Resolves and caches a translate for every served language; awaiting this once at the top of a test
-// module makes every later synchronous read observe the same dictionary a request would
-export const initializeTranslations = (): Promise<void> => Promise.all(SITE_LANGUAGES.map((language) => primeLocalizedCopy(language))).then(() => undefined);
+const cachedLocalizers = new Map<SiteLanguage, Localizer>();
+
+export const initializeTranslations = (): Promise<void> =>
+  RuntimeServer.runPromise(
+    Effect.forEach(SITE_LANGUAGES, (language) =>
+      Translations.use((translations) => translations.localizerFor(language)).pipe(
+        Effect.tap((localizer) => Effect.sync(() => cachedLocalizers.set(language, localizer)))
+      )
+    )
+  ).then(() => undefined);
+
+export const testLocalizer = (language: SiteLanguage): Localizer => {
+  const localizer = cachedLocalizers.get(language);
+  if (localizer === undefined) throw new Error(`initializeTranslations() must be awaited before testLocalizer("${language}")`);
+  return localizer;
+};
+
+export const testTranslate = (language: SiteLanguage): Translate => testLocalizer(language).translate;

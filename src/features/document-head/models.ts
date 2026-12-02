@@ -1,7 +1,7 @@
 // types
 import type { JsonLdScript } from "@/features/jsonld/models";
 import type { LinkTag } from "@/domain/links";
-import type { ImageFacts, PageIdentity } from "@/domain/models";
+import type { ImageFacts, Localizer, PageIdentity } from "@/domain/models";
 import type { ExperienceSection } from "@/features/experience/domain/models";
 
 export type MetaTag =
@@ -26,4 +26,20 @@ export interface SocialMetaInput extends PageIdentity {
   readonly image: SocialImage;
   readonly ogType?: "website" | "article";
   readonly articleSection?: ExperienceSection;
+}
+
+// The route statuses a TanStack match reports
+export type RouteStatus = "pending" | "success" | "error" | "notFound";
+
+// The slice of a TanStack match chain the head resolvers read. `_notFound` is router-private, but
+// it is the only signal available when a loader throws notFound()
+export type MatchChain = ReadonlyArray<{ readonly loaderData?: unknown; readonly status?: RouteStatus; readonly _notFound?: boolean }>;
+
+// Everything one route's head() hands the shared resolver
+export interface RouteHeadSpec<TData> {
+  readonly loaderData: TData;
+  readonly matches: MatchChain;
+  readonly matchStatus: RouteStatus;
+  readonly fallbackPath: string;
+  readonly build: (loaderData: NonNullable<TData>, localizer: Localizer) => PageHead;
 }

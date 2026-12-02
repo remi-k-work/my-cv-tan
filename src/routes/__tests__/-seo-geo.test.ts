@@ -12,10 +12,9 @@ import { STATIC_PAGES } from "@/domain/pages";
 import { INDEXABLE_ROBOTS, NEGOTIATED_DOCUMENT_CACHE, NOINDEX_FOLLOW } from "@/lib/http";
 import { HOME_PATH } from "@/domain/constants";
 import { pageHighlights, sampleEducation, samplePortfolio } from "@/testing/fixtures";
-import { initializeTranslations } from "@/testing/translations";
-import { translateFor } from "@/lib/gt-translations";
+import { initializeTranslations, testTranslate } from "@/testing/translations";
 import type { PageHead } from "@/features/document-head/models";
-import type { MatchChain, RouteStatus } from "@/features/document-head/route-head";
+import type { MatchChain, RouteStatus } from "@/features/document-head/models";
 
 // Route heads resolve static copy synchronously through the primed dictionary; the root loader
 // primes it in production, so the test primes both languages before calling any head()
@@ -71,7 +70,7 @@ it("the index route builds home and detail heads from their respective loader pa
     home.links.find(({ rel }) => rel === "canonical"),
     { rel: "canonical", href: HOME_URL }
   );
-  assert.include(JSON.stringify(home.meta), JSON.stringify({ title: BRANDED_TITLE(translateFor("pl")(STATIC_PAGES[HOME_PATH].copy.title)) }));
+  assert.include(JSON.stringify(home.meta), JSON.stringify({ title: BRANDED_TITLE(testTranslate("pl")(STATIC_PAGES[HOME_PATH].copy.title)) }));
 
   const detail = await headOf(IndexRoute, {
     loaderData: { type: "item", experience: samplePortfolio },

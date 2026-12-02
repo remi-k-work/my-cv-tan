@@ -2,7 +2,7 @@
 
 import { assert, it } from "@effect/vitest";
 import { documentHeaders, INDEXABLE_ROBOTS, NEGOTIATED_DOCUMENT_CACHE, NOINDEX_FOLLOW } from "../http";
-import { CONTENT_SIGNAL } from "@/domain/public-documents";
+import { CONTENT_SIGNAL } from "@/domain/constants";
 
 it("document headers carry the reuse signal, AI-index advertisements and language negotiation", () => {
   const polish = documentHeaders("pl");

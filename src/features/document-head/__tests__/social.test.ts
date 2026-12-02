@@ -9,8 +9,7 @@ import { SocialImage, SocialMetaInput } from "../models";
 import { LANGUAGE, metaTagsOf, tagContent } from "./readers";
 import type { SiteLanguage } from "@/domain/language";
 import { SITE_LANGUAGE_NAMES } from "@/domain/language";
-import { translateFor } from "@/lib/gt-translations";
-import { initializeTranslations } from "@/testing/translations";
+import { initializeTranslations, testTranslate } from "@/testing/translations";
 
 // The global image alt reads the primed dictionary, so prime both languages before asserting it
 await initializeTranslations();
@@ -107,7 +106,7 @@ it("socialMeta publishes Twitter Card tags with the same page-specific image as 
   // X supports WebP, so a detail card can use its relevant screenshot instead of a generic banner
   assert.strictEqual(tagContent(tags, "name", "twitter:image"), image.src);
   assert.strictEqual(tagContent(tags, "name", "twitter:image:alt"), image.alt);
-  assert.strictEqual(globalSocialImage(translateFor("pl")).alt, "Kolaż portfolio przedstawiający umiejętności tworzenia stron i zrzuty projektów");
+  assert.strictEqual(globalSocialImage(testTranslate("pl")).alt, "Kolaż portfolio przedstawiający umiejętności tworzenia stron i zrzuty projektów");
 });
 
 it("the Open Graph locale vocabulary names one locale per supported language", () => {

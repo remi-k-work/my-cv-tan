@@ -20,7 +20,7 @@ import { indexLines } from "@/features/markdown/index-entries";
 import type { ExperienceList } from "@/features/experience/domain/models";
 
 // constants
-import { DOWNLOADABLE_DOCUMENTS } from "@/domain/public-documents";
+import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import {
   CONTACT_EMAIL,
   HOME_COUNTRY,
@@ -63,8 +63,6 @@ const PROFILES_SECTION = mdTitledSection("Profiles", mdBulletList(mdProfileLinks
 
 const experienceIndexSection = (title: string, experiences: ExperienceList) =>
   Array.match(experiences, {
-    // An empty file list has no discovery value; omit its section rather than publishing a bullet
-    // without the link every llms.txt file-list item requires
     onEmpty: () => "",
     onNonEmpty: () => mdTitledSection(title, indexLines(experiences)),
   });

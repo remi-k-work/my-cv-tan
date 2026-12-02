@@ -3,14 +3,12 @@ import { createFileRoute } from "@tanstack/react-router";
 
 // services, features, and other libraries
 import { Option } from "effect";
-import { useGT, useLocale } from "gt-tanstack-start";
-import { loaderIndex } from "@/loaders/index";
-import { routeHead } from "@/features/document-head/route-head";
+import { useGT, useMessages } from "gt-tanstack-start";
+import { loaderIndex } from "@/loaders/pages";
+import { runRouteHead } from "@/features/document-head/run-head";
 import { experienceHead, homeHead } from "@/features/document-head/page-head";
-import { experienceHeadline, partitionExperiences } from "@/features/experience/domain/helpers";
+import { experienceHeadlineWith, partitionExperiences } from "@/features/experience/domain/helpers";
 import { experiencePath } from "@/domain/urls";
-import { preferredLanguageFromLocale } from "@/domain/language";
-import { pageHeading } from "@/domain/pages";
 
 // components
 import { PageTitle } from "@/ui/page-title";
@@ -26,32 +24,25 @@ import type { Experience, ExperienceList } from "@/features/experience/domain/mo
 
 // constants
 import { HOME_PATH } from "@/domain/constants";
+import { STATIC_PAGES } from "@/domain/pages";
 
 export const Route = createFileRoute("/{-$slug}")({
   notFoundComponent: NotFoundPage,
   loader: ({ params, abortController }) => loaderIndex(Option.fromNullishOr(params.slug), abortController.signal),
   head: ({ loaderData, matches, match, params }) =>
-    routeHead({
+    runRouteHead({
       loaderData,
       matches,
       matchStatus: match.status,
       fallbackPath: params.slug ? experiencePath(params.slug) : HOME_PATH,
-      build: (data, translation) => {
-        // The loader resolves either an item or a list; both branches produce a full head.
-        if (data.type === "item") return experienceHead({ experience: data.experience, ...translation });
-        return homeHead({ experienceList: data.experienceList, ...translation });
+      build: (data, localizer) => {
+        if (data.type === "item") return experienceHead({ experience: data.experience, ...localizer });
+        return homeHead({ experienceList: data.experienceList, ...localizer });
       },
     }),
   component: IndexRoutePage,
 });
 
-// The route renders one of two distinct pages: the home list (two sliders plus the details
-// overlay) or a single experience detail page; each page owns its full output, so this
-// dispatcher only decides which page to render
-//
-// The page components are declared at module scope (not nested inside IndexRoutePage) so that
-// re-rendering the route never recreates their component types and forces their subtrees to
-// remount — which would reset carousel position, scroll, and focus
 function IndexRoutePage() {
   const loaderData = Route.useLoaderData();
 
@@ -59,13 +50,12 @@ function IndexRoutePage() {
   return <ExperienceItemPage experience={loaderData.experience} />;
 }
 
-// Homepage list: two experience sliders and the overlay that opens a project's details
 function HomeListPage({ pageHighlights, experienceList }: { pageHighlights: PageHighlights; experienceList: ExperienceList }) {
   const gt = useGT();
+  const m = useMessages();
   const { eyebrow, intro } = pageHighlights[HOME_PATH];
-  const heading = pageHeading(HOME_PATH, preferredLanguageFromLocale(useLocale()));
+  const heading = m(STATIC_PAGES[HOME_PATH].copy.heading);
 
-  // Same one-pass split the home JSON-LD collections use, so UI and structured data group identically
   const [employmentHistory, portfolioProjects] = partitionExperiences(experienceList);
 
   return (
@@ -75,17 +65,14 @@ function HomeListPage({ pageHighlights, experienceList }: { pageHighlights: Page
         <SliderPanel title={gt("Experience")} experienceList={employmentHistory} />
         <SliderPanel title={gt("Portfolio Projects")} experienceList={portfolioProjects} />
       </PageGrid>
-      {/* Overlay opened by intercepting the "more info" link: no navigation, so the sliders above stay mounted and keep their position */}
       <ExperienceDetailsModal />
     </>
   );
 }
 
-// Single experience detail page, reached from the "more info" link on a slide
 function ExperienceItemPage({ experience }: { experience: Experience }) {
-  const locale = useLocale();
-  const headline = experienceHeadline(experience, preferredLanguageFromLocale(locale));
+  const m = useMessages();
+  const headline = experienceHeadlineWith(m, experience);
 
-  // The visible page title matches the identity used by its head, JSON-LD and Markdown twin.
   return <ExperienceDetails experience={experience} heading={headline} headingLevel={1} />;
 }

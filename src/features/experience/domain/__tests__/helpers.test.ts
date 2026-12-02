@@ -1,8 +1,9 @@
 // services, features, and other libraries
 import { assert, describe, it } from "@effect/vitest";
+import { Option } from "effect";
 
 // domain
-import { excerpt, experienceImagePath, haveSameExperienceSlugs, isEmployment } from "../helpers";
+import { experienceFromList, excerpt, experienceImagePath, haveSameExperienceSlugs, isEmployment } from "../helpers";
 
 // constants
 import { EXCERPT_SUFFIX } from "../constants";
@@ -69,4 +70,21 @@ describe("experienceImagePath", () => {
     assert.strictEqual(experienceImagePath("01", "a"), "/images/01-a.webp");
     assert.strictEqual(experienceImagePath("shot/name?dark#crop", "b"), "/images/shot%2Fname%3Fdark%23crop-b.webp");
   });
+});
+
+it("experienceFromList locates an experience by slug", () => {
+  const sample = {
+    type: "e" as const,
+    slug: "sample-role",
+    year: "2026",
+    role: "Dev",
+    company: "Co",
+    txt: "Work.",
+    imageName: "01",
+    skillsUsed: ["TS"] as [string, ...Array<string>],
+  };
+
+  assert.deepStrictEqual(experienceFromList([], "missing"), Option.none());
+  assert.deepStrictEqual(experienceFromList([sample], "missing"), Option.none());
+  assert.deepStrictEqual(experienceFromList([sample], "sample-role"), Option.some(sample));
 });

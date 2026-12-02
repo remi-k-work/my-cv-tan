@@ -4,14 +4,13 @@ import { RpcData } from "./requests";
 import { Data } from "@/features/data/services/data";
 import { makeRpcHandler } from "@/services/rpc";
 
-// Every handler resolves its language from the request (see requestPreferredLanguage), so the
+// Every handler resolves its language from the request (see Data), so the
 // service is acquired once and each handler only picks a method off it
 const RpcDataLayer = RpcData.toLayer(
   Effect.map(Data, (data) => ({
     randomPageHighlights: () => data.randomPageHighlights(Option.none()),
     experienceList: () => data.experienceList(Option.none()),
     educationList: () => data.educationList(Option.none()),
-    experience: ({ slug }) => data.experience(slug, Option.none()),
   }))
 ).pipe(Layer.provide(Data.layer));
 

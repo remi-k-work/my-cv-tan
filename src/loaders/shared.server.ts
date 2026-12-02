@@ -6,12 +6,12 @@ import { Effect, Option } from "effect";
 import { getLocale } from "gt-tanstack-start";
 import { RuntimeServer } from "@/lib/runtime-server";
 import { Data } from "@/features/data/services/data";
-import { markHtmlDataUnavailable } from "@/features/data/http/html-response";
+import { HtmlOutage } from "@/features/data/services/html-outage";
 import { preferredLanguageFromLocale } from "@/domain/language";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
-import type { PageData } from "./page-data";
+import type { PageData } from "./pages";
 
 // Binds the Data service to one language, producing the same Effect-valued surface the RPC client exposes
 const fromData = (data: Data["Service"], language: SiteLanguage): PageData => ({
@@ -20,18 +20,19 @@ const fromData = (data: Data["Service"], language: SiteLanguage): PageData => ({
   educationList: data.educationList(Option.some(language)),
 });
 
-// Runs a server loader against the shared services, logging failures before rejecting
+// Runs a server loader against the shared services, logging failures and marking HTML outages before rejecting
 export const serverLoader = <A, E>(use: (source: PageData) => Effect.Effect<A, E>, signal?: AbortSignal) => {
   const request = getRequest();
 
   return RuntimeServer.runPromise(
-    Effect.flatMap(Data, (data) => use(fromData(data, preferredLanguageFromLocale(getLocale())))).pipe(
-      Effect.tapError((error) =>
-        // A failed dataset must also downgrade the rendered HTML response to a non-cacheable 503,
-        // even if logging the original failure is interrupted or defects
-        Effect.logError(error).pipe(Effect.ensuring(Effect.sync(() => markHtmlDataUnavailable(request, error))))
-      )
-    ),
+    Effect.gen(function* () {
+      const data = yield* Data;
+      const outage = yield* HtmlOutage;
+
+      return yield* use(fromData(data, preferredLanguageFromLocale(getLocale()))).pipe(
+        Effect.tapError((error) => Effect.logError(error).pipe(Effect.ensuring(outage.mark(request, error))))
+      );
+    }),
     { signal }
   );
 };

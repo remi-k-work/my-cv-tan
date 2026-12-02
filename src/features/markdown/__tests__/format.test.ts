@@ -5,7 +5,6 @@ import {
   mdBody,
   mdBulletList,
   mdDocument,
-  MD_EMPTY_MARKER,
   mdHeading,
   mdDocumentLinks,
   mdFact,
@@ -15,6 +14,7 @@ import {
   mdQuote,
   mdTitledSection,
 } from "../format";
+import { MD_EMPTY_MARKER } from "../constants";
 import { homeTwin, sampleEmployment } from "@/testing/fixtures";
 import { twinDocument } from "../format";
 import type { MarkdownTwin } from "../models";
@@ -254,7 +254,7 @@ it("experience twin links percent-encode parentheses that would otherwise close 
   // encodeURIComponent leaves "(" and ")" raw, but Markdown reads ")" as the end of a link
   // destination, so every slug-derived path is percent-encoded before it is embedded.
   const experience = { ...sampleEmployment, slug: "role (senior)" };
-  const home = homeTwin({ experienceList: [experience] });
+  const home = homeTwin([experience]);
   assert.include(home, "(https://www.remiforge.dev/role%20%28senior%29.md)");
 });
 

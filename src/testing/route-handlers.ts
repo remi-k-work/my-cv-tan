@@ -1,5 +1,5 @@
-// A TanStack server route binds one handler for both GET and HEAD; the route object is the public
-// surface, so a test can exercise the real document wrapper without a feature re-exporting handlers
+// services, features, and other libraries
+import { Predicate } from "effect";
 
 export type DocumentHandler = (event: { readonly request: Request }) => Promise<Response>;
 
@@ -12,12 +12,12 @@ interface ServerRoute {
 }
 
 const methodHandler = (handlers: unknown, method: "GET" | "HEAD"): DocumentHandler => {
-  if (typeof handlers !== "object" || handlers === null || !(method in handlers)) {
+  if (!Predicate.isObject(handlers) || !(method in handlers)) {
     throw new Error(`route must bind a ${method} handler`);
   }
 
   const handler: unknown = handlers[method as keyof typeof handlers];
-  if (typeof handler !== "function") throw new Error(`route ${method} handler must be a function`);
+  if (!Predicate.isFunction(handler)) throw new Error(`route ${method} handler must be a function`);
 
   return handler as DocumentHandler;
 };

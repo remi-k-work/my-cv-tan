@@ -1,14 +1,14 @@
 // services, features, and other libraries
-import { Array, Option, Record, String, pipe } from "effect";
-import { aiIndexLinkHeader, canonicalLink, joinLinkHeader, AI_INDEX_LINK_HEADER, AI_INDEX_LINKS } from "@/domain/links";
+import { Array, Option, Predicate, Record, String } from "effect";
+import { aiIndexLinkHeader, canonicalLink, joinLinkHeader, AI_INDEX_LINK_HEADER, AI_INDEX_LINKS, SITEMAP_INDEX } from "@/domain/links";
+import { absoluteUrl } from "@/domain/urls";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
 
 // constants
-import { CONTENT_SIGNAL, SITEMAP_INDEX } from "@/domain/public-documents";
+import { CONTENT_SIGNAL } from "@/domain/constants";
 import { DEFAULT_LANGUAGE } from "@/domain/language";
-import { absoluteUrl } from "@/domain/urls";
 
 // Response directives
 // Locale- and cookie-negotiated HTML must revalidate privately instead of relying on heuristic shared caching
@@ -17,8 +17,7 @@ export const NEGOTIATED_DOCUMENT_CACHE = "private, no-cache";
 export const NOINDEX_FOLLOW = "noindex, follow";
 
 // How long a crawler should wait before retrying a temporarily unavailable resource; a failure is
-// never cached, so a retry is the only way a fetcher can recover; naming a short delay keeps it from
-// hammering the origin while still returning promptly if the data-layer outage was momentary
+// never cached, so a retry is the only way a fetcher can recover
 export const RETRY_AFTER = "300";
 
 // Robots directive permitting full snippets and large previews for indexable pages
@@ -35,8 +34,8 @@ export const CACHEABLE_HEADERS = { "Cache-Control": "public, max-age=3600, stale
 
 const NOINDEX_HEADERS = { "X-Robots-Tag": NOINDEX_FOLLOW } as const;
 const CACHEABLE_NOINDEX_HEADERS = { ...CACHEABLE_HEADERS, ...NOINDEX_HEADERS } as const;
-export const UNAVAILABLE_HEADERS = { "Cache-Control": NO_STORE, ...NOINDEX_HEADERS } as const;
-export const SERVICE_UNAVAILABLE_HEADERS = { ...UNAVAILABLE_HEADERS, "Retry-After": RETRY_AFTER } as const;
+const UNAVAILABLE_HEADERS = { "Cache-Control": NO_STORE, ...NOINDEX_HEADERS } as const;
+const SERVICE_UNAVAILABLE_HEADERS = { ...UNAVAILABLE_HEADERS, "Retry-After": RETRY_AFTER } as const;
 
 const TXT_HEADERS = { ...BASE_HEADERS, "Content-Type": "text/plain; charset=utf-8", "Content-Language": DEFAULT_LANGUAGE } as const;
 const SITEMAP_HEADERS = { ...SHARED_HEADERS, "Content-Type": "application/xml; charset=utf-8", "Content-Language": DEFAULT_LANGUAGE } as const;
@@ -44,14 +43,7 @@ const SITEMAP_UNAVAILABLE_XML = '<?xml version="1.0" encoding="UTF-8"?><error>Si
 
 // Omits empty or absent optional headers rather than emitting blank header values on the wire
 const optionalHeader = (name: string, value: string | undefined): Readonly<Record<string, string>> =>
-  pipe(
-    Option.fromUndefinedOr(value),
-    Option.filter(String.isNonEmpty),
-    Option.match({
-      onNone: Record.empty<string, string>,
-      onSome: (headerValue) => ({ [name]: headerValue }),
-    })
-  );
+  Predicate.isString(value) && String.isNonEmpty(value) ? { [name]: value } : Record.empty();
 
 const txtHeaders = (contentLocation?: string) => ({ ...TXT_HEADERS, ...optionalHeader("Link", aiIndexLinkHeader(contentLocation)) });
 
@@ -66,16 +58,16 @@ export const documentHeaders = (language: SiteLanguage, robots: string = INDEXAB
   }) as const;
 
 // Cache policy belongs to each response's success/failure envelope, not this shared base
-export const SOURCE_DOCUMENT_HEADERS = {
+const SOURCE_DOCUMENT_HEADERS = {
   ...SHARED_HEADERS,
   "X-Robots-Tag": INDEXABLE_ROBOTS,
   "Content-Language": DEFAULT_LANGUAGE,
 } as const;
 
-export const locationHeader = (contentLocation?: string): Readonly<Record<string, string>> => optionalHeader("Content-Location", contentLocation);
+const locationHeader = (contentLocation?: string): Readonly<Record<string, string>> => optionalHeader("Content-Location", contentLocation);
 
 // Response envelopes
-export const responseEnvelope = (status: 200 | 404 | 503, body: string, headers: Readonly<Record<string, string>>) => new Response(body, { status, headers });
+const responseEnvelope = (status: 200 | 404 | 503, body: string, headers: Readonly<Record<string, string>>) => new Response(body, { status, headers });
 const txtEnvelope = (status: 200 | 503, body: string, policyHeaders: Readonly<Record<string, string>>, contentLocation?: string) =>
   responseEnvelope(status, body, { ...txtHeaders(contentLocation), ...policyHeaders, ...locationHeader(contentLocation) });
 const sitemapEnvelope = (status: 200 | 503, xml: string, policyHeaders: Readonly<Record<string, string>>) =>
@@ -86,7 +78,7 @@ export const txtUnavailableResponse = (body: string, contentLocation?: string) =
 export const sitemapResponse = (xml: string) => sitemapEnvelope(200, xml, CACHEABLE_NOINDEX_HEADERS);
 export const sitemapUnavailableResponse = () => sitemapEnvelope(503, SITEMAP_UNAVAILABLE_XML, SERVICE_UNAVAILABLE_HEADERS);
 
-// Markdown twins are fixed English source documents, whatever language the visitor prefers
+// Twins are fixed English source documents, whatever language the visitor prefers
 const MD_CONTENT_TYPE = "text/markdown; charset=utf-8";
 
 const markdownHeaders = (links: string) => ({
@@ -113,7 +105,7 @@ const mdFailureResponse = (body: string, status: 404 | 503, contentLocation?: st
     ...locationHeader(contentLocation),
   });
 
-const markdownLocation = (markdownPath: Option.Option<string>) => pipe(markdownPath, Option.map(absoluteUrl), Option.getOrUndefined);
+const markdownLocation = (markdownPath: Option.Option<string>) => (Option.isSome(markdownPath) ? absoluteUrl(markdownPath.value) : undefined);
 export const mdNotFoundResponse = (body: string, markdownPath: Option.Option<string>) => mdFailureResponse(body, 404, markdownLocation(markdownPath));
 
 // A retryable error still names the source document the crawler requested

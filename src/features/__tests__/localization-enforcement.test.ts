@@ -5,7 +5,7 @@
 
 // services, features, and other libraries
 import { assert, describe, it } from "@effect/vitest";
-import { Option } from "effect";
+import { Option, Record } from "effect";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, sep } from "node:path";
 import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/page-head";
@@ -15,12 +15,11 @@ import { twinDocument } from "@/features/markdown/format";
 import { mdNotFoundResponse, mdResponse, mdUnavailableResponse, documentHeaders, sitemapResponse, txtResponse } from "@/lib/http";
 import { buildLlmsTxt } from "@/features/discovery/llms";
 import { buildSitemapXml } from "@/features/discovery/sitemap";
-import { translateFor, localizerFor } from "@/lib/gt-translations";
-import { experienceHeadline, experienceHeadlineSource } from "@/features/experience/domain/helpers";
-import { experienceSourceSeo } from "@/features/experience/domain/seo";
-import { STATIC_PAGES, STATIC_PAGE_PATHS, sourceStaticPage } from "@/domain/pages";
+import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
+import { experienceHeadlineWith, sourceExperienceHeadline } from "@/features/experience/domain/helpers";
+import { sourceExperienceSeo } from "@/features/experience/domain/seo";
+import { STATIC_PAGES, sourceStaticPage } from "@/domain/pages";
 import { DEFAULT_LANGUAGE, SITE_LANGUAGES } from "@/domain/language";
-import { initializeTranslations } from "@/testing/translations";
 import { sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 
 // types
@@ -39,9 +38,9 @@ const ENGLISH_SENTINELS = ["Web Developer", "Web Development", "Passionate, self
 const POLISH_SENTINELS = ["Programista Stron Internetowych", "Tworzenie Stron Internetowych", "Rzeszów, Polska"] as const;
 
 const plHeads: Readonly<Record<PagePath, PageHead>> = {
-  "/": homeHead({ experienceList: [], ...localizerFor("pl") }),
-  "/education": educationHead({ educationList: [], ...localizerFor("pl") }),
-  "/contact": contactHead({ ...localizerFor("pl") }),
+  "/": homeHead({ experienceList: [], ...testLocalizer("pl") }),
+  "/education": educationHead({ educationList: [], ...testLocalizer("pl") }),
+  "/contact": contactHead({ ...testLocalizer("pl") }),
 };
 
 // Production modules only: a feature's own tests may translate freely, because comparing languages
@@ -64,7 +63,7 @@ describe("a Polish document is Polish all the way through", () => {
   it("the sentinels are real: they do appear when the language is English", () => {
     // Guards the checks below from going vacuous if an identity source is renamed: the same head in
     // English must carry every English sentinel and none of the Polish ones
-    const english = JSON.stringify(homeHead({ experienceList: [], ...localizerFor("en") }));
+    const english = JSON.stringify(homeHead({ experienceList: [], ...testLocalizer("en") }));
 
     for (const sentinel of ENGLISH_SENTINELS) assert.include(english, sentinel);
     for (const sentinel of POLISH_SENTINELS) assert.notInclude(english, sentinel);
@@ -80,7 +79,7 @@ describe("a Polish document is Polish all the way through", () => {
   });
 
   it("an experience head is localized while the project's own words stay as authored", () => {
-    const head = experienceHead({ experience: sampleEmployment, ...localizerFor("pl") });
+    const head = experienceHead({ experience: sampleEmployment, ...testLocalizer("pl") });
     const serialized = JSON.stringify(head);
 
     for (const sentinel of ENGLISH_SENTINELS) assert.notInclude(serialized, sentinel);
@@ -92,8 +91,8 @@ describe("a Polish document is Polish all the way through", () => {
   it("interpolated experience copy resolves through the dictionary in both languages", () => {
     // The headline and image alt carry authored data inside a dictionary sentence. Both languages
     // must render the sentence, interpolate the data, and never leak the raw `{placeholder}` template
-    const en = JSON.stringify(experienceHead({ experience: samplePortfolio, ...localizerFor("en") }));
-    const pl = JSON.stringify(experienceHead({ experience: samplePortfolio, ...localizerFor("pl") }));
+    const en = JSON.stringify(experienceHead({ experience: samplePortfolio, ...testLocalizer("en") }));
+    const pl = JSON.stringify(experienceHead({ experience: samplePortfolio, ...testLocalizer("pl") }));
 
     for (const serialized of [en, pl]) {
       assert.include(serialized, samplePortfolio.role);
@@ -109,30 +108,30 @@ describe("a Polish document is Polish all the way through", () => {
 
   it("the error heads are localized too, and publish no structured data", () => {
     for (const language of SITE_LANGUAGES) {
-      for (const head of [notFoundHead(localizerFor(language)), unavailableHead("/contact", localizerFor(language))]) {
+      for (const head of [notFoundHead(testLocalizer(language)), unavailableHead("/contact", testLocalizer(language))]) {
         assert.deepStrictEqual(head.scripts, [], "an error document must publish no JSON-LD");
         assert.notInclude(JSON.stringify(head), "application/ld+json");
       }
     }
     // The error copy is dictionary source, so a Polish error document cannot fall back to English
-    assert.notInclude(JSON.stringify(notFoundHead(localizerFor("pl"))), "Not Found");
-    assert.notInclude(JSON.stringify(unavailableHead("/contact", localizerFor("pl"))), "Page unavailable");
+    assert.notInclude(JSON.stringify(notFoundHead(testLocalizer("pl"))), "Not Found");
+    assert.notInclude(JSON.stringify(unavailableHead("/contact", testLocalizer("pl"))), "Page unavailable");
   });
 });
 
 describe("the machine-readable surfaces stay English", () => {
   it("the Markdown twins publish the English source while the Polish dictionary is primed", () => {
     const twins: Readonly<Record<PagePath, string>> = {
-      "/": twinDocument(buildHomeMd({ experienceList: [] })),
-      "/education": twinDocument(buildEducationMd({ educationList: [] })),
-      "/contact": twinDocument(buildContactMd({})),
+      "/": twinDocument(buildHomeMd([])),
+      "/education": twinDocument(buildEducationMd([])),
+      "/contact": twinDocument(buildContactMd()),
     };
-    const polishLabels = STATIC_PAGE_PATHS.map((path) => translateFor("pl")(STATIC_PAGES[path].label));
+    const polishLabels = Record.keys(STATIC_PAGES).map((path) => testTranslate("pl")(STATIC_PAGES[path].label));
 
-    for (const path of STATIC_PAGE_PATHS) {
+    for (const path of Record.keys(STATIC_PAGES)) {
       const twin = twins[path];
       const source = sourceStaticPage(path);
-      const polish = translateFor("pl")(STATIC_PAGES[path].copy.heading);
+      const polish = testTranslate("pl")(STATIC_PAGES[path].copy.heading);
 
       assert.include(twin, `lang: ${JSON.stringify(DEFAULT_LANGUAGE)}`, `${path}: twin language`);
       assert.include(twin, `# ${source.heading}`, `${path}: English heading`);
@@ -146,13 +145,13 @@ describe("the machine-readable surfaces stay English", () => {
     // The lexical scan below proves the features do not call the translator; this proves the
     // projections they do call cannot resolve Polish. Both halves are needed: a feature can stop
     // calling `translateFor` and still accept a localized identity object from its caller.
-    const sourceHeadline = experienceHeadlineSource(samplePortfolio);
-    const polishHeadline = experienceHeadline(samplePortfolio, "pl");
+    const sourceHeadline = sourceExperienceHeadline(samplePortfolio);
+    const polishHeadline = experienceHeadlineWith(testTranslate("pl"), samplePortfolio);
     assert.notStrictEqual(sourceHeadline, polishHeadline, "the two headlines must differ for this test to mean anything");
 
     const documents = [
-      twinDocument(buildHomeMd({ experienceList: [samplePortfolio] })),
-      twinDocument(buildExperienceMd({ seo: experienceSourceSeo(samplePortfolio) })),
+      twinDocument(buildHomeMd([samplePortfolio])),
+      twinDocument(buildExperienceMd(sourceExperienceSeo(samplePortfolio))),
       buildLlmsTxt([samplePortfolio]),
       buildSitemapXml([samplePortfolio]),
     ];

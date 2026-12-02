@@ -1,16 +1,17 @@
+import { Record } from "effect";
 import { assert, it } from "@effect/vitest";
 import { AI_INDEX_PAGE_ENTRIES, indexLines, pageIndexEntry, twinLines } from "../index-entries";
-import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
+import { STATIC_PAGES } from "@/domain/pages";
 import { absoluteUrl } from "@/domain/urls";
 import { sampleEmployment } from "@/testing/fixtures";
 
 it("the catalogue declares every static page exactly once", () => {
   assert.deepStrictEqual(
     AI_INDEX_PAGE_ENTRIES.map(({ name }) => name),
-    STATIC_PAGE_PATHS.map((path) => STATIC_PAGES[path].label)
+    Record.keys(STATIC_PAGES).map((path) => STATIC_PAGES[path].label)
   );
 
-  for (const path of STATIC_PAGE_PATHS) {
+  for (const path of Record.keys(STATIC_PAGES)) {
     const entry = pageIndexEntry(path);
 
     assert.strictEqual(entry.name, STATIC_PAGES[path].label, `${path} name`);

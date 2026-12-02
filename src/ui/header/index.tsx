@@ -4,7 +4,7 @@ import { useLocation } from "@tanstack/react-router";
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
 import { useGT, useLocale } from "gt-tanstack-start";
-import { cvPdfHref } from "@/domain/public-documents";
+import { cvPdfHref } from "@/domain/downloads";
 import { preferredLanguageFromLocale } from "@/domain/language";
 
 // components
@@ -19,10 +19,6 @@ export function Header() {
   const locale = useLocale();
   const { pathname } = useLocation();
 
-  // Icons are hoisted to module scope (constants.tsx) and React keys are stable (href), so
-  // NavItems don't remount on re-render; NavItem isn't React.memo, so it re-renders whenever
-  // Header re-renders regardless — a useMemo here wouldn't prevent that, only avoid object
-  // allocation; inlining keeps the component simple without changing behavior
   const navItems = NAV_ITEMS(cvPdfHref(preferredLanguageFromLocale(locale)), gt);
 
   return (
