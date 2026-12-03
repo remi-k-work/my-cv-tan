@@ -17,10 +17,6 @@ const EXCERPT_SUFFIX_LENGTH = graphemes(EXCERPT_SUFFIX).length;
 // shared by route loaders and Twins so the lookup can never drift
 export const experienceFromList = (experienceList: ExperienceList, slug: string) => Array.findFirst(experienceList, (experience) => experience.slug === slug);
 
-// Employment or portfolio project — the one kind question the HTML head's article section, the
-// JSON-LD subject node, the Twin's fact type and the collection grouping all ask
-export const isEmployment = (experience: Pick<Experience, "type">) => experience.type === "e";
-
 // Localized records share canonical URLs, so every language must publish the same unique slugs
 export const hasUniqueSlugs = (experiences: ReadonlyArray<Pick<Experience, "slug">>) =>
   HashSet.size(HashSet.fromIterable(Array.map(experiences, ({ slug }) => slug))) === experiences.length;
@@ -37,19 +33,19 @@ export const haveSameExperienceSlugs = (left: ReadonlyArray<Pick<Experience, "sl
   );
 };
 
-// One-pass split of the mixed list into employment ("e") and portfolio projects ("p")
+// One-pass split of the mixed list into employment and portfolio projects
 export const partitionExperiences = (experienceList: ExperienceList) =>
-  Array.partition(experienceList, (experience) => (isEmployment(experience) ? Result.succeed(experience) : Result.fail(experience)));
+  Array.partition(experienceList, (experience) => (experience.kind === "employment" ? Result.succeed(experience) : Result.fail(experience)));
 
 const EMPLOYMENT_HEADLINE = msg("{role} at {company}");
 const PORTFOLIO_HEADLINE = msg("Portfolio project: {role}");
 
 // Keep headlines consistent across route metadata, JSON-LD, UI headings, and Twins; the English
 // source is the same function resolved through SOURCE_LOCALIZER
-export const experienceHeadline = (experience: Pick<Experience, "type" | "role" | "company">, localizer: Localizer) => {
+export const experienceHeadline = (experience: Pick<Experience, "kind" | "role" | "company">, localizer: Localizer) => {
   const { translate } = localizer;
 
-  return isEmployment(experience)
+  return experience.kind === "employment"
     ? translate(EMPLOYMENT_HEADLINE, { role: experience.role, company: experience.company })
     : translate(PORTFOLIO_HEADLINE, { role: experience.role });
 };

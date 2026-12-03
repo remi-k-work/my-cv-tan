@@ -1,7 +1,7 @@
 // services, features, and other libraries
 import { Array, Option, pipe } from "effect";
 import { msg } from "gt-i18n";
-import { isEmployment, partitionExperiences } from "@/features/experience/domain/helpers";
+import { partitionExperiences } from "@/features/experience/domain/helpers";
 import { experienceIdentity, experienceKeywords, experienceLinks } from "@/features/experience/domain/page-identity";
 import { inlineText } from "@/domain/helpers";
 import {
@@ -174,7 +174,7 @@ export const experienceJsonLd = ({
   screenshot,
 }: Localized<Pick<ExperiencePageIdentity, "experience" | "canonical" | "title" | "description" | "screenshot">>): JsonLdNodes => {
   const { role, company } = experience;
-  const employment = isEmployment(experience);
+  const employment = experience.kind === "employment";
   const subjectId = `${url}#${employment ? "organization-role" : "project"}`;
 
   const image = Option.isSome(screenshot) ? imageObject(screenshot.value) : undefined;

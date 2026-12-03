@@ -24,7 +24,7 @@ it("derives canonical, path, markdownPath, title and description from one experi
   assert.strictEqual(identity.language, "en");
   assert.deepStrictEqual(identity.experience, sampleExperience);
   assert.strictEqual(experienceSection(sampleExperience), "portfolio");
-  assert.strictEqual(experienceSection({ type: "e" }), "employment");
+  assert.strictEqual(experienceSection({ kind: "employment" }), "employment");
   assert.deepStrictEqual(experienceKeywords({ skillsUsed: ["TypeScript", " TypeScript\n ", "React"] }), ["TypeScript", "React"]);
   assert.deepStrictEqual(experienceLinks({ gitHubLink: "https://github.com/example/repo", liveLink: "javascript:alert(1)", videoLink: undefined }), {
     repository: Option.some("https://github.com/example/repo"),
@@ -40,7 +40,7 @@ it("normalizes authored layout whitespace before publishing snippet metadata", (
       role: "  Full-Stack\nDeveloper  ",
       company: "Sample\tCo",
       txt: "Built things\n\nwith\t care.  ",
-      type: "e",
+      kind: "employment",
     },
     testLocalizer("en")
   );

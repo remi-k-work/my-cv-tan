@@ -3,7 +3,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Option } from "effect";
 
 // domain
-import { experienceFromList, excerpt, experienceImagePath, haveSameExperienceSlugs, isEmployment } from "../helpers";
+import { experienceFromList, excerpt, experienceImagePath, haveSameExperienceSlugs } from "../helpers";
 
 // constants
 import { EXCERPT_SUFFIX } from "../constants";
@@ -56,15 +56,6 @@ describe("haveSameExperienceSlugs", () => {
   });
 });
 
-describe("isEmployment", () => {
-  it("names the kind the two experience types stand for", () => {
-    // The head's article section, the JSON-LD subject node and the twin's fact type all label one of
-    // the two kinds, so the label they read has to answer for both and for nothing else.
-    assert.isTrue(isEmployment({ type: "e" }));
-    assert.isFalse(isEmployment({ type: "p" }));
-  });
-});
-
 describe("experienceImagePath", () => {
   it("encodes the image name as one path segment and appends the requested frame", () => {
     assert.strictEqual(experienceImagePath("01", "a"), "/images/01-a.webp");
@@ -74,7 +65,7 @@ describe("experienceImagePath", () => {
 
 it("experienceFromList locates an experience by slug", () => {
   const sample = {
-    type: "e" as const,
+    kind: "employment" as const,
     slug: "sample-role",
     year: "2026",
     role: "Dev",

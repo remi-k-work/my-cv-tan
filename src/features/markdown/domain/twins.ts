@@ -1,6 +1,6 @@
 // services, features, and other libraries
 import { Array, Option, Record, String, pipe } from "effect";
-import { isEmployment, partitionExperiences } from "@/features/experience/domain/helpers";
+import { partitionExperiences } from "@/features/experience/domain/helpers";
 import { staticPage } from "@/domain/pages";
 import { experienceImageAlt, experienceKeywords, experienceLinks } from "@/features/experience/domain/page-identity";
 import { inlineText } from "@/domain/helpers";
@@ -176,7 +176,7 @@ export const buildExperienceMd = (identity: ExperiencePageIdentity): Twin => {
   return {
     facts: {
       ...twinIdentity(identity),
-      type: isEmployment(experience) ? "work-experience" : "project",
+      type: experience.kind === "employment" ? "work-experience" : "project",
       role: inlineText(role),
       company: inlineText(company),
       year: inlineText(year),

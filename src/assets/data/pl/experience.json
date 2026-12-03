@@ -1,6 +1,6 @@
 [
   {
-    "type": "e",
+    "kind": "employment",
     "slug": "benefit-finance",
     "year": "Marzec 2026",
     "role": "Programista Full-Stack",
@@ -24,7 +24,7 @@
   },
 
   {
-    "type": "e",
+    "kind": "employment",
     "slug": "artcom-cms",
     "year": "Styczeń 2025",
     "role": "Programista Full-Stack",
@@ -37,7 +37,7 @@
   },
 
   {
-    "type": "e",
+    "kind": "employment",
     "slug": "artcom-website",
     "year": "Listopad 2024",
     "role": "Programista React",
@@ -50,7 +50,7 @@
   },
 
   {
-    "type": "e",
+    "kind": "employment",
     "slug": "artcom-internship",
     "year": "Październik 2024",
     "role": "Staż",
@@ -71,7 +71,7 @@
   },
 
   {
-    "type": "e",
+    "kind": "employment",
     "slug": "break-time",
     "year": "Zbyt Długo",
     "role": "Prace Dorywcze",
@@ -82,7 +82,7 @@
   },
 
   {
-    "type": "e",
+    "kind": "employment",
     "slug": "syncro",
     "year": "2008, 2009",
     "role": "Programista .NET",
@@ -94,7 +94,7 @@
   },
 
   {
-    "type": "e",
+    "kind": "employment",
     "slug": "not-for-tourists",
     "year": "2005 — 2007",
     "role": "Konsultant Internetowy",
@@ -106,7 +106,7 @@
   },
 
   {
-    "type": "e",
+    "kind": "employment",
     "slug": "danceshopper",
     "year": "2002 — 2004",
     "role": "Programista Full-Stack",
@@ -118,7 +118,7 @@
   },
 
   {
-    "type": "p",
+    "kind": "portfolio",
     "slug": "wordle-overdrive",
     "year": "Czerwiec 2026",
     "role": "Wordle Overdrive",
@@ -143,7 +143,7 @@
   },
 
   {
-    "type": "p",
+    "kind": "portfolio",
     "slug": "total-recall-ai",
     "year": "Listopad 2025",
     "role": "Total Recall AI",
@@ -166,7 +166,7 @@
   },
 
   {
-    "type": "p",
+    "kind": "portfolio",
     "slug": "pixamory",
     "year": "Maj 2025",
     "role": "PixaMory",
@@ -180,7 +180,7 @@
   },
 
   {
-    "type": "p",
+    "kind": "portfolio",
     "slug": "noline-deli-manager",
     "year": "Czerwiec 2024",
     "role": "NoLine-Deli Manager",
@@ -202,7 +202,7 @@
   },
 
   {
-    "type": "p",
+    "kind": "portfolio",
     "slug": "noline-deli",
     "year": "Marzec 2024",
     "role": "NoLine-Deli",
@@ -224,7 +224,7 @@
   },
 
   {
-    "type": "p",
+    "kind": "portfolio",
     "slug": "word-wave",
     "year": "Luty 2024",
     "role": "Word Wave",
@@ -237,7 +237,7 @@
   },
 
   {
-    "type": "p",
+    "kind": "portfolio",
     "slug": "home-budget",
     "year": "Grudzień 2023",
     "role": "Home Budget",
@@ -250,7 +250,7 @@
   },
 
   {
-    "type": "p",
+    "kind": "portfolio",
     "slug": "my-cv",
     "year": "Październik 2023",
     "role": "My CV",

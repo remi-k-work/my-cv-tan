@@ -23,7 +23,7 @@ import type { Experience } from "@/features/experience/domain/models";
 // The employment sample exercises the richer narrative and employment headline every Markdown and
 // llms surface renders, so its `txt` carries the inline Markdown markers those tests assert.
 export const sampleEmployment: Experience = {
-  type: "e",
+  kind: "employment",
   slug: "sample-role",
   year: "Mar 2026",
   role: "Full-Stack Developer",
@@ -38,7 +38,7 @@ export const sampleEmployment: Experience = {
 // and the project headline the HTML head and sitemap surfaces assert.
 export const samplePortfolio: Experience = {
   ...sampleEmployment,
-  type: "p",
+  kind: "portfolio",
   txt: "Built things with care.",
 };
 

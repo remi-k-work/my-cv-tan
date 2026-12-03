@@ -3,7 +3,7 @@ import { Array, Option, String, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { inlineText } from "@/domain/helpers";
 import { absoluteUrl, experiencePath, experienceTwinPath, validatedHref } from "@/domain/urls";
-import { excerpt, experienceHeadline, experienceImagePath, isEmployment } from "./helpers";
+import { excerpt, experienceHeadline, experienceImagePath } from "./helpers";
 
 // types
 import type { ImageFacts, Localizer, Translate } from "@/domain/models";
@@ -34,7 +34,7 @@ const imageAltWith = (translate: Translate, title: string) => translate(SCREENSH
 export const experienceImageAlt = (title: string, localizer: Localizer) => imageAltWith(localizer.translate, title);
 
 // Single source of truth for experience section classification shared across Open Graph and JSON-LD
-export const experienceSection = (experience: Pick<Experience, "type">): ExperienceSection => (isEmployment(experience) ? "employment" : "portfolio");
+export const experienceSection = (experience: Pick<Experience, "kind">): ExperienceSection => experience.kind;
 
 // Normalizes whitespace before deduplicating so HTML JSON-LD keywords and Twin skills stay identical
 export const experienceKeywords = ({ skillsUsed }: Pick<Experience, "skillsUsed">): ReadonlyArray<string> =>

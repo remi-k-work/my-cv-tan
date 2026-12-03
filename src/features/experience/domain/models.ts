@@ -6,49 +6,31 @@ import type { ImageFacts, PageIdentity } from "@/domain/models";
 
 export type Experience = typeof Experience.Type;
 export type ExperienceList = typeof ExperienceList.Type;
-export type ExperienceSection = "employment" | "portfolio";
+export type ExperienceSection = Experience["kind"];
 
 // constants
-import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
-import { LLMS_TXT_INDEX, SITEMAP_INDEX } from "@/domain/links";
+import { HOME_PATH } from "@/domain/constants";
 import { STATIC_PAGES } from "@/domain/pages";
 
-// Derive reserved root-level slugs from the static pages and downloadable documents so adding
-// one cannot silently collide with the dynamic /{-$slug} route
-const RESERVED_SLUGS = new Set(
+// The grammar rejects every dotted asset, download, machine document, and the `.md` suffix; only
+// the dotless root names need an explicit reservation
+const RESERVED_ROOT_SLUGS = new Set(
   [
     ...Object.keys(STATIC_PAGES).map((path) => path.replace(/^\//, "")),
-    "index",
-    "exp",
-    ...DOWNLOADABLE_DOCUMENTS.map(({ path }) => path.replace(/^\//, "")),
-    LLMS_TXT_INDEX.name,
-    SITEMAP_INDEX.name,
-    "robots.txt",
-    "opengraph-image.jpg",
-    "avatar.jpg",
-    "icon.svg",
-    "layers.png",
-    "layers-2x.png",
-    "marker-icon.png",
-    "marker-icon-2x.png",
-    "marker-shadow.png",
-  ]
-    .filter(Boolean)
-    .map((slug) => slug.toLowerCase())
+    STATIC_PAGES[HOME_PATH].twinPath.replace(/^\//, "").replace(/\.md$/, ""),
+    "exp", // legacy redirect prefix
+  ].filter(Boolean)
 );
 
-// Root-level route names cannot be experience slugs, and a `.md` suffix would make an HTML
-// canonical resolve to the Markdown twin of a shorter slug
+// Root-level route names cannot be experience slugs; the grammar also rejects the `.md` suffix and
+// every name URL encoding cannot represent
 const ExperienceSlug = Schema.Trim.check(
-  Schema.isNonEmpty(),
-  Schema.isPattern(/^(?!\.{1,2}$)[\s\S]+$/u),
-  Schema.isPattern(/^[^\uD800-\uDFFF]+$/u),
-  Schema.isPattern(/^(?![\s\S]*\.md$)[\s\S]+$/iu),
-  Schema.makeFilter((slug: string) => !RESERVED_SLUGS.has(slug.toLowerCase()), { title: "non-reserved experience slug" })
+  Schema.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  Schema.makeFilter((slug: string) => !RESERVED_ROOT_SLUGS.has(slug), { title: "non-reserved experience slug" })
 );
 
 export const Experience = Schema.Struct({
-  type: Schema.Literals(["e", "p"]),
+  kind: Schema.Literals(["employment", "portfolio"]),
   slug: ExperienceSlug,
   year: Schema.Trim.check(Schema.isNonEmpty()),
   role: Schema.Trim.check(Schema.isNonEmpty()),

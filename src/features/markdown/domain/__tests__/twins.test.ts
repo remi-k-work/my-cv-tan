@@ -43,9 +43,9 @@ it("the home twin's two experience listings are one split: every experience exac
   // instead is how a listing could drop an entry, repeat one, or file it under the wrong kind
   // without the other section being able to notice.
   const experienceList: ExperienceList = [
-    { type: "e", slug: "job-a", year: "2024", role: "Dev", company: "Co", txt: "Work.", skillsUsed: ["TypeScript"], imageName: "" },
-    { type: "p", slug: "project-b", year: "2025", role: "Art", company: "Co", txt: "Play.", skillsUsed: ["React"], imageName: "" },
-    { type: "p", slug: "project-c", year: "2026", role: "Song", company: "Co", txt: "Sang.", skillsUsed: ["Effect"], imageName: "" },
+    { kind: "employment", slug: "job-a", year: "2024", role: "Dev", company: "Co", txt: "Work.", skillsUsed: ["TypeScript"], imageName: "" },
+    { kind: "portfolio", slug: "project-b", year: "2025", role: "Art", company: "Co", txt: "Play.", skillsUsed: ["React"], imageName: "" },
+    { kind: "portfolio", slug: "project-c", year: "2026", role: "Song", company: "Co", txt: "Sang.", skillsUsed: ["Effect"], imageName: "" },
   ];
   const md = homeTwin(experienceList);
 
@@ -53,10 +53,10 @@ it("the home twin's two experience listings are one split: every experience exac
   const employment = sectionOf("Experience");
   const projects = sectionOf("Portfolio Projects");
 
-  for (const { slug, type } of experienceList) {
+  for (const { slug, kind } of experienceList) {
     const twin = `](${`https://www.remiforge.dev/${slug}.md`})`;
-    const own = type === "e" ? employment : projects;
-    const other = type === "e" ? projects : employment;
+    const own = kind === "employment" ? employment : projects;
+    const other = kind === "employment" ? projects : employment;
 
     assert.include(own, twin, `${slug} is listed under its own kind`);
     assert.notInclude(other, twin, `${slug} is not filed under the other kind`);

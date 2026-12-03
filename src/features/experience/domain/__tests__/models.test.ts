@@ -1,14 +1,20 @@
 // services, features, and other libraries
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { assert, it } from "@effect/vitest";
 import { Option, Schema } from "effect";
 
 // domain
-import { Experience } from "../models";
+import { Experience, ExperienceList } from "../models";
+
+import experienceEn from "@/assets/data/en/experience.json";
+import experiencePl from "@/assets/data/pl/experience.json";
 
 const decodeExperience = Schema.decodeUnknownOption(Experience);
+const decodeExperienceList = Schema.decodeUnknownOption(ExperienceList);
 
 const experience = (slug: string) => ({
-  type: "p",
+  kind: "portfolio",
   slug,
   year: "2026",
   role: "Developer",
@@ -18,68 +24,59 @@ const experience = (slug: string) => ({
   skillsUsed: ["TypeScript"],
 });
 
-it("rejects route slugs that URL parsing would normalize to another page", () => {
-  for (const slug of [".", ".."]) {
-    assert.deepStrictEqual(decodeExperience(experience(slug)), Option.none());
+it("accepts lowercase kebab-case route slugs", () => {
+  for (const slug of ["artcom-cms", "wordle-overdrive", "a", "index-tools", "api-captcha"]) {
+    assert.isTrue(Option.isSome(decodeExperience(experience(slug))), `${slug} is a valid slug`);
   }
-
-  assert.isTrue(Option.isSome(decodeExperience(experience("..."))));
 });
 
-it("rejects slugs reserved by routes, public assets or the Markdown twin suffix", () => {
+it("rejects every root-level route name a slug could shadow", () => {
+  for (const slug of ["education", "contact", "index", "exp"]) {
+    assert.deepStrictEqual(decodeExperience(experience(slug)), Option.none(), `${slug} is reserved`);
+  }
+});
+
+it("rejects slugs the grammar excludes: dotted assets, suffixes, uppercase, spaces and non-ASCII", () => {
   for (const slug of [
-    "index",
-    "INDEX",
-    "education",
-    "CONTACT",
-    "exp",
-    "llms.txt",
-    "robots.txt",
-    "sitemap.xml",
     "opengraph-image.jpg",
     "avatar.jpg",
+    "icon.svg",
+    "layers.png",
     "my-cv.pdf",
     "my-cv-pl.pdf",
     "my-certificates.pdf",
-    "icon.svg",
-    "layers.png",
-    "layers-2x.png",
-    "marker-icon.png",
-    "marker-icon-2x.png",
-    "marker-shadow.png",
+    "llms.txt",
+    "robots.txt",
+    "sitemap.xml",
     "report.md",
-    "REPORT.MD",
-  ]) {
-    assert.deepStrictEqual(decodeExperience(experience(slug)), Option.none(), `${slug} is reserved`);
-  }
-
-  for (const slug of [
-    "education-tools",
-    "index-tools",
-    "report.mdx",
-    "api.captcha",
-    "api.rpc.data",
-    "api.captcha-project",
-    "api.rpc.data-export",
+    ".",
+    "..",
+    "...",
     "C# .NET",
     "a/b",
+    "api.captcha",
+    "résumé",
+    "\uD800",
   ]) {
-    assert.isTrue(Option.isSome(decodeExperience(experience(slug))), `${slug} remains a valid slug`);
+    assert.deepStrictEqual(decodeExperience(experience(slug)), Option.none(), `${JSON.stringify(slug)} is rejected`);
   }
 });
 
-it("rejects Markdown suffix collisions even when a slug contains line breaks", () => {
-  for (const slug of ["report\n.md", "report\u2028.md"]) {
-    assert.deepStrictEqual(decodeExperience(experience(slug)), Option.none(), `${JSON.stringify(slug)} is reserved`);
+it("rejects every root file in public/, since a slug may not shadow a published asset", () => {
+  const rootFiles = readdirSync(join(process.cwd(), "public"), { withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => entry.name);
+
+  assert.isAbove(rootFiles.length, 0, "public/ has root files to reserve");
+
+  for (const file of rootFiles) {
+    assert.deepStrictEqual(decodeExperience(experience(file)), Option.none(), `${file} must not be an experience slug`);
   }
 });
 
-it("rejects unpaired surrogates that URL encoding cannot represent", () => {
-  for (const slug of ["\uD800", "\uDC00"]) {
-    assert.deepStrictEqual(decodeExperience(experience(slug)), Option.none());
-  }
-
-  assert.isTrue(Option.isSome(decodeExperience(experience("👩‍💻"))));
+it("decodes every authored experience in both languages", () => {
+  assert.isTrue(Option.isSome(decodeExperienceList(experienceEn)), "the English dataset decodes");
+  assert.isTrue(Option.isSome(decodeExperienceList(experiencePl)), "the Polish dataset decodes");
 });
 
 it("rejects image names that URL encoding cannot represent", () => {

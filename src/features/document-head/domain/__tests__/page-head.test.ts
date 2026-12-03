@@ -80,7 +80,7 @@ it("experienceHead names the experience kind as the article section", () => {
     "portfolio"
   );
   assert.strictEqual(
-    tagContent(metaOf(experienceHead({ experience: { ...samplePortfolio, type: "e" }, ...testLocalizer(language) })), "property", "article:section"),
+    tagContent(metaOf(experienceHead({ experience: { ...samplePortfolio, kind: "employment" }, ...testLocalizer(language) })), "property", "article:section"),
     "employment"
   );
 });

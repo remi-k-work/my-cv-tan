@@ -81,7 +81,7 @@ it("llms.txt reserves every H2 section for a non-empty Markdown-link file list",
 });
 
 it("buildLlmsTxt places project entries in the portfolio file list", () => {
-  const txt = buildLlmsTxt([{ ...sampleEmployment, type: "p", slug: "sample-project" }]);
+  const txt = buildLlmsTxt([{ ...sampleEmployment, kind: "portfolio", slug: "sample-project" }]);
 
   assert.notInclude(txt, "## Work Experience");
   assert.include(txt, "## Portfolio Projects");
@@ -92,7 +92,7 @@ it("buildLlmsTxt places project entries in the portfolio file list", () => {
 it("the index cites the canonical HTML beside each experience listing and the home twin does not", () => {
   // Both surfaces render the one shared listing. Read the home twin's own line back and require the
   // index to be that line plus the clean HTML citation, which is the only difference between them.
-  const experienceList = [{ ...sampleEmployment, type: "e" as const, slug: "sample-job", role: "Backend Developer", company: "Sample Co" }];
+  const experienceList = [{ ...sampleEmployment, kind: "employment" as const, slug: "sample-job", role: "Backend Developer", company: "Sample Co" }];
   const index = buildLlmsTxt(experienceList);
   const twin = twinDocument(buildHomeMd(experienceList));
   const markdownLink = "[Backend Developer at Sample Co](https://www.remiforge.dev/sample-job.md)";

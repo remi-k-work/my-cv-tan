@@ -18,9 +18,11 @@ await initializeTranslations();
 const language: SiteLanguage = "en";
 
 const employment: ExperienceList = [
-  { type: "e", slug: "job-1", year: "2024", role: "Dev", company: "Co", txt: "Work.", skillsUsed: ["TypeScript"], imageName: "" },
+  { kind: "employment", slug: "job-1", year: "2024", role: "Dev", company: "Co", txt: "Work.", skillsUsed: ["TypeScript"], imageName: "" },
 ];
-const projects: ExperienceList = [{ type: "p", slug: "proj-1", year: "2025", role: "Art", company: "Co", txt: "Play.", skillsUsed: ["React"], imageName: "" }];
+const projects: ExperienceList = [
+  { kind: "portfolio", slug: "proj-1", year: "2025", role: "Art", company: "Co", txt: "Play.", skillsUsed: ["React"], imageName: "" },
+];
 
 const findByType = <T extends Record<string, unknown>>(nodes: ReadonlyArray<T>, type: string, idFragment?: string) =>
   nodes.find((node) => node["@type"] === type && (idFragment === undefined || String(node["@id"]).endsWith(idFragment)));
@@ -196,7 +198,7 @@ it("experienceJsonLd publishes only validated, distinct project resources", () =
 });
 
 it("experienceJsonLd uses EmployeeRole without claiming historical employment is current", () => {
-  const employment = { ...sampleExperience, type: "e" as const, slug: "sample-job" };
+  const employment = { ...sampleExperience, kind: "employment" as const, slug: "sample-job" };
   const nodes = experienceJsonLd({
     experience: employment,
     ...testLocalizer(language),
@@ -465,7 +467,7 @@ it("experienceJsonLd exposes validated gitHubLink on employment WebPage.relatedL
   const nodes = experienceJsonLd({
     experience: {
       ...sampleExperience,
-      type: "e",
+      kind: "employment",
       slug: "sample-job",
       role: "  Full-Stack\nDeveloper ",
       company: "Sample\t Co ",

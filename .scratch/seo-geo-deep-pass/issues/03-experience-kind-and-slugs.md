@@ -1,7 +1,7 @@
 # 03 — Experience kind and slug grammar
 
 Type: task
-Status: open
+Status: resolved
 Phase: 3
 
 ## Task
@@ -51,3 +51,22 @@ replace the reserved-slug denylist with an allowlist grammar plus four root name
 - Baseline head/graph/twin outputs unchanged.
 
 ## Comments
+
+- `Experience.kind` is now `"employment" | "portfolio"`, and `ExperienceSection` derives
+  from it, so the data field, the article section and the schema literal are one value.
+- Both datasets migrated: 32 entries (16 en + 16 pl), 16 lines each.
+- `isEmployment` is gone; `partitionExperiences`, `experienceHeadline` and
+  `buildExperienceMd` compare `kind` directly.
+- `RESERVED_SLUGS` (~30 names) became `RESERVED_ROOT_SLUGS` (4 names) plus the
+  `/^[a-z0-9]+(?:-[a-z0-9]+)*$/` grammar. The four names are `education` and `contact`,
+  derived from `STATIC_PAGES`; `index`, derived from the home Twin path; and the literal
+  legacy `exp`.
+- The old denylist tests are replaced by: a grammar test (dots, suffixes, uppercase,
+  non-ASCII, surrogates), the exact-name reservation test, a `public/` root-file test that
+  fails when a new asset needs reserving, and a decode of both authored datasets.
+- Published output unchanged: Twin `type:` is still `work-experience`/`project`,
+  `article:section` still `employment`/`portfolio`, and the JSON-LD node types are still
+  chosen by the same boolean. Baseline diff is byte-identical.
+- The drop is real: `"C# .NET"`, `"a/b"`, `"api.captcha"`, `"report.mdx"` and `"résumé"`
+  are no longer valid slugs. No authored data used them.
+- 38 core files / 278 tests (plus the local baseline diff); all four gates green.
