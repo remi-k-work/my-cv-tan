@@ -15,11 +15,10 @@ const decodeDocument = Schema.decodeUnknownOption(
   Schema.fromJsonString(Schema.Struct({ "@context": Schema.optionalKey(Schema.Unknown), "@graph": Schema.Array(Schema.Record(Schema.String, Schema.Unknown)) }))
 );
 const decodeText = Schema.decodeUnknownOption(Schema.String);
-const decodeNodes = Schema.decodeUnknownOption(Schema.Array(Schema.Record(Schema.String, Schema.Unknown)));
 
 type JsonLdDocument = { readonly "@context"?: unknown; readonly "@graph"?: ReadonlyArray<Record<string, unknown>> };
 
-export const documentOf = (children: string | undefined): Option.Option<JsonLdDocument> => decodeDocument(children ?? "{}");
+const documentOf = (children: string | undefined): Option.Option<JsonLdDocument> => decodeDocument(children ?? "{}");
 
 export const graphOf = (children: string | undefined): ReadonlyArray<Record<string, unknown>> =>
   pipe(
@@ -45,12 +44,3 @@ export const nodeOf = (graph: ReadonlyArray<Record<string, unknown>>, type: stri
 
 // Reads a graph node's field back as text: the open record types every value as unknown
 export const textOf = (value: unknown): Option.Option<string> => decodeText(value);
-
-// Reads one array-valued field of a graph node back as a list of nodes: an open record types every
-// value as unknown, and a field that is absent or not a list reads as an empty one
-export const nodesOf = (node: Record<string, unknown> | undefined, key: string): ReadonlyArray<Record<string, unknown>> =>
-  pipe(
-    Option.fromNullishOr(node),
-    Option.flatMap((value) => decodeNodes(value[key])),
-    Option.getOrElse<ReadonlyArray<Record<string, unknown>>>(() => [])
-  );

@@ -4,8 +4,7 @@ import { partitionExperiences } from "@/features/experience/domain/helpers";
 import { staticPage } from "@/domain/pages";
 import { experienceImageAlt, experienceKeywords, experienceLinks } from "@/features/experience/domain/page-identity";
 import { inlineText } from "@/domain/helpers";
-import { optionalFacts } from "./helpers";
-import { experienceListing } from "./experience-listing";
+import { twinListing } from "./experience-listing";
 import {
   escapeMd,
   escapeMdInline,
@@ -19,6 +18,7 @@ import {
   mdProfileLinks,
   mdQuote,
   mdTitledSection,
+  optionalFacts,
 } from "./format";
 import { absoluteUrl } from "@/domain/urls";
 
@@ -112,7 +112,7 @@ const schoolSections = (educationList: EducationList) =>
 const twinLines = (experiences: ExperienceList) =>
   Array.match(experiences, {
     onEmpty: () => MD_EMPTY_MARKER,
-    onNonEmpty: (entries) => mdBulletList(Array.map(entries, (experience) => experienceListing(experience, { cite: false }))),
+    onNonEmpty: (entries) => mdBulletList(Array.map(entries, twinListing)),
   });
 
 const DOCUMENTS_SECTION = mdTitledSection("Documents", mdDocumentLinks(DOWNLOADABLE_DOCUMENTS));

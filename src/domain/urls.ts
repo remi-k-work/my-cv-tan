@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Option, Schema, String, pipe } from "effect";
+import { Option, Predicate, Schema, String, pipe } from "effect";
 
 // constants
 import { SITE_URL } from "./site";
@@ -37,3 +37,18 @@ export const decodeExperienceSlug = (segment: string): Option.Option<string> => 
 
 export const experiencePath = (slug: string) => `/${encodeParens(encodeURIComponent(slug))}`;
 export const experienceTwinPath = (slug: string) => `${experiencePath(slug)}.md`;
+
+// Extracts the experience slug from a Twin URL (e.g. https://site.test/my-experience.md -> "my-experience")
+export const slugFromTwinUrl = (url: string) =>
+  pipe(
+    decodeUrlOption(url),
+    Option.map(({ pathname }) => pipe(pathname, String.slice(1))),
+    // A Twin lives at a single top-level segment: a nested path is not a Twin route
+    Option.filter(Predicate.and(Predicate.not(String.includes("/")), String.endsWith(".md"))),
+    Option.map(String.slice(0, -".md".length)),
+    // The shared codec is the exact inverse of experiencePath, so encoded slugs round-trip
+    Option.flatMap(decodeExperienceSlug)
+  );
+
+// Names a URL by its pathname for a log line, without trusting the URL to parse
+export const urlPathname = (url: string) => Option.getOrUndefined(decodeUrlOption(url))?.pathname ?? url;

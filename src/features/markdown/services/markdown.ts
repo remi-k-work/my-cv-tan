@@ -1,13 +1,12 @@
 // services, features, and other libraries
-import { Context, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer, Option, pipe } from "effect";
 import { Data } from "@/features/data/services/data";
 import { recoverDataFailure } from "@/features/data/domain/required";
 import { experienceFromList } from "@/features/experience/domain/helpers";
-import { absoluteUrl, experienceTwinPath } from "@/domain/urls";
+import { absoluteUrl, experienceTwinPath, slugFromTwinUrl, urlPathname } from "@/domain/urls";
 import { experiencePageIdentity } from "@/features/experience/domain/page-identity";
 import { twinDocument } from "@/features/markdown/domain/format";
 import { buildContactMd, buildEducationMd, buildExperienceMd, buildHomeMd, NOT_FOUND_TWIN, UNAVAILABLE_MARKDOWN_BODY } from "@/features/markdown/domain/twins";
-import { documentName, slugFromMdPathname } from "@/features/markdown/domain/helpers";
 import { machineDocument } from "@/lib/http";
 
 // types
@@ -24,7 +23,7 @@ import { DEFAULT_LANGUAGE } from "@/domain/language";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 import { STATIC_PAGES } from "@/domain/pages";
 
-const twinContentLocation = (twinPath: Option.Option<string>) => Option.getOrUndefined(Option.map(twinPath, absoluteUrl));
+const twinContentLocation = (twinPath: Option.Option<string>) => pipe(twinPath, Option.map(absoluteUrl), Option.getOrUndefined);
 
 const respond = (twin: Twin, canonical: string, twinPath: string) =>
   machineDocument({ kind: "twin", outcome: "ok", body: twinDocument(twin), canonical, contentLocation: absoluteUrl(twinPath) });
@@ -44,7 +43,7 @@ export class Markdown extends Context.Service<Markdown>()("my-cv-v4-tan/features
       Effect.fn(span)(function* (request: Request) {
         return yield* render(request).pipe(
           recoverDataFailure(
-            () => `[${documentName(request.url)}]`,
+            () => `[${urlPathname(request.url)}]`,
             () =>
               machineDocument({
                 kind: "twin",
@@ -75,9 +74,9 @@ export class Markdown extends Context.Service<Markdown>()("my-cv-v4-tan/features
 
     const experience = serveDocument(
       "Markdown.experience",
-      (request) => Option.map(slugFromMdPathname(request.url), experienceTwinPath),
+      (request) => Option.map(slugFromTwinUrl(request.url), experienceTwinPath),
       Effect.fnUntraced(function* (request: Request) {
-        const slug = slugFromMdPathname(request.url);
+        const slug = slugFromTwinUrl(request.url);
         if (Option.isNone(slug)) return notFoundTwin(Option.none());
 
         const experiences = yield* data.requiredExperienceList(DEFAULT_LANGUAGE);

@@ -29,7 +29,7 @@ interface CollectionNodeInput {
 }
 
 interface ExperienceNodeInput {
-  readonly employment: boolean;
+  readonly kind: "employment" | "portfolio";
   readonly id: string;
   readonly url: string;
   readonly role: string;
@@ -134,8 +134,8 @@ export const breadcrumb = (translate: Translate, url: string, name: string) =>
   }) as const;
 
 // Builds an EmployeeRole for employment or SoftwareSourceCode/CreativeWork for projects
-export const experienceNode = ({ employment, id, url, role, description, language, keywords, image, repository }: ExperienceNodeInput): JsonLdNode =>
-  employment
+export const experienceNode = ({ kind, id, url, role, description, language, keywords, image, repository }: ExperienceNodeInput): JsonLdNode =>
+  kind === "employment"
     ? {
         // EmployeeRole describes employment without implying that a historical role is current
         // Known limitation: the dataset carries no structured start/end dates, so the role is not date-bounded

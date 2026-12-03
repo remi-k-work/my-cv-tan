@@ -146,9 +146,6 @@ describe("the machine-readable surfaces stay English", () => {
   });
 
   it("experience machine documents render the English source while the Polish dictionary is primed", () => {
-    // The lexical scan below proves the features do not call the translator; this proves the
-    // projections they do call cannot resolve Polish. Both halves are needed: a feature can stop
-    // calling `translateFor` and still accept a localized identity object from its caller.
     const sourceHeadline = experienceHeadline(samplePortfolio, SOURCE_LOCALIZER);
     const polishHeadline = experienceHeadline(samplePortfolio, testLocalizer("pl"));
     assert.notStrictEqual(sourceHeadline, polishHeadline, "the two headlines must differ for this test to mean anything");
@@ -167,8 +164,6 @@ describe("the machine-readable surfaces stay English", () => {
   });
 
   it("every machine response pins Content-Language to English and never varies on locale", () => {
-    // Every media family declares the cells a surface serves today, so a new kind is a compile
-    // error here until the guarantee names it; each cell is asserted once
     const cellsByKind: Readonly<Record<MachineDocumentKind, ReadonlyArray<MachineDocumentRequest>>> = {
       twin: [
         { kind: "twin", outcome: "ok", body: "", canonical: absoluteUrl("/"), contentLocation: absoluteUrl("/index.md") },

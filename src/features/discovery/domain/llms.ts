@@ -3,7 +3,7 @@ import { Array, Record, pipe } from "effect";
 import { discoveryEntries, isDownloadEntry, isPageEntry } from "./helpers";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
 import { absoluteUrl } from "@/domain/urls";
-import { experienceListing } from "@/features/markdown/domain/experience-listing";
+import { indexListing } from "@/features/markdown/domain/experience-listing";
 import {
   escapeMd,
   mdBulletList,
@@ -61,7 +61,7 @@ const SITE_OPENING: ReadonlyArray<string> = [mdHeading(1, SITE_NAME), mdQuote(HO
 
 const PROFILES_SECTION = mdTitledSection("Profiles", mdBulletList(mdProfileLinks(SOCIAL_PROFILES)));
 
-const indexLines = (experiences: ExperienceList) => mdBulletList(Array.map(experiences, (experience) => experienceListing(experience, { cite: true })));
+const indexLines = (experiences: ExperienceList) => mdBulletList(Array.map(experiences, indexListing));
 
 const experienceIndexSection = (title: string, experiences: ExperienceList) =>
   Array.match(experiences, {

@@ -32,33 +32,24 @@ const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, slug: Opt
     });
   }
 
-  const { randomPageHighlights, experienceList } = yield* Effect.all(
-    {
-      randomPageHighlights: requireDataFrom(source.randomPageHighlights, "random page highlights"),
-      experienceList: requireDataFrom(source.experienceList, "experience list"),
-    },
-    { concurrency: "unbounded" }
-  );
+  const { randomPageHighlights, experienceList } = yield* Effect.all({
+    randomPageHighlights: requireDataFrom(source.randomPageHighlights, "random page highlights"),
+    experienceList: requireDataFrom(source.experienceList, "experience list"),
+  });
 
   return { type: "list" as const, randomPageHighlights, experienceList };
 });
 
 const loadEducation = <E>(source: PageData<E>) =>
-  Effect.all(
-    {
-      randomPageHighlights: requireDataFrom(source.randomPageHighlights, "random page highlights"),
-      educationList: requireDataFrom(source.educationList, "education list"),
-    },
-    { concurrency: "unbounded" }
-  );
+  Effect.all({
+    randomPageHighlights: requireDataFrom(source.randomPageHighlights, "random page highlights"),
+    educationList: requireDataFrom(source.educationList, "education list"),
+  });
 
 const loadContact = <E>(source: PageData<E>) =>
-  Effect.all(
-    {
-      randomPageHighlights: requireDataFrom(source.randomPageHighlights, "random page highlights"),
-    },
-    { concurrency: "unbounded" }
-  );
+  Effect.all({
+    randomPageHighlights: requireDataFrom(source.randomPageHighlights, "random page highlights"),
+  });
 
 export const loaderIndex = createIsomorphicFn()
   .server((slug: Option.Option<string>, signal?: AbortSignal) => serverLoader((source) => loadIndex(source, slug), signal))

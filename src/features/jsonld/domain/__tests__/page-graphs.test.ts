@@ -24,36 +24,38 @@ const projects: ExperienceList = [
   { kind: "portfolio", slug: "proj-1", year: "2025", role: "Art", company: "Co", txt: "Play.", skillsUsed: ["React"], imageName: "" },
 ];
 
-const findByType = <T extends Record<string, unknown>>(nodes: ReadonlyArray<T>, type: string, idFragment?: string) =>
-  nodes.find((node) => node["@type"] === type && (idFragment === undefined || String(node["@id"]).endsWith(idFragment)));
-
-it("educationJsonLd assembles a CollectionPage with its school subgraph", () => {
+it("educationJsonLd assembles a CollectionPage with its school subgraph and the alumniOf edge", () => {
+  const url = "https://www.remiforge.dev/education";
   const nodes = educationJsonLd({
     title: "Education",
     description: "Schools and certificates.",
-    canonical: "https://www.remiforge.dev/education",
+    canonical: url,
     educationList: sampleEducation,
     ...testLocalizer(language),
   });
 
-  const page = findByType(nodes, "CollectionPage");
+  const page = nodeOf(nodes, "CollectionPage");
   assert.isDefined(page);
   assert.deepStrictEqual(page?.isPartOf, { "@id": "https://www.remiforge.dev/#website" });
-  assert.deepStrictEqual(page?.breadcrumb, { "@id": "https://www.remiforge.dev/education#breadcrumb" });
+  assert.deepStrictEqual(page?.breadcrumb, { "@id": `${url}#breadcrumb` });
   assert.deepStrictEqual(page?.mainEntity, { "@id": "https://www.remiforge.dev/#person" });
 
   // Schools are organizations, not CreativeWorks, so they stay top-level and connect through alumni edges.
-  const school = findByType(nodes, "EducationalOrganization");
-  assert.isDefined(school);
-  assert.strictEqual(school?.name, "Pratt Institute");
-  assert.deepStrictEqual(school?.alumni, { "@id": "https://www.remiforge.dev/#person" });
-  assert.strictEqual(school?.["@id"], "https://www.remiforge.dev/education#school-1");
+  const school = nodeOf(nodes, "EducationalOrganization");
+  assert.deepStrictEqual(school, {
+    "@type": "EducationalOrganization",
+    "@id": `${url}#school-1`,
+    name: "Pratt Institute",
+    description: "Interactive Media.",
+    address: "New York, US",
+    alumni: { "@id": "https://www.remiforge.dev/#person" },
+  });
 
-  const person = findByType(nodes, "Person");
-  assert.deepStrictEqual(person?.alumniOf, [{ "@id": "https://www.remiforge.dev/education#school-1" }]);
+  const person = nodeOf(nodes, "Person");
+  assert.deepStrictEqual(person?.alumniOf, [{ "@id": `${url}#school-1` }]);
 });
 
-it("educationJsonLd omits the collection when the school list is empty", () => {
+it("educationJsonLd returns the page-node pair and no collection when the school list is empty", () => {
   const nodes = educationJsonLd({
     title: "Education",
     description: "Schools and certificates.",
@@ -62,9 +64,11 @@ it("educationJsonLd omits the collection when the school list is empty", () => {
     ...testLocalizer(language),
   });
 
-  assert.isTrue(nodes.some((node) => node["@type"] === "CollectionPage"));
-  assert.isFalse(nodes.some((node) => node["@type"] === "Collection"));
-  assert.deepStrictEqual(findByType(nodes, "CollectionPage")?.mainEntity, { "@id": "https://www.remiforge.dev/#person" });
+  assert.deepStrictEqual(
+    nodes.map((node) => node["@type"]),
+    ["CollectionPage", "BreadcrumbList"]
+  );
+  assert.deepStrictEqual(nodeOf(nodes, "CollectionPage")?.mainEntity, { "@id": "https://www.remiforge.dev/#person" });
 });
 
 it("static page graphs use the static-page identity for their name, URL and related IDs", () => {
@@ -76,9 +80,9 @@ it("static page graphs use the static-page identity for their name, URL and rela
     educationList: sampleEducation,
     ...testLocalizer("pl"),
   });
-  const page = findByType(nodes, "CollectionPage");
-  const trail = findByType(nodes, "BreadcrumbList");
-  const school = findByType(nodes, "EducationalOrganization");
+  const page = nodeOf(nodes, "CollectionPage");
+  const trail = nodeOf(nodes, "BreadcrumbList");
+  const school = nodeOf(nodes, "EducationalOrganization");
 
   assert.strictEqual(page?.name, "Education & Certificates");
   assert.strictEqual(page?.description, "Localized education copy.");
@@ -96,18 +100,18 @@ it("contactJsonLd assembles a ContactPage with a ContactPoint and person edge", 
     ...testLocalizer(language),
   });
 
-  const page = findByType(nodes, "ContactPage");
+  const page = nodeOf(nodes, "ContactPage");
   assert.isDefined(page);
   assert.deepStrictEqual(page?.mainEntity, { "@id": "https://www.remiforge.dev/#person" });
 
-  const contactPoint = findByType(nodes, "ContactPoint");
+  const contactPoint = nodeOf(nodes, "ContactPoint");
   assert.isDefined(contactPoint);
   assert.strictEqual(contactPoint?.contactType, "author");
   assert.strictEqual(contactPoint?.url, "https://www.remiforge.dev/contact");
   assert.strictEqual(contactPoint?.email, CONTACT_EMAIL);
   assert.deepStrictEqual(contactPoint?.availableLanguage, ["en", "pl"]);
 
-  const person = findByType(nodes, "Person");
+  const person = nodeOf(nodes, "Person");
   assert.deepStrictEqual(person?.contactPoint, { "@id": "https://www.remiforge.dev/contact#contact-point" });
 });
 
@@ -121,8 +125,8 @@ it("experienceJsonLd assembles WebPage and the item node for a project", () => {
     screenshot: Option.some({ src: "https://www.remiforge.dev/images/01-a.webp", mime: "image/webp", width: 1600, height: 900 }),
   });
 
-  const page = findByType(nodes, "WebPage");
-  const project = findByType(nodes, "SoftwareSourceCode");
+  const page = nodeOf(nodes, "WebPage");
+  const project = nodeOf(nodes, "SoftwareSourceCode");
 
   assert.isDefined(page);
   assert.isDefined(project);
@@ -154,9 +158,9 @@ it("experienceJsonLd drops a repository URL that is not http(s)", () => {
 
   // The source-code type is a claim that this page's code is published, so a repository URL the
   // site refuses to publish also removes the claim: the node is an ordinary creative work.
-  const project = findByType(nodes, "CreativeWork");
+  const project = nodeOf(nodes, "CreativeWork");
   assert.isDefined(project);
-  assert.isUndefined(findByType(nodes, "SoftwareSourceCode"));
+  assert.isUndefined(nodeOf(nodes, "SoftwareSourceCode"));
   // The hostile scheme never reaches a crawler
   assert.isUndefined(project?.codeRepository);
   assert.notInclude(JSON.stringify(nodes), "javascript:");
@@ -172,8 +176,8 @@ it("experienceJsonLd drops the source-code type when the experience publishes no
     screenshot: Option.none(),
   });
 
-  assert.isDefined(findByType(nodes, "CreativeWork"));
-  assert.isUndefined(findByType(nodes, "SoftwareSourceCode"));
+  assert.isDefined(nodeOf(nodes, "CreativeWork"));
+  assert.isUndefined(nodeOf(nodes, "SoftwareSourceCode"));
 });
 
 it("experienceJsonLd publishes only validated, distinct project resources", () => {
@@ -189,8 +193,8 @@ it("experienceJsonLd publishes only validated, distinct project resources", () =
     description: "Built things with care.",
     screenshot: Option.none(),
   });
-  const page = findByType(nodes, "WebPage");
-  const project = findByType(nodes, "SoftwareSourceCode");
+  const page = nodeOf(nodes, "WebPage");
+  const project = nodeOf(nodes, "SoftwareSourceCode");
 
   assert.deepStrictEqual(page?.relatedLink, ["https://example.com/demo"]);
   assert.isUndefined(project?.relatedLink);
@@ -208,9 +212,9 @@ it("experienceJsonLd uses EmployeeRole without claiming historical employment is
     screenshot: Option.none(),
   });
 
-  const page = findByType(nodes, "WebPage");
-  const role = findByType(nodes, "EmployeeRole");
-  const employer = findByType(nodes, "Organization", "#organization");
+  const page = nodeOf(nodes, "WebPage");
+  const role = nodeOf(nodes, "EmployeeRole");
+  const employer = nodeOf(nodes, "Organization", "#organization");
 
   assert.isDefined(role);
   // The role stays the page's subject while Organization.member gives it the required employer context
@@ -220,7 +224,7 @@ it("experienceJsonLd uses EmployeeRole without claiming historical employment is
   assert.deepStrictEqual(employer?.member, { "@id": "https://www.remiforge.dev/sample-job#organization-role" });
   assert.isUndefined(role?.inLanguage);
   // The employee role is not claimed as current: no worksFor edge appears
-  assert.isUndefined(findByType(nodes, "Person")?.worksFor);
+  assert.isUndefined(nodeOf(nodes, "Person")?.worksFor);
 });
 
 it("homeJsonLd builds a ProfilePage linking site entities plus grouped collections", () => {
@@ -288,49 +292,6 @@ it("experienceCollections omits empty collections", () => {
   assert.strictEqual(collections.length, 0);
 });
 
-it("educationJsonLd appends school nodes plus the Person alumniOf edge", () => {
-  const url = "https://www.remiforge.dev/education";
-  const nodes = educationJsonLd({
-    title: "Education",
-    description: "Schools and certificates.",
-    canonical: url,
-    educationList: sampleEducation,
-    ...testLocalizer(language),
-  });
-
-  // The subgraph follows the page-node pair, so a parser reads the page first
-  assert.isDefined(nodeOf(nodes, "CollectionPage"));
-  assert.isDefined(nodeOf(nodes, "BreadcrumbList"));
-
-  const school = findByType(nodes, "EducationalOrganization");
-  assert.deepStrictEqual(school, {
-    "@type": "EducationalOrganization",
-    "@id": `${url}#school-1`,
-    name: "Pratt Institute",
-    description: "Interactive Media.",
-    address: "New York, US",
-    alumni: { "@id": "https://www.remiforge.dev/#person" },
-  });
-
-  const edge = nodes.find((node) => node["@type"] === "Person" && node["alumniOf"]);
-  assert.deepStrictEqual(edge?.alumniOf, [{ "@id": `${url}#school-1` }]);
-});
-
-it("educationJsonLd returns the page-node pair for an empty school list", () => {
-  const nodes = educationJsonLd({
-    title: "Education",
-    description: "Schools and certificates.",
-    canonical: "https://www.remiforge.dev/education",
-    educationList: [],
-    ...testLocalizer(language),
-  });
-
-  assert.deepStrictEqual(
-    nodes.map((node) => node["@type"]),
-    ["CollectionPage", "BreadcrumbList"]
-  );
-});
-
 // --- The shared page-node pair ---
 
 // Four page graphs lead with exactly this pair, so the @id the breadcrumb hangs from and the
@@ -364,7 +325,7 @@ const subpagePairs: ReadonlyArray<ReadonlyArray<Record<string, unknown>>> = [
   }),
 ];
 
-it("the page node comes first and its breadcrumb trail second, so a parser reads page-entity-first", () => {
+it("every subpage graph leads with the page node and its breadcrumb trail under one canonical address", () => {
   // With an empty school list the education assembler emits the pair and nothing else.
   const bare = educationJsonLd({
     title: "Education",
@@ -374,48 +335,35 @@ it("the page node comes first and its breadcrumb trail second, so a parser reads
     ...testLocalizer("pl"),
   });
 
-  assert.strictEqual(bare.length, 2);
-  assert.strictEqual(bare[0]?.["@type"], "CollectionPage");
-  assert.strictEqual(bare[1]?.["@type"], "BreadcrumbList");
+  assert.deepStrictEqual(
+    bare.map((node) => node["@type"]),
+    ["CollectionPage", "BreadcrumbList"]
+  );
 
-  for (const nodes of subpagePairs) {
-    assert.notStrictEqual(nodes[0]?.["@type"], "BreadcrumbList");
-    assert.strictEqual(nodes[1]?.["@type"], "BreadcrumbList");
-  }
-});
-
-it("the trail's @id is the page node's @id plus a fragment, so the pair is one addressable entity", () => {
-  const page = nodeOf(graph, "CollectionPage");
-  const trail = nodeOf(graph, "BreadcrumbList");
-
-  assert.strictEqual(page?.["@id"], "https://www.remiforge.dev/education");
-  assert.deepStrictEqual(page?.["breadcrumb"], { "@id": "https://www.remiforge.dev/education#breadcrumb" });
-  assert.strictEqual(trail?.["@id"], "https://www.remiforge.dev/education#breadcrumb");
-  // The page references the trail by @id rather than embedding it, so a single parse pass resolves both
-  assert.isUndefined(page?.itemListElement);
-});
-
-it("a page node keeps the site membership, language and main entity every route declares", () => {
-  const page = nodeOf(graph, "CollectionPage");
-
-  assert.deepStrictEqual(page?.isPartOf, { "@id": "https://www.remiforge.dev/#website" });
-  assert.strictEqual(page?.inLanguage, "pl");
-  assert.deepStrictEqual(page?.mainEntity, { "@id": "https://www.remiforge.dev/#person" });
-  assert.strictEqual(page?.url, "https://www.remiforge.dev/education");
-  // The same string as the @id, so the two spellings of the page can never disagree
-  assert.strictEqual(page?.["url"], page?.["@id"]);
-});
-
-it("every subpage graph publishes the same canonical URL as its page-node identity", () => {
-  // A node whose only URL spelling is a host-rooted @id costs a parser a second lookup. Walk the
-  // three shapes the real callers use — CollectionPage, ContactPage and WebPage — and require each
-  // page node to carry the absolute URL of the page it describes.
+  // Walk the three shapes the real callers use — CollectionPage, ContactPage and WebPage.
   for (const nodes of subpagePairs) {
     const page = nodes[0];
 
+    // The page node comes first and its trail second, so a parser reads page-entity-first
+    assert.notStrictEqual(page?.["@type"], "BreadcrumbList");
+    assert.strictEqual(nodes[1]?.["@type"], "BreadcrumbList");
+    // A node whose only URL spelling is a host-rooted @id costs a parser a second lookup, so the
+    // page node carries the absolute URL of the page it describes, spelled exactly as its @id
     assert.strictEqual(page?.["url"], page?.["@id"]);
     assert.isString(page?.["url"]);
+    // The trail hangs off the page's @id as a fragment and the page references it by @id rather
+    // than embedding it, so the pair is one addressable entity a single parse pass resolves
+    assert.deepStrictEqual(page?.["breadcrumb"], { "@id": `${String(page?.["@id"])}#breadcrumb` });
+    assert.strictEqual(nodes[1]?.["@id"], `${String(page?.["@id"])}#breadcrumb`);
+    assert.isUndefined(page?.["itemListElement"]);
   }
+
+  // The education graph in Polish also pins the site membership, language and main entity
+  const page = nodeOf(graph, "CollectionPage");
+  assert.strictEqual(page?.["@id"], "https://www.remiforge.dev/education");
+  assert.deepStrictEqual(page?.isPartOf, { "@id": "https://www.remiforge.dev/#website" });
+  assert.strictEqual(page?.inLanguage, "pl");
+  assert.deepStrictEqual(page?.mainEntity, { "@id": "https://www.remiforge.dev/#person" });
 });
 
 it("the page-node pair merges into the site entities as one document when a page head publishes it", () => {
@@ -482,7 +430,7 @@ it("experienceJsonLd deduplicates repeated skills in keywords", () => {
     screenshot: Option.none(),
   });
 
-  assert.strictEqual(findByType(nodes, "SoftwareSourceCode")?.keywords, "TypeScript, React");
+  assert.strictEqual(nodeOf(nodes, "SoftwareSourceCode")?.keywords, "TypeScript, React");
 });
 
 it("experienceJsonLd exposes validated gitHubLink on employment WebPage.relatedLink and normalizes the role name", () => {
@@ -504,8 +452,8 @@ it("experienceJsonLd exposes validated gitHubLink on employment WebPage.relatedL
     screenshot: Option.none(),
   });
 
-  const page = findByType(nodes, "WebPage");
-  const role = findByType(nodes, "EmployeeRole");
+  const page = nodeOf(nodes, "WebPage");
+  const role = nodeOf(nodes, "EmployeeRole");
 
   assert.deepStrictEqual(page?.relatedLink, ["https://github.com/example/repo", "https://example.com/live"]);
   assert.strictEqual(role?.roleName, "Full-Stack Developer");
@@ -521,6 +469,6 @@ it("educationJsonLd preserves full unabridged school descriptions with normalize
     ...testLocalizer(language),
   });
 
-  const school = findByType(nodes, "EducationalOrganization");
+  const school = nodeOf(nodes, "EducationalOrganization");
   assert.strictEqual(school?.description, `${"A".repeat(170)} studied Computer Science.`);
 });

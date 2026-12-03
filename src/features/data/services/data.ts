@@ -1,10 +1,10 @@
 // services, features, and other libraries
-import { Context, Effect, Layer, Option, Random, Schema, pipe } from "effect";
+import { Context, Effect, Layer, Option, Random, Schema } from "effect";
 import { getLocale } from "gt-tanstack-start";
-import { hasUniqueSlugs, haveSameExperienceSlugs } from "@/features/experience/domain/helpers";
 import { ExperienceList } from "@/features/experience/domain/models";
 import { PageHighlightsList } from "@/features/data/domain/page-highlights";
 import { EducationList } from "@/features/education/domain/models";
+import { localizedExperienceAsset } from "@/features/data/domain/assets";
 import { requireDataFrom } from "@/features/data/domain/required";
 import { preferredLanguageFromLocale } from "@/domain/language";
 
@@ -18,31 +18,7 @@ import educationPl from "@/assets/data/pl/education.json";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
-import type { Experience } from "@/features/experience/domain/models";
-
-// A decoded JSON asset in both supported languages; keeping the variants in one value means a
-// call site selects the bundle, never an (en, pl) pair, so the two languages can't be swapped
-type LocalizedAsset<A> = Record<SiteLanguage, Option.Option<A>>;
-
-// Canonical routes are shared across locales, so a pair that decodes but names different paths
-// cannot be served safely: neither locale is published, because one language would 404 on a route
-// the other publishes; if one bundle never decoded, a valid partner remains available
-export const localizedExperienceAsset = <A extends ReadonlyArray<Pick<Experience, "slug">>>(
-  english: Option.Option<A>,
-  polish: Option.Option<A>
-): LocalizedAsset<A> => {
-  const disagrees = pipe(
-    Option.zipWith(english, polish, (en, pl) => !haveSameExperienceSlugs(en, pl)),
-    Option.getOrElse(() => false)
-  );
-
-  if (disagrees) return { en: Option.none<A>(), pl: Option.none<A>() };
-
-  return {
-    en: Option.filter(english, hasUniqueSlugs),
-    pl: Option.filter(polish, hasUniqueSlugs),
-  };
-};
+import type { LocalizedAsset } from "@/features/data/domain/assets";
 
 const requestPreferredLanguage = (override: Option.Option<SiteLanguage>): SiteLanguage =>
   Option.getOrElse(override, () => preferredLanguageFromLocale(getLocale()));

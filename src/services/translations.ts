@@ -24,13 +24,12 @@ export class Translations extends Context.Service<Translations>()("my-cv-v4-tan/
         ),
     });
 
-    const translateFor = (language: SiteLanguage) => Cache.get(cache, language);
     const localizerFor = Effect.fnUntraced(function* (language: SiteLanguage): Effect.fn.Return<Localizer> {
-      const translate = yield* translateFor(language);
+      const translate = yield* Cache.get(cache, language);
       return { language, translate };
     });
 
-    return { translateFor, localizerFor } as const;
+    return { localizerFor } as const;
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make);

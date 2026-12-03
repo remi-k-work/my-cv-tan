@@ -55,12 +55,16 @@ One published representation for a consumer: the HTML document (including its he
 _Avoid_: Channel, output, endpoint
 
 **Twin**:
-The English-only Markdown representation of a single page at its `twinPath`, sharing the page's canonical HTML URL without claiming to be a localized alternate.
+The English-only Markdown representation of a single page, sharing the page's canonical HTML URL without claiming to be a localized alternate.
 _Avoid_: Markdown twin, md document, markdown representation, mdHref, markdownPath
 
 **Discovery document**:
 A machine-readable English-only document (`robots.txt`, `sitemap.xml`, or **AI index**) that points crawlers and AI fetchers at other surfaces without self-referencing.
 _Avoid_: Crawl file, bot file
+
+**Machine document**:
+Any non-HTML response the site serves at a fixed address — a **Twin** or a **Discovery document** — written through one shared HTTP envelope: media type by family, `Content-Language: en`, no locale `Vary`, a `Link` advertisement that never names the response itself, and cache and indexing directives that follow from whether the document was served, an **Unavailable fallback**, or a **Not-found fallback**.
+_Avoid_: machine file, bot response, raw document
 
 **AI index**:
 The concise machine-readable index (`llms.txt`) of pages, **Experiences**, and **Downloadable documents**, advertised via `Link` headers, `robots.txt`, and the root **Page head**.

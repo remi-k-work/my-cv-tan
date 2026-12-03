@@ -15,12 +15,6 @@ it("sitemap omits fabricated last-modification dates and leads with the canonica
   assert.isTrue(xml.indexOf("<loc>https://www.remiforge.dev/</loc>") < xml.indexOf("<loc>https://www.remiforge.dev/sample-role</loc>"));
 });
 
-it("sitemap home URL equals the homepage canonical exactly", () => {
-  const xml = buildSitemapXml([]);
-  assert.include(xml, "<loc>https://www.remiforge.dev/</loc>");
-  assert.notInclude(xml, "<loc>https://www.remiforge.dev</loc>");
-});
-
 it("sitemap includes one negotiated canonical per static page and no language-specific duplicates", () => {
   const xml = buildSitemapXml([]);
 
@@ -28,6 +22,9 @@ it("sitemap includes one negotiated canonical per static page and no language-sp
     const location = `<loc>https://www.remiforge.dev${path}</loc>`;
     assert.strictEqual(xml.split(location).length - 1, 1, `${path} must appear exactly once`);
   }
+  // The homepage canonical carries its trailing slash exactly; a bare host would be a second spelling
+  assert.include(xml, "<loc>https://www.remiforge.dev/</loc>");
+  assert.notInclude(xml, "<loc>https://www.remiforge.dev</loc>");
   // HTML locales share one negotiated canonical; query variants and Markdown twins stay out.
   assert.notInclude(xml, "?lang=");
   assert.notInclude(xml, ".md</loc>");

@@ -35,6 +35,9 @@ interface PageGraphSpec extends Localizer {
   readonly relatedLinks?: ReadonlyArray<string>;
 }
 
+// The identity facts every static page graph names; the page node and its trail are built from them
+type PageGraphIdentity = Localized<Pick<PageIdentity, "title" | "description" | "canonical">>;
+
 // constants
 import { CONTACT_EMAIL, EXPERIENCE_LIST_ID, GLOBAL_SOCIAL_IMAGE, PERSON_ID, PORTFOLIO_LIST_ID } from "@/domain/site";
 
@@ -144,7 +147,7 @@ export const educationJsonLd = ({
   educationList,
   language,
   translate,
-}: Localized<Pick<PageIdentity, "title" | "description" | "canonical">> & { readonly educationList: EducationList }): JsonLdNodes => [
+}: PageGraphIdentity & { readonly educationList: EducationList }): JsonLdNodes => [
   ...pageGraph({
     type: "CollectionPage",
     url,
@@ -158,13 +161,7 @@ export const educationJsonLd = ({
   ...schoolSubgraph(url, educationList),
 ];
 
-export const contactJsonLd = ({
-  title,
-  description,
-  canonical: url,
-  language,
-  translate,
-}: Localized<Pick<PageIdentity, "title" | "description" | "canonical">>): JsonLdNodes => {
+export const contactJsonLd = ({ title, description, canonical: url, language, translate }: PageGraphIdentity): JsonLdNodes => {
   const contactPointId = `${url}#contact-point`;
 
   return [
@@ -195,7 +192,6 @@ export const experienceJsonLd = ({
   const { role, company } = experience;
   const employment = experience.kind === "employment";
   const subjectId = `${url}#${employment ? "organization-role" : "project"}`;
-
   const image = Option.isSome(screenshot) ? imageObject(screenshot.value) : undefined;
 
   const keywords = experienceKeywords(experience);
@@ -205,7 +201,7 @@ export const experienceJsonLd = ({
   const relatedLinks = pipe(relatedSources, Array.getSomes, Array.dedupe);
 
   const subject = experienceNode({
-    employment,
+    kind: experience.kind,
     id: subjectId,
     url,
     role: inlineText(role),
@@ -244,7 +240,7 @@ export const homeJsonLd = ({
   experienceList,
   language,
   translate,
-}: Localized<Pick<PageIdentity, "title" | "description" | "canonical">> & { readonly experienceList: ExperienceList }): JsonLdNodes => {
+}: PageGraphIdentity & { readonly experienceList: ExperienceList }): JsonLdNodes => {
   const [employment, projects] = partitionExperiences(experienceList);
   const collections = experienceCollections({ employment, projects, localizer: { language, translate } });
   const collectionRefs = Array.map(collections, ({ "@id": id }) => ({ "@id": id }));

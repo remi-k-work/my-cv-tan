@@ -9,7 +9,7 @@ export const LANGUAGE: SiteLanguage = "en";
 
 const decodeMetaTags = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Array(Schema.Record(Schema.String, Schema.String))));
 
-export const metaTagsOf = (tags: ReadonlyArray<MetaTag>): ReadonlyArray<Record<string, string>> =>
+const metaTagsOf = (tags: ReadonlyArray<MetaTag>): ReadonlyArray<Record<string, string>> =>
   pipe(
     decodeMetaTags(JSON.stringify(tags)),
     Option.getOrElse<ReadonlyArray<Record<string, string>>>(() => [])

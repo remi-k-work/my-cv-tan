@@ -155,7 +155,7 @@ it("personEdge cannot move the shared Person to a caller-supplied identity", () 
 });
 
 const itemInput = {
-  employment: false,
+  kind: "portfolio" as const,
   id: "https://www.remiforge.dev/sample-role#project",
   url: "https://www.remiforge.dev/sample-role",
   role: "Full-Stack Developer",
@@ -209,7 +209,7 @@ it("experienceNode drops the source-code claim and the image when neither is pub
 it("experienceNode builds an EmployeeRole without a url, language or image", () => {
   const node = experienceNode({
     ...itemInput,
-    employment: true,
+    kind: "employment",
     id: "https://www.remiforge.dev/sample-job#organization-role",
     url: "https://www.remiforge.dev/sample-job",
   });

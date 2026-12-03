@@ -79,6 +79,15 @@ const yamlFields = (fields: Readonly<Record<string, string>>) =>
 export const frontmatter = (fields: Readonly<Record<string, string>>) => Array.join([FRONTMATTER_DELIMITER, yamlFields(fields), FRONTMATTER_DELIMITER], "\n");
 export const twinDocument = ({ facts, body }: Twin) => mdDocument([frontmatter(facts), body]);
 
+// Optional frontmatter stays absent instead of publishing empty values or fabricated resources
+export const optionalFacts = (fields: ReadonlyArray<readonly [string, Option.Option<string>]>) =>
+  pipe(
+    fields,
+    Array.map(([key, value]) => Option.map(value, (fact) => [key, fact] as const)),
+    Array.getSomes,
+    Record.fromEntries
+  );
+
 // Shared inline prefix formatter: drops blank values so headings and blockquotes never emit stray markers
 const prefixedInline = (prefix: string, text: string) =>
   pipe(
