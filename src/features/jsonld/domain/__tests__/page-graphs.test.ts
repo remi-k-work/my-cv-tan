@@ -4,7 +4,7 @@
 
 import { assert, it } from "@effect/vitest";
 import { Option } from "effect";
-import { educationJsonLd, contactJsonLd, experienceCollections, experienceJsonLd, homeJsonLd, schoolSubgraph } from "../page-graphs";
+import { educationJsonLd, contactJsonLd, experienceCollections, experienceJsonLd, homeJsonLd } from "../page-graphs";
 import { CONTACT_EMAIL, EXPERIENCE_LIST_ID, GLOBAL_SOCIAL_IMAGE, HOME_URL, PERSON_ID, PORTFOLIO_LIST_ID, WEBSITE_ID } from "@/domain/site";
 import { jsonLdGraph } from "../serialize";
 import { graphOf, nodeOf } from "./fixtures";
@@ -258,7 +258,7 @@ it("homeJsonLd builds a ProfilePage linking site entities plus grouped collectio
 // between the two call sites.
 
 it("experienceCollections builds employment then portfolio collections", () => {
-  const nodes = experienceCollections(employment, projects, testLocalizer(language));
+  const nodes = experienceCollections({ employment, projects, localizer: testLocalizer(language) });
 
   const collections = nodes.filter((node) => node["@type"] === "Collection");
   assert.strictEqual(collections.length, 2);
@@ -283,16 +283,27 @@ it("experienceCollections builds employment then portfolio collections", () => {
 });
 
 it("experienceCollections omits empty collections", () => {
-  const nodes = experienceCollections([], [], testLocalizer(language));
+  const nodes = experienceCollections({ employment: [], projects: [], localizer: testLocalizer(language) });
   const collections = nodes.filter((node) => node["@type"] === "Collection");
   assert.strictEqual(collections.length, 0);
 });
 
-it("schoolSubgraph builds school nodes plus the Person alumniOf edge", () => {
+it("educationJsonLd appends school nodes plus the Person alumniOf edge", () => {
   const url = "https://www.remiforge.dev/education";
-  const nodes = schoolSubgraph(url, sampleEducation);
+  const nodes = educationJsonLd({
+    title: "Education",
+    description: "Schools and certificates.",
+    canonical: url,
+    educationList: sampleEducation,
+    ...testLocalizer(language),
+  });
 
-  assert.deepStrictEqual(nodes[0], {
+  // The subgraph follows the page-node pair, so a parser reads the page first
+  assert.isDefined(nodeOf(nodes, "CollectionPage"));
+  assert.isDefined(nodeOf(nodes, "BreadcrumbList"));
+
+  const school = findByType(nodes, "EducationalOrganization");
+  assert.deepStrictEqual(school, {
     "@type": "EducationalOrganization",
     "@id": `${url}#school-1`,
     name: "Pratt Institute",
@@ -305,8 +316,19 @@ it("schoolSubgraph builds school nodes plus the Person alumniOf edge", () => {
   assert.deepStrictEqual(edge?.alumniOf, [{ "@id": `${url}#school-1` }]);
 });
 
-it("schoolSubgraph returns nothing for an empty list", () => {
-  assert.deepStrictEqual(schoolSubgraph("https://www.remiforge.dev/education", []), []);
+it("educationJsonLd returns the page-node pair for an empty school list", () => {
+  const nodes = educationJsonLd({
+    title: "Education",
+    description: "Schools and certificates.",
+    canonical: "https://www.remiforge.dev/education",
+    educationList: [],
+    ...testLocalizer(language),
+  });
+
+  assert.deepStrictEqual(
+    nodes.map((node) => node["@type"]),
+    ["CollectionPage", "BreadcrumbList"]
+  );
 });
 
 // --- The shared page-node pair ---
@@ -489,9 +511,15 @@ it("experienceJsonLd exposes validated gitHubLink on employment WebPage.relatedL
   assert.strictEqual(role?.roleName, "Full-Stack Developer");
 });
 
-it("schoolSubgraph preserves full unabridged descriptions with normalized whitespace", () => {
+it("educationJsonLd preserves full unabridged school descriptions with normalized whitespace", () => {
   const longInfo = `${"A".repeat(170)}\n  studied Computer Science.`;
-  const nodes = schoolSubgraph("https://www.remiforge.dev/education", [{ name: "Example University", year: "2020", location: "Poland", info: longInfo }]);
+  const nodes = educationJsonLd({
+    title: "Education",
+    description: "Schools and certificates.",
+    canonical: "https://www.remiforge.dev/education",
+    educationList: [{ name: "Example University", year: "2020", location: "Poland", info: longInfo }],
+    ...testLocalizer(language),
+  });
 
   const school = findByType(nodes, "EducationalOrganization");
   assert.strictEqual(school?.description, `${"A".repeat(170)} studied Computer Science.`);

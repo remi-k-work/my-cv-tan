@@ -1,7 +1,7 @@
 # 04 — JSON-LD internals
 
 Type: task
-Status: open
+Status: resolved
 Phase: 4
 
 ## Task
@@ -46,3 +46,15 @@ school subgraph, without merging the three JSON-LD vocabulary modules.
 - `npm test`, `npm run type-check`, `npm run lint`, `npm run gt:check` green.
 
 ## Comments
+
+- `pageGraph` gained `breadcrumb?: boolean` (default `true`); `homeJsonLd` now builds
+  through it with `breadcrumb: false`, so its hand-built `webPageNode` is gone. The home
+  node keeps its `hasPart` and call sites unchanged because `PageGraphSpec` carries it.
+- `schoolSubgraph` is now a private helper of `educationJsonLd`, keeping the empty-list
+  case and the `personEdge({ alumniOf })` edge. Its three test cases now read through
+  `educationJsonLd`, which is the only caller.
+- `PageNodeType` moved to `jsonld/domain/models.ts`; `nodes.ts` no longer exports a type
+  solely for its sibling.
+- `experienceCollections` takes one object `{ employment, projects, localizer }`.
+- 38 core files / 278 tests (plus the local baseline diff); all four gates green, and the
+  JSON-LD graphs are byte-identical to the phase-1 baseline.

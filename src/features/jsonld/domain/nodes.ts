@@ -4,10 +4,7 @@ import { Array, Option, Predicate, Record, pipe } from "effect";
 // types
 import type { SiteLanguage } from "@/domain/language";
 import type { ImageFacts, Translate } from "@/domain/models";
-import type { JsonLdNode, JsonLdNodes, JsonLdObject } from "./models";
-
-// The page-node vocabulary this module's builders share with the graph assemblers
-export type PageNodeType = "WebPage" | "ContactPage" | "CollectionPage" | "ProfilePage";
+import type { JsonLdNode, JsonLdNodes, JsonLdObject, PageNodeType } from "./models";
 
 interface WebPageNodeInput {
   readonly type: PageNodeType;

@@ -20,8 +20,7 @@ import {
 import type { Localized, PageIdentity, Localizer } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
 import type { ExperienceList, ExperiencePageIdentity } from "@/features/experience/domain/models";
-import type { JsonLdNode, JsonLdNodes } from "./models";
-import type { PageNodeType } from "./nodes";
+import type { JsonLdNode, JsonLdNodes, PageNodeType } from "./models";
 
 // The page node (and its trail) every content page leads with
 interface PageGraphSpec extends Localizer {
@@ -29,8 +28,10 @@ interface PageGraphSpec extends Localizer {
   readonly url: string;
   readonly name: string;
   readonly description: string;
+  readonly breadcrumb?: boolean;
   readonly mainEntity?: JsonLdNode;
   readonly primaryImageOfPage?: JsonLdNode;
+  readonly hasPart?: JsonLdNodes;
   readonly relatedLinks?: ReadonlyArray<string>;
 }
 
@@ -41,7 +42,19 @@ import { CONTACT_EMAIL, EXPERIENCE_LIST_ID, GLOBAL_SOCIAL_IMAGE, PERSON_ID, PORT
 const STATIC_PRIMARY_IMAGE = imageObject(GLOBAL_SOCIAL_IMAGE);
 
 // Builds the page node and its breadcrumb trail from the canonical identity every other surface cites
-const pageGraph = ({ type, url, name, description, language, translate, mainEntity, primaryImageOfPage, relatedLinks }: PageGraphSpec): JsonLdNodes => [
+const pageGraph = ({
+  type,
+  url,
+  name,
+  description,
+  language,
+  translate,
+  breadcrumb: trail = true,
+  mainEntity,
+  primaryImageOfPage,
+  hasPart,
+  relatedLinks,
+}: PageGraphSpec): JsonLdNodes => [
   webPageNode({
     type,
     id: url,
@@ -49,12 +62,13 @@ const pageGraph = ({ type, url, name, description, language, translate, mainEnti
     name,
     description,
     language,
-    breadcrumb: true,
+    breadcrumb: trail,
     mainEntity,
     primaryImageOfPage,
+    hasPart,
     relatedLinks,
   }),
-  breadcrumb(translate, url, name),
+  ...(trail ? [breadcrumb(translate, url, name)] : []),
 ];
 
 const experienceCollection = ({
@@ -84,7 +98,15 @@ const experienceCollection = ({
       ),
   });
 
-export const experienceCollections = (employment: ExperienceList, projects: ExperienceList, localizer: Localizer): JsonLdNodes => {
+export const experienceCollections = ({
+  employment,
+  projects,
+  localizer,
+}: {
+  readonly employment: ExperienceList;
+  readonly projects: ExperienceList;
+  readonly localizer: Localizer;
+}): JsonLdNodes => {
   const { translate } = localizer;
 
   return pipe(
@@ -97,7 +119,8 @@ export const experienceCollections = (employment: ExperienceList, projects: Expe
   );
 };
 
-export const schoolSubgraph = (url: string, educationList: EducationList): JsonLdNodes =>
+// Schools as organizations plus the one person edge that connects them, empty when there are none
+const schoolSubgraph = (url: string, educationList: EducationList): JsonLdNodes =>
   Array.match(educationList, {
     onEmpty: () => [],
     onNonEmpty: (entries) => {
@@ -121,23 +144,19 @@ export const educationJsonLd = ({
   educationList,
   language,
   translate,
-}: Localized<Pick<PageIdentity, "title" | "description" | "canonical">> & { readonly educationList: EducationList }): JsonLdNodes => {
-  const schools = schoolSubgraph(url, educationList);
-
-  return [
-    ...pageGraph({
-      type: "CollectionPage",
-      url,
-      name: title,
-      description,
-      language,
-      translate,
-      mainEntity: { "@id": PERSON_ID },
-      primaryImageOfPage: STATIC_PRIMARY_IMAGE,
-    }),
-    ...schools,
-  ];
-};
+}: Localized<Pick<PageIdentity, "title" | "description" | "canonical">> & { readonly educationList: EducationList }): JsonLdNodes => [
+  ...pageGraph({
+    type: "CollectionPage",
+    url,
+    name: title,
+    description,
+    language,
+    translate,
+    mainEntity: { "@id": PERSON_ID },
+    primaryImageOfPage: STATIC_PRIMARY_IMAGE,
+  }),
+  ...schoolSubgraph(url, educationList),
+];
 
 export const contactJsonLd = ({
   title,
@@ -227,17 +246,18 @@ export const homeJsonLd = ({
   translate,
 }: Localized<Pick<PageIdentity, "title" | "description" | "canonical">> & { readonly experienceList: ExperienceList }): JsonLdNodes => {
   const [employment, projects] = partitionExperiences(experienceList);
-  const collections = experienceCollections(employment, projects, { language, translate });
+  const collections = experienceCollections({ employment, projects, localizer: { language, translate } });
   const collectionRefs = Array.map(collections, ({ "@id": id }) => ({ "@id": id }));
 
   return [
-    webPageNode({
+    ...pageGraph({
       type: "ProfilePage",
-      id: canonical,
       url: canonical,
       name: title,
       description,
       language,
+      translate,
+      breadcrumb: false,
       mainEntity: { "@id": PERSON_ID },
       primaryImageOfPage: STATIC_PRIMARY_IMAGE,
       hasPart: collectionRefs,

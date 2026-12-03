@@ -250,7 +250,7 @@ Googlebot view of negotiated HTML. `_scratchpad/` is personal and is not touched
 | `issues/01-baseline-and-vocabulary.md` | 1 | open |
 | `issues/02-discovery-entries.md` | 2 | open |
 | `issues/03-experience-kind-and-slugs.md` | 3 | resolved |
-| `issues/04-jsonld-internals.md` | 4 | open |
+| `issues/04-jsonld-internals.md` | 4 | resolved |
 | `issues/05-head-merge-and-verification.md` | 5 | open |
 
 ## 10. Verification result
@@ -259,6 +259,10 @@ Googlebot view of negotiated HTML. `_scratchpad/` is personal and is not touched
   green.
 - Phase 1 — baseline captured (7 heads × EN/PL, sitemap, llms, robots, 7 Twins);
   glossary and comments updated; 38 files / 278 tests; all four gates green.
+- Phase 4 — `pageGraph` unified with a `breadcrumb` flag, `schoolSubgraph` folded into
+  `educationJsonLd`, `PageNodeType` moved to `models.ts`,
+  `experienceCollections` object-argumented; graphs byte-identical to the baseline;
+  38 core files / 278 tests; all four gates green.
 - Phase 3 — `Experience.kind` renamed, both datasets migrated, `isEmployment` deleted,
   the slug filter became a grammar plus four derived names, and `models.test.ts` rewritten
   around the grammar, the reservation set and the `public/` guard; output matches the
