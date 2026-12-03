@@ -2,9 +2,10 @@
 import { Array, Option, Record, String, pipe } from "effect";
 import { isEmployment, partitionExperiences } from "@/features/experience/domain/helpers";
 import { staticPage } from "@/domain/pages";
-import { experienceDescription, experienceIdentity, experienceImageAlt, experienceKeywords, experienceLinks } from "@/features/experience/domain/page-identity";
+import { experienceImageAlt, experienceKeywords, experienceLinks } from "@/features/experience/domain/page-identity";
 import { inlineText } from "@/domain/helpers";
 import { optionalFacts } from "./helpers";
+import { experienceListing } from "./experience-listing";
 import {
   escapeMd,
   escapeMdInline,
@@ -111,14 +112,7 @@ const schoolSections = (educationList: EducationList) =>
 const twinLines = (experiences: ExperienceList) =>
   Array.match(experiences, {
     onEmpty: () => MD_EMPTY_MARKER,
-    onNonEmpty: (entries) =>
-      mdBulletList(
-        Array.map(entries, (experience) => {
-          const identity = experienceIdentity(experience, SOURCE_LOCALIZER);
-          const summary = `${experienceDescription(experience)} (${inlineText(experience.year)})`;
-          return `${mdLink(identity.title, absoluteUrl(identity.twinPath))}: ${escapeMdInline(summary)}`;
-        })
-      ),
+    onNonEmpty: (entries) => mdBulletList(Array.map(entries, (experience) => experienceListing(experience, { cite: false }))),
   });
 
 const DOCUMENTS_SECTION = mdTitledSection("Documents", mdDocumentLinks(DOWNLOADABLE_DOCUMENTS));

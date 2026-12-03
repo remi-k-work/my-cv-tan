@@ -16,6 +16,10 @@ _Avoid_: Job, work history
 A self-directed **Experience**, represented in structured data as `SoftwareSourceCode` when it publishes a repository and `CreativeWork` otherwise.
 _Avoid_: Personal project, side project
 
+**Experience listing**:
+The shared projection of an **Experience** for list surfaces: its title, canonical URL, **Twin** URL, and summary. A **Twin** lists it without the HTML citation; the **AI index** adds it.
+_Avoid_: Entry, list item, experience entry
+
 **Catalogue**:
 The single authored declaration of static pages and **Downloadable documents** from which every **Surface** derives.
 _Avoid_: Registry, manifest, route table

@@ -1,9 +1,8 @@
 // services, features, and other libraries
 import { Array, Record, pipe } from "effect";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
-import { experienceDescription, experienceIdentity } from "@/features/experience/domain/page-identity";
-import { inlineText } from "@/domain/helpers";
 import { absoluteUrl } from "@/domain/urls";
+import { experienceListing } from "@/features/markdown/domain/experience-listing";
 import {
   escapeMd,
   mdBulletList,
@@ -18,10 +17,9 @@ import {
 } from "@/features/markdown/domain/format";
 
 // types
-import type { Experience, ExperienceList } from "@/features/experience/domain/models";
+import type { ExperienceList } from "@/features/experience/domain/models";
 
 // constants
-import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import { CONTENT_SIGNAL } from "@/domain/constants";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { STATIC_PAGES } from "@/domain/pages";
@@ -74,15 +72,7 @@ const PAGES_SECTION = mdTitledSection(
 const OPTIONAL_SECTION = mdTitledSection("Optional", mdDocumentLinks(DOWNLOADABLE_DOCUMENTS));
 const PROFILES_SECTION = mdTitledSection("Profiles", mdBulletList(mdProfileLinks(SOCIAL_PROFILES)));
 
-const experienceSummary = (experience: Experience) => `${experienceDescription(experience)} (${inlineText(experience.year)})`;
-
-const indexLines = (experiences: ExperienceList) =>
-  mdBulletList(
-    Array.map(experiences, (experience) => {
-      const identity = experienceIdentity(experience, SOURCE_LOCALIZER);
-      return mdIndexEntry(identity.title, identity.canonical, absoluteUrl(identity.twinPath), experienceSummary(experience));
-    })
-  );
+const indexLines = (experiences: ExperienceList) => mdBulletList(Array.map(experiences, (experience) => experienceListing(experience, { cite: true })));
 
 const experienceIndexSection = (title: string, experiences: ExperienceList) =>
   Array.match(experiences, {

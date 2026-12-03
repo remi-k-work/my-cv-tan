@@ -9,6 +9,7 @@ import {
   mdDocumentLinks,
   mdFact,
   mdIndexEntry,
+  mdLinkedEntry,
   mdLink,
   mdProfileLinks,
   mdQuote,
@@ -108,6 +109,16 @@ it("mdIndexEntry treats a whitespace-only summary as no summary at all", () => {
       "[Role](https://site.test/role.md): [HTML](https://site.test/role)",
       `a ${JSON.stringify(blank)} summary must not render`
     );
+  }
+});
+
+it("mdLinkedEntry renders the linked lead with its summary or the separator alone", () => {
+  // The lead ends at the separator when a citation or other follow-on will join it; the Twin's
+  // experience listings always append a summary, so only mdIndexEntry exercises the bare lead.
+  assert.strictEqual(mdLinkedEntry("Role", "https://site.test/role.md", "A *bold* summary"), "[Role](https://site.test/role.md): A \\*bold\\* summary");
+  assert.strictEqual(mdLinkedEntry("Role", "https://site.test/role.md"), "[Role](https://site.test/role.md):");
+  for (const blank of ["", " ", "\t", "\n"]) {
+    assert.strictEqual(mdLinkedEntry("Role", "https://site.test/role.md", blank), "[Role](https://site.test/role.md):");
   }
 });
 

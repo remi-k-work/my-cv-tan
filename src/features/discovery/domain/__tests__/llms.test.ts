@@ -89,37 +89,25 @@ it("buildLlmsTxt places project entries in the portfolio file list", () => {
   assert.include(txt, "[HTML](https://www.remiforge.dev/sample-project)");
 });
 
-it("the index and home twin share one experience listing, with canonical citations only in the index", () => {
-  // Both surfaces lead with the same Markdown twin and summary. The index alone adds the clean HTML
-  // citation target, keeping its retrieval and citation roles explicit without duplicating list logic.
+it("the index cites the canonical HTML beside each experience listing and the home twin does not", () => {
+  // Both surfaces render the one shared listing; the index alone adds the clean HTML citation
+  // target, keeping its retrieval and citation roles explicit.
   const experienceList = [{ ...sampleEmployment, type: "e" as const, slug: "sample-job", role: "Backend Developer", company: "Sample Co" }];
   const index = buildLlmsTxt(experienceList);
   const twin = twinDocument(buildHomeMd(experienceList));
-  const entry = "Backend Developer at Sample Co";
-  const canonical = "https://www.remiforge.dev/sample-job";
-  const twinRoute = "https://www.remiforge.dev/sample-job.md";
-  const retrievalLink = `[${entry}](${twinRoute})`;
+  const markdownLink = "[Backend Developer at Sample Co](https://www.remiforge.dev/sample-job.md)";
+  const citation = "[HTML](https://www.remiforge.dev/sample-job)";
+  const summary = "Built things with \\*\\*care\\*\\* and #hashtags. (Mar 2026)";
 
-  // Read the index's own entry back and require the twin to carry the very same escaped summary,
-  // rather than restating the excerpt by hand: one builder, one grouping, one escape pass.
-  const indexEntry = index
-    .split("\n")
-    .map((line) => line.replace(/^-\s*/, ""))
-    .find((line) => line.startsWith(retrievalLink));
-  assert.isDefined(indexEntry, "the index lists the employment experience under its Markdown twin");
-  const summary = (indexEntry ?? "").slice(retrievalLink.length + 2, (indexEntry ?? "").indexOf(" [HTML]("));
-  assert.isNotEmpty(summary);
-  assert.include(twin, `${retrievalLink}: ${summary}`);
-  assert.include(indexEntry ?? "", `[HTML](${canonical})`);
+  assert.include(index, `- ${markdownLink}: ${summary} ${citation}`);
+  assert.include(twin, `- ${markdownLink}: ${summary}`);
 
   // The standalone twin needs no second link to the HTML representation it describes.
-  assert.notInclude(twin, `[HTML](${canonical})`);
+  assert.notInclude(twin, citation);
 
   // Both surfaces apply the same escape pass, so authored emphasis reaches both as text
   assert.notInclude(index, "**");
   assert.notInclude(twin, "**");
-  assert.include(index, "\\*\\*");
-  assert.include(twin, "\\*\\*");
 });
 
 it("the index fallback body names the document and restates the reuse policy", () => {

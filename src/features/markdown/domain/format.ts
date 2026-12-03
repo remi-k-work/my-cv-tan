@@ -116,16 +116,21 @@ export const mdLink = (label: string, href: string) =>
     })
   );
 
-export const mdIndexEntry = (label: string, canonical: string, markdownUrl: string, summary?: string) => {
-  const summaryPrefix = pipe(
+// The linked lead of a file-list entry: the link, the separator, and the escaped summary when present
+export const mdLinkedEntry = (label: string, markdownUrl: string, summary?: string) => {
+  const summaryText = pipe(
     Option.fromUndefinedOr(summary),
     Option.filter(nonBlank),
-    Option.map((value) => `${escapeMdInline(value)} `),
+    Option.map((value) => ` ${escapeMdInline(value)}`),
     Option.getOrElse(() => "")
   );
 
+  return `${mdLink(label, markdownUrl)}:${summaryText}`;
+};
+
+export const mdIndexEntry = (label: string, canonical: string, markdownUrl: string, summary?: string) => {
   // llms.txt retrieval links lead to Markdown; the canonical HTML URL remains the citation source
-  return `${mdLink(label, markdownUrl)}: ${summaryPrefix}${mdLink("HTML", canonical)}`;
+  return `${mdLinkedEntry(label, markdownUrl, summary)} ${mdLink("HTML", canonical)}`;
 };
 
 export const mdDocumentLinks = (documents: ReadonlyArray<{ readonly label: string; readonly path: string }>) =>
