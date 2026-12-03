@@ -98,7 +98,7 @@ it("the head, JSON-LD, Markdown twin and visible detail heading share one experi
 });
 
 it("each static page's head, JSON-LD graph and English twin publish one canonical, description and language", () => {
-  // The static half of the same agreement: the head and its graph read the catalogue identity for
+  // The static half of the same agreement: the head and its graph read the static-page identity for
   // the served language, while the Markdown twin is always the English source document. No surface
   // rebuilds a URL or substitutes a visible heading for its SEO title.
   const language = "pl";
@@ -152,7 +152,7 @@ it("each static page's head, JSON-LD graph and English twin publish one canonica
     assert.include(indexEntry ?? "", `[HTML](${copy.canonical})`, `${path} AI index canonical`);
     assert.include(indexEntry ?? "", STATIC_PAGES[path].indexSummary, `${path} AI index summary`);
 
-    // The branded document title is one template applied to the catalogue's own SEO title. Both
+    // The branded document title is one template applied to each static page's own SEO title. Both
     // surfaces read it from BRANDED_TITLE, so a separator change cannot leave the twin's frontmatter
     // spelling the head's <title> a different way.
     assert.include(JSON.stringify(head.meta), JSON.stringify({ title: BRANDED_TITLE(copy.title) }));
@@ -161,7 +161,7 @@ it("each static page's head, JSON-LD graph and English twin publish one canonica
     const markdownLink = head.links.find(({ rel, type }) => rel === "alternate" && type === "text/markdown");
     assert.strictEqual(markdownLink?.href, absoluteUrl(STATIC_PAGES[path].twinPath));
 
-    // The visible H1 reads the served catalogue copy while the twin's H1 reads the English source;
+    // The visible H1 reads the served static-page copy while the twin's H1 reads the English source;
     // nothing else pins the two together, so a drift between the rendered page and its
     // machine-readable twin would slip past every feature-local test.
     assert.strictEqual(copy.heading, testTranslate(language)(STATIC_PAGES[path].copy.heading), `${path} identity heading`);
@@ -202,7 +202,7 @@ it("every advertised download is published by the sitemap, the AI index and the 
 
 it("every authored experience reaches the sitemap, the AI index and the home twin exactly once", () => {
   // The static pages and downloads are compared across surfaces by the tests above; experiences
-  // were only sampled. This walks the real authored catalogue so a filter or builder change that
+  // were only sampled. This walks the real authored experience data so a filter or builder change that
   // drops one experience from one projection fails here rather than shipping a partial graph.
   const experiences = Schema.decodeUnknownSync(ExperienceList)(experienceEn);
   const sitemap = buildSitemapXml(experiences);
@@ -211,8 +211,8 @@ it("every authored experience reaches the sitemap, the AI index and the home twi
 
   const expectedCanonicals = new Set(experiences.map((experience) => experienceIdentity(experience, SOURCE_LOCALIZER).canonical));
   const expectedTwins = new Set(experiences.map((experience) => absoluteUrl(experienceIdentity(experience, SOURCE_LOCALIZER).twinPath)));
-  assert.strictEqual(expectedCanonicals.size, experiences.length, "the authored catalogue has duplicate canonical URLs");
-  assert.strictEqual(expectedTwins.size, experiences.length, "the authored catalogue has duplicate twin URLs");
+  assert.strictEqual(expectedCanonicals.size, experiences.length, "the authored experiences have duplicate canonical URLs");
+  assert.strictEqual(expectedTwins.size, experiences.length, "the authored experiences have duplicate twin URLs");
 
   // Sitemap: remove the static pages and downloads, then compare the remainder as a set
   const sitemapLocations = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => match[1]!);
@@ -239,7 +239,7 @@ it("a page's advertised twin URL is the very URL the twin route answers on", asy
   const twinLocationOf = (head: PageHead) => head.links.find(({ rel, type }) => rel === "alternate" && type === "text/markdown")?.href;
 
   for (const language of ["en", "pl"] as const satisfies ReadonlyArray<SiteLanguage>) {
-    // Keyed by PagePath rather than listed by hand, so a page added to the catalogue is a compile
+    // Keyed by PagePath rather than listed by hand, so a page added to STATIC_PAGES is a compile
     // error here until this test names its head too.
     const heads: Readonly<Record<PagePath, PageHead>> = {
       "/": homeHead({ experienceList: [], ...testLocalizer(language) }),

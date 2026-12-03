@@ -65,7 +65,7 @@ it("educationJsonLd omits the collection when the school list is empty", () => {
   assert.deepStrictEqual(findByType(nodes, "CollectionPage")?.mainEntity, { "@id": "https://www.remiforge.dev/#person" });
 });
 
-it("static page graphs use the catalogue identity for their name, URL and related IDs", () => {
+it("static page graphs use the static-page identity for their name, URL and related IDs", () => {
   const canonical = "https://www.remiforge.dev/learning";
   const nodes = educationJsonLd({
     title: "Education & Certificates",

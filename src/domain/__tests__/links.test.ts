@@ -65,7 +65,7 @@ it("discovery response headers omit the document currently being served", () => 
   assert.strictEqual(aiIndexLinkHeader(LLMS_TXT_INDEX.url), "");
 });
 
-it("discovery links declare the sitemap and every catalogued AI index", () => {
+it("discovery links declare the sitemap and every AI index", () => {
   assert.deepStrictEqual(SITEMAP_LINK, { rel: "sitemap", href: "https://www.remiforge.dev/sitemap.xml" });
   assert.deepStrictEqual(AI_INDEX_LINKS, [
     {

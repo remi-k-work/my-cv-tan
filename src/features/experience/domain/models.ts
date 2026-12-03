@@ -13,8 +13,8 @@ import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { LLMS_TXT_INDEX, SITEMAP_INDEX } from "@/domain/links";
 import { STATIC_PAGES } from "@/domain/pages";
 
-// Derive reserved root-level slugs from the Catalogue so adding a page or downloadable
-// document cannot silently collide with the dynamic /{-$slug} route
+// Derive reserved root-level slugs from the static pages and downloadable documents so adding
+// one cannot silently collide with the dynamic /{-$slug} route
 const RESERVED_SLUGS = new Set(
   [
     ...Object.keys(STATIC_PAGES).map((path) => path.replace(/^\//, "")),

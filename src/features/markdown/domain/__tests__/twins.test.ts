@@ -39,7 +39,7 @@ it("buildHomeMd groups work and projects and links to .md twins", () => {
 
 it("the home twin's two experience listings are one split: every experience exactly once", () => {
   // Both listings are rendered from one partition, so the document advertises every experience in
-  // the list exactly once, under the kind it belongs to, in catalogue order. Splitting per section
+  // the list exactly once, under the kind it belongs to, in authored order. Splitting per section
   // instead is how a listing could drop an entry, repeat one, or file it under the wrong kind
   // without the other section being able to notice.
   const experienceList: ExperienceList = [

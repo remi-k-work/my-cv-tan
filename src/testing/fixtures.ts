@@ -1,5 +1,5 @@
 // The sample records and copy the cross-feature tests share. One definition per value means a
-// change to the sample portfolio data, the page catalogue copy or the Polish dictionary cannot make
+// change to the sample portfolio data, the static-page copy or the Polish dictionary cannot make
 // one surface's expectations drift from another's.
 //
 // Two experience samples are exported because the two kinds differ in more than a flag: the

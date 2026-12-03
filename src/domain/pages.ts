@@ -25,7 +25,7 @@ interface StaticPageCopySource {
   readonly description: string;
 }
 
-// One catalogue entry: the page identity plus its authored English copy
+// One static page definition: the page identity plus its authored English copy
 interface StaticPageSettings {
   readonly twinPath: string;
   readonly label: string;

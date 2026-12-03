@@ -49,7 +49,7 @@ it("sitemap publishes the verified global social image for every static page", (
 it("sitemap lists every advertised downloadable document", () => {
   const xml = buildSitemapXml([]);
 
-  // Single-sourced downloadable documents catalogue.
+  // Single-sourced downloadable documents list.
   for (const { path } of DOWNLOADABLE_DOCUMENTS) {
     assert.include(xml, `<loc>https://www.remiforge.dev${path}</loc>`);
   }

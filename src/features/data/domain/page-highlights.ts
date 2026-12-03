@@ -1,5 +1,5 @@
 // The rotating supporting copy a page may show between loads: the eyebrow and intro, never the
-// heading, which the static-page catalogue owns. The data service validates its payload against it.
+// heading, which the static page definitions own. The data service validates its payload against it.
 
 // services, features, and other libraries
 import { Schema } from "effect";

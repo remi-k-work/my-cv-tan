@@ -46,7 +46,7 @@ const experienceImages = (title: string, screenshot: Option.Option<ImageFacts>) 
     Option.getOrElse(Array.empty<string>)
   );
 
-// The catalogue half of the sitemap is immutable, so it is built once at module load
+// The static-page and download half of the sitemap is immutable, so it is built once at module load
 const CATALOGUE_ENTRIES = [
   ...Array.map(Record.keys(STATIC_PAGES), (path) => {
     const { canonical: loc, title } = staticPage(path, SOURCE_LOCALIZER);
@@ -70,7 +70,7 @@ export const buildSitemapXml = (experiences: ExperienceList) => {
     };
   });
 
-  // Catalogue entries win collisions, and disallowed paths are excluded using the same policy as robots.txt
+  // Static entries win collisions, and disallowed paths are excluded using the same policy as robots.txt
   const entries = pipe(
     CATALOGUE_ENTRIES,
     Array.appendAll(experienceEntries),

@@ -13,7 +13,7 @@ export interface LinkTag {
 // constants
 import { SOCIAL_LINKS } from "./site";
 
-// One crawl catalogue feeds HTML links, HTTP headers, discovery documents, and Twin navigation
+// One published link inventory feeds HTML links, HTTP headers, discovery documents, and Twin navigation
 export const LLMS_TXT_INDEX = { name: "llms.txt", url: absoluteUrl("/llms.txt") } as const;
 export const SITEMAP_INDEX = { name: "sitemap.xml", url: absoluteUrl("/sitemap.xml") } as const;
 

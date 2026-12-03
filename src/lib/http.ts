@@ -98,7 +98,7 @@ const machineDocumentLinks = (document: MachineDocumentRequest): Readonly<Record
   return optionalHeader("Link", aiIndexLinkHeader(document.contentLocation));
 };
 
-// A served Twin is the only indexable machine document; the crawl catalogues are noindex by
+// A served Twin is the only indexable machine document; the discovery documents are noindex by
 // design, and every fallback is no-store with noindex. An unavailable document also says when to
 // retry.
 const machineDocumentOutcomeHeaders = ({ kind, outcome }: MachineDocumentRequest): Readonly<Record<string, string>> => {

@@ -24,7 +24,7 @@ import { initializeTranslations, testTranslate } from "@/testing/translations";
 import { graphOf, nodeOf } from "./fixtures";
 import type { SiteLanguage } from "@/domain/language";
 
-// The breadcrumb's root label reads the primed catalogue, so prime the dictionaries first
+// The breadcrumb's root label reads the primed static-page copy, so prime the dictionaries first
 await initializeTranslations();
 
 const language: SiteLanguage = "en";
@@ -116,14 +116,14 @@ it("imageObject builds a sized ImageObject", () => {
   });
 });
 
-it("breadcrumb builds a two-item trail with the catalogue home label", () => {
+it("breadcrumb builds a two-item trail with the static-page home label", () => {
   const trail = breadcrumb(testTranslate(language), "https://www.remiforge.dev/test", "Test Page");
 
   assert.deepStrictEqual(trail, {
     "@type": "BreadcrumbList",
     "@id": "https://www.remiforge.dev/test#breadcrumb",
     itemListElement: [
-      // The root crumb reuses the home page's catalogue label, so the trail and the header nav
+      // The root crumb reuses the home page's static-page label, so the trail and the header nav
       // name the same destination exactly alike
       { "@type": "ListItem", position: 1, name: STATIC_PAGES[HOME_PATH].label, item: HOME_URL },
       { "@type": "ListItem", position: 2, name: "Test Page", item: "https://www.remiforge.dev/test" },

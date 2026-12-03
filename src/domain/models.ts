@@ -44,6 +44,6 @@ export interface PageIdentity {
 // constants
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "./constants";
 
-// The static page paths every surface addresses by one of; the ordered catalogue lives in ./pages
+// The static page paths every surface addresses by one of; the page definitions live in ./pages
 export const PagePath = Schema.Literals([HOME_PATH, EDUCATION_PATH, CONTACT_PATH]);
 export type PagePath = typeof PagePath.Type;

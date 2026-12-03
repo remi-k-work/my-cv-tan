@@ -8,6 +8,10 @@ Canonical terms for the portfolio's search, generative-engine, and machine-reada
 One authored career or project record from which every surface projects. Every **Experience** is either an **Employment** or a **Portfolio project**.
 _Avoid_: Entry, item, record
 
+**Experience kind**:
+Whether an **Experience** is an **Employment** or a **Portfolio project**. Every projection uses it to choose the headline, article section, structured-data node type, and Twin `type:`.
+_Avoid_: Experience type, category
+
 **Employment**:
 An **Experience** held at an employer, represented in structured data as an `EmployeeRole` attached to the employer without claiming it is current.
 _Avoid_: Job, work history
@@ -20,12 +24,8 @@ _Avoid_: Personal project, side project
 The shared projection of an **Experience** for list surfaces: its title, canonical URL, **Twin** URL, and summary. A **Twin** lists it without the HTML citation; the **AI index** adds it.
 _Avoid_: Entry, list item, experience entry
 
-**Catalogue**:
-The single authored declaration of static pages and **Downloadable documents** from which every **Surface** derives.
-_Avoid_: Registry, manifest, route table
-
 **Downloadable document**:
-A static binary file (such as a PDF resume or certificate bundle) published in the **Catalogue** and linked from discovery and navigation surfaces.
+A static binary file (such as a PDF resume or certificate bundle) published by the site and listed by discovery documents and navigation surfaces.
 _Avoid_: Public document, attachment
 
 **Page highlights**:
@@ -39,11 +39,19 @@ _Avoid_: Image metadata, screenshot info
 ## Identity & Surfaces
 
 **Page identity**:
-The canonical facts one page publishes: canonical URL, title, description, language, and image. A static page's authored summary is its **lead**; an **Experience** derives its identity from its role and narrative.
+The canonical facts one page publishes: canonical URL, title, description, and language. A static page's authored summary is its **lead**; an **Experience** derives its identity from its role and narrative. Images, screenshots, and card facts belong to the representation that publishes them, not to the identity itself.
 _Avoid_: Page metadata, SEO record
 
+**Lead**:
+The authored sentence published below a static page's heading in its Markdown **Twin**; supporting copy, distinct from the rotating **Page highlights** intro and from the page's SEO description.
+_Avoid_: Intro, summary, subtitle
+
+**Static page**:
+One of the site's three fixed HTML pages (`/`, `/education`, `/contact`) with authored copy and a Markdown **Twin**.
+_Avoid_: List page, top-level page
+
 **Surface**:
-One representation of a **Page identity**: HTML head, JSON-LD graph, **Twin**, sitemap, **AI index**, or HTTP envelope and `Link` headers.
+One published representation for a consumer: the HTML document (including its head and JSON-LD graph), its Markdown **Twin**, a **Discovery document**, or the HTTP envelope that carries any of them.
 _Avoid_: Channel, output, endpoint
 
 **Twin**:
