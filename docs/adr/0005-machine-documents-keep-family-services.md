@@ -13,8 +13,8 @@ two services duplicate their lifecycle.
 That premise had already weakened. Every document shares one response
 constructor (`machineDocument`), every failing pipeline shares one recovery
 helper (`recoverDataFailure`), and each family already has one lifecycle
-helper: `serveDocument` for the Markdown twins and `catalogueDocument` for the
-catalogue documents. What remains is the navigation question — which service
+helper: `serveDocument` for the Markdown twins and `discoveryDocument` for the
+discovery documents. What remains is the navigation question — which service
 owns this document — and the per-document service member.
 
 The two families also differ in substance, not just naming. The experience Twin
@@ -54,7 +54,7 @@ the service.
   own two families. Call sites already name the document — `markdown.pages[HOME_PATH]`,
   `documents.llms` — so the registry adds a lookup without removing a decision.
 - **Keep both services and extract a shared lifecycle runner**: rejected. The
-  family lifecycles already live in `serveDocument` and `catalogueDocument`, and
+  family lifecycles already live in `serveDocument` and `discoveryDocument`, and
   they differ in their success shape (a rendered Twin versus a dataset-built
   body) and in where their content location comes from (the request versus a
   constant). A shared runner would take the union of those configs: a wider

@@ -24,6 +24,10 @@ _Avoid_: Personal project, side project
 The shared projection of an **Experience** for list surfaces: its title, canonical URL, **Twin** URL, and summary. A **Twin** lists it without the HTML citation; the **AI index** adds it.
 _Avoid_: Entry, list item, experience entry
 
+**Discovery entry**:
+One **Static page** or **Downloadable document** as the **Discovery documents** list it, with the facts those documents need to name it.
+_Avoid_: Catalogue entry, crawl entry, list item
+
 **Downloadable document**:
 A static binary file (such as a PDF resume or certificate bundle) published by the site and listed by discovery documents and navigation surfaces.
 _Avoid_: Public document, attachment
