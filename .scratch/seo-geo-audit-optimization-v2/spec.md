@@ -1,6 +1,6 @@
 # SEO/GEO audit & optimization v2
 
-Status: in progress
+Status: complete
 Scope: the four SEO/GEO features (`document-head`, `jsonld`, `markdown`, `discovery`),
 the `src/domain` and `src/lib` modules only they use, the SEO route/loader wiring, and
 their tests. React UI, captcha, contact-me, modals, typewriter, motion, and RPC are out
@@ -30,7 +30,7 @@ without changing a single published byte.
 - `machine-readable-identity.test.ts`, `localization-enforcement.test.ts`,
   `translation-coverage.test.ts`, `discovery-documents.test.ts`, `-surfaces.test.ts` and
   `document-head.test.ts` are not weakened; every deleted assertion has one surviving
-  canonical owner, verified by reading the code first (CODING_STANDARDS.md).
+  canonical owner, verified by reading the code first.
 - Baseline before this pass: 38 test files / 265 tests; `test`, `type-check`, `lint`,
   `gt:check` green.
 
@@ -62,7 +62,7 @@ Nothing in the production code is dead, duplicated, unreachable, or stale-commen
 | Q6 | Spec-first, current branch, small atomic commits, gates per phase. |
 | Q7 | Apply domain-modeling inline; rename to glossary; ADR only for a real trade-off (none here). |
 | Q8 | Small, high-confidence pass; let the evidence set the ceiling. |
-| Q9 | Test cull: delete 3 strict subsets, merge 8 clusters (assertions kept). |
+| Q9 | Test cull: delete 2 strict-subset tests and 1 out-of-place duplicate block, merge 8 clusters (assertions kept). |
 | Q10 | Fix ADR-0005 (`catalogueDocument` → `discoveryDocument`) and add **Discovery entry** to the glossary. |
 | Q11 | Leave `document-head/domain/constants.ts`, `run-head.server.ts`, and every Effect-idiom site as-is; record them as examined-and-kept. |
 
@@ -81,8 +81,6 @@ Delete, each with a surviving owner:
   advertised downloadable document"`; owner `features/__tests__/machine-readable-identity.test.ts`
   (`every advertised download is published by the sitemap, the AI index and the education
   twin alike`, which checks the same prefix plus the other two surfaces and the count).
-- `features/markdown/domain/__tests__/twins.test.ts` — the `missing = contactTwin()`
-  block inside the *education* test; owner the dedicated contact-twin test.
 
 Merge to one `it` each, keeping every assertion:
 
@@ -91,10 +89,16 @@ Merge to one `it` each, keeping every assertion:
 - `format.test.ts` `mdQuote` trio → one table.
 - `format.test.ts` `mdIndexEntry` trio → one table.
 - `format.test.ts` `mdLink` quartet → one table.
-- `twins.test.ts` education/contact facts → one table over `STATIC_PAGES`.
+- `twins.test.ts` education/contact facts → one `it` over the education and contact
+  twins, absorbing the out-of-place `missing = contactTwin()` block from the education
+  test.
 - `page-graphs.test.ts` empty-education `it` → into the subpage-pair `it`.
 - the two machine-document HEAD `it`s (`discovery-documents.test.ts` +
   `document-routes.test.ts`) → one cross-feature `it` over all seven documents.
+
+The sitemap slug pair is the one cluster that became a data-driven table; the others
+landed as sequential assertions inside a single `it`. The property the merge was after —
+one `it` per cluster, every assertion kept — holds either way.
 
 ### Vocabulary (Q10)
 
@@ -134,3 +138,20 @@ Merge to one `it` each, keeping every assertion:
   wrapper), `jsonld/nodes.ts`'s non-empty helpers (inlining would duplicate a named
   helper), and every Effect-idiom site.
 - Files touched: 7 test files, `GLOSSARY.md`, `docs/adr/0005-...md`, plus this spec.
+
+## 8. Review (two-axis)
+
+A standards/spec review of `84ec59d...HEAD` found no correctness defect and no lost
+assertion: the freeze holds, and every culled assertion has a surviving owner. Follow-ups:
+
+- Corrected in this record: the status, the §2 citation (the "named surviving owner"
+  rule is not in `CODING_STANDARDS.md`), the §5/§7 deletion-count mismatch, the false
+  surviving-owner claim for the `missing = contactTwin()` block — its unique
+  `## Channels` assertion survives in the merged twin test, the rest duplicated the
+  contact test — and the merged twin test's name.
+- Examined and deliberately left alone (pre-existing, predates `84ec59d`): the
+  `sitemap.test.ts` slug-encoding name claims a cross-surface comparison it does not
+  make, and the twins Channels-line comment claims contact-`<head>` parity while
+  hardcoding the URL. Both are `CODING_STANDARDS.md` rule (b) over-claims; fixing them
+  means making those tests read the other surface, which is a new change, not a cleanup
+  of this frozen pass.

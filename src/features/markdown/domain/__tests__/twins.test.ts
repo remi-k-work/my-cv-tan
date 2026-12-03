@@ -120,7 +120,7 @@ it("the education twin nests each school one level below its own section", () =>
   assert.include(empty, "_No entries._");
 });
 
-it("each static twin publishes its own sections and page-specific facts", () => {
+it("the education and contact twins publish their own sections and page-specific facts", () => {
   const education = educationTwin([]);
   assert.include(education, `lang: "en"`);
   assert.include(education, `title: "Remi Forge ● ${STATIC_PAGES["/education"].copy.title}"`);
