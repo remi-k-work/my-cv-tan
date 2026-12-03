@@ -263,6 +263,18 @@ Googlebot view of negotiated HTML. `_scratchpad/` is personal and is not touched
   `page-head.test.ts` merged into `head.test.ts` and the static-twin tests
   table-driven; `gt:generate` produced no dictionary reorder; the phase-1 baseline diff
   is byte-identical. Final: 38 files / 271 tests; all four gates green.
+
+**Manual wire spot-check** (built server, `Accept-Language` default EN and `pl`):
+home, `/education`, `/contact`, `/benefit-finance` = 200; `/index.md`,
+`/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/my-cv.pdf` = 200; `/no-such-page` =
+404. HTML carries `Vary: Cookie, Accept-Language` and switches its
+`Content-Language` and meta copy with `Accept-Language: pl`; the twins and discovery
+documents carry `Content-Language: en`, `Content-Location`, `Vary: Origin` and never
+switch. `Link` advertises canonical + `rel=describedby` llms.txt and never self-references
+on llms.txt. Home's `<title>`, description, canonical, `rel=alternate`
+`/index.md`, noindex robots bytes, exactly one `application/ld+json` block opening with
+`@context: https://schema.org`, and no `ItemList` all match the captured baseline.
+`/benefit-finance.md` publishes `type: "work-experience"`.
 - Phase 4 — `pageGraph` unified with a `breadcrumb` flag, `schoolSubgraph` folded into
   `educationJsonLd`, `PageNodeType` moved to `models.ts`,
   `experienceCollections` object-argumented; graphs byte-identical to the baseline;
