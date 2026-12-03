@@ -274,7 +274,9 @@ switch. `Link` advertises canonical + `rel=describedby` llms.txt and never self-
 on llms.txt. Home's `<title>`, description, canonical, `rel=alternate`
 `/index.md`, noindex robots bytes, exactly one `application/ld+json` block opening with
 `@context: https://schema.org`, and no `ItemList` all match the captured baseline.
-`/benefit-finance.md` publishes `type: "work-experience"`.
+`/benefit-finance.md` publishes `type: "work-experience"` and answers `HEAD` with the same
+200 and the same envelope headers (`Content-Location`, `Vary: Origin`,
+`Content-Language: en`) as the `GET`.
 - Phase 4 — `pageGraph` unified with a `breadcrumb` flag, `schoolSubgraph` folded into
   `educationJsonLd`, `PageNodeType` moved to `models.ts`,
   `experienceCollections` object-argumented; graphs byte-identical to the baseline;
