@@ -54,9 +54,11 @@ the service.
   own two families. Call sites already name the document — `markdown.pages[HOME_PATH]`,
   `documents.llms` — so the registry adds a lookup without removing a decision.
 - **Keep both services and extract a shared lifecycle runner**: rejected. The
-  family lifecycles are already `serveDocument` and `catalogueDocument`; merging
-  them would need the union definition described above, which is larger than
-  either helper it replaces.
+  family lifecycles already live in `serveDocument` and `catalogueDocument`, and
+  they differ in their success shape (a rendered Twin versus a dataset-built
+  body) and in where their content location comes from (the request versus a
+  constant). A shared runner would take the union of those configs: a wider
+  interface, not a deeper one.
 - **Keep the family split**: accepted.
 
 ## Consequences
