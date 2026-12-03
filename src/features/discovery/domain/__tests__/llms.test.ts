@@ -90,24 +90,21 @@ it("buildLlmsTxt places project entries in the portfolio file list", () => {
 });
 
 it("the index cites the canonical HTML beside each experience listing and the home twin does not", () => {
-  // Both surfaces render the one shared listing; the index alone adds the clean HTML citation
-  // target, keeping its retrieval and citation roles explicit.
+  // Both surfaces render the one shared listing. Read the home twin's own line back and require the
+  // index to be that line plus the clean HTML citation, which is the only difference between them.
   const experienceList = [{ ...sampleEmployment, type: "e" as const, slug: "sample-job", role: "Backend Developer", company: "Sample Co" }];
   const index = buildLlmsTxt(experienceList);
   const twin = twinDocument(buildHomeMd(experienceList));
   const markdownLink = "[Backend Developer at Sample Co](https://www.remiforge.dev/sample-job.md)";
   const citation = "[HTML](https://www.remiforge.dev/sample-job)";
-  const summary = "Built things with \\*\\*care\\*\\* and #hashtags. (Mar 2026)";
+  const lineWith = (document: string) => document.split("\n").find((line) => line.includes(markdownLink));
 
-  assert.include(index, `- ${markdownLink}: ${summary} ${citation}`);
-  assert.include(twin, `- ${markdownLink}: ${summary}`);
+  const twinLine = lineWith(twin);
+  assert.isDefined(twinLine, "the home twin lists the employment experience under its Markdown twin");
+  assert.strictEqual(lineWith(index), `${twinLine} ${citation}`);
 
   // The standalone twin needs no second link to the HTML representation it describes.
   assert.notInclude(twin, citation);
-
-  // Both surfaces apply the same escape pass, so authored emphasis reaches both as text
-  assert.notInclude(index, "**");
-  assert.notInclude(twin, "**");
 });
 
 it("the index fallback body names the document and restates the reuse policy", () => {

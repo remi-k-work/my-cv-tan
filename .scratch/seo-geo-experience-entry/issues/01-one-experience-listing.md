@@ -45,4 +45,11 @@ without one, and with whitespace only; the cross-surface test now asserts the in
 Twin's absence of it without reading the summary back. The coverage set comparison and the home
 Twin's partition test are unchanged.
 
-Gate: type-check clean, full suite 38 files / 277 tests, lint clean. No published byte changed.
+Gate: type-check clean, full suite 38 files / 278 tests, lint clean. No published byte changed.
+
+Code review accepted two coverage fixes. The listing test now proves the absolute Twin URL stays one
+encoded path segment for a reserved-character slug. The cross-surface test now reads the home Twin's
+own line back and requires the index line to be that line plus the canonical HTML citation, instead
+of restating both full lines. Declined: renaming `mdLinkedEntry` (generic file-list vocabulary, not
+the Experience projection), injecting the localizer (Q2 settled the English-source closure), and
+replacing the `{ cite }` object with a positional boolean or string tag (Q6 settled it).
