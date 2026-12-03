@@ -55,22 +55,6 @@ it("educationJsonLd assembles a CollectionPage with its school subgraph and the 
   assert.deepStrictEqual(person?.alumniOf, [{ "@id": `${url}#school-1` }]);
 });
 
-it("educationJsonLd returns the page-node pair and no collection when the school list is empty", () => {
-  const nodes = educationJsonLd({
-    title: "Education",
-    description: "Schools and certificates.",
-    canonical: "https://www.remiforge.dev/education",
-    educationList: [],
-    ...testLocalizer(language),
-  });
-
-  assert.deepStrictEqual(
-    nodes.map((node) => node["@type"]),
-    ["CollectionPage", "BreadcrumbList"]
-  );
-  assert.deepStrictEqual(nodeOf(nodes, "CollectionPage")?.mainEntity, { "@id": "https://www.remiforge.dev/#person" });
-});
-
 it("static page graphs use the static-page identity for their name, URL and related IDs", () => {
   const canonical = "https://www.remiforge.dev/learning";
   const nodes = educationJsonLd({
@@ -339,6 +323,8 @@ it("every subpage graph leads with the page node and its breadcrumb trail under 
     bare.map((node) => node["@type"]),
     ["CollectionPage", "BreadcrumbList"]
   );
+  // The empty school list only drops the school subgraph: the page node keeps its main entity
+  assert.deepStrictEqual(nodeOf(bare, "CollectionPage")?.mainEntity, { "@id": "https://www.remiforge.dev/#person" });
 
   // Walk the three shapes the real callers use — CollectionPage, ContactPage and WebPage.
   for (const nodes of subpagePairs) {

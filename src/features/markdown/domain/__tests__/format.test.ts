@@ -19,37 +19,30 @@ import { homeTwin, sampleEmployment } from "@/testing/fixtures";
 import { twinDocument } from "../format";
 import type { Twin } from "../format";
 
-it("mdHeading renders one level with the text escaped inline", () => {
+it("mdHeading renders one escaped line, and drops a blank one rather than leaving a stray marker", () => {
   assert.strictEqual(mdHeading(1, "Hello *world*"), "# Hello \\*world\\*");
   assert.strictEqual(mdHeading(2, "a [b](c)"), "## a \\[b\\](c)");
   // `<` is escaped inline; `>` only escapes at a line start, so mid-text `>` stays raw
   assert.strictEqual(mdHeading(3, "x <y>"), "### x \\<y>");
+  // `# ` renders as a marker with no content, a block a parser has to reconcile against nothing;
+  // whitespace-only text renders the same stray marker, so mdBody filters it out of the document.
+  for (const empty of ["", " ", "\t", "\n"]) assert.strictEqual(mdHeading(1, empty), "", `a heading over ${JSON.stringify(empty)} must not render`);
+  // Padding around real content is still content: the escape pass trims it, the block keeps it
+  assert.strictEqual(mdHeading(2, "  padded  "), "## padded");
 });
 
-it("mdQuote prefixes an escaped blockquote line", () => {
+it("mdQuote renders one escaped, flattened blockquote line, and drops a blank one", () => {
   // A leading `>` escapes at line start (block rule); mdQuote adds its own `> ` prefix
   assert.strictEqual(mdQuote("> quoted"), "> \\> quoted");
   assert.strictEqual(mdQuote("plain"), "> plain");
-});
-
-it("mdQuote flattens multi-line text into one quote line", () => {
-  // The excerpt preserves newlines when the text fits, so a quote must flatten them itself or the
+  // The excerpt preserves newlines when the text fits, so a quote flattens them itself or the
   // second line would publish as ordinary prose outside the blockquote.
   assert.strictEqual(mdQuote("Line one\nLine two"), "> Line one Line two");
   assert.strictEqual(mdQuote("Line one\r\n- Line two"), "> Line one - Line two");
-});
-
-it("a blank pull quote or heading is dropped rather than left as a stray marker", () => {
-  // Both builders guard against an empty block: `> ` and `# ` render as a marker with no content,
-  // which is a block a parser has to reconcile against nothing. Whitespace-only text renders the
-  // same stray marker, so it counts as empty too — mdBody filters the result out of the document.
-  for (const empty of ["", " ", "\t", "\n"]) {
-    assert.strictEqual(mdQuote(empty), "", `a quote over ${JSON.stringify(empty)} must not render`);
-    assert.strictEqual(mdHeading(1, empty), "", `a heading over ${JSON.stringify(empty)} must not render`);
-  }
-  // Padding around real content is still content: the escape pass trims it, the block keeps it
-  assert.strictEqual(mdHeading(2, "  padded  "), "## padded");
+  // Padding around real content is still content
   assert.strictEqual(mdQuote("  padded  "), "> padded");
+  // `> ` renders as a marker with no content; whitespace-only text is empty too
+  for (const empty of ["", " ", "\t", "\n"]) assert.strictEqual(mdQuote(empty), "", `a quote over ${JSON.stringify(empty)} must not render`);
 });
 
 it("mdBulletList prefixes each item and joins with newlines", () => {
@@ -89,7 +82,7 @@ it("mdDocumentLinks makes every path absolute", () => {
   assert.strictEqual(result, "- [CV (English)](https://www.remiforge.dev/my-cv.pdf)\n- [Certificates](https://www.remiforge.dev/my-certificates.pdf)");
 });
 
-it("mdIndexEntry leads with its Markdown twin and retains the canonical citation link", () => {
+it("mdIndexEntry leads with its Markdown twin, cites the canonical HTML, and encodes both destinations", () => {
   assert.strictEqual(
     mdIndexEntry("Role", "https://site.test/role", "https://site.test/role.md"),
     "[Role](https://site.test/role.md): [HTML](https://site.test/role)"
@@ -98,9 +91,6 @@ it("mdIndexEntry leads with its Markdown twin and retains the canonical citation
     mdIndexEntry("Role", "https://site.test/role", "https://site.test/role.md", "A *bold* summary"),
     "[Role](https://site.test/role.md): A \\*bold\\* summary [HTML](https://site.test/role)"
   );
-});
-
-it("mdIndexEntry treats a whitespace-only summary as no summary at all", () => {
   // A blank summary is the same as an absent one: the inline escape pass trims it to nothing, so
   // keeping it would leave a lone space between the two separators the entry publishes
   for (const blank of ["", " ", "\t", "\n", " \n\t "]) {
@@ -110,6 +100,12 @@ it("mdIndexEntry treats a whitespace-only summary as no summary at all", () => {
       `a ${JSON.stringify(blank)} summary must not render`
     );
   }
+  // Every URL the toolkit embeds is a Markdown destination, and a raw ")" would close it early.
+  // Both the retrieval link and its canonical citation go through the same destination encoder.
+  const entry = mdIndexEntry("Role", "https://site.test/role(1)", "https://site.test/role(1).md");
+  assert.include(entry, "](https://site.test/role%281%29)");
+  assert.include(entry, "[HTML](https://site.test/role%281%29)");
+  assert.notInclude(entry, "(1)");
 });
 
 it("mdLinkedEntry renders the linked lead with its summary or the separator alone", () => {
@@ -122,22 +118,9 @@ it("mdLinkedEntry renders the linked lead with its summary or the separator alon
   }
 });
 
-it("mdIndexEntry encodes parens in both destinations exactly like mdLink", () => {
-  // Every URL the toolkit embeds is a Markdown destination, and a raw ")" would close it early.
-  // Both the retrieval link and its canonical citation go through the same destination encoder.
-  const entry = mdIndexEntry("Role", "https://site.test/role(1)", "https://site.test/role(1).md");
-
-  assert.include(entry, "](https://site.test/role%281%29)");
-  assert.include(entry, "[HTML](https://site.test/role%281%29)");
-  assert.notInclude(entry, "(1)");
-});
-
-it("mdLink escapes the label and percent-encodes parens in the href", () => {
+it("mdLink escapes its label and every character that would end or reroute its destination", () => {
   assert.strictEqual(mdLink("Evil](label", "https://x.test/a"), "[Evil\\](label](https://x.test/a)");
   assert.strictEqual(mdLink("Label", "https://x.test/a(b)"), "[Label](https://x.test/a%28b%29)");
-});
-
-it("mdLink keeps a raw destination intact by encoding the whitespace that would end it early", () => {
   // A raw Markdown destination ends at the first whitespace character, which is legal inside a URL.
   // The href a caller hands over can carry one — it is authored content wherever it is not
   // site-derived — so the destination encoder closes the gap the paren encoding already covered,
@@ -148,19 +131,13 @@ it("mdLink keeps a raw destination intact by encoding the whitespace that would 
   assert.strictEqual(mdLink("Label", "https://x.test/a\tb"), "[Label](https://x.test/a%20b)");
   // A destination with neither character is byte-identical to the input
   assert.strictEqual(mdLink("Label", "https://x.test/a-b"), "[Label](https://x.test/a-b)");
-});
-
-it("mdLink escapes ampersands in a destination so Markdown cannot decode entities", () => {
   // An entity reference inside a destination changes the URL a parser resolves, so every "&" the
   // caller authored has to be neutralized rather than passed through as Markdown syntax.
   assert.strictEqual(mdLink("site", "https://example.test/?a=1&copy;=2&plain=1"), "[site](https://example.test/?a=1\\&copy;=2\\&plain=1)");
-});
-
-it("mdLink publishes only absolute HTTP(S) destinations and degrades unsafe input to text", () => {
+  // Only absolute HTTP(S) destinations survive; anything else degrades to plain text
   for (const href of ["javascript:alert(1)", "data:text/html,hello", "vbscript:msgbox(1)", "/relative", "//other.test/path"]) {
     assert.strictEqual(mdLink("Unsafe *label*", href), "Unsafe \\*label\\*");
   }
-
   assert.strictEqual(mdLink("Secure", "HTTPS://x.test/a(b)"), "[Secure](https://x.test/a%28b%29)");
   // Padding must not be preserved as a bogus percent-encoded host or scheme
   assert.strictEqual(mdLink("Padded", " https://x.test/a "), "Padded");

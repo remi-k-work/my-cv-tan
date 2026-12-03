@@ -1,12 +1,18 @@
 // The discovery documents over the real runtime and the real routes: llms.txt serves the
-// portfolio as the English AI index, and answers every request with the same document
+// portfolio as the English AI index, and answers every request with the same document. The
+// machine-document HEAD contract is pinned once here, over both families' routes, because the
+// shared route factory binds GET and HEAD to one handler.
 
 import { assert, it } from "@effect/vitest";
+import { Route as ContactMdRoute } from "@/routes/contact[.]md";
+import { Route as EducationMdRoute } from "@/routes/education[.]md";
+import { Route as ExperienceMdRoute } from "@/routes/{$slug}[.]md";
+import { Route as HomeMdRoute } from "@/routes/index[.]md";
 import { Route as LlmsTxtRoute } from "@/routes/llms[.]txt";
 import { Route as RobotsRoute } from "@/routes/robots[.]txt";
 import { Route as SitemapRoute } from "@/routes/sitemap[.]xml";
 import { routeHandler, routeHandlers } from "@/testing/route-handlers";
-import { absoluteUrl, experiencePath } from "@/domain/urls";
+import { absoluteUrl, experiencePath, experienceTwinPath } from "@/domain/urls";
 import { CONTENT_SIGNAL } from "@/domain/constants";
 import { LLMS_TXT_INDEX } from "@/domain/links";
 import experienceEn from "@/assets/data/en/experience.json";
@@ -49,11 +55,16 @@ it("the GEO index documents answer every request with the same English document"
   assert.strictEqual(await pinned.text(), englishBody);
 });
 
-it("every discovery document answers HEAD with GET metadata and no body", async () => {
+it("every machine document answers HEAD with GET metadata and no body", async () => {
+  const firstSlug = experienceEn[0]!.slug;
   const documents = [
     [LlmsTxtRoute, LLMS_TXT_INDEX.url],
     [RobotsRoute, absoluteUrl("/robots.txt")],
     [SitemapRoute, absoluteUrl("/sitemap.xml")],
+    [HomeMdRoute, absoluteUrl("/index.md")],
+    [EducationMdRoute, absoluteUrl("/education.md")],
+    [ContactMdRoute, absoluteUrl("/contact.md")],
+    [ExperienceMdRoute, absoluteUrl(experienceTwinPath(firstSlug))],
   ] as const;
 
   for (const [route, url] of documents) {

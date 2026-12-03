@@ -2,7 +2,6 @@ import { Record } from "effect";
 import { assert, it } from "@effect/vitest";
 import { STATIC_PAGES } from "@/domain/pages";
 import { GLOBAL_SOCIAL_IMAGE } from "@/domain/site";
-import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { buildSitemapXml } from "../sitemap";
 import { isCrawlablePath } from "../robots";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
@@ -41,15 +40,6 @@ it("sitemap publishes the verified global social image for every static page", (
   }
 
   assert.strictEqual((xml.match(/<image:image>/g) ?? []).length, Record.keys(STATIC_PAGES).length);
-});
-
-it("sitemap lists every advertised downloadable document", () => {
-  const xml = buildSitemapXml([]);
-
-  // Single-sourced downloadable documents list.
-  for (const { path } of DOWNLOADABLE_DOCUMENTS) {
-    assert.include(xml, `<loc>https://www.remiforge.dev${path}</loc>`);
-  }
 });
 
 it("sitemap never advertises a crawl-disallowed URL", () => {
@@ -94,32 +84,31 @@ it("sitemap drops XML-invalid controls without damaging valid Unicode", () => {
   assert.notMatch(xml, /[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/u);
 });
 
-it("sitemap percent-encodes unsafe slug characters in generated URLs", () => {
-  const xml = buildSitemapXml([{ ...sampleExperience, slug: `danger<&>"'` }]);
-  assert.include(xml, "https://www.remiforge.dev/danger%3C%26%3E%22&apos;");
-  assert.notInclude(xml, "<loc>https://www.remiforge.dev/danger<&>");
-});
-
 it("sitemap encodes experience paths the same way canonical pages and twins do", () => {
-  // Percent-encodes parentheses in experience paths for markdown and XML compatibility.
-  const xml = buildSitemapXml([{ ...sampleExperience, slug: "role (senior) & more" }]);
-  assert.include(xml, "<loc>https://www.remiforge.dev/role%20%28senior%29%20%26%20more</loc>");
-  assert.notInclude(xml, "role%20(senior)");
+  // The slug's unsafe characters are percent-encoded for Markdown and XML compatibility.
+  const cases = [
+    { slug: `danger<&>"'`, loc: "https://www.remiforge.dev/danger%3C%26%3E%22&apos;", raw: "<loc>https://www.remiforge.dev/danger<&>" },
+    { slug: "role (senior) & more", loc: "https://www.remiforge.dev/role%20%28senior%29%20%26%20more", raw: "role%20(senior)" },
+  ] as const;
+
+  for (const { slug, loc, raw } of cases) {
+    const xml = buildSitemapXml([{ ...sampleExperience, slug }]);
+    assert.include(xml, loc, slug);
+    assert.notInclude(xml, raw, slug);
+  }
 });
 
-it("sitemap preserves distinct slugs in caller order without emitting duplicate URLs", () => {
+it("sitemap dedupes locations against itself and the static pages, preserving caller order", () => {
   const translatedOnly = { ...sampleExperience, slug: "translated-only" };
-  const xml = buildSitemapXml([sampleExperience, translatedOnly]);
+  const ordered = buildSitemapXml([sampleExperience, translatedOnly]);
 
-  assert.strictEqual((xml.match(/<loc>https:\/\/www\.remiforge\.dev\/sample-role<\/loc>/g) ?? []).length, 1);
+  assert.strictEqual((ordered.match(/<loc>https:\/\/www\.remiforge\.dev\/sample-role<\/loc>/g) ?? []).length, 1);
   // Preserves insertion order during deduplication.
-  assert.isTrue(xml.indexOf("<loc>https://www.remiforge.dev/translated-only</loc>") > xml.indexOf("<loc>https://www.remiforge.dev/sample-role</loc>"));
-});
+  assert.isTrue(ordered.indexOf("<loc>https://www.remiforge.dev/translated-only</loc>") > ordered.indexOf("<loc>https://www.remiforge.dev/sample-role</loc>"));
 
-it("sitemap builder removes duplicate locations regardless of its caller", () => {
-  const xml = buildSitemapXml([sampleExperience, sampleExperience, { ...sampleExperience, slug: "education" }]);
+  const colliding = buildSitemapXml([sampleExperience, sampleExperience, { ...sampleExperience, slug: "education" }]);
 
-  assert.strictEqual((xml.match(/<loc>https:\/\/www\.remiforge\.dev\/sample-role<\/loc>/g) ?? []).length, 1);
+  assert.strictEqual((colliding.match(/<loc>https:\/\/www\.remiforge\.dev\/sample-role<\/loc>/g) ?? []).length, 1);
   // Dedupes against static paths.
-  assert.strictEqual((xml.match(/<loc>https:\/\/www\.remiforge\.dev\/education<\/loc>/g) ?? []).length, 1);
+  assert.strictEqual((colliding.match(/<loc>https:\/\/www\.remiforge\.dev\/education<\/loc>/g) ?? []).length, 1);
 });

@@ -130,21 +130,3 @@ it("paths the twin route cannot represent are 404s without a fabricated location
   assert.strictEqual(malformed.status, 404);
   assert.isNull(malformed.headers.get("Content-Location"));
 });
-
-it("markdown document endpoints answer HEAD with GET metadata and no body", async () => {
-  const documents = [
-    [homeHandler, absoluteUrl("/index.md")],
-    [educationHandler, absoluteUrl("/education.md")],
-    [contactHandler, absoluteUrl("/contact.md")],
-    [experienceHandler, absoluteUrl(experienceTwinPath(firstSlug))],
-  ] as const;
-
-  for (const [handler, url] of documents) {
-    const get = await handler({ request: new Request(url) });
-    const head = await handler({ request: new Request(url, { method: "HEAD" }) });
-
-    assert.strictEqual(head.status, get.status, url);
-    assert.deepStrictEqual(Object.fromEntries(head.headers), Object.fromEntries(get.headers), url);
-    assert.strictEqual(await head.text(), "", url);
-  }
-});

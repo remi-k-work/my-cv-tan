@@ -120,39 +120,32 @@ it("the education twin nests each school one level below its own section", () =>
   assert.include(empty, "_No entries._");
 });
 
-it("the education twin publishes English identity, documents and school facts", () => {
-  const edu = educationTwin([]);
-  assert.include(edu, `lang: "en"`);
-  assert.include(edu, `title: "Remi Forge ● ${STATIC_PAGES["/education"].copy.title}"`);
-  assert.include(edu, `description: "${STATIC_PAGES["/education"].copy.description}"`);
-  assert.include(edu, "## Documents");
-  assert.include(edu, "[CV (English)](https://www.remiforge.dev/my-cv.pdf)");
-  assert.include(edu, "[CV (Polish)](https://www.remiforge.dev/my-cv-pl.pdf)");
-  assert.include(edu, "[Certificates](https://www.remiforge.dev/my-certificates.pdf)");
-  assert.include(edu, "_No entries._");
+it("each static twin publishes its own sections and page-specific facts", () => {
+  const education = educationTwin([]);
+  assert.include(education, `lang: "en"`);
+  assert.include(education, `title: "Remi Forge ● ${STATIC_PAGES["/education"].copy.title}"`);
+  assert.include(education, `description: "${STATIC_PAGES["/education"].copy.description}"`);
+  assert.include(education, "## Documents");
+  assert.include(education, "[CV (English)](https://www.remiforge.dev/my-cv.pdf)");
+  assert.include(education, "[CV (Polish)](https://www.remiforge.dev/my-cv-pl.pdf)");
+  assert.include(education, "[Certificates](https://www.remiforge.dev/my-certificates.pdf)");
+  assert.include(education, "_No entries._");
 
   const populated = educationTwin([{ name: "Example School", year: "2020", location: "Poland", info: "Studied interaction design." }]);
   assert.include(populated, "Years: 2020");
   assert.include(populated, "Location: Poland");
 
-  const missing = contactTwin();
-  assert.include(missing, `title: "Remi Forge ● ${STATIC_PAGES["/contact"].copy.title}"`);
-  assert.include(missing, "## Channels");
-  assert.include(missing, "[Contact Form](https://www.remiforge.dev/contact)");
-  assert.include(missing, "Base: Rzeszów, Poland");
-});
-
-it("the contact twin advertises the same social profiles as the HTML page", () => {
-  const md = contactTwin();
-  assert.include(md, `title: "Remi Forge ● ${STATIC_PAGES["/contact"].copy.title}"`);
-  assert.notInclude(md, "Notes for AI systems");
-  // The Channels line names the contact page's canonical — the same URL the contact <head>
-  // publishes — read from the copy the shared frame resolved rather than derived a second time
-  assert.include(md, "[Contact Form](https://www.remiforge.dev/contact) (same page in HTML)");
-  assert.include(md, `- Email: ${CONTACT_EMAIL}`);
-  assert.include(md, `[GitHub](https://github.com/remi-k-work)`);
-  assert.include(md, `[LinkedIn](https://linkedin.com/in/remi-k-work)`);
-  assert.include(md, "- Base: Rzeszów, Poland");
+  // The contact twin's Channels line names the contact page's canonical — the same URL the contact
+  // <head> publishes — read from the copy the shared frame resolved rather than derived a second time
+  const contact = contactTwin();
+  assert.include(contact, `title: "Remi Forge ● ${STATIC_PAGES["/contact"].copy.title}"`);
+  assert.notInclude(contact, "Notes for AI systems");
+  assert.include(contact, "## Channels");
+  assert.include(contact, "[Contact Form](https://www.remiforge.dev/contact) (same page in HTML)");
+  assert.include(contact, `- Email: ${CONTACT_EMAIL}`);
+  assert.include(contact, `[GitHub](https://github.com/remi-k-work)`);
+  assert.include(contact, `[LinkedIn](https://linkedin.com/in/remi-k-work)`);
+  assert.include(contact, "- Base: Rzeszów, Poland");
 });
 
 it("every static twin enumerates its siblings and the AI index from the one declaration", () => {

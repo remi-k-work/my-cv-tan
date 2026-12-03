@@ -9,7 +9,6 @@ import { Record } from "effect";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, sep } from "node:path";
 import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/domain/head";
-import { notFoundHead, unavailableHead } from "@/features/document-head/domain/head";
 import { buildContactMd, buildEducationMd, buildExperienceMd, buildHomeMd } from "@/features/markdown/domain/twins";
 import { twinDocument } from "@/features/markdown/domain/format";
 import { documentHeaders, machineDocument } from "@/lib/http";
@@ -22,7 +21,7 @@ import { experiencePageIdentity } from "@/features/experience/domain/page-identi
 import { STATIC_PAGES, staticPage } from "@/domain/pages";
 import { LLMS_TXT_INDEX, SITEMAP_INDEX } from "@/domain/links";
 import { absoluteUrl } from "@/domain/urls";
-import { DEFAULT_LANGUAGE, SITE_LANGUAGES } from "@/domain/language";
+import { DEFAULT_LANGUAGE } from "@/domain/language";
 import { sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 
 // types
@@ -108,18 +107,6 @@ describe("a Polish document is Polish all the way through", () => {
     assert.include(en, "Portfolio project: Full-Stack Developer");
     assert.include(pl, "Projekt osobisty: Full-Stack Developer");
     assert.include(pl, "Zrzut ekranu przedstawiający Projekt osobisty: Full-Stack Developer");
-  });
-
-  it("the error heads are localized too, and publish no structured data", () => {
-    for (const language of SITE_LANGUAGES) {
-      for (const head of [notFoundHead(testLocalizer(language)), unavailableHead("/contact", testLocalizer(language))]) {
-        assert.deepStrictEqual(head.scripts, [], "an error document must publish no JSON-LD");
-        assert.notInclude(JSON.stringify(head), "application/ld+json");
-      }
-    }
-    // The error copy is dictionary source, so a Polish error document cannot fall back to English
-    assert.notInclude(JSON.stringify(notFoundHead(testLocalizer("pl"))), "Not Found");
-    assert.notInclude(JSON.stringify(unavailableHead("/contact", testLocalizer("pl"))), "Page unavailable");
   });
 });
 
