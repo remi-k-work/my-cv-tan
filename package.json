@@ -17,7 +17,7 @@
     "upload": "npm run build && wrangler versions upload --preview-alias staging",
     "deploy": "npm run build && wrangler deploy",
     "cf-typegen": "wrangler types",
-    "prepare": "effect-tsgo patch --typescript --oxlint --tsrs"
+    "prepare": "effect-tsgo patch --typescript --oxlint --tsrs && git config --local core.hooksPath .vite-hooks"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

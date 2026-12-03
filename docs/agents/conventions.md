@@ -4,7 +4,7 @@ Working agreements this repo follows but no config file states.
 
 ## Gates
 
-`.vite-hooks/pre-commit` runs `vp staged` — format, lint and types on the files you commit, with format fixed automatically. `VP_GIT_HOOKS=0` bypasses one command; delete the file to drop the gate. A fresh clone needs `git config core.hooksPath .vite-hooks` once.
+`.vite-hooks/pre-commit` runs `vp staged` — format, lint and types on the files you commit, with format fixed automatically. `VP_GIT_HOOKS=0` bypasses one command; delete the file to drop the gate. `npm install` runs `prepare`, which sets `core.hooksPath`, so a fresh clone is wired on install.
 
 ## Moving files
 
