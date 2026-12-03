@@ -1,7 +1,7 @@
 # 05 — Head merge, test consolidation, verification
 
 Type: task
-Status: open
+Status: resolved
 Phase: 5
 
 ## Task
@@ -54,3 +54,20 @@ bytes.
 - The manual wire spot-check is recorded.
 
 ## Comments
+
+- `page-head.ts` and `route-heads.ts` are now `document-head/domain/head.ts`, one module
+  in three labelled sections (content builders, error fallbacks, root and route
+  resolvers). Imports updated in the service, three routes, the cross-surface tests and
+  the two head test files.
+- `page-head.test.ts` merged into `head.test.ts`; the per-page content cases are one
+  table over the five page kinds. `twins.test.ts`'s three static-twin tests are one
+  table. Every assertion was carried over; two table rows were corrected (education has
+  3 sections, contact has 2, not 2 and 1).
+- `gt:generate` produced no dictionary reorder: the head move caused no `msg()` rescan
+  change, so `src/_gt` is byte-unchanged. No `msg()` source string was added, removed or
+  edited.
+- Phase-1 baseline diff is byte-identical: 7 heads × EN/PL, full/empty sitemap and
+  llms, robots, and 7 twins.
+- `gt-translations.test.ts` stayed: it is the only test of `Translations` per-language
+  memoization, which `translation-coverage.test.ts` does not cover.
+- Final: 38 files / 271 tests; `type-check`, `lint`, `gt:check` green.

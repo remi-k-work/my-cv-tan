@@ -1,6 +1,6 @@
 # SEO/GEO deep pass: vocabulary, projections, and test consolidation
 
-Status: proposed — awaiting approval
+Status: implemented; all phases landed
 Scope: the four SEO/GEO features (`document-head`, `jsonld`, `markdown`, `discovery`),
 the `src/domain` and `src/lib` modules they own, the SEO route/loader wiring, and the
 `experience` / `education` / `data` domain seams that feed them. React UI, captcha,
@@ -251,7 +251,7 @@ Googlebot view of negotiated HTML. `_scratchpad/` is personal and is not touched
 | `issues/02-discovery-entries.md` | 2 | open |
 | `issues/03-experience-kind-and-slugs.md` | 3 | resolved |
 | `issues/04-jsonld-internals.md` | 4 | resolved |
-| `issues/05-head-merge-and-verification.md` | 5 | open |
+| `issues/05-head-merge-and-verification.md` | 5 | resolved |
 
 ## 10. Verification result
 
@@ -259,6 +259,10 @@ Googlebot view of negotiated HTML. `_scratchpad/` is personal and is not touched
   green.
 - Phase 1 — baseline captured (7 heads × EN/PL, sitemap, llms, robots, 7 Twins);
   glossary and comments updated; 38 files / 278 tests; all four gates green.
+- Phase 5 — head modules merged into `document-head/domain/head.ts`;
+  `page-head.test.ts` merged into `head.test.ts` and the static-twin tests
+  table-driven; `gt:generate` produced no dictionary reorder; the phase-1 baseline diff
+  is byte-identical. Final: 38 files / 271 tests; all four gates green.
 - Phase 4 — `pageGraph` unified with a `breadcrumb` flag, `schoolSubgraph` folded into
   `educationJsonLd`, `PageNodeType` moved to `models.ts`,
   `experienceCollections` object-argumented; graphs byte-identical to the baseline;

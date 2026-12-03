@@ -5,7 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMessages } from "gt-tanstack-start";
 import { loaderContact } from "@/loaders/pages";
 import { runRouteHead } from "@/features/document-head/run-head";
-import { contactHead } from "@/features/document-head/domain/page-head";
+import { contactHead } from "@/features/document-head/domain/head";
 
 // components
 import { ContactForm } from "@/features/contact-me/ui/contact-form";

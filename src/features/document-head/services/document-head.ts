@@ -2,7 +2,7 @@
 import { Context, Effect, Layer } from "effect";
 import { Translations } from "@/services/translations";
 import { headLanguage } from "@/features/document-head/domain/helpers";
-import { rootHead, routeHead } from "@/features/document-head/domain/route-heads";
+import { rootHead, routeHead } from "@/features/document-head/domain/head";
 
 // types
 import type { MatchChain, RouteHeadSpec } from "@/features/document-head/domain/models";

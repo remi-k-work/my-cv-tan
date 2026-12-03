@@ -7,7 +7,7 @@ import { assert, it } from "@effect/vitest";
 import { Schema, Record } from "effect";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/domain/page-head";
+import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/domain/head";
 import { STATIC_PAGES, staticPage } from "@/domain/pages";
 import { ExperienceIdentity } from "@/features/experience/ui/experience-identity";
 import { PageTitle } from "@/ui/page-title";

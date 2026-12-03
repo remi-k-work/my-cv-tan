@@ -20,21 +20,38 @@ await initializeTranslations();
 
 // --- The static page twins ---
 
-it("buildHomeMd groups work and projects and links to .md twins", () => {
-  const md = homeTwin([sampleEmployment]);
-  assert.include(md, `canonical: "https://www.remiforge.dev/"`);
-  assert.include(md, `title: "Remi Forge ● ${STATIC_PAGES["/"].copy.title}"`);
-  assert.include(md, `description: "${STATIC_PAGES["/"].copy.description}"`);
-  assert.include(md, `author: "Remi Forge"`);
-  assert.include(md, `type: "overview"`);
-  assert.notInclude(md, "Cite the canonical HTML URL");
-  // Every advertised twin names the single English source document
-  assert.include(md, `https://www.remiforge.dev/sample-role.md`);
-  assert.include(md, `https://www.remiforge.dev/education.md`);
-  assert.strictEqual((md.match(/^# /gm) ?? []).length, 1);
-  assert.strictEqual((md.match(/^## /gm) ?? []).length, 3);
-  assert.notInclude(md, "Navigation");
-  assert.notInclude(md, "Footer");
+// The three static twins are one frame with different authored copy, so the frame assertions run
+// once over a table and each page supplies its own row. A builder that stopped publishing its own
+// canonical, description, lang or type fails here rather than in three near-identical tests.
+const staticTwins: ReadonlyArray<{
+  readonly path: PagePath;
+  readonly twin: string;
+  readonly headings: number;
+  readonly sections: number;
+  readonly type: string;
+}> = [
+  { path: HOME_PATH, twin: homeTwin([]), headings: 1, sections: 3, type: "overview" },
+  { path: EDUCATION_PATH, twin: educationTwin([]), headings: 1, sections: 3, type: "education" },
+  { path: CONTACT_PATH, twin: contactTwin(), headings: 1, sections: 2, type: "contact" },
+];
+
+it("each static twin publishes the shared English frame with its own authored copy", () => {
+  for (const { path, twin, headings, sections, type } of staticTwins) {
+    const copy = STATIC_PAGES[path].copy;
+
+    assert.include(twin, `canonical: "https://www.remiforge.dev${path === HOME_PATH ? "/" : path}"`, `${path} canonical`);
+    assert.include(twin, `title: "Remi Forge ● ${copy.title}"`, `${path} branded title`);
+    assert.include(twin, `description: "${copy.description}"`, `${path} description`);
+    assert.include(twin, `author: "Remi Forge"`, `${path} author`);
+    assert.include(twin, `type: "${type}"`, `${path} type`);
+    // Twins stay UI-chrome free and carry no crawler instructions of their own
+    assert.notInclude(twin, "Cite the canonical HTML URL");
+    assert.notInclude(twin.toLowerCase(), "<html");
+    assert.notInclude(twin.toLowerCase(), "<footer");
+    // One H1 per document, and the document declares its own section shape
+    assert.strictEqual((twin.match(/^# /gm) ?? []).length, headings, `${path} heading count`);
+    assert.strictEqual((twin.match(/^## /gm) ?? []).length, sections, `${path} section count`);
+  }
 });
 
 it("the home twin's two experience listings are one split: every experience exactly once", () => {

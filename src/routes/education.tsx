@@ -5,7 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMessages } from "gt-tanstack-start";
 import { loaderEducation } from "@/loaders/pages";
 import { runRouteHead } from "@/features/document-head/run-head";
-import { educationHead } from "@/features/document-head/domain/page-head";
+import { educationHead } from "@/features/document-head/domain/head";
 
 // components
 import { Certificates } from "@/features/education/ui/certificates";
