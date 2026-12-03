@@ -17,7 +17,7 @@ import { ROBOTS_TXT } from "@/features/discovery/domain/robots";
 
 const ROBOTS_URL = absoluteUrl("/robots.txt");
 
-const catalogueDocument = (
+const discoveryDocument = (
   requiredExperienceList: Data["Service"]["requiredExperienceList"],
   document: {
     readonly span: string;
@@ -46,7 +46,7 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
       Effect.withSpan("DiscoveryDocuments.robots")
     );
 
-    const sitemap = catalogueDocument(requiredExperienceList, {
+    const sitemap = discoveryDocument(requiredExperienceList, {
       span: "sitemap",
       logPrefix: "[SITEMAP.XML]",
       kind: "xml",
@@ -55,7 +55,7 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
       unavailableBody: SITEMAP_UNAVAILABLE_XML,
     });
 
-    const llms = catalogueDocument(requiredExperienceList, {
+    const llms = discoveryDocument(requiredExperienceList, {
       span: "llms",
       logPrefix: "[LLMS.TXT]",
       kind: "txt",

@@ -1,9 +1,9 @@
 // services, features, and other libraries
-import { Array, Option, Record, String, flow, pipe } from "effect";
+import { Array, Option, String, flow, pipe } from "effect";
+import { discoveryEntries, isPageEntry } from "./helpers";
 import { isCrawlablePath } from "./robots";
 import { experienceIdentity, experienceScreenshot } from "@/features/experience/domain/page-identity";
 import { absoluteUrl } from "@/domain/urls";
-import { staticPage } from "@/domain/pages";
 
 // types
 import type { ExperienceList } from "@/features/experience/domain/models";
@@ -11,8 +11,6 @@ import type { ImageFacts } from "@/domain/models";
 
 // constants
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
-import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
-import { STATIC_PAGES } from "@/domain/pages";
 import { GLOBAL_SOCIAL_IMAGE } from "@/domain/site";
 
 const XML_ENTITIES: Readonly<Record<string, string>> = {
@@ -46,18 +44,6 @@ const experienceImages = (title: string, screenshot: Option.Option<ImageFacts>) 
     Option.getOrElse(Array.empty<string>)
   );
 
-// The static-page and download half of the sitemap is immutable, so it is built once at module load
-const CATALOGUE_ENTRIES = [
-  ...Array.map(Record.keys(STATIC_PAGES), (path) => {
-    const { canonical: loc, title } = staticPage(path, SOURCE_LOCALIZER);
-    return { path, loc, images: imageElements(title, GLOBAL_SOCIAL_IMAGE.src) };
-  }),
-  ...pipe(
-    DOWNLOADABLE_DOCUMENTS,
-    Array.map(({ path }) => ({ path, loc: absoluteUrl(path), images: Array.empty<string>() }))
-  ),
-];
-
 // Reuses each page's SEO identity so sitemap URLs and image metadata cannot drift from HTML or Twins
 export const buildSitemapXml = (experiences: ExperienceList) => {
   const experienceEntries = Array.map(experiences, (experience) => {
@@ -72,7 +58,12 @@ export const buildSitemapXml = (experiences: ExperienceList) => {
 
   // Static entries win collisions, and disallowed paths are excluded using the same policy as robots.txt
   const entries = pipe(
-    CATALOGUE_ENTRIES,
+    discoveryEntries(SOURCE_LOCALIZER),
+    Array.map((entry) =>
+      isPageEntry(entry)
+        ? { path: entry.path, loc: entry.canonical, images: imageElements(entry.title, GLOBAL_SOCIAL_IMAGE.src) }
+        : { path: entry.path, loc: absoluteUrl(entry.path), images: Array.empty<string>() }
+    ),
     Array.appendAll(experienceEntries),
     Array.filter(({ path }) => isCrawlablePath(path)),
     Array.dedupeWith((left, right) => left.loc === right.loc)

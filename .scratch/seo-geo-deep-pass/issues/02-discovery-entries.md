@@ -1,7 +1,7 @@
 # 02 — Discovery entries
 
 Type: task
-Status: open
+Status: resolved
 Phase: 2
 
 ## Task
@@ -43,3 +43,14 @@ helper, not a site-wide concept.
 - `npm test`, `npm run type-check`, `npm run lint`, `npm run gt:check` green.
 
 ## Comments
+
+- `discoveryEntries(localizer)` returns page entries plus download entries; pages carry
+  `title` as well as `label` so the sitemap keeps its `image:title` bytes.
+- Discovery documents are English-only by enforcement, so the helper publishes the
+  authored source labels and never calls the translator; `staticPage` resolves the page
+  identity through the caller's `SOURCE_LOCALIZER`.
+- `CATALOGUE_ENTRIES` and `PAGES_SECTION` are gone; sitemap and llms build the
+  projection per document build.
+- `catalogueDocument` → `discoveryDocument`.
+- Baseline diff passed byte-for-byte; 38 core files / 278 tests, plus the local-only
+  baseline diff; `type-check`, `lint`, `gt:check` green.

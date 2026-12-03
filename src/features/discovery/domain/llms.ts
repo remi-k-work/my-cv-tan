@@ -1,5 +1,6 @@
 // services, features, and other libraries
 import { Array, Record, pipe } from "effect";
+import { discoveryEntries, isDownloadEntry, isPageEntry } from "./helpers";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
 import { absoluteUrl } from "@/domain/urls";
 import { experienceListing } from "@/features/markdown/domain/experience-listing";
@@ -20,9 +21,8 @@ import {
 import type { ExperienceList } from "@/features/experience/domain/models";
 
 // constants
+import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import { CONTENT_SIGNAL } from "@/domain/constants";
-import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
-import { STATIC_PAGES } from "@/domain/pages";
 import {
   CONTACT_EMAIL,
   HOME_COUNTRY,
@@ -59,17 +59,6 @@ const INDEX_NOTES = mdBulletList(AI_NOTES);
 
 const SITE_OPENING: ReadonlyArray<string> = [mdHeading(1, SITE_NAME), mdQuote(HOME_TITLE), escapeMd(PERSON_DESCRIPTION)];
 
-const PAGES_SECTION = mdTitledSection(
-  "Pages",
-  mdBulletList(
-    Array.map(Record.keys(STATIC_PAGES), (path) => {
-      const { label, twinPath, indexSummary } = STATIC_PAGES[path];
-      return mdIndexEntry(label, absoluteUrl(path), absoluteUrl(twinPath), indexSummary);
-    })
-  )
-);
-
-const OPTIONAL_SECTION = mdTitledSection("Optional", mdDocumentLinks(DOWNLOADABLE_DOCUMENTS));
 const PROFILES_SECTION = mdTitledSection("Profiles", mdBulletList(mdProfileLinks(SOCIAL_PROFILES)));
 
 const indexLines = (experiences: ExperienceList) => mdBulletList(Array.map(experiences, (experience) => experienceListing(experience, { cite: true })));
@@ -83,16 +72,26 @@ const experienceIndexSection = (title: string, experiences: ExperienceList) =>
 // Builds the concise llms.txt discovery index
 export const buildLlmsTxt = (experienceList: ExperienceList) => {
   const [employment, projects] = partitionExperiences(experienceList);
+  const entries = discoveryEntries(SOURCE_LOCALIZER);
+  const pagesSection = mdTitledSection(
+    "Pages",
+    mdBulletList(
+      Array.map(Array.filter(entries, isPageEntry), ({ label, canonical, twinPath, indexSummary }) =>
+        mdIndexEntry(label, canonical, absoluteUrl(twinPath), indexSummary)
+      )
+    )
+  );
+  const optionalSection = mdTitledSection("Optional", mdDocumentLinks(Array.filter(entries, isDownloadEntry)));
 
   return mdDocument([
     ...SITE_OPENING,
     ABOUT_DETAILS,
     INDEX_NOTES,
-    PAGES_SECTION,
+    pagesSection,
     experienceIndexSection("Work Experience", employment),
     experienceIndexSection("Portfolio Projects", projects),
     PROFILES_SECTION,
-    OPTIONAL_SECTION,
+    optionalSection,
   ]);
 };
 

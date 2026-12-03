@@ -259,3 +259,5 @@ Googlebot view of negotiated HTML. `_scratchpad/` is personal and is not touched
   green.
 - Phase 1 — baseline captured (7 heads × EN/PL, sitemap, llms, robots, 7 Twins);
   glossary and comments updated; 38 files / 278 tests; all four gates green.
+- Phase 2 — discovery projection landed; sitemap/llms bytes match the baseline;
+  38 core files / 278 tests plus the local-only baseline diff; all four gates green.
