@@ -72,18 +72,17 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
       [CONTACT_PATH]: staticTwin(CONTACT_PATH, Effect.sync(buildContactTwin)),
     };
 
-    const experienceTwin = (slug: string): Effect.Effect<Option.Option<TwinDocument>, RequiredDataError> =>
-      Effect.gen(function* () {
-        const experiences = yield* data.sourceExperienceList;
-        const item = experienceFromList(experiences, slug);
-        if (Option.isNone(item)) {
-          yield* Effect.logError(`[SLUG.MD]: no experience for slug "${slug}", emitting markdown 404`);
-          return Option.none();
-        }
+    const experienceTwin = Effect.fnUntraced(function* (slug: string) {
+      const experiences = yield* data.sourceExperienceList;
+      const item = experienceFromList(experiences, slug);
+      if (Option.isNone(item)) {
+        yield* Effect.logError(`[SLUG.MD]: no experience for slug "${slug}", emitting markdown 404`);
+        return Option.none();
+      }
 
-        const identity = experiencePageIdentity(item.value, SOURCE_LOCALIZER);
-        return Option.some({ twin: buildExperienceTwin(identity), canonical: identity.canonical, twinPath: identity.twinPath });
-      });
+      const identity = experiencePageIdentity(item.value, SOURCE_LOCALIZER);
+      return Option.some({ twin: buildExperienceTwin(identity), canonical: identity.canonical, twinPath: identity.twinPath });
+    });
 
     const experience = (request: Request): Effect.Effect<Response> => {
       const slug = slugFromTwinUrl(request.url);
