@@ -1,4 +1,4 @@
-// Temporary refactor guard: compare every published projection with the recorded semantic baseline.
+// Permanent semantic freeze: compare every published projection with the recorded baseline.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { assert, it } from "@effect/vitest";
@@ -23,7 +23,7 @@ import { initializeTranslations, testLocalizer } from "@/testing/translations";
 
 await initializeTranslations();
 
-const root = join(process.cwd(), ".scratch", "seo-geo-refactor-v8", "baseline");
+const root = join(process.cwd(), "src", "testing", "baselines");
 const capture = process.env.SEO_BASELINE_CAPTURE === "1";
 
 it("published output matches the semantic baseline", () => {
