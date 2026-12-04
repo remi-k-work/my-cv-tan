@@ -53,7 +53,9 @@ const serveTwin = (twinPath: string, requestPath: string, document: Effect.Effec
   );
 
 export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-tan/features/markdown/services/TwinDocuments", {
-  make: Effect.map(Data, (data) => {
+  make: Effect.gen(function* () {
+    const data = yield* Data;
+
     const staticTwin = (path: StaticPagePath, twin: Effect.Effect<Twin, RequiredDataError>): Effect.Effect<Response> => {
       const { canonical, twinPath } = staticPage(path, SOURCE_LOCALIZER);
 

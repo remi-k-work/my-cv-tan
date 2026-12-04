@@ -17,7 +17,9 @@ import { ROBOTS_TXT } from "@/features/discovery/domain/robots";
 import { SITEMAP_UNAVAILABLE_XML } from "@/features/discovery/domain/sitemap";
 
 export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("my-cv-v4-tan/features/discovery/services/DiscoveryDocuments", {
-  make: Effect.map(Data, ({ sourceExperienceList }) => {
+  make: Effect.gen(function* () {
+    const { sourceExperienceList } = yield* Data;
+
     const discoveryDocument = (document: {
       readonly name: "sitemap.xml" | "llms.txt";
       readonly kind: "txt" | "xml";
