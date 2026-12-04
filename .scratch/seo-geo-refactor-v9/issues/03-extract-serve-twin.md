@@ -21,40 +21,50 @@ module-private helper inside `TwinDocuments`, not a shared cross-family runner.
 
 ## Changes
 
-Add a module-private helper with this shape:
+Add a module-private result type and lifecycle helper:
 
 ```ts
+interface TwinDocument {
+  readonly twin: Twin;
+  readonly canonical: string;
+  readonly twinPath: string;
+}
+
 const serveTwin = (
-  canonical: string,
-  twinPath: string,
+  twinPath: Option.Option<string>,
   requestPath: string,
-  twin: Effect.Effect<Twin, RequiredDataError>
+  document: Effect.Effect<Option.Option<TwinDocument>, RequiredDataError>
 ): Effect.Effect<Response> =>
-  twin.pipe(
-    Effect.map((value) => twinResponse(value, canonical, twinPath)),
+  document.pipe(
+    Effect.map(
+      Option.match({
+        onNone: () => notFoundResponse(twinPath),
+        onSome: ({ twin, canonical, twinPath }) => twinResponse(twin, canonical, twinPath),
+      })
+    ),
     recoverUnavailableDocument(`[${requestPath}]`, () =>
       machineDocumentResponse({
         kind: "twin",
         outcome: "unavailable",
         body: UNAVAILABLE_TWIN_BODY,
-        contentLocation: absoluteUrl(twinPath),
+        contentLocation: contentLocation(twinPath),
       })
     )
   );
 ```
 
 - `staticTwin` resolves `{ canonical, twinPath }` from `staticPage(path, SOURCE_LOCALIZER)`
-  and delegates to `serveTwin(canonical, twinPath, twinPath, twin)`, then attaches
+  and delegates with an effect that wraps the built Twin in `Option.some`; then attaches
   `Effect.withSpan("TwinDocuments.staticPage")`.
-- `experience` keeps its slug parsing and not-found branches unchanged; after it finds
-  the item and builds `identity`, it delegates to
-  `serveTwin(identity.canonical, identity.twinPath, urlPathname(request.url), Effect.succeed(buildExperienceTwin(identity)))`
-  and attaches `Effect.withSpan("TwinDocuments.experience")`.
+- `experience` resolves the slug and `twinPath` as today. If the slug is absent, it
+  returns `notFoundResponse(twinPath)` under `Effect.withSpan("TwinDocuments.experience")`.
+  Otherwise it delegates to `serveTwin` with an effect that reads
+  `data.sourceExperienceList`, finds the item, logs the existing missing-slug error, and
+  returns `Option.none()` or the built `TwinDocument`.
 - Delete `recoverTwin`.
-- Keep `notFoundResponse` and `contentLocation`; not-found responses still use the
-  optional content location and are not recovered.
-- Keep `twinResponse` if it still makes the success construction clearer; otherwise
-  inline it into `serveTwin`.
+- Keep `notFoundResponse` and `contentLocation`; the recovery still uses the optional
+  content location.
+- Keep `twinResponse`; `serveTwin` uses it for the success response.
 
 ## Acceptance
 

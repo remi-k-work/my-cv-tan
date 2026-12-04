@@ -101,12 +101,14 @@ helper. Node order stays identical: page graph, school nodes, then the person ed
 
 ADR-0005 says each machine-document family has one lifecycle helper, but the code
 currently has `staticTwin`, inline experience logic, and `recoverTwin`. Extract a
-module-private `serveTwin(canonical, twinPath, requestPath, twin)` inside
-`TwinDocuments` that owns the success response and the unavailable recovery. `staticTwin`
-resolves the static page identity and delegates; `experience` resolves the slug/identity
-and delegates. Keep the existing span names (`TwinDocuments.staticPage`,
-`TwinDocuments.experience`) and the not-found behaviour. Delete `recoverTwin`. This is a
-helper inside one family service, not a shared cross-family runner.
+module-private `serveTwin(twinPath, requestPath, document)` inside `TwinDocuments`, where
+`document` is an `Effect<Option<{ twin, canonical, twinPath }>, RequiredDataError>`. It
+maps `Some` to the success response, `None` to the 404, and `RequiredDataError` to the
+503. `staticTwin` resolves the static page identity and delegates; `experience` resolves
+the slug and delegates, with the no-slug path returning the same 404 under the same span.
+Callers keep the existing span names (`TwinDocuments.staticPage`,
+`TwinDocuments.experience`). Delete `recoverTwin`. This is a helper inside one family
+service, not a shared cross-family runner.
 
 ### 4.5 Effect service idiom
 
