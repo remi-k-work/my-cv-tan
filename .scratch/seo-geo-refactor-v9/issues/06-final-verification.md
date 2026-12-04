@@ -54,5 +54,6 @@ recording the verification result in the spec.
 ## Comments
 
 All four gates green at `e0db273`; 38 files / 192 tests. The baseline diff is clean, and
-the wire spot-check matched the contract (spec §11). The final commit contains only the
-spec and issue status updates.
+the wire spot-check matched the contract (spec §11). Post-review, `experienceTwin` moved
+to `Effect.fnUntraced` in `3ec742f`; the gates were rerun and stayed green. The final
+commit contains only the spec and issue status updates.

@@ -53,7 +53,7 @@ benchmarks, bundle surgery, or new SEO signals.
 | Q10 | Reject the `SourceData` split; keep `Data` as the structural English guarantee. See §4.1. |
 | Q11 | Make the semantic-freeze test permanent at `src/testing/__tests__/semantic-freeze.test.ts`, with its 27 baselines at `src/testing/baselines/`. It runs in the default `npm test`. |
 | Q12 | Fold the single-use `schoolSubgraph` into `educationGraph`. |
-| Q13 | Apply the Effect service idiom pass: keep the inferred-shape object returns (`Service.of` inside an inferred-shape `make` is circular; verified), use `Effect.gen` + `Effect.fnUntraced` in `DocumentHead`, use `Effect.gen` in `TwinDocuments`/`DiscoveryDocuments`, keep `Effect.sync` where it is the honest constructor, and add no new spans. |
+| Q13 | Apply the Effect service idiom pass: keep the inferred-shape object returns (`Service.of` inside an inferred-shape `make` is circular; verified), use `Effect.gen` + `Effect.fnUntraced` in `DocumentHead`, use `Effect.gen` for the `TwinDocuments`/`DiscoveryDocuments` service bodies and `Effect.fnUntraced` for the Twin experience lookup, keep `Effect.sync` where it is the honest constructor, and add no new spans. |
 | Q14 | Keep `src/lib/http.ts` as one response-policy module; record the audit split proposal as rejected. |
 | Q15 | Extract `serveTwin` inside `TwinDocuments` and delete `recoverTwin`, aligning the code with ADR-0005 without adding a cross-family runner. |
 | Q16 | Rename the two duplicate `document-routes.test.ts` files to `twin-routes.test.ts` and `discovery-routes.test.ts`; keep both. |
@@ -121,7 +121,9 @@ service, not a shared cross-family runner.
 - `DocumentHead.make`: `Effect.gen`, `yield* Translations`, `Effect.fnUntraced` for
   `root` and `page`, then return the object literal.
 - `TwinDocuments.make` and `DiscoveryDocuments.make`: `Effect.gen`, `yield* Data`, then
-  return the object literal; keep their internal family helpers.
+  return the object literal; keep their internal family helpers. `TwinDocuments` uses
+  `Effect.fnUntraced` for the experience lookup, so it follows the Effect guide without
+  adding a span.
 - `Translations.make`: keep `Effect.gen`; leave `localizerFor` as one `Effect.map`; return
   the object literal.
 - `Data.make` and `HtmlUnavailableFallback.make`: keep `Effect.sync`; do not add a fake
@@ -220,8 +222,9 @@ rewrites, and the two strategic limitations recorded by the earlier passes.
 
 ## 11. Verification
 
-Gates were last run on the phase-5 tree at `e0db273`; the final commit changes only this
-spec and the issue statuses.
+Gates were last run on the post-review code tree at `3ec742f`; the final commit changes
+only this spec and the issue statuses. Post-review, `experienceTwin` moved to
+`Effect.fnUntraced`; behavior and published bytes are unchanged.
 
 - `npm test`: 38 files / 192 tests passed.
 - `npm run type-check`: clean.
@@ -237,21 +240,23 @@ Local dev server (`npm run dev -- --port 5173`), with and without
 
 | Request | Status | Content-Language | Vary | Cache-Control | Canonical / Markdown / JSON-LD |
 | --- | --- | --- | --- | --- | --- |
-| `/` | 200 | `en` | `Cookie, Accept-Language` | `no-cache, private` | 1 / 1 / 1 |
-| `/` + `Accept-Language: pl` | 200 | `pl` | `Cookie, Accept-Language` | `no-cache, private` | 1 / 1 / 1 |
-| `/<experience>` | 200 | `en` | `Cookie, Accept-Language` | `no-cache, private` | 1 / 1 / 1 |
-| `/<experience>` + `Accept-Language: pl` | 200 | `pl` | `Cookie, Accept-Language` | `no-cache, private` | 1 / 1 / 1 |
-| `/no-such-page` | 404 | `en` | `Cookie, Accept-Language` | `no-cache, private` | 0 / 0 / 0; `X-Robots-Tag: noindex, follow` |
+| `/` | 200 | `en` | `Cookie, Accept-Language` | `private, no-cache` | 1 / 1 / 1 |
+| `/` + `Accept-Language: pl` | 200 | `pl` | `Cookie, Accept-Language` | `private, no-cache` | 1 / 1 / 1 |
+| `/<experience>` | 200 | `en` | `Cookie, Accept-Language` | `private, no-cache` | 1 / 1 / 1 |
+| `/<experience>` + `Accept-Language: pl` | 200 | `pl` | `Cookie, Accept-Language` | `private, no-cache` | 1 / 1 / 1 |
+| `/no-such-page` | 404 | `en` | `Cookie, Accept-Language` | `private, no-cache` | 0 / 0 / 0; `X-Robots-Tag: noindex, follow` |
 | `/robots.txt` | 200 | `en` | `Origin` | `public, max-age=3600, stale-while-revalidate=86400` | — |
 | `/sitemap.xml` | 200 | `en` | `Origin` | `public, max-age=3600, stale-while-revalidate=86400` | — |
 | `/llms.txt` | 200 | `en` | `Origin` | `public, max-age=3600, stale-while-revalidate=86400` | — |
 | `/index.md` | 200 | `en` | `Origin` | `public, max-age=3600, stale-while-revalidate=86400` | canonical via `Link` |
 | `/<experience>.md` | 200 | `en` | `Origin` | `public, max-age=3600, stale-while-revalidate=86400` | canonical via `Link` |
 
-Every machine document carries `Content-Language: en` and `Vary: Origin` only; there is no
-locale `Vary`. `robots.txt`, `sitemap.xml`, `llms.txt`, and both `.md` documents carry
-`Content-Location`. `llms.txt` omits the self-referential `Link`; the other machine
-documents link `llms.txt` as `describedby`. The HTML responses carry one canonical, one
-`text/markdown` alternate, one JSON-LD block, `Vary: Cookie, Accept-Language`, and
-`Cache-Control: no-cache, private`. The 404 carries `X-Robots-Tag: noindex, follow` and no
-canonical, Markdown alternate, or JSON-LD.
+In the dev-server capture, every machine document carries `Content-Language: en` and
+`Vary: Origin`; that `Vary` is a Vite dev-server CORS artifact, not application behaviour.
+The application envelope emits no `Vary` (ADR-0001), and the machine-route tests assert
+that. There is no locale `Vary`. `robots.txt`, `sitemap.xml`, `llms.txt`, and both `.md`
+documents carry `Content-Location`. `llms.txt` omits the self-referential `Link`; the
+other machine documents link `llms.txt` as `describedby`. The HTML responses carry one
+canonical, one `text/markdown` alternate, one JSON-LD block, `Vary: Cookie,
+Accept-Language`, and `Cache-Control: private, no-cache`. The 404 carries
+`X-Robots-Tag: noindex, follow` and no canonical, Markdown alternate, or JSON-LD.

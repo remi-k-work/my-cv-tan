@@ -70,3 +70,6 @@ Implemented in `8d33d7a`. `DocumentHead` now uses `Effect.gen` + `Effect.fnUntra
 `TwinDocuments` and `DiscoveryDocuments` use `Effect.gen`. `Data`,
 `HtmlUnavailableFallback`, and `Translations` kept their honest constructors. No
 `Service.of`, no shape interfaces, and no new spans.
+
+Post-review: `experienceTwin` now uses `Effect.fnUntraced` in `3ec742f`; the service body
+remains `Effect.gen`. This follows the Effect guide without adding a span.
