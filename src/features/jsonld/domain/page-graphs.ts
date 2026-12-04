@@ -99,13 +99,19 @@ const experienceCollections = ({
   );
 };
 
-const schoolSubgraph = (canonical: string, educationList: EducationList): JsonLdNodes =>
-  Array.match(educationList, {
+export const educationGraph = ({ educationList, ...identity }: PageGraphIdentity & { readonly educationList: EducationList }): JsonLdNodes => [
+  ...pageGraph({
+    ...identity,
+    type: "CollectionPage",
+    mainEntity: { "@id": PERSON_ID },
+    primaryImageOfPage: STATIC_PRIMARY_IMAGE,
+  }),
+  ...Array.match(educationList, {
     onEmpty: () => [],
     onNonEmpty: (entries) => {
       const schoolNodes = Array.map(entries, ({ name, info, location }, index) => ({
         "@type": "EducationalOrganization",
-        "@id": `${canonical}#school-${index + 1}`,
+        "@id": `${identity.canonical}#school-${index + 1}`,
         name,
         description: inlineText(info),
         address: location,
@@ -114,16 +120,7 @@ const schoolSubgraph = (canonical: string, educationList: EducationList): JsonLd
 
       return [...schoolNodes, personEdge({ alumniOf: Array.map(schoolNodes, ({ "@id": id }) => ({ "@id": id })) })];
     },
-  });
-
-export const educationGraph = ({ educationList, ...identity }: PageGraphIdentity & { readonly educationList: EducationList }): JsonLdNodes => [
-  ...pageGraph({
-    ...identity,
-    type: "CollectionPage",
-    mainEntity: { "@id": PERSON_ID },
-    primaryImageOfPage: STATIC_PRIMARY_IMAGE,
   }),
-  ...schoolSubgraph(identity.canonical, educationList),
 ];
 
 export const contactGraph = (identity: PageGraphIdentity): JsonLdNodes => {
