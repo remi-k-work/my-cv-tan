@@ -6,7 +6,7 @@ import { notFound } from "@tanstack/react-router";
 import { Effect, Option } from "effect";
 import { clientLoader } from "./shared";
 import { serverLoader } from "./shared.server";
-import { requireDataFrom } from "@/features/data/domain/required";
+import { requireData } from "@/features/data/domain/required";
 import { experienceFromList } from "@/features/experience/domain/helpers";
 
 // types
@@ -23,7 +23,7 @@ export interface PageData<E = never> {
 
 const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, slug: Option.Option<string>) {
   if (Option.isSome(slug)) {
-    const experiences = yield* requireDataFrom(source.experienceList, "experience list");
+    const experiences = yield* requireData(source.experienceList, "experience list");
 
     return yield* Option.match(experienceFromList(experiences, slug.value), {
       // Defect by design so TanStack's notFound() bypasses the loader's typed-error handling
@@ -33,8 +33,8 @@ const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, slug: Opt
   }
 
   const { randomPageHighlights, experienceList } = yield* Effect.all({
-    randomPageHighlights: requireDataFrom(source.randomPageHighlights, "random page highlights"),
-    experienceList: requireDataFrom(source.experienceList, "experience list"),
+    randomPageHighlights: requireData(source.randomPageHighlights, "random page highlights"),
+    experienceList: requireData(source.experienceList, "experience list"),
   });
 
   return { type: "list" as const, randomPageHighlights, experienceList };
@@ -42,13 +42,13 @@ const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, slug: Opt
 
 const loadEducation = <E>(source: PageData<E>) =>
   Effect.all({
-    randomPageHighlights: requireDataFrom(source.randomPageHighlights, "random page highlights"),
-    educationList: requireDataFrom(source.educationList, "education list"),
+    randomPageHighlights: requireData(source.randomPageHighlights, "random page highlights"),
+    educationList: requireData(source.educationList, "education list"),
   });
 
 const loadContact = <E>(source: PageData<E>) =>
   Effect.all({
-    randomPageHighlights: requireDataFrom(source.randomPageHighlights, "random page highlights"),
+    randomPageHighlights: requireData(source.randomPageHighlights, "random page highlights"),
   });
 
 export const loaderIndex = createIsomorphicFn()

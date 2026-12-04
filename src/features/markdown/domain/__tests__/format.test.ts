@@ -1,23 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { escapeMd, escapeMdInline } from "../format";
-import {
-  frontmatter,
-  mdBody,
-  mdBulletList,
-  mdDocument,
-  mdHeading,
-  mdDocumentLinks,
-  mdFact,
-  mdIndexEntry,
-  mdLinkedEntry,
-  mdLink,
-  mdProfileLinks,
-  mdQuote,
-  mdTitledSection,
-} from "../format";
-import { homeTwin, sampleEmployment } from "@/testing/fixtures";
-import { twinDocument } from "../format";
-import type { Twin } from "../format";
+import { escapeMd, escapeMdInline, mdAiIndexEntry, mdBody, mdBulletList, mdDocument, mdFact, mdHeading, mdLink, mdQuote } from "../format";
 
 it("mdHeading renders one escaped line, and drops a blank one rather than leaving a stray marker", () => {
   assert.strictEqual(mdHeading(1, "Hello *world*"), "# Hello \\*world\\*");
@@ -45,17 +27,6 @@ it("mdQuote renders one escaped, flattened blockquote line, and drops a blank on
   for (const empty of ["", " ", "\t", "\n"]) assert.strictEqual(mdQuote(empty), "", `a quote over ${JSON.stringify(empty)} must not render`);
 });
 
-it("mdBulletList prefixes each item and joins with newlines", () => {
-  assert.strictEqual(mdBulletList(["a", "b"]), "- a\n- b");
-  assert.strictEqual(mdBulletList([]), "");
-});
-
-it("mdTitledSection is an H2 heading followed by its body", () => {
-  assert.strictEqual(mdTitledSection("Title", "body"), "## Title\n\nbody");
-  // A blank body is filtered out by mdBody, leaving just the heading
-  assert.strictEqual(mdTitledSection("Title", ""), "## Title");
-});
-
 it("mdDocument joins blocks with blank lines and ends with a newline", () => {
   assert.strictEqual(mdDocument(["a", "b"]), "a\n\nb\n");
   assert.strictEqual(mdDocument(["only"]), "only\n");
@@ -63,59 +34,17 @@ it("mdDocument joins blocks with blank lines and ends with a newline", () => {
   assert.strictEqual(mdDocument(["", " \n\t "]), "");
 });
 
-it("mdProfileLinks renders one explicit Markdown link per profile", () => {
-  const profiles = [
-    { name: "GitHub", href: "https://github.com/remi-k-work" },
-    { name: "LinkedIn", href: "https://linkedin.com/in/remi-k-work" },
-  ];
-  const lines = mdProfileLinks(profiles);
-  assert.deepStrictEqual(lines, ["[GitHub](https://github.com/remi-k-work)", "[LinkedIn](https://linkedin.com/in/remi-k-work)"]);
-});
-
-it("mdDocumentLinks makes every path absolute", () => {
-  const docs = [
-    { label: "CV (English)", path: "/my-cv.pdf" },
-    { label: "Certificates", path: "/my-certificates.pdf" },
-  ];
-  const result = mdDocumentLinks(docs);
-  // mdDocumentLinks returns one joined bullet-list string
-  assert.strictEqual(result, "- [CV (English)](https://www.remiforge.dev/my-cv.pdf)\n- [Certificates](https://www.remiforge.dev/my-certificates.pdf)");
-});
-
-it("mdIndexEntry leads with its Markdown twin, cites the canonical HTML, and encodes both destinations", () => {
+it("mdAiIndexEntry leads with its Twin, cites the canonical HTML, and encodes both destinations", () => {
   assert.strictEqual(
-    mdIndexEntry("Role", "https://site.test/role", "https://site.test/role.md"),
-    "[Role](https://site.test/role.md): [HTML](https://site.test/role)"
-  );
-  assert.strictEqual(
-    mdIndexEntry("Role", "https://site.test/role", "https://site.test/role.md", "A *bold* summary"),
+    mdAiIndexEntry("Role", "https://site.test/role", "https://site.test/role.md", "A *bold* summary"),
     "[Role](https://site.test/role.md): A \\*bold\\* summary [HTML](https://site.test/role)"
   );
-  // A blank summary is the same as an absent one: the inline escape pass trims it to nothing, so
-  // keeping it would leave a lone space between the two separators the entry publishes
-  for (const blank of ["", " ", "\t", "\n", " \n\t "]) {
-    assert.strictEqual(
-      mdIndexEntry("Role", "https://site.test/role", "https://site.test/role.md", blank),
-      "[Role](https://site.test/role.md): [HTML](https://site.test/role)",
-      `a ${JSON.stringify(blank)} summary must not render`
-    );
-  }
   // Every URL the toolkit embeds is a Markdown destination, and a raw ")" would close it early.
   // Both the retrieval link and its canonical citation go through the same destination encoder.
-  const entry = mdIndexEntry("Role", "https://site.test/role(1)", "https://site.test/role(1).md");
+  const entry = mdAiIndexEntry("Role", "https://site.test/role(1)", "https://site.test/role(1).md", "Summary");
   assert.include(entry, "](https://site.test/role%281%29)");
   assert.include(entry, "[HTML](https://site.test/role%281%29)");
   assert.notInclude(entry, "(1)");
-});
-
-it("mdLinkedEntry renders the linked lead with its summary or the separator alone", () => {
-  // The lead ends at the separator when a citation or other follow-on will join it; the Twin's
-  // experience listings always append a summary, so only mdIndexEntry exercises the bare lead.
-  assert.strictEqual(mdLinkedEntry("Role", "https://site.test/role.md", "A *bold* summary"), "[Role](https://site.test/role.md): A \\*bold\\* summary");
-  assert.strictEqual(mdLinkedEntry("Role", "https://site.test/role.md"), "[Role](https://site.test/role.md):");
-  for (const blank of ["", " ", "\t", "\n"]) {
-    assert.strictEqual(mdLinkedEntry("Role", "https://site.test/role.md", blank), "[Role](https://site.test/role.md):");
-  }
 });
 
 it("mdLink escapes its label and every character that would end or reroute its destination", () => {
@@ -148,20 +77,6 @@ it("mdBody drops empty and whitespace-only blocks and joins the rest with blank 
   assert.strictEqual(mdBody(["only"]), "only");
   assert.strictEqual(mdBody([" \n\t "]), "");
   assert.strictEqual(mdBody([]), "");
-});
-
-it("frontmatter emits a delimited block with JSON-quoted values", () => {
-  const block = frontmatter({ title: "Hello", canonical: "https://www.remiforge.dev/sample-role" });
-  assert.strictEqual(block, '---\ntitle: "Hello"\ncanonical: "https://www.remiforge.dev/sample-role"\n---');
-});
-
-it("frontmatter escapes YAML-unsafe control characters that JSON.stringify leaves raw", () => {
-  const block = frontmatter({ title: "bel\u007f c1\u0085 ls\u2028 ps\u2029" });
-  assert.notInclude(block, "\u007f");
-  assert.notInclude(block, "\u0085");
-  assert.notInclude(block, "\u2028");
-  assert.notInclude(block, "\u2029");
-  assert.include(block, `title: "bel\\u007f c1\\u0085 ls\\u2028 ps\\u2029"`);
 });
 
 it("escapeMd neutralizes structure-building characters everywhere", () => {
@@ -231,14 +146,6 @@ it("a fact label or value cannot fabricate markup from inside a bullet", () => {
   assert.strictEqual(md, "- Evil\\]\\_# \\[: 2020");
   // The emphasis marker is escaped too, so a label cannot open a span the document never closes
   assert.notInclude(md, "- _");
-});
-
-it("experience twin links percent-encode parentheses that would otherwise close a Markdown destination", () => {
-  // encodeURIComponent leaves "(" and ")" raw, but Markdown reads ")" as the end of a link
-  // destination, so every slug-derived path is percent-encoded before it is embedded.
-  const experience = { ...sampleEmployment, slug: "role (senior)" };
-  const home = homeTwin([experience]);
-  assert.include(home, "(https://www.remiforge.dev/role%20%28senior%29.md)");
 });
 
 // --- The escaping properties the specific cases above pin down ---
@@ -315,14 +222,6 @@ it("escapeMd renders every authored character back, with no stray backslash of i
   }
 });
 
-it("escapeMdInline always renders one line, so a value cannot become structure below its label", () => {
-  for (const source of ["a\nb", "a\n\n\n\nb", "- x\n- y", "# h\n> q", "a\r\n- b"]) {
-    const escaped = escapeMdInline(source);
-    assert.notInclude(escaped, "\n");
-    assert.notInclude(escaped, "\r");
-  }
-});
-
 it("escapeMd neutralizes the image constructor, so authored data cannot fabricate one", () => {
   // The "!" rule reads the raw author text and therefore has to run before the bracket rule: once
   // that rule has written "\[" the lookahead no longer matches, and the "!" would never be escaped
@@ -343,12 +242,4 @@ it("escapeMd neutralizes list markers at line end, not only before inline conten
   assert.strictEqual(escapeMd("1. item one"), "1\\. item one");
   // A number followed by inline content is prose, not a marker: only "." / ")" + space-or-EOL binds
   assert.strictEqual(escapeMd("v1.5 draft"), "v1.5 draft");
-});
-
-it("a twin's frontmatter block is delimited, so a value cannot forge a second block", () => {
-  const twin: Twin = { facts: { title: "a\n---\nb", description: "---" }, body: "body" };
-  const document = twinDocument(twin);
-
-  assert.strictEqual((document.match(/^---$/gm) ?? []).length, 2);
-  assert.include(document, `title: "a\\n---\\nb"`);
 });

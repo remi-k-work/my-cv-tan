@@ -9,7 +9,7 @@ import { Route as LegacyExperienceIndexRoute } from "@/routes/exp.index";
 import { absoluteUrl, experiencePath } from "@/domain/urls";
 import { BRANDED_TITLE, HOME_URL } from "@/domain/site";
 import { STATIC_PAGES } from "@/domain/pages";
-import { INDEXABLE_ROBOTS, NEGOTIATED_DOCUMENT_CACHE, NOINDEX_FOLLOW } from "@/lib/http";
+import { INDEXABLE_ROBOTS, NEGOTIATED_HTML_CACHE, NOINDEX_FOLLOW } from "@/lib/http";
 import { HOME_PATH } from "@/domain/constants";
 import { pageHighlights, sampleEducation, samplePortfolio } from "@/testing/fixtures";
 import { initializeTranslations, testTranslate } from "@/testing/translations";
@@ -181,7 +181,7 @@ it("the root route publishes response headers for the language negotiated by its
   } as never);
 
   assert.strictEqual(result?.["Content-Language"], "pl");
-  assert.strictEqual(result?.["Cache-Control"], NEGOTIATED_DOCUMENT_CACHE);
+  assert.strictEqual(result?.["Cache-Control"], NEGOTIATED_HTML_CACHE);
   assert.strictEqual(result?.Vary, "Cookie, Accept-Language");
   assert.strictEqual(result?.["X-Content-Type-Options"], "nosniff");
   assert.strictEqual(result?.["X-Robots-Tag"], INDEXABLE_ROBOTS);

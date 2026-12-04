@@ -4,10 +4,7 @@ import { Option, Predicate, Schema, String, pipe } from "effect";
 // constants
 import { SITE_URL } from "./site";
 
-// `decodeOption` rather than `decodeUnknownOption`: every caller hands this a URL string, so the
-// narrower input type makes a non-string a compile error instead of a runtime None
-export const decodeUrlOption = Schema.decodeOption(Schema.URLFromString);
-
+const decodeUrlOption = Schema.decodeOption(Schema.URLFromString);
 const HttpUrl = Schema.URLFromString.check(Schema.makeFilter((url) => url.protocol === "http:" || url.protocol === "https:"));
 const decodeHttpUrlOption = Schema.decodeOption(HttpUrl);
 
@@ -33,7 +30,7 @@ export const encodeDestination = (value: string) => pipe(encodeParens(value), St
 const decodeSegment = Option.liftThrowable(decodeURIComponent);
 
 // Rejects a decoded empty segment as well as a malformed escape, so a bare ".md" route cannot name an experience
-export const decodeExperienceSlug = (segment: string): Option.Option<string> => pipe(segment, decodeSegment, Option.filter(String.isNonEmpty));
+const decodeExperienceSlug = (segment: string): Option.Option<string> => pipe(segment, decodeSegment, Option.filter(String.isNonEmpty));
 
 export const experiencePath = (slug: string) => `/${encodeParens(encodeURIComponent(slug))}`;
 export const experienceTwinPath = (slug: string) => `${experiencePath(slug)}.md`;

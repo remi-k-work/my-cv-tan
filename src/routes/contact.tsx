@@ -5,7 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMessages } from "gt-tanstack-start";
 import { loaderContact } from "@/loaders/pages";
 import { runRouteHead } from "@/features/document-head/run-head";
-import { contactHead } from "@/features/document-head/domain/head";
+import { contactHead } from "@/features/document-head/domain/page-head";
 
 // components
 import { ContactForm } from "@/features/contact-me/ui/contact-form";
@@ -25,7 +25,7 @@ export const Route = createFileRoute("/contact")({
       loaderData,
       matches,
       matchStatus: match.status,
-      fallbackPath: CONTACT_PATH,
+      pagePath: CONTACT_PATH,
       build: (_data, localizer) => contactHead(localizer),
     }),
   component: ContactPage,

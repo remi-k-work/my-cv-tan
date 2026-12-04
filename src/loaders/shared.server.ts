@@ -6,7 +6,7 @@ import { Effect, Option } from "effect";
 import { getLocale } from "gt-tanstack-start";
 import { RuntimeServer } from "@/lib/runtime-server";
 import { Data } from "@/features/data/services/data";
-import { HtmlOutage } from "@/features/data/services/html-outage";
+import { HtmlUnavailableFallback } from "@/features/data/services/html-unavailable-fallback";
 import { preferredLanguageFromLocale } from "@/domain/language";
 
 // types
@@ -27,10 +27,10 @@ export const serverLoader = <A, E>(use: (source: PageData) => Effect.Effect<A, E
   return RuntimeServer.runPromise(
     Effect.gen(function* () {
       const data = yield* Data;
-      const outage = yield* HtmlOutage;
+      const unavailable = yield* HtmlUnavailableFallback;
 
       return yield* use(fromData(data, preferredLanguageFromLocale(getLocale()))).pipe(
-        Effect.tapError((error) => Effect.logError(error).pipe(Effect.ensuring(outage.mark(request, error))))
+        Effect.tapError((error) => Effect.logError(error).pipe(Effect.ensuring(unavailable.mark(request, error))))
       );
     }),
     { signal }

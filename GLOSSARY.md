@@ -2,81 +2,113 @@
 
 Canonical terms for the portfolio's search, generative-engine, and machine-readable publishing surfaces.
 
-## Domain Records & Projections
+## Domain Content & Projections
 
 **Experience**:
-One authored career or project record from which every surface projects. Every **Experience** is either an **Employment** or a **Portfolio project**.
+One authored career or project record published across the portfolio's **Surfaces**, with a required screenshot described by **Image facts**. Every **Experience** is either an **Employment** or a **Portfolio project**.
 _Avoid_: Entry, item, record
 
 **Experience kind**:
-Whether an **Experience** is an **Employment** or a **Portfolio project**. Every projection uses it to choose the headline, article section, structured-data node type, and Twin `type:`.
+Whether an **Experience** is an **Employment** or a **Portfolio project**.
 _Avoid_: Experience type, category
 
 **Employment**:
-An **Experience** held at an employer, represented in structured data as an `EmployeeRole` attached to the employer without claiming it is current.
+An **Experience** held at an employer, whether current or historical.
 _Avoid_: Job, work history
 
 **Portfolio project**:
-A self-directed **Experience**, represented in structured data as `SoftwareSourceCode` when it publishes a repository and `CreativeWork` otherwise.
+A self-directed **Experience**, regardless of whether its source code is public.
 _Avoid_: Personal project, side project
 
+**Source content**:
+The authored English copy and datasets underlying every **Source projection**, independent of the visitor's language.
+_Avoid_: Default-language data, machine data
+
+**Experience page reference**:
+The citable facts of an **Experience** page: its title, canonical path, **Canonical URL**, **Twin** path, and language.
+_Avoid_: Experience identity, lightweight page identity
+
 **Experience listing**:
-The shared projection of an **Experience** for list surfaces: its title, canonical URL, **Twin** URL, and summary. A **Twin** lists it without the HTML citation; the **AI index** adds it.
+The shared projection of an **Experience** for list surfaces: its title, canonical URL, **Twin** URL, and summary. A **Twin** lists it without an HTML citation; the **AI index** adds that citation.
 _Avoid_: Entry, list item, experience entry
 
 **Discovery entry**:
-One **Static page** or **Downloadable document** as the **Discovery documents** list it, with the facts those documents need to name it.
+One **Static page** or **Downloadable document** as listed by **Discovery documents**, with the facts those documents need to name it.
 _Avoid_: Catalogue entry, crawl entry, list item
 
 **Downloadable document**:
-A static binary file (such as a PDF resume or certificate bundle) published by the site and listed by discovery documents and navigation surfaces.
+A static binary file, such as a PDF resume or certificate bundle, published by the site and listed by **Discovery documents** and navigation **Surfaces**.
 _Avoid_: Public document, attachment
 
 **Page highlights**:
-Rotating supporting copy (`eyebrow` and `intro`) displayed around a page's stable heading without altering its **Page identity**.
+Rotating supporting copy displayed around a page's stable heading without altering its **Page identity**.
 _Avoid_: Page title copy, rotating header
 
 **Image facts**:
-The published metadata of an image—source URL, MIME type, width, and height—shared across social cards, structured data, and the sitemap.
+The published facts of an image—source URL, MIME type, width, and height—shared by the **Social card**, **Structured-data graph**, and sitemap.
 _Avoid_: Image metadata, screenshot info
 
 ## Identity & Surfaces
 
+**Canonical URL**:
+The single stable HTML address of a page, shared across languages and cited by its **Page head**, **Twin**, sitemap, and **AI index**. A **Machine document** address, query variant, or language preference never creates another **Canonical URL**.
+_Avoid_: Clean URL, page URL, retrieval URL
+
 **Page identity**:
-The canonical facts one page publishes: canonical URL, title, description, and language. A static page's authored summary is its **lead**; an **Experience** derives its identity from its role and narrative. Images, screenshots, and card facts belong to the representation that publishes them, not to the identity itself.
+The canonical facts one page publishes: **Canonical URL**, title, description, and language. Images and **Social card** facts belong to the **Surface** that publishes them, not to the identity itself.
 _Avoid_: Page metadata, SEO record
 
 **Lead**:
-The authored sentence published below a static page's heading in its Markdown **Twin**; supporting copy, distinct from the rotating **Page highlights** intro and from the page's SEO description.
+The authored sentence published below a **Static page** heading in its **Twin**; distinct from rotating **Page highlights** and the page's search description.
 _Avoid_: Intro, summary, subtitle
 
 **Static page**:
-One of the site's three fixed HTML pages (`/`, `/education`, `/contact`) with authored copy and a Markdown **Twin**.
+One of the site's three fixed HTML pages (`/`, `/education`, `/contact`) with authored copy and a **Twin**.
 _Avoid_: List page, top-level page
 
 **Surface**:
-One published representation for a consumer: the HTML document (including its head and JSON-LD graph), its Markdown **Twin**, a **Discovery document**, or the HTTP envelope that carries any of them.
+One published representation for a consumer: **Negotiated HTML** or a **Machine document**, together with the HTTP response that carries it. A **Page head** and **Structured-data graph** are parts of Negotiated HTML, not separate **Surfaces**.
 _Avoid_: Channel, output, endpoint
 
 **Twin**:
-The English-only Markdown representation of a single page, sharing the page's canonical HTML URL without claiming to be a localized alternate.
-_Avoid_: Markdown twin, md document, markdown representation, mdHref, markdownPath
+The English-only Markdown representation of a single page. It cites the page's canonical HTML URL and is not a localized alternate.
+_Avoid_: Markdown document, localized alternate
 
 **Discovery document**:
-A machine-readable English-only document (`robots.txt`, `sitemap.xml`, or **AI index**) that points crawlers and AI fetchers at other surfaces without self-referencing.
+A machine-readable English-only document (`robots.txt`, `sitemap.xml`, or **AI index**) that points crawlers and AI fetchers at other **Surfaces**. Its discovery relations never point back to the document itself.
 _Avoid_: Crawl file, bot file
 
+**Crawl policy**:
+The rules that decide which public addresses crawlers may fetch and which addresses **Discovery documents** may advertise. `robots.txt` and `sitemap.xml` share one policy so they cannot disagree.
+_Avoid_: Robots rules, crawl filter
+
 **Machine document**:
-Any non-HTML response the site serves at a fixed address — a **Twin** or a **Discovery document** — written through one shared HTTP envelope: media type by family, `Content-Language: en`, no locale `Vary`, a `Link` advertisement that never names the response itself, and cache and indexing directives that follow from whether the document was served, an **Unavailable fallback**, or a **Not-found fallback**.
+A non-HTML **Surface** published for machine consumers: either a **Twin** or a **Discovery document**.
 _Avoid_: machine file, bot response, raw document
 
 **AI index**:
-The concise machine-readable index (`llms.txt`) of pages, **Experiences**, and **Downloadable documents**, advertised via `Link` headers, `robots.txt`, and the root **Page head**.
+The concise machine-readable index (`llms.txt`) of pages, **Experiences**, and **Downloadable documents**, advertised through the site's discovery relations.
 _Avoid_: AI discovery, LLM index
 
+**Document head**:
+The complete metadata, links, and **Structured-data graph** of one **Negotiated HTML** document, combining its **Root head** with its **Page head**.
+_Avoid_: Merged head, SEO head
+
+**Root head**:
+The site-wide metadata and identity/discovery links shared by every **Negotiated HTML** document. Its conservative indexing defaults yield to the current **Page head**.
+_Avoid_: Base head, default metadata
+
 **Page head**:
-The head metadata, canonical and **Twin** links, and JSON-LD graph published for an indexable page, split by route outcome into normal, **Unavailable fallback**, or **Not-found fallback**.
+The route-owned metadata, canonical and **Twin** links, and **Structured-data graph** published for an indexable page, or the corresponding **Unavailable fallback** or **Not-found fallback** head.
 _Avoid_: Head tags, SEO head
+
+**Social card**:
+The Open Graph and Twitter summary of a page's **Page identity**, including the image and alternative text presented when its canonical URL is shared.
+_Avoid_: Social metadata, card metadata, SEO image
+
+**Structured-data graph**:
+The connected JSON-LD entities that describe the site, the current page, and their relationships within its **Page head**. It is part of the HTML **Surface**, not a separate **Surface**.
+_Avoid_: SEO schema, JSON-LD payload, rich-result data
 
 **Unavailable fallback**:
 A non-cacheable `noindex` 503 response or head emitted when required content cannot be loaded, preserving the route's own canonical URL.
@@ -88,13 +120,21 @@ _Avoid_: 404 head, missing page
 
 ## Localization
 
+**Source language**:
+English, the language of **Source content** and every **Machine document**.
+_Avoid_: Default language
+
+**Fallback language**:
+English, the language of **Negotiated HTML** when the visitor's preferred language is unsupported.
+_Avoid_: Default language
+
 **Localizer**:
-The resolved site language paired with its synchronous translator, threaded into pure projections so they never read ambient translation state.
+The resolved site language and translation behavior used to produce one localized projection without reading ambient translation state.
 _Avoid_: Translation, translator, locale context
 
 **Source projection**:
-The English-only projection of a **Page identity**, built by the same identity builders as any other projection from the English-source `Localizer`, and used by **Twins** and **Discovery documents** so machine-readable bytes never depend on visitor language.
-_Avoid_: Default projection, English copy, source-prefixed function families
+An English-only projection of **Source content** used to build **Machine documents** independently of visitor language. It can include a **Page identity**, **Experience page reference**, **Experience listing**, or **Discovery entry**.
+_Avoid_: Default projection, English copy
 
 **Negotiated HTML**:
 The localized HTML response whose language is negotiated from the locale cookie or `Accept-Language` and whose canonical URL stays invariant across languages.

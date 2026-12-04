@@ -1,24 +1,5 @@
-// The `<link>` vocabulary in src/domain/links.ts: the RFC 8288 serializer every HTML `<head>` and
-// HTTP `Link:` header is written through, and the canonical/author/alternate and discovery builders
-// that feed it. The root head's own use of these declarations is asserted from the document-head feature.
-
 import { assert, it } from "@effect/vitest";
-import {
-  AI_INDEX_LINK_HEADER,
-  AI_INDEX_LINKS,
-  aiIndexLinkHeader,
-  authorLink,
-  canonicalLink,
-  joinLinkHeader,
-  LLMS_TXT_INDEX,
-  twinLink,
-  SITEMAP_LINK,
-} from "@/domain/links";
-
-// --- The Link header ---
-// The HTML <head> and the HTTP Link header are two projections of one declaration. These tests pin
-// the serialization the rest of the site depends on: parameter order, the URI-reference wrapper, and
-// the fact that both surfaces advertise the same documents.
+import { AI_INDEX_LINK, AI_INDEX_LINK_HEADER, aiIndexLinkHeader, joinLinkHeader, AI_INDEX } from "@/domain/links";
 
 it("a link serializes as a URI-reference with its parameters in a fixed order", () => {
   assert.strictEqual(joinLinkHeader([{ rel: "canonical", href: "https://www.remiforge.dev/" }]), '<https://www.remiforge.dev/>; rel="canonical"');
@@ -41,38 +22,11 @@ it("quoted Link parameters cannot escape their values", () => {
   );
 });
 
-it("a Markdown alternate names the English source document without claiming hreflang", () => {
-  const link = twinLink("/index.md");
-  assert.deepStrictEqual(link, { rel: "alternate", type: "text/markdown", href: "https://www.remiforge.dev/index.md" });
-  assert.notInclude(joinLinkHeader([link]), "hreflang");
-});
-
-it("link builders name the canonical and author documents", () => {
-  assert.deepStrictEqual(canonicalLink("https://www.remiforge.dev/education"), {
-    rel: "canonical",
-    href: "https://www.remiforge.dev/education",
-  });
-  assert.deepStrictEqual(authorLink("https://www.remiforge.dev/"), { rel: "author", href: "https://www.remiforge.dev/" });
-});
-
 it("the AI index links project into the head and Link header with spec-compliant relations", () => {
   assert.strictEqual(AI_INDEX_LINK_HEADER, '<https://www.remiforge.dev/llms.txt>; rel="describedby"; type="text/plain"; title="llms.txt"');
-  assert.strictEqual(AI_INDEX_LINK_HEADER, joinLinkHeader(AI_INDEX_LINKS));
+  assert.strictEqual(AI_INDEX_LINK_HEADER, joinLinkHeader([AI_INDEX_LINK]));
 });
 
 it("discovery response headers omit the document currently being served", () => {
-  // llms.txt is the only AI index, so serving it advertises no sibling index
-  assert.strictEqual(aiIndexLinkHeader(LLMS_TXT_INDEX.url), "");
-});
-
-it("discovery links declare the sitemap and every AI index", () => {
-  assert.deepStrictEqual(SITEMAP_LINK, { rel: "sitemap", href: "https://www.remiforge.dev/sitemap.xml" });
-  assert.deepStrictEqual(AI_INDEX_LINKS, [
-    {
-      rel: "describedby",
-      type: "text/plain",
-      title: LLMS_TXT_INDEX.name,
-      href: LLMS_TXT_INDEX.url,
-    },
-  ]);
+  assert.strictEqual(aiIndexLinkHeader(AI_INDEX.url), "");
 });

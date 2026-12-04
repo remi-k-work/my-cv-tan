@@ -1,27 +1,11 @@
-// The sample records and copy the cross-feature tests share. One definition per value means a
-// change to the sample portfolio data, the static-page copy or the Polish dictionary cannot make
-// one surface's expectations drift from another's.
-//
-// Two experience samples are exported because the two kinds differ in more than a flag: the
-// employment kind localizes its headline as "<role> at <company>" and renders `work-experience`
-// twins, while the portfolio kind uses the bare role and renders project twins. Tests on either
-// side need their own kind.
-//
-// Readers that parse a rendered document back live with the feature that owns the format:
-// JSON-LD graph readers in `@/features/jsonld/domain/__tests__/fixtures` and meta-tag readers in
-// `@/features/document-head/domain/__tests__/readers`.
+import { buildContactTwin, buildEducationTwin, buildHomeTwin, twinDocument } from "@/features/markdown/domain/twins";
 
-// services, features, and other libraries
-import { twinDocument } from "@/features/markdown/domain/format";
-import { buildContactMd, buildEducationMd, buildHomeMd } from "@/features/markdown/domain/twins";
-
-// types
 import type { PageHighlights } from "@/features/data/domain/page-highlights";
 import type { EducationList } from "@/features/education/domain/models";
 import type { Experience } from "@/features/experience/domain/models";
 
-// The employment sample exercises the richer narrative and employment headline every Markdown and
-// llms surface renders, so its `txt` carries the inline Markdown markers those tests assert.
+// The employment sample exercises the richer narrative and employment headline every Twin and the
+// AI index render, so its `txt` carries the inline Markdown markers those tests assert.
 export const sampleEmployment: Experience = {
   kind: "employment",
   slug: "sample-role",
@@ -52,6 +36,6 @@ export const pageHighlights: PageHighlights = {
 };
 
 // Builders return a twin; tests almost always want the serialized document.
-export const homeTwin = (input: Parameters<typeof buildHomeMd>[0]) => twinDocument(buildHomeMd(input));
-export const educationTwin = (input: Parameters<typeof buildEducationMd>[0]) => twinDocument(buildEducationMd(input));
-export const contactTwin = () => twinDocument(buildContactMd());
+export const homeTwin = (input: Parameters<typeof buildHomeTwin>[0]) => twinDocument(buildHomeTwin(input));
+export const educationTwin = (input: Parameters<typeof buildEducationTwin>[0]) => twinDocument(buildEducationTwin(input));
+export const contactTwin = () => twinDocument(buildContactTwin());

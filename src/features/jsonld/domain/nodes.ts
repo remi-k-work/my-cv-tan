@@ -1,41 +1,20 @@
 // services, features, and other libraries
-import { Array, Option, Predicate, Record, pipe } from "effect";
+import { Array, Predicate, Record } from "effect";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
 import type { ImageFacts, Translate } from "@/domain/models";
-import type { JsonLdNode, JsonLdNodes, JsonLdObject, PageNodeType } from "./models";
-
-interface WebPageNodeInput {
-  readonly type: PageNodeType;
-  readonly id: string;
-  readonly url: string;
-  readonly name: string;
-  readonly description: string;
-  readonly language: SiteLanguage;
-  readonly breadcrumb?: boolean;
-  readonly mainEntity?: JsonLdNode;
-  readonly primaryImageOfPage?: JsonLdNode;
-  readonly hasPart?: JsonLdNodes;
-  readonly relatedLinks?: ReadonlyArray<string>;
-}
-
-interface CollectionNodeInput {
-  readonly id: string;
-  readonly name: string;
-  readonly language: SiteLanguage;
-  readonly parts: ReadonlyArray<JsonLdNode>;
-  readonly url?: string;
-}
+import type { Experience } from "@/features/experience/domain/models";
+import type { JsonLdNode, JsonLdObject } from "./models";
 
 interface ExperienceNodeInput {
-  readonly kind: "employment" | "portfolio";
+  readonly kind: Experience["kind"];
   readonly id: string;
   readonly url: string;
   readonly role: string;
   readonly description: string;
   readonly language: SiteLanguage;
-  readonly keywords: ReadonlyArray<string>;
+  readonly keywords: Array.NonEmptyReadonlyArray<string>;
   readonly image?: JsonLdNode;
   readonly repository?: string;
 }
@@ -65,54 +44,8 @@ import { STATIC_PAGES } from "@/domain/pages";
 // Strip undefined properties so JSON-LD nodes never publish unset optional keys
 export const definedNode = <T extends JsonLdObject>(node: T): JsonLdNode => Record.filter(node, Predicate.isNotUndefined);
 
-const nonEmptyItems = <A>(items: ReadonlyArray<A> | undefined): Option.Option<Array.NonEmptyReadonlyArray<A>> =>
-  pipe(Option.fromUndefinedOr(items), Option.filter(Array.isReadonlyArrayNonEmpty));
-
-const nonEmptyOrUndefined = <A>(items: ReadonlyArray<A> | undefined): ReadonlyArray<A> | undefined => Option.getOrUndefined(nonEmptyItems(items));
-
-const keywordsText = (keywords: ReadonlyArray<string>): string | undefined =>
-  pipe(nonEmptyItems(keywords), Option.map(Array.join(", ")), Option.getOrUndefined);
-
 // The address is protocol data: locality and country code stay as authored
 const POSTAL_ADDRESS = { "@type": "PostalAddress", addressLocality: HOME_LOCALITY, addressCountry: HOME_COUNTRY } as const;
-
-export const webPageNode = ({
-  type,
-  id,
-  url,
-  name,
-  description,
-  language,
-  breadcrumb: hasBreadcrumb,
-  mainEntity,
-  primaryImageOfPage,
-  hasPart,
-  relatedLinks,
-}: WebPageNodeInput): JsonLdNode =>
-  definedNode({
-    "@type": type,
-    "@id": id,
-    url,
-    name,
-    description,
-    inLanguage: language,
-    isPartOf: { "@id": WEBSITE_ID },
-    breadcrumb: hasBreadcrumb ? { "@id": `${id}#breadcrumb` } : undefined,
-    mainEntity,
-    primaryImageOfPage,
-    hasPart: nonEmptyOrUndefined(hasPart),
-    relatedLink: nonEmptyOrUndefined(relatedLinks),
-  });
-
-export const collectionNode = ({ id, name, language, parts, url }: CollectionNodeInput): JsonLdNode =>
-  definedNode({
-    "@type": "Collection",
-    "@id": id,
-    url,
-    name,
-    inLanguage: language,
-    hasPart: nonEmptyOrUndefined(parts),
-  });
 
 // One ImageObject shape fed straight from any image descriptor (global banner, avatar, screenshot)
 export const imageObject = ({ src, width, height }: Pick<ImageFacts, "src" | "width" | "height">) =>
@@ -157,62 +90,20 @@ export const experienceNode = ({ kind, id, url, role, description, language, key
         inLanguage: language,
         creator: { "@id": PERSON_ID },
         publisher: { "@id": PUBLISHER_ID },
-        keywords: keywordsText(keywords),
+        keywords: Array.join(keywords, ", "),
         codeRepository: repository,
       });
 
 // Extends the site Person without allowing edge data to redirect the shared entity's identity
-export const personEdge = (fields: JsonLdObject): JsonLdNode => ({
-  ...fields,
-  "@type": "Person",
-  "@id": PERSON_ID,
-});
+export const personEdge = (fields: JsonLdObject): JsonLdNode => ({ ...fields, "@type": "Person", "@id": PERSON_ID });
 
-export const educationalOrganizationNode = ({
-  id,
-  name,
-  description,
-  address,
-}: {
-  readonly id: string;
-  readonly name: string;
-  readonly description: string;
-  readonly address: string;
-}): JsonLdNode => ({
-  "@type": "EducationalOrganization",
-  "@id": id,
-  name,
-  description,
-  address,
-  alumni: { "@id": PERSON_ID },
-});
-
-export const contactPointNode = (id: string, url: string, email?: string): JsonLdNode =>
-  definedNode({
-    "@type": "ContactPoint",
-    "@id": id,
-    contactType: "author",
-    url,
-    email,
-    availableLanguage: [...SITE_LANGUAGES],
-  });
-
-export const collectionPartNode = (canonical: string, name: string): JsonLdNode => ({
-  "@type": "WebPage",
-  "@id": canonical,
-  url: canonical,
-  name,
-});
-
-const homePlace = (localize: Translate) => ({ "@type": "Place", name: localize(HOME_LOCATION), address: POSTAL_ADDRESS }) as const;
-
-// The site-wide root entities every page graph merges into
-export const siteNodes = (localize: Translate): ReadonlyArray<JsonLdNode> => [
+// The site-wide root entities every Structured-data graph merges into
+export const siteNodes = (translate: Translate): ReadonlyArray<JsonLdNode> => [
   {
     "@type": "WebSite",
     "@id": WEBSITE_ID,
-    name: localize(SITE_NAME),
-    description: localize(SITE_DESCRIPTION),
+    name: translate(SITE_NAME),
+    description: translate(SITE_DESCRIPTION),
     url: HOME_URL,
     inLanguage: [...SITE_LANGUAGES],
     mainEntity: { "@id": PERSON_ID },
@@ -222,23 +113,23 @@ export const siteNodes = (localize: Translate): ReadonlyArray<JsonLdNode> => [
   {
     "@type": "Person",
     "@id": PERSON_ID,
-    name: localize(SITE_NAME),
-    description: localize(PERSON_DESCRIPTION),
+    name: translate(SITE_NAME),
+    description: translate(PERSON_DESCRIPTION),
     url: HOME_URL,
     image: imageObject(AVATAR),
     email: CONTACT_EMAIL,
-    jobTitle: localize(JOB_TITLE),
-    knowsAbout: Array.map(KNOWS_ABOUT, (topic) => localize(topic)),
+    jobTitle: translate(JOB_TITLE),
+    knowsAbout: Array.map(KNOWS_ABOUT, (topic) => translate(topic)),
     knowsLanguage: [...SITE_LANGUAGES],
     address: POSTAL_ADDRESS,
-    homeLocation: homePlace(localize),
+    homeLocation: { "@type": "Place", name: translate(HOME_LOCATION), address: POSTAL_ADDRESS },
     sameAs: [...SOCIAL_LINKS],
   },
   {
     "@type": "Organization",
     "@id": PUBLISHER_ID,
-    name: localize(SITE_NAME),
-    description: localize(SITE_DESCRIPTION),
+    name: translate(SITE_NAME),
+    description: translate(SITE_DESCRIPTION),
     url: HOME_URL,
     address: POSTAL_ADDRESS,
     logo: imageObject(AVATAR),

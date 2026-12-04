@@ -16,6 +16,6 @@ export const runRootHead = createIsomorphicFn()
 
 const runRouteHeadImpl = createIsomorphicFn()
   .server((spec: RouteHeadSpec<unknown>): Promise<PageHead> => runServerRouteHead(spec))
-  .client((spec: RouteHeadSpec<unknown>): Promise<PageHead> => RuntimeClient.runPromise(Effect.flatMap(DocumentHead, (head) => head.route(spec))));
+  .client((spec: RouteHeadSpec<unknown>): Promise<PageHead> => RuntimeClient.runPromise(Effect.flatMap(DocumentHead, (head) => head.page(spec))));
 
 export const runRouteHead = <TData>(spec: RouteHeadSpec<TData>): Promise<PageHead> => runRouteHeadImpl(spec as RouteHeadSpec<unknown>);

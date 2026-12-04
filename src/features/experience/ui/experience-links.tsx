@@ -21,7 +21,7 @@ interface ExperienceLinksProps {
 }
 
 // The schema accepts any non-empty string, so the HTML chips apply the same http(s) guard the
-// Markdown twin and the JSON-LD graph apply: a malformed destination renders nowhere, not just in the head
+// Twin and the Structured-data graph apply: a malformed destination renders nowhere, not just in the head
 const link = (rawHref: string | undefined, title: string, Icon: ElementType) => Option.map(validatedHref(rawHref), (href) => ({ href, title, Icon }));
 
 // External links for an experience, rendered only for the links that exist

@@ -4,20 +4,17 @@ import { msg } from "gt-i18n";
 import { absoluteUrl } from "./urls";
 
 // types
-import type { PageIdentity, PagePath, Localizer } from "./models";
-
+import type { PageIdentity, StaticPagePath, Localizer } from "./models";
 type StaticPageType = "overview" | "education" | "contact";
 
-// A static page resolved for one surface: localized HTML copy or the English machine-readable source
 export interface StaticPageProjection extends PageIdentity {
-  readonly path: PagePath;
+  readonly path: StaticPagePath;
   readonly twinPath: string;
   readonly type: StaticPageType;
   readonly heading: string;
   readonly lead: string;
 }
 
-// The authored copy for a static page, in the single English source the dictionary translates
 interface StaticPageCopySource {
   readonly heading: string;
   readonly lead: string;
@@ -25,7 +22,6 @@ interface StaticPageCopySource {
   readonly description: string;
 }
 
-// One static page definition: the page identity plus its authored English copy
 interface StaticPageSettings {
   readonly twinPath: string;
   readonly label: string;
@@ -38,7 +34,6 @@ interface StaticPageSettings {
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "./constants";
 import { HOME_TITLE, PERSON_DESCRIPTION, SITE_DESCRIPTION } from "./site";
 
-// Static page definitions shared between HTML heads and Twin frontmatter
 export const STATIC_PAGES = {
   [HOME_PATH]: {
     twinPath: "/index.md",
@@ -71,23 +66,21 @@ export const STATIC_PAGES = {
       description: msg("Contact Remi Forge in Rzeszów, Poland about web development, collaboration, or project opportunities."),
     },
   },
-} as const satisfies Record<PagePath, StaticPageSettings>;
+} as const satisfies Record<StaticPagePath, StaticPageSettings>;
 
-// Resolves copy and language together so no caller can pair Polish metadata with English prose;
-// the English source is one Localizer (SOURCE_LOCALIZER), not a second function
-export const staticPage = (pagePath: PagePath, localizer: Localizer): StaticPageProjection => {
+export const staticPage = (pagePath: StaticPagePath, localizer: Localizer): StaticPageProjection => {
   const { twinPath, type, copy } = STATIC_PAGES[pagePath];
   const { heading, lead, title, description } = copy;
-  const { language, translate: localize } = localizer;
+  const { language, translate } = localizer;
 
   return {
     path: pagePath,
     twinPath,
     type,
-    heading: localize(heading),
-    title: localize(title),
-    lead: localize(lead),
-    description: localize(description),
+    heading: translate(heading),
+    title: translate(title),
+    lead: translate(lead),
+    description: translate(description),
     canonical: absoluteUrl(pagePath),
     language,
   };

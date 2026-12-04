@@ -4,10 +4,10 @@ import { createServerEntry, getResponseHeader, setCookie } from "@tanstack/react
 // services, features, and other libraries
 import { assert, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { documentRoute } from "../server-route.server";
+import { machineHandlers } from "../server-route.server";
 
-const cookieStateAfter = async (document: Parameters<typeof documentRoute>[0] = () => Effect.sync(() => new Response("document")), signal?: AbortSignal) => {
-  const route = documentRoute(document);
+const cookieStateAfter = async (document: Parameters<typeof machineHandlers>[0] = () => Effect.sync(() => new Response("document")), signal?: AbortSignal) => {
+  const { GET: route } = machineHandlers(document);
   const entry = createServerEntry({
     fetch: async (request) => {
       setCookie("locale", "pl");
@@ -23,6 +23,18 @@ const cookieStateAfter = async (document: Parameters<typeof documentRoute>[0] = 
 
   return entry.fetch(new Request("https://www.remiforge.dev/robots.txt", { signal }));
 };
+
+it("GET and HEAD share one handler, and HEAD preserves GET metadata without transferring the body", async () => {
+  const handlers = machineHandlers(() => Effect.sync(() => new Response("document", { status: 200, headers: { "Content-Language": "en" } })));
+  const getResponse = await handlers.GET({ request: new Request("https://www.remiforge.dev/robots.txt") });
+  const headResponse = await handlers.HEAD({ request: new Request("https://www.remiforge.dev/robots.txt", { method: "HEAD" }) });
+
+  assert.strictEqual(handlers.GET, handlers.HEAD);
+  assert.strictEqual(headResponse.status, getResponse.status);
+  assert.deepStrictEqual(Object.fromEntries(headResponse.headers), Object.fromEntries(getResponse.headers));
+  assert.strictEqual(await headResponse.text(), "");
+  assert.strictEqual(await getResponse.text(), "document");
+});
 
 it("a document removes middleware cookie state inside the Effect runtime", async () => {
   const response = await cookieStateAfter();

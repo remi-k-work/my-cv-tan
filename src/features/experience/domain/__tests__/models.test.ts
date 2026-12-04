@@ -79,8 +79,8 @@ it("decodes every authored experience in both languages", () => {
   assert.isTrue(Option.isSome(decodeExperienceList(experiencePl)), "the Polish dataset decodes");
 });
 
-it("rejects image names that URL encoding cannot represent", () => {
-  for (const imageName of ["\uD800", "\uDC00"]) {
+it("requires a non-empty screenshot name that URL encoding can represent", () => {
+  for (const imageName of ["", "   ", "\uD800", "\uDC00"]) {
     assert.deepStrictEqual(decodeExperience({ ...experience("project"), imageName }), Option.none());
   }
 

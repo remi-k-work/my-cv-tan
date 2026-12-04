@@ -3,11 +3,10 @@ import { createFileRoute } from "@tanstack/react-router";
 
 // services, features, and other libraries
 import { machineHandlers } from "@/lib/server-route.server";
-import { DiscoveryDocuments } from "@/features/discovery/services/documents";
+import { DiscoveryDocuments } from "@/features/discovery/services/discovery-documents";
 
-// AI index endpoint (GEO)
 export const Route = createFileRoute("/llms.txt")({
   server: {
-    handlers: machineHandlers(() => DiscoveryDocuments.use((documents) => documents.llms)),
+    handlers: machineHandlers(() => DiscoveryDocuments.use((documents) => documents.aiIndex)),
   },
 });

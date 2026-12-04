@@ -23,11 +23,11 @@ export type RouteStatus = "pending" | "success" | "error" | "notFound";
 // it is the only signal available when a loader throws notFound()
 export type MatchChain = ReadonlyArray<{ readonly loaderData?: unknown; readonly status?: RouteStatus; readonly _notFound?: boolean }>;
 
-// Everything one route's head() hands the shared resolver
+// The route state and Page-head builder handed to the shared Route-head resolver
 export interface RouteHeadSpec<TData> {
   readonly loaderData: TData;
   readonly matches: MatchChain;
   readonly matchStatus: RouteStatus;
-  readonly fallbackPath: string;
+  readonly pagePath: string;
   readonly build: (loaderData: NonNullable<TData>, localizer: Localizer) => PageHead;
 }

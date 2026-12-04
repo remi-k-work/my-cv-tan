@@ -10,4 +10,4 @@ export const runServerRootHead = (matches: MatchChain): Promise<PageHead> =>
   RuntimeServer.runPromise(Effect.flatMap(DocumentHead, (head) => head.root(matches)));
 
 export const runServerRouteHead = <TData>(spec: RouteHeadSpec<TData>): Promise<PageHead> =>
-  RuntimeServer.runPromise(Effect.flatMap(DocumentHead, (head) => head.route(spec)));
+  RuntimeServer.runPromise(Effect.flatMap(DocumentHead, (head) => head.page(spec)));

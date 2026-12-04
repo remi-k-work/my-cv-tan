@@ -14,8 +14,8 @@ export interface LinkTag {
 import { SOCIAL_LINKS } from "./site";
 
 // One published link inventory feeds HTML links, HTTP headers, discovery documents, and Twin navigation
-export const LLMS_TXT_INDEX = { name: "llms.txt", url: absoluteUrl("/llms.txt") } as const;
-export const SITEMAP_INDEX = { name: "sitemap.xml", url: absoluteUrl("/sitemap.xml") } as const;
+export const AI_INDEX = { name: "llms.txt", url: absoluteUrl("/llms.txt") } as const;
+export const SITEMAP_URL = absoluteUrl("/sitemap.xml");
 
 const quoteParam = String.replaceAll(/["\\]/g, "\\$&");
 const linkParam = (key: string, value: string | undefined) =>
@@ -42,13 +42,13 @@ export const twinLink = (twinPath: string): LinkTag => ({
   href: absoluteUrl(twinPath),
 });
 
-export const SITEMAP_LINK = { rel: "sitemap", href: SITEMAP_INDEX.url } as const;
+export const SITEMAP_LINK = { rel: "sitemap", href: SITEMAP_URL } as const;
 
-// The one AI index also feeds Twin navigation, so every projection discovers the same document
-export const AI_INDEX_LINKS: ReadonlyArray<LinkTag> = [{ rel: "describedby", type: "text/plain", title: LLMS_TXT_INDEX.name, href: LLMS_TXT_INDEX.url }];
+// One declaration feeds HTML links, HTTP headers and Twin navigation
+export const AI_INDEX_LINK: LinkTag = { rel: "describedby", type: "text/plain", title: AI_INDEX.name, href: AI_INDEX.url };
+export const AI_INDEX_LINK_HEADER = joinLinkHeader([AI_INDEX_LINK]);
 
-// Discovery documents name other crawl surfaces, never a redundant reference to themselves
-export const aiIndexLinkHeader = (selfUrl?: string) => joinLinkHeader(Array.filter(AI_INDEX_LINKS, ({ href }) => href !== selfUrl));
-export const AI_INDEX_LINK_HEADER = aiIndexLinkHeader();
+// The AI index is the only discovery relation, so it advertises no link when serving itself
+export const aiIndexLinkHeader = (selfUrl: string) => (selfUrl === AI_INDEX.url ? "" : AI_INDEX_LINK_HEADER);
 
 export const ME_LINKS: ReadonlyArray<LinkTag> = Array.map(SOCIAL_LINKS, (href) => ({ rel: "me", href }));

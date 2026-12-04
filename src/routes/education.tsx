@@ -5,7 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMessages } from "gt-tanstack-start";
 import { loaderEducation } from "@/loaders/pages";
 import { runRouteHead } from "@/features/document-head/run-head";
-import { educationHead } from "@/features/document-head/domain/head";
+import { educationHead } from "@/features/document-head/domain/page-head";
 
 // components
 import { Certificates } from "@/features/education/ui/certificates";
@@ -25,7 +25,7 @@ export const Route = createFileRoute("/education")({
       loaderData,
       matches,
       matchStatus: match.status,
-      fallbackPath: EDUCATION_PATH,
+      pagePath: EDUCATION_PATH,
       build: (data, localizer) => educationHead({ educationList: data.educationList, ...localizer }),
     }),
   component: EducationPage,

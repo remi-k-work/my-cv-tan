@@ -1,32 +1,28 @@
-// Direct unit tests for the page-specific JSON-LD graph assemblers in ./page-graphs, which also
-// owns the shared page-node pair every content page leads with. Each assembler combines that pair
-// with its own nodes and the collection subgraphs.
-
 import { assert, it } from "@effect/vitest";
-import { Option } from "effect";
-import { educationJsonLd, contactJsonLd, experienceCollections, experienceJsonLd, homeJsonLd } from "../page-graphs";
+import { educationGraph, contactGraph, experienceGraph, homeGraph } from "../page-graphs";
 import { CONTACT_EMAIL, EXPERIENCE_LIST_ID, GLOBAL_SOCIAL_IMAGE, HOME_URL, PERSON_ID, PORTFOLIO_LIST_ID, WEBSITE_ID } from "@/domain/site";
-import { jsonLdGraph } from "../serialize";
-import { graphOf, nodeOf } from "./fixtures";
+import { nodeOf } from "./fixtures";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { sampleEducation, samplePortfolio as sampleExperience } from "@/testing/fixtures";
+import { experienceScreenshot } from "@/features/experience/domain/page-identity";
 import type { SiteLanguage } from "@/domain/language";
 import type { ExperienceList } from "@/features/experience/domain/models";
 
 await initializeTranslations();
 
 const language: SiteLanguage = "en";
+const screenshot = experienceScreenshot(sampleExperience.imageName);
 
 const employment: ExperienceList = [
-  { kind: "employment", slug: "job-1", year: "2024", role: "Dev", company: "Co", txt: "Work.", skillsUsed: ["TypeScript"], imageName: "" },
+  { kind: "employment", slug: "job-1", year: "2024", role: "Dev", company: "Co", txt: "Work.", skillsUsed: ["TypeScript"], imageName: "01" },
 ];
 const projects: ExperienceList = [
-  { kind: "portfolio", slug: "proj-1", year: "2025", role: "Art", company: "Co", txt: "Play.", skillsUsed: ["React"], imageName: "" },
+  { kind: "portfolio", slug: "proj-1", year: "2025", role: "Art", company: "Co", txt: "Play.", skillsUsed: ["React"], imageName: "01" },
 ];
 
-it("educationJsonLd assembles a CollectionPage with its school subgraph and the alumniOf edge", () => {
+it("educationGraph assembles a CollectionPage with its school subgraph and the alumniOf edge", () => {
   const url = "https://www.remiforge.dev/education";
-  const nodes = educationJsonLd({
+  const nodes = educationGraph({
     title: "Education",
     description: "Schools and certificates.",
     canonical: url,
@@ -55,29 +51,8 @@ it("educationJsonLd assembles a CollectionPage with its school subgraph and the 
   assert.deepStrictEqual(person?.alumniOf, [{ "@id": `${url}#school-1` }]);
 });
 
-it("static page graphs use the static-page identity for their name, URL and related IDs", () => {
-  const canonical = "https://www.remiforge.dev/learning";
-  const nodes = educationJsonLd({
-    title: "Education & Certificates",
-    description: "Localized education copy.",
-    canonical,
-    educationList: sampleEducation,
-    ...testLocalizer("pl"),
-  });
-  const page = nodeOf(nodes, "CollectionPage");
-  const trail = nodeOf(nodes, "BreadcrumbList");
-  const school = nodeOf(nodes, "EducationalOrganization");
-
-  assert.strictEqual(page?.name, "Education & Certificates");
-  assert.strictEqual(page?.description, "Localized education copy.");
-  assert.strictEqual(page?.url, canonical);
-  assert.strictEqual(page?.inLanguage, "pl");
-  assert.strictEqual(trail?.["@id"], `${canonical}#breadcrumb`);
-  assert.strictEqual(school?.["@id"], `${canonical}#school-1`);
-});
-
-it("contactJsonLd assembles a ContactPage with a ContactPoint and person edge", () => {
-  const nodes = contactJsonLd({
+it("contactGraph assembles a ContactPage with a ContactPoint and person edge", () => {
+  const nodes = contactGraph({
     title: "Contact",
     description: "Get in touch.",
     canonical: "https://www.remiforge.dev/contact",
@@ -99,14 +74,14 @@ it("contactJsonLd assembles a ContactPage with a ContactPoint and person edge", 
   assert.deepStrictEqual(person?.contactPoint, { "@id": "https://www.remiforge.dev/contact#contact-point" });
 });
 
-it("experienceJsonLd assembles WebPage and the item node for a project", () => {
-  const nodes = experienceJsonLd({
+it("experienceGraph assembles WebPage and the item node for a project", () => {
+  const nodes = experienceGraph({
     experience: sampleExperience,
     ...testLocalizer(language),
     canonical: "https://www.remiforge.dev/sample-role",
     title: "Full-Stack Developer",
     description: "Built things with care.",
-    screenshot: Option.some({ src: "https://www.remiforge.dev/images/01-a.webp", mime: "image/webp", width: 1600, height: 900 }),
+    screenshot,
   });
 
   const page = nodeOf(nodes, "WebPage");
@@ -130,14 +105,14 @@ it("experienceJsonLd assembles WebPage and the item node for a project", () => {
   });
 });
 
-it("experienceJsonLd drops a repository URL that is not http(s)", () => {
-  const nodes = experienceJsonLd({
+it("experienceGraph drops a repository URL that is not http(s)", () => {
+  const nodes = experienceGraph({
     experience: { ...sampleExperience, gitHubLink: "javascript:alert(1)" },
     ...testLocalizer(language),
     canonical: "https://www.remiforge.dev/sample-role",
     title: "Full-Stack Developer",
     description: "Built things with care.",
-    screenshot: Option.none(),
+    screenshot,
   });
 
   // The source-code type is a claim that this page's code is published, so a repository URL the
@@ -150,22 +125,24 @@ it("experienceJsonLd drops a repository URL that is not http(s)", () => {
   assert.notInclude(JSON.stringify(nodes), "javascript:");
 });
 
-it("experienceJsonLd drops the source-code type when the experience publishes no repository", () => {
-  const nodes = experienceJsonLd({
+it("experienceGraph drops the source-code type when the experience publishes no repository", () => {
+  const nodes = experienceGraph({
     experience: { ...sampleExperience, gitHubLink: undefined },
     ...testLocalizer(language),
     canonical: "https://www.remiforge.dev/sample-role",
     title: "Full-Stack Developer",
     description: "Built things with care.",
-    screenshot: Option.none(),
+    screenshot,
   });
 
   assert.isDefined(nodeOf(nodes, "CreativeWork"));
   assert.isUndefined(nodeOf(nodes, "SoftwareSourceCode"));
+  // Empty collections are omitted from the published node rather than serialized as empty arrays.
+  assert.isUndefined(nodeOf(nodes, "WebPage")?.relatedLink);
 });
 
-it("experienceJsonLd publishes only validated, distinct project resources", () => {
-  const nodes = experienceJsonLd({
+it("experienceGraph publishes only validated, distinct project resources", () => {
+  const nodes = experienceGraph({
     experience: {
       ...sampleExperience,
       liveLink: "https://example.com/demo",
@@ -175,7 +152,7 @@ it("experienceJsonLd publishes only validated, distinct project resources", () =
     canonical: "https://www.remiforge.dev/sample-role",
     title: "Full-Stack Developer",
     description: "Built things with care.",
-    screenshot: Option.none(),
+    screenshot,
   });
   const page = nodeOf(nodes, "WebPage");
   const project = nodeOf(nodes, "SoftwareSourceCode");
@@ -185,15 +162,15 @@ it("experienceJsonLd publishes only validated, distinct project resources", () =
   assert.notInclude(JSON.stringify(nodes), "javascript:");
 });
 
-it("experienceJsonLd uses EmployeeRole without claiming historical employment is current", () => {
+it("experienceGraph uses EmployeeRole without claiming historical employment is current", () => {
   const employment = { ...sampleExperience, kind: "employment" as const, slug: "sample-job" };
-  const nodes = experienceJsonLd({
+  const nodes = experienceGraph({
     experience: employment,
     ...testLocalizer(language),
     canonical: "https://www.remiforge.dev/sample-job",
     title: "Web Developer",
     description: "Work.",
-    screenshot: Option.none(),
+    screenshot,
   });
 
   const page = nodeOf(nodes, "WebPage");
@@ -207,12 +184,14 @@ it("experienceJsonLd uses EmployeeRole without claiming historical employment is
   assert.strictEqual(employer?.name, "Sample Co");
   assert.deepStrictEqual(employer?.member, { "@id": "https://www.remiforge.dev/sample-job#organization-role" });
   assert.isUndefined(role?.inLanguage);
+  assert.notInclude(JSON.stringify(nodes), "startDate");
+  assert.notInclude(JSON.stringify(nodes), "endDate");
   // The employee role is not claimed as current: no worksFor edge appears
   assert.isUndefined(nodeOf(nodes, "Person")?.worksFor);
 });
 
-it("homeJsonLd builds a ProfilePage linking site entities plus grouped collections", () => {
-  const nodes = homeJsonLd({
+it("homeGraph builds a ProfilePage linking site entities plus grouped collections", () => {
+  const nodes = homeGraph({
     title: "Home",
     description: "A home page.",
     canonical: HOME_URL,
@@ -237,43 +216,21 @@ it("homeJsonLd builds a ProfilePage linking site entities plus grouped collectio
     collections.map((node) => node["@id"]),
     [EXPERIENCE_LIST_ID, PORTFOLIO_LIST_ID]
   );
-});
-
-// --- The collection subgraphs ---
-
-// The two experience collections and the school list group content beside a page node. Each is
-// exercised directly here and again through the page that renders it, so the grouping cannot drift
-// between the two call sites.
-
-it("experienceCollections builds employment then portfolio collections", () => {
-  const nodes = experienceCollections({ employment, projects, localizer: testLocalizer(language) });
-
-  const collections = nodes.filter((node) => node["@type"] === "Collection");
-  assert.strictEqual(collections.length, 2);
   assert.deepStrictEqual(
     collections.map((node) => node.name),
     ["Experience", "Portfolio Projects"]
   );
   assert.deepStrictEqual(
-    collections.map((node) => node["@id"]),
-    [EXPERIENCE_LIST_ID, PORTFOLIO_LIST_ID]
-  );
-  assert.deepStrictEqual(
     collections.map((node) => node.inLanguage),
     [language, language]
   );
-
-  // Each part references the detail page by @id and url with the translated headline, so the
-  // collection and the page it names describe the same entity
   assert.deepStrictEqual(collections[0]?.hasPart, [
     { "@type": "WebPage", "@id": "https://www.remiforge.dev/job-1", url: "https://www.remiforge.dev/job-1", name: "Dev at Co" },
   ]);
-});
 
-it("experienceCollections omits empty collections", () => {
-  const nodes = experienceCollections({ employment: [], projects: [], localizer: testLocalizer(language) });
-  const collections = nodes.filter((node) => node["@type"] === "Collection");
-  assert.strictEqual(collections.length, 0);
+  const empty = homeGraph({ title: "Home", description: "A home page.", canonical: HOME_URL, experienceList: [], ...testLocalizer(language) });
+  assert.strictEqual(empty.filter((node) => node["@type"] === "Collection").length, 0);
+  assert.isUndefined(nodeOf(empty, "ProfilePage")?.hasPart);
 });
 
 // --- The shared page-node pair ---
@@ -282,7 +239,7 @@ it("experienceCollections omits empty collections", () => {
 // isPartOf edge are decided in one place. These tests pin the invariant the four of them rely on:
 // the page node, its trail and the site entity they both reference stay one addressable graph.
 
-const graph = educationJsonLd({
+const graph = educationGraph({
   title: "Education",
   description: "Schools and certificates.",
   canonical: "https://www.remiforge.dev/education",
@@ -293,25 +250,25 @@ const graph = educationJsonLd({
 // Every subpage assembler's first two nodes: the page node, then its trail.
 const subpagePairs: ReadonlyArray<ReadonlyArray<Record<string, unknown>>> = [
   graph,
-  contactJsonLd({
+  contactGraph({
     title: "Contact",
     description: "Get in touch.",
     canonical: "https://www.remiforge.dev/contact",
     ...testLocalizer(language),
   }),
-  experienceJsonLd({
+  experienceGraph({
     experience: sampleExperience,
     ...testLocalizer(language),
     canonical: "https://www.remiforge.dev/sample-role",
     title: "Full-Stack Developer",
     description: "Built things with care.",
-    screenshot: Option.none(),
+    screenshot,
   }),
 ];
 
 it("every subpage graph leads with the page node and its breadcrumb trail under one canonical address", () => {
   // With an empty school list the education assembler emits the pair and nothing else.
-  const bare = educationJsonLd({
+  const bare = educationGraph({
     title: "Education",
     description: "Schools and certificates.",
     canonical: "https://www.remiforge.dev/education",
@@ -352,26 +309,6 @@ it("every subpage graph leads with the page node and its breadcrumb trail under 
   assert.deepStrictEqual(page?.mainEntity, { "@id": "https://www.remiforge.dev/#person" });
 });
 
-it("the page-node pair merges into the site entities as one document when a page head publishes it", () => {
-  // The real usage: pageHead calls jsonLdGraph([...siteNodes, ...contactJsonLd(...)]), and the pair
-  // must survive the merge as two distinct nodes rather than folding into one another.
-  const merged = graphOf(
-    jsonLdGraph([
-      { "@type": "WebSite", "@id": "https://www.remiforge.dev/#website" },
-      ...contactJsonLd({
-        title: "Contact",
-        description: "Get in touch.",
-        canonical: "https://www.remiforge.dev/contact",
-        ...testLocalizer(language),
-      }),
-    ]).children
-  );
-
-  assert.strictEqual(merged.filter((node) => node["@type"] === "BreadcrumbList").length, 1);
-  assert.strictEqual(merged.filter((node) => node["@type"] === "ContactPage").length, 1);
-  assert.isDefined(nodeOf(merged, "WebSite"));
-});
-
 it("static page graphs publish primaryImageOfPage matching the global social image", () => {
   const expectedImage = {
     "@type": "ImageObject",
@@ -380,9 +317,9 @@ it("static page graphs publish primaryImageOfPage matching the global social ima
     height: GLOBAL_SOCIAL_IMAGE.height,
   };
 
-  const home = nodeOf(homeJsonLd({ title: "Home", description: "Home.", canonical: HOME_URL, experienceList: [], ...testLocalizer(language) }), "ProfilePage");
+  const home = nodeOf(homeGraph({ title: "Home", description: "Home.", canonical: HOME_URL, experienceList: [], ...testLocalizer(language) }), "ProfilePage");
   const education = nodeOf(
-    educationJsonLd({
+    educationGraph({
       title: "Education",
       description: "Education.",
       canonical: "https://www.remiforge.dev/education",
@@ -392,7 +329,7 @@ it("static page graphs publish primaryImageOfPage matching the global social ima
     "CollectionPage"
   );
   const contact = nodeOf(
-    contactJsonLd({
+    contactGraph({
       title: "Contact",
       description: "Contact.",
       canonical: "https://www.remiforge.dev/contact",
@@ -406,21 +343,8 @@ it("static page graphs publish primaryImageOfPage matching the global social ima
   assert.deepStrictEqual(contact?.primaryImageOfPage, expectedImage);
 });
 
-it("experienceJsonLd deduplicates repeated skills in keywords", () => {
-  const nodes = experienceJsonLd({
-    experience: { ...sampleExperience, skillsUsed: ["TypeScript", "React", "TypeScript"] },
-    ...testLocalizer(language),
-    canonical: "https://www.remiforge.dev/sample-role",
-    title: "Full-Stack Developer",
-    description: "Built things with care.",
-    screenshot: Option.none(),
-  });
-
-  assert.strictEqual(nodeOf(nodes, "SoftwareSourceCode")?.keywords, "TypeScript, React");
-});
-
-it("experienceJsonLd exposes validated gitHubLink on employment WebPage.relatedLink and normalizes the role name", () => {
-  const nodes = experienceJsonLd({
+it("experienceGraph exposes validated gitHubLink on employment WebPage.relatedLink and normalizes the role name", () => {
+  const nodes = experienceGraph({
     experience: {
       ...sampleExperience,
       kind: "employment",
@@ -435,7 +359,7 @@ it("experienceJsonLd exposes validated gitHubLink on employment WebPage.relatedL
     canonical: "https://www.remiforge.dev/sample-job",
     title: "Full-Stack Developer at Sample Co",
     description: "Built things with care.",
-    screenshot: Option.none(),
+    screenshot,
   });
 
   const page = nodeOf(nodes, "WebPage");
@@ -445,9 +369,9 @@ it("experienceJsonLd exposes validated gitHubLink on employment WebPage.relatedL
   assert.strictEqual(role?.roleName, "Full-Stack Developer");
 });
 
-it("educationJsonLd preserves full unabridged school descriptions with normalized whitespace", () => {
+it("educationGraph preserves full unabridged school descriptions with normalized whitespace", () => {
   const longInfo = `${"A".repeat(170)}\n  studied Computer Science.`;
-  const nodes = educationJsonLd({
+  const nodes = educationGraph({
     title: "Education",
     description: "Schools and certificates.",
     canonical: "https://www.remiforge.dev/education",

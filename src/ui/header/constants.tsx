@@ -23,7 +23,7 @@ const ICON_LINKEDIN = <LinkedInIcon />;
 const ICON_GITHUB = <GitHubIcon />;
 
 // The social links are the same declaration the JSON-LD sameAs, the rel="me" head links and the
-// Markdown twins publish, so the nav reads them instead of restating the URLs by hand.
+// Twins publish, so the nav reads them instead of restating the URLs by hand
 const SOCIAL_ICONS: Record<(typeof SOCIAL_PROFILES)[number]["name"], ReactNode> = {
   LinkedIn: ICON_LINKEDIN,
   GitHub: ICON_GITHUB,

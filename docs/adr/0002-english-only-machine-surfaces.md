@@ -6,8 +6,8 @@ Date: 2026-11-30
 ## Context
 
 The site publishes localized HTML and JSON-LD for readers, and a set of
-machine-readable documents for crawlers, AI fetchers and citations: the Markdown
-twins (`*.md`), `llms.txt`, `sitemap.xml` and `robots.txt`.
+machine-readable documents for crawlers, AI fetchers and citations: the Twins
+(`*.md`), `llms.txt`, `sitemap.xml` and `robots.txt`.
 
 Two policies were possible:
 
@@ -21,15 +21,14 @@ dictionary a second time.
 
 ## Decision
 
-Markdown twins, `llms.txt`, `sitemap.xml` and `robots.txt` are fixed English source
+Twins, `llms.txt`, `sitemap.xml` and `robots.txt` are fixed English source
 documents. They publish `Content-Language: en`, never emit `Vary` for locale, and
 never claim a localized alternate (`hreflang`, alternate `Link` types).
 
-The English guarantee is structural: these features build from source projections
-(`staticPageSource`, `experienceSourceIdentity`, `experienceSourceSeo`,
-`experienceImageAltSource`, `experienceHeadlineSource`) that use `translateSource`,
-not from the request-localized projections. The HTML head and JSON-LD continue to
-use `staticPageCopy` / `experienceSeo` and the primed translator.
+The English guarantee is structural: `Data` exposes required `sourceExperienceList`
+and `sourceEducationList` effects fixed to the authored English content, while pure
+builders resolve source projections through `SOURCE_LOCALIZER`. The HTML head and
+JSON-LD instead use the request's negotiated `Localizer`.
 
 ## Consequences
 

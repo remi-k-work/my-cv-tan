@@ -4,7 +4,7 @@ import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/r
 // services, features, and other libraries
 import { gtMiddleware } from "gt-tanstack-start";
 import { RuntimeServer } from "@/lib/runtime-server";
-import { HtmlOutage } from "@/features/data/services/html-outage";
+import { HtmlUnavailableFallback } from "@/features/data/services/html-unavailable-fallback";
 
 const csrfMiddleware = createCsrfMiddleware({ filter: (ctx) => ctx.handlerType === "serverFn" });
 
@@ -12,9 +12,9 @@ const htmlDataResponseMiddleware = createMiddleware().server(async ({ handlerTyp
   const result = await next();
 
   if (handlerType !== "router") return result;
-  if (result instanceof Response) return RuntimeServer.runPromise(HtmlOutage.use((outage) => outage.apply(request, result)));
+  if (result instanceof Response) return RuntimeServer.runPromise(HtmlUnavailableFallback.use((unavailable) => unavailable.apply(request, result)));
 
-  const response = await RuntimeServer.runPromise(HtmlOutage.use((outage) => outage.apply(request, result.response)));
+  const response = await RuntimeServer.runPromise(HtmlUnavailableFallback.use((unavailable) => unavailable.apply(request, result.response)));
   return response === result.response ? result : { ...result, response };
 });
 

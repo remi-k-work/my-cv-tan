@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 // services, features, and other libraries
 import { machineHandlers } from "@/lib/server-route.server";
-import { DiscoveryDocuments } from "@/features/discovery/services/documents";
+import { DiscoveryDocuments } from "@/features/discovery/services/discovery-documents";
 
 export const Route = createFileRoute("/robots.txt")({
   server: {

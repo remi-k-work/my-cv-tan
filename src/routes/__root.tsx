@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { getLocale, getTranslationsSnapshot, useGT, GTProvider } from "gt-tanstack-start";
 import { runRootHead } from "@/features/document-head/run-head";
 import { headLanguage, headRobots } from "@/features/document-head/domain/helpers";
-import { documentHeaders } from "@/lib/http";
+import { negotiatedHtmlHeaders } from "@/lib/http";
 import { preferredLanguageFromLocale } from "@/domain/language";
 
 // components
@@ -28,7 +28,7 @@ import type { ReactNode } from "react";
 export const Route = createRootRoute({
   head: ({ matches }) => runRootHead(matches),
   notFoundComponent: NotFoundPage,
-  headers: ({ matches }) => documentHeaders(headLanguage(matches), headRobots(matches)),
+  headers: ({ matches }) => negotiatedHtmlHeaders(headLanguage(matches), headRobots(matches)),
   loader: async () => {
     const locale = getLocale();
     const language = preferredLanguageFromLocale(locale);

@@ -11,9 +11,9 @@ premise was that a new document currently touches several places and that the
 two services duplicate their lifecycle.
 
 That premise had already weakened. Every document shares one response
-constructor (`machineDocument`), every failing pipeline shares one recovery
-helper (`recoverDataFailure`), and each family already has one lifecycle
-helper: `serveDocument` for the Markdown twins and `discoveryDocument` for the
+constructor (`machineDocumentResponse`), every failing pipeline shares one recovery
+helper (`recoverUnavailableDocument`), and each family already has one lifecycle
+helper: `serveTwin` for the Twins and `discoveryDocument` for the
 discovery documents. What remains is the navigation question — which service
 owns this document — and the per-document service member.
 
@@ -33,7 +33,7 @@ the server-only boundary either way.
 
 Machine documents stay with the service of their domain family:
 
-- `Markdown` owns the Markdown **Twins** — home, education, contact, and the
+- `TwinDocuments` owns the **Twins** — home, education, contact, and the
   experience Twin.
 - `DiscoveryDocuments` owns the **Discovery documents** — `robots.txt`,
   `sitemap.xml`, and `llms.txt`.
@@ -51,10 +51,10 @@ the service.
 - **One `Documents` service keyed by document identity** (`home`, `education`,
   `contact`, `experience`, `llms`, `sitemap`, `robots`) with the family as a
   property: rejected. It buys a one-table view at the cost of the glossary's
-  own two families. Call sites already name the document — `markdown.pages[HOME_PATH]`,
-  `documents.llms` — so the registry adds a lookup without removing a decision.
+  own two families. Call sites already name the document — `twins.staticPages[HOME_PATH]`,
+  `documents.aiIndex` — so the registry adds a lookup without removing a decision.
 - **Keep both services and extract a shared lifecycle runner**: rejected. The
-  family lifecycles already live in `serveDocument` and `discoveryDocument`, and
+  family lifecycles already live in `serveTwin` and `discoveryDocument`, and
   they differ in their success shape (a rendered Twin versus a dataset-built
   body) and in where their content location comes from (the request versus a
   constant). A shared runner would take the union of those configs: a wider

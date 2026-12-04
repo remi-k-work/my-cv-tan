@@ -1,17 +1,14 @@
 // services, features, and other libraries
 import { Layer, Logger, ManagedRuntime } from "effect";
-import { Data } from "@/features/data/services/data";
-import { HtmlOutage } from "@/features/data/services/html-outage";
-import { Markdown } from "@/features/markdown/services/markdown";
-import { DiscoveryDocuments } from "@/features/discovery/services/documents";
-import { Translations } from "@/services/translations";
+import { HtmlUnavailableFallback } from "@/features/data/services/html-unavailable-fallback";
+import { TwinDocuments } from "@/features/markdown/services/twin-documents";
+import { DiscoveryDocuments } from "@/features/discovery/services/discovery-documents";
 import { DocumentHead } from "@/features/document-head/services/document-head";
 
-const LoggerLayer = Logger.layer([Logger.consolePretty()]);
+// types
+export type ServerServices = Layer.Success<typeof MainLayer>;
 
-const BaseLayer = Layer.mergeAll(LoggerLayer, Data.layer, HtmlOutage.layer, Translations.layer);
-const MainLayer = Layer.mergeAll(Markdown.layer, DiscoveryDocuments.layer, DocumentHead.layer).pipe(Layer.provideMerge(BaseLayer));
+const LoggerLayer = Logger.layer([Logger.consolePretty()]);
+const MainLayer = Layer.mergeAll(LoggerLayer, HtmlUnavailableFallback.layer, TwinDocuments.layer, DiscoveryDocuments.layer, DocumentHead.layer);
 
 export const RuntimeServer = ManagedRuntime.make(MainLayer);
-
-export type ServerServices = Layer.Success<typeof MainLayer>;

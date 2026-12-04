@@ -7,7 +7,7 @@ import { preferredLanguageFromLocale } from "@/domain/language";
 import type { Localizer, Translate } from "@/domain/models";
 
 // constants
-import { DEFAULT_LANGUAGE } from "@/domain/language";
+import { SOURCE_LANGUAGE } from "@/domain/language";
 
 // An explicit map of allowed dictionaries: each import stays statically analyzable, so the
 // bundler knows exactly which locale files exist instead of widening the glob to the folder
@@ -29,6 +29,6 @@ export async function loadTranslations(locale: string) {
 // lookup fails; a source with `{placeholders}` still interpolates cleanly
 export const sourceTranslate: Translate = (source, variables) => (variables ? gtFallback(source, variables) : source);
 
-// The English source as one Localizer: every machine-readable surface resolves its source
+// The English source as one Localizer: every Machine document resolves its source
 // projections through this value, so no surface needs a source-prefixed function family
-export const SOURCE_LOCALIZER: Localizer = { language: DEFAULT_LANGUAGE, translate: sourceTranslate };
+export const SOURCE_LOCALIZER: Localizer = { language: SOURCE_LANGUAGE, translate: sourceTranslate };

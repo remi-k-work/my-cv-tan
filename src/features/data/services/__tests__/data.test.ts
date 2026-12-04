@@ -1,14 +1,12 @@
-// services, features, and other libraries
 import { assert, it } from "@effect/vitest";
-import { Effect, Layer, Option } from "effect";
+import { Effect, Option } from "effect";
 import { getLocale } from "gt-tanstack-start";
 import { vi } from "vite-plus/test";
 import { Data } from "../data";
-import { HtmlOutage } from "../html-outage";
+import { HtmlUnavailableFallback } from "../html-unavailable-fallback";
 import { RequiredDataError } from "@/features/data/domain/required";
 import { haveSameExperienceSlugs } from "@/features/experience/domain/helpers";
 
-// assets
 import pageHighlightsEn from "@/assets/data/en/page-highlights.json";
 import pageHighlightsPl from "@/assets/data/pl/page-highlights.json";
 import experiencePl from "@/assets/data/pl/experience.json";
@@ -75,46 +73,17 @@ it.effect("data accessors resolve an implicit request locale when they execute",
   }).pipe(Effect.provide(Data.layer))
 );
 
-it.effect("required dataset accessors fail with the named asset when unavailable", () =>
-  Effect.gen(function* () {
-    const { requiredExperienceList, requiredEducationList } = yield* Data;
-
-    const expErr = yield* Effect.flip(requiredExperienceList("pl"));
-    assert.strictEqual(expErr._tag, "RequiredDataError");
-    assert.strictEqual(expErr.dataset, "experience list");
-
-    const eduErr = yield* Effect.flip(requiredEducationList("en"));
-    assert.strictEqual(eduErr._tag, "RequiredDataError");
-    assert.strictEqual(eduErr.dataset, "education list");
-  }).pipe(
-    Effect.provide(
-      Layer.succeed(
-        Data,
-        Data.of({
-          randomPageHighlights: () => Effect.succeedNone,
-          experienceList: () => Effect.succeedNone,
-          educationList: () => Effect.succeedNone,
-          requiredExperienceList: () =>
-            Effect.fail(new RequiredDataError({ dataset: "experience list", message: "Required data is unavailable: experience list" })),
-          requiredEducationList: () =>
-            Effect.fail(new RequiredDataError({ dataset: "education list", message: "Required data is unavailable: education list" })),
-        })
-      )
-    )
-  )
-);
-
 it.effect("required HTML data failures preserve the rendered error page and return a non-cacheable 503", () =>
   Effect.gen(function* () {
-    const outage = yield* HtmlOutage;
+    const unavailable = yield* HtmlUnavailableFallback;
     const request = new Request("https://www.remiforge.dev/education");
     const errorResponse = new Response("<!doctype html><title>Error</title>", {
       status: 500,
       headers: { "Content-Type": "text/html; charset=utf-8" },
     });
 
-    yield* outage.mark(request, new RequiredDataError({ dataset: "education list", message: "missing" }));
-    const response = yield* outage.apply(request, errorResponse);
+    yield* unavailable.mark(request, new RequiredDataError({ dataset: "education list", message: "missing" }));
+    const response = yield* unavailable.apply(request, errorResponse);
 
     assert.strictEqual(response.status, 503);
     assert.strictEqual(response.headers.get("Content-Type"), "text/html; charset=utf-8");
@@ -122,18 +91,18 @@ it.effect("required HTML data failures preserve the rendered error page and retu
     assert.strictEqual(response.headers.get("X-Robots-Tag"), "noindex, follow");
     assert.strictEqual(response.headers.get("Retry-After"), "300");
     assert.strictEqual(yield* Effect.promise(() => response.text()), "<!doctype html><title>Error</title>");
-  }).pipe(Effect.provide(HtmlOutage.layer))
+  }).pipe(Effect.provide(HtmlUnavailableFallback.layer))
 );
 
 it.effect("ordinary HTML 404 responses keep their status and headers", () =>
   Effect.gen(function* () {
-    const outage = yield* HtmlOutage;
+    const unavailable = yield* HtmlUnavailableFallback;
     const request = new Request("https://www.remiforge.dev/missing");
     const notFound = new Response("Not found", { status: 404, headers: { "Content-Type": "text/html; charset=utf-8" } });
 
-    yield* outage.mark(request, new Error("missing slug"));
-    const returned = yield* outage.apply(request, notFound);
+    yield* unavailable.mark(request, new Error("missing slug"));
+    const returned = yield* unavailable.apply(request, notFound);
     assert.strictEqual(returned, notFound);
     assert.isNull(returned.headers.get("Retry-After"));
-  }).pipe(Effect.provide(HtmlOutage.layer))
+  }).pipe(Effect.provide(HtmlUnavailableFallback.layer))
 );

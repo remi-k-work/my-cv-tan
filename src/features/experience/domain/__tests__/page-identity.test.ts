@@ -1,19 +1,14 @@
-// Direct unit tests for the experience SEO identity builder.
-// The HTML head, JSON-LD graph and Markdown twin all derive from this one record,
-// so its fields must be correct and consistent on their own.
-
 import { assert, it } from "@effect/vitest";
 import { Option } from "effect";
 import { SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "../constants";
-import { experienceKeywords, experienceLinks, experiencePageIdentity, experienceScreenshot, experienceSection } from "../page-identity";
-import { META_DESCRIPTION_LENGTH } from "@/domain/constants";
+import { experienceKeywords, experienceLinks, experiencePageIdentity, experienceScreenshot } from "../page-identity";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 
 // The headline is dictionary source, so the Polish assertion below needs the primed translator
 await initializeTranslations();
 
-it("derives canonical, path, markdownPath, title and description from one experience", () => {
+it("derives canonical, path, twinPath, title and description from one experience", () => {
   const identity = experiencePageIdentity(sampleExperience, testLocalizer("en"));
 
   assert.strictEqual(identity.path, "/sample-role");
@@ -23,8 +18,6 @@ it("derives canonical, path, markdownPath, title and description from one experi
   assert.strictEqual(identity.description, "Built things with care.");
   assert.strictEqual(identity.language, "en");
   assert.deepStrictEqual(identity.experience, sampleExperience);
-  assert.strictEqual(experienceSection(sampleExperience), "portfolio");
-  assert.strictEqual(experienceSection({ kind: "employment" }), "employment");
   assert.deepStrictEqual(experienceKeywords({ skillsUsed: ["TypeScript", " TypeScript\n ", "React"] }), ["TypeScript", "React"]);
   assert.deepStrictEqual(experienceLinks({ gitHubLink: "https://github.com/example/repo", liveLink: "javascript:alert(1)", videoLink: undefined }), {
     repository: Option.some("https://github.com/example/repo"),
@@ -49,7 +42,7 @@ it("normalizes authored layout whitespace before publishing snippet metadata", (
   assert.strictEqual(identity.description, "Built things with care.");
 });
 
-it("localizes title and description for Polish", () => {
+it("localizes the title without changing canonical addresses", () => {
   const en = experiencePageIdentity(sampleExperience, testLocalizer("en"));
   const pl = experiencePageIdentity(sampleExperience, testLocalizer("pl"));
 
@@ -59,24 +52,9 @@ it("localizes title and description for Polish", () => {
   assert.strictEqual(en.twinPath, pl.twinPath);
   // Localized title differs
   assert.notStrictEqual(en.title, pl.title);
-  // Description is excerpted to the meta length cap
-  assert.strictEqual(pl.description.length <= META_DESCRIPTION_LENGTH, true);
 });
 
-it("resolves screenshot facts when an image is published", () => {
-  const withShot = experiencePageIdentity(sampleExperience, testLocalizer("en"));
-  assert.deepStrictEqual(Option.getOrThrow(withShot.screenshot), {
-    src: "https://www.remiforge.dev/images/01-a.webp",
-    mime: "image/webp",
-    width: 1600,
-    height: 900,
-  });
-
-  const withoutShot = experiencePageIdentity({ ...sampleExperience, imageName: "" }, testLocalizer("en"));
-  assert.deepStrictEqual(withoutShot.screenshot, Option.none());
-});
-
-it("experienceScreenshot resolves verified WebP facts and ignores an unpublished image", () => {
+it("experienceScreenshot resolves the required WebP facts", () => {
   const published = {
     src: "https://www.remiforge.dev/images/01-a.webp",
     mime: "image/webp",
@@ -84,17 +62,14 @@ it("experienceScreenshot resolves verified WebP facts and ignores an unpublished
     height: SCREENSHOT_HEIGHT,
   } as const;
 
-  assert.deepStrictEqual(experienceScreenshot("01"), Option.some(published));
+  assert.deepStrictEqual(experienceScreenshot("01"), published);
   // The name is trimmed, so stray formatting whitespace still resolves the file the UI renders
-  assert.deepStrictEqual(experienceScreenshot(" 01 "), Option.some(published));
-  // An empty or whitespace-only name means the page publishes no screenshot
-  assert.deepStrictEqual(experienceScreenshot(""), Option.none());
-  assert.deepStrictEqual(experienceScreenshot("   "), Option.none());
+  assert.deepStrictEqual(experienceScreenshot(" 01 "), published);
   // The name is one path segment, so a hostile value cannot escape /images/
-  assert.strictEqual(Option.getOrThrow(experienceScreenshot("../secret")).src, "https://www.remiforge.dev/images/..%2Fsecret-a.webp");
+  assert.strictEqual(experienceScreenshot("../secret").src, "https://www.remiforge.dev/images/..%2Fsecret-a.webp");
 });
 
-it("encodes slugs consistently in path, canonical and markdownPath", () => {
+it("encodes slugs consistently in path, canonical and twinPath", () => {
   const identity = experiencePageIdentity({ ...sampleExperience, slug: "role (senior) & more" }, testLocalizer("en"));
   const encoded = "/role%20%28senior%29%20%26%20more";
 

@@ -5,6 +5,11 @@ import { GLOBAL_SOCIAL_IMAGE } from "@/domain/site";
 import { buildSitemapXml } from "../sitemap";
 import { isCrawlablePath } from "../robots";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
+import { experienceHead } from "@/features/document-head/domain/page-head";
+import { experiencePageIdentity } from "@/features/experience/domain/page-identity";
+import { buildExperienceTwin } from "@/features/markdown/domain/twins";
+import { twinDocument } from "@/features/markdown/domain/twins";
+import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 
 it("sitemap omits fabricated last-modification dates and leads with the canonical homepage", () => {
   const xml = buildSitemapXml([sampleExperience]);
@@ -24,22 +29,21 @@ it("sitemap includes one negotiated canonical per static page and no language-sp
   // The homepage canonical carries its trailing slash exactly; a bare host would be a second spelling
   assert.include(xml, "<loc>https://www.remiforge.dev/</loc>");
   assert.notInclude(xml, "<loc>https://www.remiforge.dev</loc>");
-  // HTML locales share one negotiated canonical; query variants and Markdown twins stay out.
+  // HTML locales share one negotiated canonical; query variants and Twins stay out.
   assert.notInclude(xml, "?lang=");
   assert.notInclude(xml, ".md</loc>");
 });
 
-it("sitemap publishes the verified global social image for every static page", () => {
+it("sitemap publishes the verified global social image for every static page without deprecated tags", () => {
   const xml = buildSitemapXml([]);
 
   for (const path of Record.keys(STATIC_PAGES)) {
     const entry = xml.split(`<loc>https://www.remiforge.dev${path}</loc>`)[1]?.split("</url>")[0] ?? "";
     assert.include(entry, `<image:loc>${GLOBAL_SOCIAL_IMAGE.src}</image:loc>`, `${path} image`);
-    const escapedTitle = STATIC_PAGES[path].copy.title.replaceAll("&", "&amp;");
-    assert.include(entry, `<image:title>${escapedTitle}</image:title>`, `${path} image title`);
   }
 
   assert.strictEqual((xml.match(/<image:image>/g) ?? []).length, Record.keys(STATIC_PAGES).length);
+  assert.notInclude(xml, "<image:title>");
 });
 
 it("sitemap never advertises a crawl-disallowed URL", () => {
@@ -60,40 +64,33 @@ it("sitemap never advertises a crawl-disallowed URL", () => {
   }
 });
 
-it("sitemap publishes verified experience screenshots and omits pages without one", () => {
-  const xml = buildSitemapXml([sampleExperience, { ...sampleExperience, slug: "without-image", imageName: "" }]);
+it("sitemap publishes every required experience screenshot", () => {
+  const xml = buildSitemapXml([sampleExperience]);
 
   assert.include(xml, 'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"');
   assert.include(xml, "<image:loc>https://www.remiforge.dev/images/01-a.webp</image:loc>");
-  assert.include(xml, "<image:title>Portfolio project: Full-Stack Developer</image:title>");
   // One page-specific screenshot in addition to each static page's global share image
   assert.strictEqual((xml.match(/<image:image>/g) ?? []).length, Record.keys(STATIC_PAGES).length + 1);
 });
 
-it("sitemap escapes image titles with the same XML boundary as URLs", () => {
-  const xml = buildSitemapXml([{ ...sampleExperience, role: `<Role> & "Studio"` }]);
-
-  assert.include(xml, "<image:title>Portfolio project: &lt;Role&gt; &amp; &quot;Studio&quot;</image:title>");
-});
-
-it("sitemap drops XML-invalid controls without damaging valid Unicode", () => {
-  const xml = buildSitemapXml([{ ...sampleExperience, role: "Bad\u0000\u000B Role 🚀" }]);
-
-  assert.include(xml, "<image:title>Portfolio project: Bad Role 🚀</image:title>");
-  // oxlint-disable-next-line no-control-regex -- assert the same XML 1.0 character production as the serializer
-  assert.notMatch(xml, /[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/u);
-});
-
 it("sitemap encodes experience paths the same way canonical pages and twins do", () => {
-  // The slug's unsafe characters are percent-encoded for Markdown and XML compatibility.
   const cases = [
-    { slug: `danger<&>"'`, loc: "https://www.remiforge.dev/danger%3C%26%3E%22&apos;", raw: "<loc>https://www.remiforge.dev/danger<&>" },
-    { slug: "role (senior) & more", loc: "https://www.remiforge.dev/role%20%28senior%29%20%26%20more", raw: "role%20(senior)" },
+    { slug: `danger<&>"'`, raw: "<loc>https://www.remiforge.dev/danger<&>" },
+    { slug: "role (senior) & more", raw: "role%20(senior)" },
   ] as const;
 
-  for (const { slug, loc, raw } of cases) {
-    const xml = buildSitemapXml([{ ...sampleExperience, slug }]);
-    assert.include(xml, loc, slug);
+  for (const { slug, raw } of cases) {
+    const experience = { ...sampleExperience, slug };
+    const head = experienceHead({ experience, ...SOURCE_LOCALIZER });
+    const canonical = head.links.find(({ rel }) => rel === "canonical")?.href;
+    const twin = twinDocument(buildExperienceTwin(experiencePageIdentity(experience, SOURCE_LOCALIZER)));
+    const xml = buildSitemapXml([experience]);
+
+    assert.isDefined(canonical, slug);
+    // Read the canonical from the HTML head, then require the Twin and sitemap to publish that same
+    // URL through their own YAML and XML boundaries instead of restating a fixture-derived URL.
+    assert.include(twin, `canonical: ${JSON.stringify(canonical)}`, slug);
+    assert.include(xml, `<loc>${canonical.replaceAll("&", "&amp;").replaceAll("'", "&apos;")}</loc>`, slug);
     assert.notInclude(xml, raw, slug);
   }
 });

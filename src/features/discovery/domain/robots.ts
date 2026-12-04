@@ -3,12 +3,12 @@ import { Array } from "effect";
 
 // constants
 import { CONTENT_SIGNAL } from "@/domain/constants";
-import { LLMS_TXT_INDEX, SITEMAP_INDEX } from "@/domain/links";
+import { AI_INDEX, SITEMAP_URL } from "@/domain/links";
 
 // TanStack routes are published under /api/; this prefix leaves public slugs such as /api-portfolio alone
 const ROBOTS_DISALLOW_PATHS = ["/api/"] as const;
 
-// Shared crawl policy predicate so robots.txt and sitemap.xml can never disagree on disallowed paths
+// Shared Crawl policy so robots.txt and sitemap.xml never disagree on disallowed paths
 export const isCrawlablePath = (path: string): boolean => !ROBOTS_DISALLOW_PATHS.some((prefix) => path.startsWith(prefix));
 
 const DISALLOW_LINES = Array.join(
@@ -22,6 +22,6 @@ Allow: /
 ${DISALLOW_LINES}
 Content-Signal: ${CONTENT_SIGNAL}
 
-# AI index: ${LLMS_TXT_INDEX.url}
-Sitemap: ${SITEMAP_INDEX.url}
+# AI index: ${AI_INDEX.url}
+Sitemap: ${SITEMAP_URL}
 `;

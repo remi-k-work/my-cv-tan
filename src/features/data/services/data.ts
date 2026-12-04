@@ -5,7 +5,7 @@ import { ExperienceList } from "@/features/experience/domain/models";
 import { PageHighlightsList } from "@/features/data/domain/page-highlights";
 import { EducationList } from "@/features/education/domain/models";
 import { localizedExperienceAsset } from "@/features/data/domain/assets";
-import { requireDataFrom } from "@/features/data/domain/required";
+import { requireData } from "@/features/data/domain/required";
 import { preferredLanguageFromLocale } from "@/domain/language";
 
 // assets
@@ -20,6 +20,9 @@ import educationPl from "@/assets/data/pl/education.json";
 import type { SiteLanguage } from "@/domain/language";
 import type { LocalizedAsset } from "@/features/data/domain/assets";
 
+// constants
+import { SOURCE_LANGUAGE } from "@/domain/language";
+
 const requestPreferredLanguage = (override: Option.Option<SiteLanguage>): SiteLanguage =>
   Option.getOrElse(override, () => preferredLanguageFromLocale(getLocale()));
 
@@ -33,25 +36,24 @@ export class Data extends Context.Service<Data>()("my-cv-v4-tan/features/data/se
     const experienceAsset = localizedExperienceAsset(decodeExperienceList(experienceEn), decodeExperienceList(experiencePl));
     const educationAsset = { en: decodeEducationList(educationEn), pl: decodeEducationList(educationPl) };
 
-    const localized = <A>(language: Option.Option<SiteLanguage>, asset: LocalizedAsset<A>) => asset[requestPreferredLanguage(language)];
+    const selectAsset = <A>(language: Option.Option<SiteLanguage>, asset: LocalizedAsset<A>) => asset[requestPreferredLanguage(language)];
 
     // The visible page rotates only its eyebrow and intro; the heading is the page's stable identity
     const randomPageHighlights = (language: Option.Option<SiteLanguage>) =>
       Effect.suspend(() =>
-        Option.match(localized(language, pageHighlightsAsset), {
+        Option.match(selectAsset(language, pageHighlightsAsset), {
           onNone: () => Effect.succeedNone,
           onSome: (highlights) => Effect.option(Random.choice(highlights)),
         })
       );
 
-    const experienceList = (language: Option.Option<SiteLanguage>) => Effect.sync(() => localized(language, experienceAsset));
-    const educationList = (language: Option.Option<SiteLanguage>) => Effect.sync(() => localized(language, educationAsset));
+    const experienceList = (language: Option.Option<SiteLanguage>) => Effect.sync(() => selectAsset(language, experienceAsset));
+    const educationList = (language: Option.Option<SiteLanguage>) => Effect.sync(() => selectAsset(language, educationAsset));
 
-    // Required dataset accessors for machine-readable surfaces (failing with RequiredDataError by dataset name)
-    const requiredExperienceList = (language: SiteLanguage) => requireDataFrom(experienceList(Option.some(language)), "experience list");
-    const requiredEducationList = (language: SiteLanguage) => requireDataFrom(educationList(Option.some(language)), "education list");
+    const sourceExperienceList = requireData(Effect.succeed(experienceAsset[SOURCE_LANGUAGE]), "experience list");
+    const sourceEducationList = requireData(Effect.succeed(educationAsset[SOURCE_LANGUAGE]), "education list");
 
-    return { randomPageHighlights, experienceList, educationList, requiredExperienceList, requiredEducationList } as const;
+    return { randomPageHighlights, experienceList, educationList, sourceExperienceList, sourceEducationList } as const;
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make);

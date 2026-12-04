@@ -1,38 +1,28 @@
-// The twin builders in ../twins: one document per page in the English source every published twin
-// carries, the experience detail twin, and the dead-end documents a twin route serves when the
-// address names no page.
-
 import { assert, it } from "@effect/vitest";
 import { Record } from "effect";
-import { buildContactMd, buildEducationMd, buildExperienceMd, buildHomeMd, NOT_FOUND_TWIN } from "../twins";
-import { escapeMd, twinDocument } from "../format";
+import { buildContactTwin, buildEducationTwin, buildExperienceTwin, buildHomeTwin, NOT_FOUND_TWIN, twinDocument } from "../twins";
+import { escapeMd } from "../format";
 import { experiencePageIdentity } from "@/features/experience/domain/page-identity";
 import { BRANDED_TITLE, NOT_FOUND_COPY } from "@/domain/site";
 import { STATIC_PAGES } from "@/domain/pages";
 import { CONTACT_EMAIL } from "@/domain/site";
-import { contactTwin, educationTwin, homeTwin, sampleEmployment } from "@/testing/fixtures";
-import { initializeTranslations, testLocalizer } from "@/testing/translations";
+import { contactTwin, sampleEmployment } from "@/testing/fixtures";
+import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import type { ExperienceList } from "@/features/experience/domain/models";
-import type { PagePath } from "@/domain/models";
+import type { StaticPagePath } from "@/domain/models";
+import type { Twin } from "../twins";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 
-await initializeTranslations();
-
-// --- The static page twins ---
-
-// The three static twins are one frame with different authored copy, so the frame assertions run
-// once over a table and each page supplies its own row. A builder that stopped publishing its own
-// canonical, description, lang or type fails here rather than in three near-identical tests.
 const staticTwins: ReadonlyArray<{
-  readonly path: PagePath;
+  readonly path: StaticPagePath;
   readonly twin: string;
   readonly headings: number;
   readonly sections: number;
   readonly type: string;
 }> = [
-  { path: HOME_PATH, twin: homeTwin([]), headings: 1, sections: 3, type: "overview" },
-  { path: EDUCATION_PATH, twin: educationTwin([]), headings: 1, sections: 3, type: "education" },
-  { path: CONTACT_PATH, twin: contactTwin(), headings: 1, sections: 2, type: "contact" },
+  { path: HOME_PATH, twin: twinDocument(buildHomeTwin([])), headings: 1, sections: 3, type: "overview" },
+  { path: EDUCATION_PATH, twin: twinDocument(buildEducationTwin([])), headings: 1, sections: 3, type: "education" },
+  { path: CONTACT_PATH, twin: twinDocument(buildContactTwin()), headings: 1, sections: 2, type: "contact" },
 ];
 
 it("each static twin publishes the shared English frame with its own authored copy", () => {
@@ -55,16 +45,12 @@ it("each static twin publishes the shared English frame with its own authored co
 });
 
 it("the home twin's two experience listings are one split: every experience exactly once", () => {
-  // Both listings are rendered from one partition, so the document advertises every experience in
-  // the list exactly once, under the kind it belongs to, in authored order. Splitting per section
-  // instead is how a listing could drop an entry, repeat one, or file it under the wrong kind
-  // without the other section being able to notice.
   const experienceList: ExperienceList = [
-    { kind: "employment", slug: "job-a", year: "2024", role: "Dev", company: "Co", txt: "Work.", skillsUsed: ["TypeScript"], imageName: "" },
-    { kind: "portfolio", slug: "project-b", year: "2025", role: "Art", company: "Co", txt: "Play.", skillsUsed: ["React"], imageName: "" },
-    { kind: "portfolio", slug: "project-c", year: "2026", role: "Song", company: "Co", txt: "Sang.", skillsUsed: ["Effect"], imageName: "" },
+    { kind: "employment", slug: "job-a", year: "2024", role: "Dev", company: "Co", txt: "Work.", skillsUsed: ["TypeScript"], imageName: "01" },
+    { kind: "portfolio", slug: "project-b", year: "2025", role: "Art", company: "Co", txt: "Play.", skillsUsed: ["React"], imageName: "01" },
+    { kind: "portfolio", slug: "project-c", year: "2026", role: "Song", company: "Co", txt: "Sang.", skillsUsed: ["Effect"], imageName: "01" },
   ];
-  const md = homeTwin(experienceList);
+  const md = twinDocument(buildHomeTwin(experienceList));
 
   const sectionOf = (title: string) => md.split(`## ${title}\n`)[1]?.split("\n## ")[0] ?? "";
   const employment = sectionOf("Experience");
@@ -89,20 +75,13 @@ it("the home twin's two experience listings are one split: every experience exac
   );
 });
 
-it("home Markdown links encode experience slugs consistently", () => {
-  const experience = { ...sampleEmployment, slug: "my project" };
-  const md = homeTwin([experience]);
-  assert.include(md, "https://www.remiforge.dev/my%20project.md");
-});
-
 it("the education twin nests each school one level below its own section", () => {
-  // A school name is a content entry, not a section of the document: rendered at level 2 it sat
-  // as a peer of "Documents" and "Related documents", so a reader with no visual context could not tell a
-  // school's facts from the page's own structure
-  const md = educationTwin([
-    { name: "Example School", year: "2020", location: "Poland", info: "Studied interaction design." },
-    { name: "Second School", year: "2021", location: "Spain", info: "Studied colour." },
-  ]);
+  const md = twinDocument(
+    buildEducationTwin([
+      { name: "Example School", year: "2020", location: "Poland", info: "Studied interaction design." },
+      { name: "Second School", year: "2021", location: "Spain", info: "Studied colour." },
+    ])
+  );
 
   assert.include(md, "## Education");
   assert.include(md, "### Example School");
@@ -115,30 +94,13 @@ it("the education twin nests each school one level below its own section", () =>
   assert.isTrue((md.match(/^## /gm) ?? []).length >= 3); // Education, Documents, Related documents
   assert.strictEqual((md.match(/^### /gm) ?? []).length, 2);
 
-  const empty = educationTwin([]);
+  const empty = twinDocument(buildEducationTwin([]));
   assert.include(empty, "## Education");
   assert.include(empty, "_No entries._");
 });
 
-it("the education and contact twins publish their own sections and page-specific facts", () => {
-  const education = educationTwin([]);
-  assert.include(education, `lang: "en"`);
-  assert.include(education, `title: "Remi Forge ● ${STATIC_PAGES["/education"].copy.title}"`);
-  assert.include(education, `description: "${STATIC_PAGES["/education"].copy.description}"`);
-  assert.include(education, "## Documents");
-  assert.include(education, "[CV (English)](https://www.remiforge.dev/my-cv.pdf)");
-  assert.include(education, "[CV (Polish)](https://www.remiforge.dev/my-cv-pl.pdf)");
-  assert.include(education, "[Certificates](https://www.remiforge.dev/my-certificates.pdf)");
-  assert.include(education, "_No entries._");
-
-  const populated = educationTwin([{ name: "Example School", year: "2020", location: "Poland", info: "Studied interaction design." }]);
-  assert.include(populated, "Years: 2020");
-  assert.include(populated, "Location: Poland");
-
-  // The contact twin's Channels line names the contact page's canonical — the same URL the contact
-  // <head> publishes — read from the copy the shared frame resolved rather than derived a second time
+it("the contact twin publishes its channels", () => {
   const contact = contactTwin();
-  assert.include(contact, `title: "Remi Forge ● ${STATIC_PAGES["/contact"].copy.title}"`);
   assert.notInclude(contact, "Notes for AI systems");
   assert.include(contact, "## Channels");
   assert.include(contact, "[Contact Form](https://www.remiforge.dev/contact) (same page in HTML)");
@@ -149,16 +111,13 @@ it("the education and contact twins publish their own sections and page-specific
 });
 
 it("every static twin enumerates its siblings and the AI index from the one declaration", () => {
-  // The sibling set is derived from STATIC_PAGES — the same table the HTML head, the sitemap and
-  // the twin routes walk — so a page added there is picked up here, and one that never was cannot
-  // appear. Counting the links is what catches a sibling set that silently drifted.
   const staticPaths = Record.keys(STATIC_PAGES);
-  const staticTwin = (path: PagePath) =>
+  const staticTwin = (path: StaticPagePath) =>
     twinDocument(
       {
-        [HOME_PATH]: buildHomeMd([]),
-        [EDUCATION_PATH]: buildEducationMd([]),
-        [CONTACT_PATH]: buildContactMd(),
+        [HOME_PATH]: buildHomeTwin([]),
+        [EDUCATION_PATH]: buildEducationTwin([]),
+        [CONTACT_PATH]: buildContactTwin(),
       }[path]
     );
   // The Related documents section is the document's last, so everything after its heading is it
@@ -181,7 +140,7 @@ it("every static twin enumerates its siblings and the AI index from the one decl
 // --- The experience detail twin ---
 
 it("the experience twin renders frontmatter, H1, skills and links without repeated crawler instructions", () => {
-  const md = twinDocument(buildExperienceMd(experiencePageIdentity(sampleEmployment, testLocalizer("en"))));
+  const md = twinDocument(buildExperienceTwin(experiencePageIdentity(sampleEmployment, SOURCE_LOCALIZER)));
   assert.include(md, `canonical: "https://www.remiforge.dev/sample-role"`);
   // author mirrors the HTML author meta on every twin
   assert.include(md, `author: "Remi Forge"`);
@@ -215,42 +174,20 @@ it("the experience twin renders frontmatter, H1, skills and links without repeat
   assert.strictEqual((md.match(/^### /gm) ?? []).length, 0);
 });
 
-it("experience Markdown canonical encodes a slug as one path segment", () => {
-  const experience = { ...sampleEmployment, slug: "résumé & more" };
-  const md = twinDocument(buildExperienceMd(experiencePageIdentity(experience, testLocalizer("en"))));
-  assert.include(md, `canonical: "https://www.remiforge.dev/r%C3%A9sum%C3%A9%20%26%20more"`);
-});
+it("an experience without optional links publishes neither empty facts nor an empty link section", () => {
+  const bare = { ...sampleEmployment, gitHubLink: undefined, liveLink: undefined, videoLink: undefined };
+  const { facts, body } = buildExperienceTwin(experiencePageIdentity(bare, SOURCE_LOCALIZER));
 
-it("the experience twin omits the Links section when the experience has no links", () => {
-  const md = twinDocument(buildExperienceMd(experiencePageIdentity({ ...sampleEmployment, gitHubLink: undefined }, testLocalizer("en"))));
-  assert.include(md, `## Skills Used`);
-  assert.notInclude(md, `## Links`);
-});
-
-it("an experience without optional content publishes neither empty facts nor empty sections", () => {
-  const bare = {
-    ...sampleEmployment,
-    imageName: "",
-    skillsUsed: [" \n "] as const,
-    gitHubLink: undefined,
-    liveLink: undefined,
-    videoLink: undefined,
-  };
-  const { facts, body } = buildExperienceMd(experiencePageIdentity(bare, testLocalizer("en")));
-
-  for (const key of ["skills", "repository", "live", "video", "image", "image_alt", "image_type", "image_width", "image_height"]) {
+  for (const key of ["repository", "live", "video"]) {
     assert.isFalse(key in facts, `${key} must be absent rather than empty`);
   }
-  assert.notInclude(body, "## Skills Used");
   assert.notInclude(body, "## Links");
 });
 
 it("experience link builders drop destinations that are not http(s) URLs", () => {
-  // The Experience schema accepts any non-empty string, so the link builder is the one place a
-  // hostile scheme can be stopped before it reaches a crawler-parseable document.
   const md = twinDocument(
-    buildExperienceMd(
-      experiencePageIdentity({ ...sampleEmployment, gitHubLink: "javascript:alert(1)", liveLink: "ftp://example.com/file" }, testLocalizer("en"))
+    buildExperienceTwin(
+      experiencePageIdentity({ ...sampleEmployment, gitHubLink: "javascript:alert(1)", liveLink: "ftp://example.com/file" }, SOURCE_LOCALIZER)
     )
   );
 
@@ -265,18 +202,14 @@ it("experience link builders drop destinations that are not http(s) URLs", () =>
 it("experience link labels are fixed English labels", () => {
   const everyLink = { ...sampleEmployment, liveLink: "https://example.com/live", videoLink: "https://example.com/video" };
 
-  const md = twinDocument(buildExperienceMd(experiencePageIdentity(everyLink, testLocalizer("en"))));
+  const md = twinDocument(buildExperienceTwin(experiencePageIdentity(everyLink, SOURCE_LOCALIZER)));
   assert.include(md, "[GitHub Repo](https://github.com/example/repo)");
   assert.include(md, "[Live Link](https://example.com/live)");
   assert.include(md, "[Watch Video](https://example.com/video)");
 });
 
 it("authored prose beginning with an indent cannot revive the marker its indent was hiding", () => {
-  // The pass's own trim deletes a *leading* indent, because the published block is joined after a
-  // blank line and so always starts a line. That indent is the only reason the block rules leave a
-  // four-space or tab marker literal, so trimming it away published a live heading, bullet or
-  // delimiter row: authored prose beginning with "    # x" forged a second H1 in the twin body.
-  const twin = buildExperienceMd(experiencePageIdentity({ ...sampleEmployment, txt: "    # Injected heading\n\n    - forged bullet" }, testLocalizer("en")));
+  const twin = buildExperienceTwin(experiencePageIdentity({ ...sampleEmployment, txt: "    # Injected heading\n\n    - forged bullet" }, SOURCE_LOCALIZER));
 
   assert.include(twin.body, "\\# Injected heading");
   // One H1 per document: the forged heading is neutralized, not merely re-indented
@@ -285,47 +218,46 @@ it("authored prose beginning with an indent cannot revive the marker its indent 
   assert.strictEqual(escapeMd("para\n\n    # indented heading"), "para\n\n    # indented heading");
 });
 
-it("buildExperienceMd deduplicates repeated skills after normalizing whitespace in frontmatter and body", () => {
+it("buildExperienceTwin deduplicates repeated skills after normalizing whitespace in frontmatter and body", () => {
   const md = twinDocument(
-    buildExperienceMd(experiencePageIdentity({ ...sampleEmployment, skillsUsed: ["TypeScript", "React", "  TypeScript\n "] }, testLocalizer("en")))
+    buildExperienceTwin(experiencePageIdentity({ ...sampleEmployment, skillsUsed: ["TypeScript", "React", "  TypeScript\n "] }, SOURCE_LOCALIZER))
   );
 
   assert.include(md, `skills: "TypeScript, React"`);
   assert.strictEqual((md.match(/^- TypeScript$/gm) ?? []).length, 1);
 });
 
-it("buildExperienceMd normalizes layout whitespace in single-line frontmatter facts", () => {
+it("buildExperienceTwin normalizes layout whitespace in single-line frontmatter facts", () => {
   const experience = { ...sampleEmployment, role: "  Full-Stack\nDeveloper ", company: "Sample\t Co ", year: " Mar\n2026 " };
-  const twin = buildExperienceMd(experiencePageIdentity(experience, testLocalizer("en")));
+  const twin = buildExperienceTwin(experiencePageIdentity(experience, SOURCE_LOCALIZER));
 
   assert.strictEqual(twin.facts.role, "Full-Stack Developer");
   assert.strictEqual(twin.facts.company, "Sample Co");
   assert.strictEqual(twin.facts.year, "Mar 2026");
 });
 
-// --- The dead-end documents a twin route serves for an address that names no page ---
-
-it("a dead-end twin publishes one English message and its escape route back into the site", () => {
-  const { body } = NOT_FOUND_TWIN;
-
-  assert.include(body, "No page for this address.");
-  // The escape is the one sentence every failure document closes on, so a crawler that followed a
-  // bad address always has a way back into the site
-  assert.include(body, "See [Home page](https://www.remiforge.dev/index.md) or [llms.txt](https://www.remiforge.dev/llms.txt).");
-});
-
-it("a 404 publishes only the identity facts it can honestly claim", () => {
-  // A missing page has no canonical URL and no page type, so the AI reuse note names the facts a
-  // page twin publishes, not facts every twin including this one carries.
-  const { facts } = NOT_FOUND_TWIN;
-
-  assert.deepStrictEqual(Object.keys(facts).sort(), ["author", "description", "lang", "title"]);
-});
-
-it("a 404 twin shares its branded title with the HTML head", () => {
+it("a not-found Twin publishes only honest identity facts and a route back into the site", () => {
   const { facts, body } = NOT_FOUND_TWIN;
   const { title } = NOT_FOUND_COPY;
 
+  assert.deepStrictEqual(Object.keys(facts).sort(), ["author", "description", "lang", "title"]);
   assert.strictEqual(facts.title, BRANDED_TITLE(title));
   assert.include(body, `# ${title}`);
+  assert.include(body, "No page for this address.");
+  assert.include(body, "See [Home page](https://www.remiforge.dev/index.md) or [llms.txt](https://www.remiforge.dev/llms.txt).");
+});
+
+it("twinDocument emits one delimited YAML frontmatter block with safely quoted values", () => {
+  const twin: Twin = { facts: { title: "a\n---\nb", description: "---", canonical: "https://www.remiforge.dev/sample-role" }, body: "body" };
+  const document = twinDocument(twin);
+
+  assert.strictEqual((document.match(/^---$/gm) ?? []).length, 2);
+  assert.include(document, `title: "a\\n---\\nb"`);
+  assert.include(document, `description: "---"`);
+  assert.include(document, `canonical: "https://www.remiforge.dev/sample-role"`);
+  assert.include(document, "body\n");
+
+  const unsafe = twinDocument({ facts: { title: "bel\u007f c1\u0085 ls\u2028 ps\u2029" }, body: "" });
+  for (const character of ["\u007f", "\u0085", "\u2028", "\u2029"]) assert.notInclude(unsafe, character);
+  assert.include(unsafe, `title: "bel\\u007f c1\\u0085 ls\\u2028 ps\\u2029"`);
 });

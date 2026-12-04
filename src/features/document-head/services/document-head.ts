@@ -2,25 +2,19 @@
 import { Context, Effect, Layer } from "effect";
 import { Translations } from "@/services/translations";
 import { headLanguage } from "@/features/document-head/domain/helpers";
-import { rootHead, routeHead } from "@/features/document-head/domain/head";
+import { rootHead, routeHead } from "@/features/document-head/domain/route-head";
 
 // types
 import type { MatchChain, RouteHeadSpec } from "@/features/document-head/domain/models";
 
-// Orchestrates root and route heads by resolving the negotiated Localizer through Translations
+// Resolves the negotiated Localizer and composes each Root head or Page head
 export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/features/document-head/services/DocumentHead", {
   make: Effect.map(Translations, (translations) => {
-    const root = Effect.fnUntraced(function* (matches: MatchChain) {
-      const localizer = yield* translations.localizerFor(headLanguage(matches));
-      return rootHead(matches, localizer);
-    });
+    const root = (matches: MatchChain) => Effect.map(translations.localizerFor(headLanguage(matches)), (localizer) => rootHead(matches, localizer));
+    const page = <TData>(spec: RouteHeadSpec<TData>) =>
+      Effect.map(translations.localizerFor(headLanguage(spec.matches)), (localizer) => routeHead(spec, localizer));
 
-    const route = Effect.fnUntraced(function* <TData>(spec: RouteHeadSpec<TData>) {
-      const localizer = yield* translations.localizerFor(headLanguage(spec.matches));
-      return routeHead(spec, localizer);
-    });
-
-    return { root, route } as const;
+    return { root, page } as const;
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make).pipe(Layer.provideMerge(Translations.layer));

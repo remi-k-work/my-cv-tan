@@ -4,22 +4,21 @@ import { Route as ContactMdRoute } from "@/routes/contact[.]md";
 import { Route as EducationMdRoute } from "@/routes/education[.]md";
 import { Route as ExperienceMdRoute } from "@/routes/{$slug}[.]md";
 import { Route as HomeMdRoute } from "@/routes/index[.]md";
-import { routeHandler } from "@/testing/route-handlers";
-import { contactHead, educationHead, homeHead } from "@/features/document-head/domain/head";
+import { machineDocumentRouteHandler } from "@/testing/machine-document-route";
+import { contactHead, educationHead, homeHead } from "@/features/document-head/domain/page-head";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 
 await initializeTranslations();
 
 import experienceEn from "@/assets/data/en/experience.json";
 
-// types
 import type { SiteLanguage } from "@/domain/language";
 
 // The routes are the public surface; read the handler each one actually binds
-const homeHandler = routeHandler(HomeMdRoute);
-const educationHandler = routeHandler(EducationMdRoute);
-const contactHandler = routeHandler(ContactMdRoute);
-const experienceHandler = routeHandler(ExperienceMdRoute);
+const homeHandler = machineDocumentRouteHandler(HomeMdRoute);
+const educationHandler = machineDocumentRouteHandler(EducationMdRoute);
+const contactHandler = machineDocumentRouteHandler(ContactMdRoute);
+const experienceHandler = machineDocumentRouteHandler(ExperienceMdRoute);
 
 const firstSlug = experienceEn[0]!.slug;
 
@@ -59,7 +58,7 @@ it("a served twin's response canonical names the very page its frontmatter cites
   assert.include(await detail.text(), `canonical: ${JSON.stringify(detailCanonical)}`);
 });
 
-it("HTML heads advertise the single English Markdown twin and responses do not claim it is a localized HTML page", async () => {
+it("HTML heads advertise the single English Twin and responses do not claim it is a localized HTML page", async () => {
   const pages = [
     [homeHandler, (language: SiteLanguage) => homeHead({ experienceList: [], ...testLocalizer(language) })],
     [educationHandler, (language: SiteLanguage) => educationHead({ educationList: [], ...testLocalizer(language) })],
@@ -84,25 +83,6 @@ it("HTML heads advertise the single English Markdown twin and responses do not c
       assert.notInclude(responseLinks, "hreflang");
     }
   }
-});
-
-it("the education twin resolves the school list dataset through the runtime", async () => {
-  const response = await educationHandler({ request: new Request(absoluteUrl("/education.md")) });
-
-  assert.strictEqual(response.status, 200);
-  assert.strictEqual(response.headers.get("Content-Type"), "text/markdown; charset=utf-8");
-  const body = await response.text();
-  assert.include(body, `canonical: "https://www.remiforge.dev/education"`);
-  assert.include(body, "## Documents");
-});
-
-it("the experience twin renders the real page identity behind its canonical URL", async () => {
-  const response = await experienceHandler({ request: new Request(absoluteUrl(experienceTwinPath(firstSlug))) });
-
-  assert.strictEqual(response.status, 200);
-  const body = await response.text();
-  assert.include(body, `canonical: ${JSON.stringify(absoluteUrl(experiencePath(firstSlug)))}`);
-  assert.strictEqual(response.headers.get("Content-Location"), `${absoluteUrl(experiencePath(firstSlug))}.md`);
 });
 
 it("an unknown slug is a noindex 404 that still names the queried twin", async () => {

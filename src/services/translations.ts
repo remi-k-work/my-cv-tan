@@ -24,10 +24,7 @@ export class Translations extends Context.Service<Translations>()("my-cv-v4-tan/
         ),
     });
 
-    const localizerFor = Effect.fnUntraced(function* (language: SiteLanguage): Effect.fn.Return<Localizer> {
-      const translate = yield* Cache.get(cache, language);
-      return { language, translate };
-    });
+    const localizerFor = (language: SiteLanguage): Effect.Effect<Localizer> => Effect.map(Cache.get(cache, language), (translate) => ({ language, translate }));
 
     return { localizerFor } as const;
   }),

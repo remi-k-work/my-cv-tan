@@ -6,7 +6,7 @@ import { Option } from "effect";
 import { useGT, useLocale, useMessages } from "gt-tanstack-start";
 import { loaderIndex } from "@/loaders/pages";
 import { runRouteHead } from "@/features/document-head/run-head";
-import { experienceHead, homeHead } from "@/features/document-head/domain/head";
+import { experienceHead, homeHead } from "@/features/document-head/domain/page-head";
 import { experienceHeadline, partitionExperiences } from "@/features/experience/domain/helpers";
 import { preferredLanguageFromLocale } from "@/domain/language";
 import { experiencePath } from "@/domain/urls";
@@ -35,7 +35,7 @@ export const Route = createFileRoute("/{-$slug}")({
       loaderData,
       matches,
       matchStatus: match.status,
-      fallbackPath: params.slug ? experiencePath(params.slug) : HOME_PATH,
+      pagePath: params.slug ? experiencePath(params.slug) : HOME_PATH,
       build: (data, localizer) => {
         if (data.type === "experience") return experienceHead({ experience: data.experience, ...localizer });
         return homeHead({ experienceList: data.experienceList, ...localizer });

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+<url>
+  <loc>https://www.remiforge.dev/</loc>
+  <image:image>
+    <image:loc>https://www.remiforge.dev/opengraph-image.jpg</image:loc>
+  </image:image>
+</url>
+<url>
+  <loc>https://www.remiforge.dev/education</loc>
+  <image:image>
+    <image:loc>https://www.remiforge.dev/opengraph-image.jpg</image:loc>
+  </image:image>
+</url>
+<url>
+  <loc>https://www.remiforge.dev/contact</loc>
+  <image:image>
+    <image:loc>https://www.remiforge.dev/opengraph-image.jpg</image:loc>
+  </image:image>
+</url>
+<url>
+  <loc>https://www.remiforge.dev/my-cv.pdf</loc>
+</url>
+<url>
+  <loc>https://www.remiforge.dev/my-cv-pl.pdf</loc>
+</url>
+<url>
+  <loc>https://www.remiforge.dev/my-certificates.pdf</loc>
+</url>
+<url>
+  <loc>https://www.remiforge.dev/sample-role</loc>
+  <image:image>
+    <image:loc>https://www.remiforge.dev/images/01-a.webp</image:loc>
+  </image:image>
+</url>
+</urlset>

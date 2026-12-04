@@ -1,12 +1,22 @@
 // services, features, and other libraries
-import { Option, Schema } from "effect";
+import { Schema } from "effect";
 
 // types
 import type { ImageFacts, PageIdentity } from "@/domain/models";
 
 export type Experience = typeof Experience.Type;
 export type ExperienceList = typeof ExperienceList.Type;
-export type ExperienceSection = Experience["kind"];
+
+export interface ExperiencePageReference extends Pick<PageIdentity, "title" | "canonical" | "language"> {
+  readonly path: string;
+  readonly twinPath: string;
+}
+
+export interface ExperiencePageIdentity extends ExperiencePageReference {
+  readonly description: string;
+  readonly experience: Experience;
+  readonly screenshot: ImageFacts;
+}
 
 // constants
 import { HOME_PATH } from "@/domain/constants";
@@ -43,17 +53,3 @@ export const Experience = Schema.Struct({
   skillsUsed: Schema.NonEmptyArray(Schema.Trim.check(Schema.isNonEmpty())),
 });
 export const ExperienceList = Schema.Array(Experience);
-
-// Identity shared by every experience representation, including projections that do not need a
-// description or image and should not process the full narrative
-export interface ExperienceIdentity extends Pick<PageIdentity, "language" | "canonical" | "title"> {
-  readonly path: string;
-  readonly twinPath: string;
-}
-
-// Full detail projections add narrative and image facts to the lightweight identity; the shared
-// title, description, canonical and language are the PageIdentity every surface reads
-export interface ExperiencePageIdentity extends ExperienceIdentity, PageIdentity {
-  readonly experience: Experience;
-  readonly screenshot: Option.Option<ImageFacts>;
-}

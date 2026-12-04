@@ -2,6 +2,7 @@
 import { Array } from "effect";
 import { msg } from "gt-i18n";
 
+// constants
 export const SITE_URL = "https://www.remiforge.dev";
 export const HOME_URL = `${SITE_URL}/`;
 export const AUTHOR_URL = HOME_URL;
@@ -20,7 +21,6 @@ export const HOME_TITLE = msg("Web Developer in Rzeszów, Poland");
 export const PERSON_DESCRIPTION = msg(
   "Passionate, self-taught web developer with a strong drive for continuous learning and a proven track record of delivering results. Eager to contribute to impactful projects, collaborate with experienced teams, and build high-quality web applications."
 );
-
 export const SITE_DESCRIPTION = msg(
   "Remi Forge is a web developer in Rzeszów, Poland, building modern web applications with React, TypeScript, and full-stack tools."
 );
@@ -45,7 +45,6 @@ export const SOCIAL_PROFILES = [
   { name: msg("GitHub"), href: "https://github.com/remi-k-work" },
   { name: msg("LinkedIn"), href: "https://linkedin.com/in/remi-k-work" },
 ] as const;
-
 export const SOCIAL_LINKS = Array.map(SOCIAL_PROFILES, ({ href }) => href);
 
 export const HOME_LOCALITY = "Rzeszów";
@@ -57,15 +56,5 @@ export const CONTACT_EMAIL = "remi.k.work@proton.me";
 export const GLOBAL_SOCIAL_IMAGE = { src: `${SITE_URL}/opengraph-image.jpg`, mime: "image/jpeg", width: 1200, height: 630 } as const;
 export const AVATAR = { src: `${SITE_URL}/avatar.jpg`, width: 288, height: 288 } as const;
 
-// The error documents are localized like any other surface: one English source per state, and the
-// dictionary decides the reader's language; the Markdown 404/503 twins publish the English source
-// directly, because they are English documents by design
-export const NOT_FOUND_COPY = {
-  title: msg("Not Found"),
-  description: msg("The requested page could not be found."),
-} as const;
-
-export const UNAVAILABLE_COPY = {
-  title: msg("Page unavailable"),
-  description: msg("This page is temporarily unavailable."),
-} as const;
+export const NOT_FOUND_COPY = { title: msg("Not Found"), description: msg("The requested page could not be found.") } as const;
+export const UNAVAILABLE_COPY = { title: msg("Page unavailable"), description: msg("This page is temporarily unavailable.") } as const;

@@ -55,11 +55,11 @@ export function ScreenShots({ experience: { role, company, imageName, liveLink, 
   );
 
   // The schema accepts any non-empty string, so the panel link applies the same http(s) guard the
-  // Markdown twin, the JSON-LD graph and the HTML chips apply: a destination the site refuses to
-  // publish renders nowhere rather than as a broken or hostile href.
+  // Twin, the Structured-data graph and the HTML chips apply: a destination the site refuses to
+  // publish renders nowhere rather than as a broken or hostile href
   const video = validatedHref(videoLink);
   // The video wins over the live site, but only when it is itself publishable: a dropped video
-  // still leaves the live destination, so a project with an unparseable video stays linked.
+  // still leaves the live destination, so a project with an unparseable video stays linked
   const href = Option.orElse(video, () => validatedHref(liveLink));
   // Ordered project-first so the thumbnail link reads differently from the matching LinkChip in the same slide
   const linkLabel = `${role}, ${company} — ${Option.match(video, {

@@ -1,26 +1,17 @@
 // services, features, and other libraries
-import { Array, Option, Predicate, Record, String, flow, pipe } from "effect";
+import { Array, Option, Predicate, String, flow, pipe } from "effect";
 import { absoluteUrl, encodeDestination, httpUrlOption } from "@/domain/urls";
 
-// types
-export interface Twin {
-  readonly facts: Readonly<Record<string, string>>;
-  readonly body: string;
-}
-
-// constants
-const FRONTMATTER_DELIMITER = "---";
-
-// Escapes DEL, C1 controls, and Unicode line separators for YAML double-quoted scalars
-const YAML_UNSAFE_CHARACTERS = /[\u007f-\u009f\u2028\u2029]/g;
-
-const INLINE_RULES: ReadonlyArray<readonly [RegExp, string]> = [
+// Backslashes are literal in indented code, so text escaping runs only outside code blocks
+const TEXT_RULES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/\\/g, "\\\\"],
   [/!(?=\[)/g, "\\!"],
   [/([`*[\]<&])/g, "\\$1"],
-];
-
-// Block constructs binding within 0-3 leading spaces
-const BLOCK_RULES: ReadonlyArray<readonly [RegExp, string]> = [
+  // Escape multi-character runs first, then paired single tildes; lone tildes remain prose
+  [/(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu, "\\$&"],
+  [/~(?=~)|(?<=~)~/gu, "\\~"],
+  [/(?<!\\)~([^~\n]+)(?<!\\)~/g, "\\~$1\\~"],
+  // Block constructs binding within 0-3 leading spaces
   [/^( {0,3})([#>])/gm, "$1\\$2"],
   [/^( {0,3})([-+])(?=\s|$)/gm, "$1\\$2"],
   [/^( {0,3})(\d+)([.)])(?=\s|$)/gm, "$1$2\\$3"],
@@ -28,17 +19,6 @@ const BLOCK_RULES: ReadonlyArray<readonly [RegExp, string]> = [
   [/^( {0,3})([-=])(?=\2*\s*$)/gm, "$1\\$2"],
   [/^(?! {4})([ \t|:]*)(-)(?=[ \t|:-]*$)/gm, "$1\\$2"],
 ];
-
-// Escape multi-character runs first, then paired single tildes; lone tildes remain prose
-const EMPHASIS_RULES: ReadonlyArray<readonly [RegExp, string]> = [
-  [/(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu, "\\$&"],
-  [/~(?=~)|(?<=~)~/gu, "\\~"],
-  [/(?<!\\)~([^~\n]+)(?<!\\)~/g, "\\~$1\\~"],
-];
-
-// Backslashes are literal in indented code, so text escaping runs only outside code blocks
-const TEXT_RULES: ReadonlyArray<readonly [RegExp, string]> = [[/\\/g, "\\\\"], ...INLINE_RULES, ...EMPHASIS_RULES, ...BLOCK_RULES];
-const BLANK_LINE_RULE: readonly [RegExp, string] = [/\n{3,}/g, "\n\n"];
 const CODE_INDENT = /^(?: {4}|\t)/;
 
 const escapeTextLine = (line: string) =>
@@ -57,36 +37,13 @@ const escapeBlocks = (text: string) => {
 
 // Escapes block-level markdown text
 export const escapeMd = (text: string) =>
-  pipe(text, String.replace(/\r\n?/g, "\n"), String.trimStart, escapeBlocks, String.replace(BLANK_LINE_RULE[0], BLANK_LINE_RULE[1]), String.trim);
+  pipe(text, String.replace(/\r\n?/g, "\n"), String.trimStart, escapeBlocks, String.replace(/\n{3,}/g, "\n\n"), String.trim);
 
 // Escapes inline markdown text, collapsing newlines into spaces
 export const escapeMdInline = (text: string) => escapeMd(pipe(text, String.replace(/[\r\n]+/g, " ")));
 
 const isBlank = flow(String.trim, String.isEmpty);
 const nonBlank = Predicate.not(isBlank);
-
-// JSON quoting leaves these characters literal, so escape them for YAML double-quoted scalars
-const yamlValue = (value: string) =>
-  JSON.stringify(value).replace(YAML_UNSAFE_CHARACTERS, (char) => `\\u${pipe(char.charCodeAt(0).toString(16), String.padStart(4, "0"))}`);
-
-const yamlFields = (fields: Readonly<Record<string, string>>) =>
-  pipe(
-    Record.toEntries(fields),
-    Array.map(([key, value]) => `${key}: ${yamlValue(value)}`),
-    Array.join("\n")
-  );
-
-export const frontmatter = (fields: Readonly<Record<string, string>>) => Array.join([FRONTMATTER_DELIMITER, yamlFields(fields), FRONTMATTER_DELIMITER], "\n");
-export const twinDocument = ({ facts, body }: Twin) => mdDocument([frontmatter(facts), body]);
-
-// Optional frontmatter stays absent instead of publishing empty values or fabricated resources
-export const optionalFacts = (fields: ReadonlyArray<readonly [string, Option.Option<string>]>) =>
-  pipe(
-    fields,
-    Array.map(([key, value]) => Option.map(value, (fact) => [key, fact] as const)),
-    Array.getSomes,
-    Record.fromEntries
-  );
 
 // Shared inline prefix formatter: drops blank values so headings and blockquotes never emit stray markers
 const prefixedInline = (prefix: string, text: string) =>
@@ -125,24 +82,15 @@ export const mdLink = (label: string, href: string) =>
     })
   );
 
-// The linked lead of a file-list entry: the link, the separator, and the escaped summary when present
-export const mdLinkedEntry = (label: string, markdownUrl: string, summary?: string) => {
-  const summaryText = pipe(
-    Option.fromUndefinedOr(summary),
-    Option.filter(nonBlank),
-    Option.map((value) => ` ${escapeMdInline(value)}`),
-    Option.getOrElse(() => "")
-  );
+// The linked lead of a file-list entry: the link, the separator, and the escaped summary
+export const mdLinkedEntry = (label: string, markdownUrl: string, summary: string) => `${mdLink(label, markdownUrl)}: ${escapeMdInline(summary)}`;
 
-  return `${mdLink(label, markdownUrl)}:${summaryText}`;
-};
-
-export const mdIndexEntry = (label: string, canonical: string, markdownUrl: string, summary?: string) => {
+export const mdAiIndexEntry = (label: string, canonical: string, markdownUrl: string, summary: string) => {
   // llms.txt retrieval links lead to Markdown; the canonical HTML URL remains the citation source
   return `${mdLinkedEntry(label, markdownUrl, summary)} ${mdLink("HTML", canonical)}`;
 };
 
-export const mdDocumentLinks = (documents: ReadonlyArray<{ readonly label: string; readonly path: string }>) =>
+export const mdDownloadLinks = (documents: ReadonlyArray<{ readonly label: string; readonly path: string }>) =>
   mdBulletList(Array.map(documents, ({ label, path }) => mdLink(label, absoluteUrl(path))));
 
 export const mdProfileLinks = (profiles: ReadonlyArray<{ readonly name: string; readonly href: string }>) =>

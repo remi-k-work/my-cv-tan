@@ -20,7 +20,7 @@ duplicate canonical logic and a larger crawl surface.
 A page has one URL. Its HTML is negotiated; its canonical does not change with the
 visitor's language. There is no `hreflang` and no language-specific alternate URL.
 
-The machine-readable surfaces (Markdown twins, `llms.txt`, `sitemap.xml`,
+The machine-readable surfaces (Twins, `llms.txt`, `sitemap.xml`,
 `robots.txt`) are English source documents and are not negotiated either (see
 ADR-0002).
 
