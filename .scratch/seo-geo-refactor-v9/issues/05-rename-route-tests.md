@@ -1,7 +1,7 @@
 # 05 — Rename the two route tests
 
 Type: task
-Status: open
+Status: resolved
 Phase: 5
 
 ## Task
@@ -27,3 +27,6 @@ Do not move the cross-feature tests in `src/features/__tests__`.
 - One commit containing only the two renames.
 
 ## Comments
+
+Renamed in `e0db273`. Both suites are still discovered and the count stayed 38 files /
+192 tests.

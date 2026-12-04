@@ -1,7 +1,7 @@
 # 02 — Fold `schoolSubgraph`
 
 Type: task
-Status: open
+Status: resolved
 Phase: 2
 
 ## Task
@@ -31,3 +31,6 @@ Remove the single-use `schoolSubgraph` helper in
 - One commit.
 
 ## Comments
+
+Folded in `446215b`. `page-graphs.test.ts` and the semantic baseline passed without
+modification; the school node order and identifiers are unchanged.

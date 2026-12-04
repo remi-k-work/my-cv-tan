@@ -1,6 +1,6 @@
 # SEO/GEO refactor v9
 
-Status: ready for implementation
+Status: implemented
 Scope: the four SEO/GEO features (`document-head`, `jsonld`, `markdown`, `discovery`), the
 `src/domain` and `src/lib` modules they read, the `src/testing` baseline harness, and the
 SEO route/loader wiring.
@@ -90,6 +90,8 @@ The test keeps `SEO_BASELINE_CAPTURE=1` for intentional recapture, keeps the
 `compared === 27` coverage assertion, and resolves the baseline directory from
 `process.cwd()` + `src/testing/baselines`. The header stops calling itself temporary.
 The `.scratch` copy is moved, not copied. The test runs in the default `npm test`.
+`src/testing/baselines/**` is added to the formatter ignore list so `vp check --fix`
+cannot rewrite the byte-exact fixtures.
 
 ### 4.3 Fold `schoolSubgraph`
 
@@ -209,9 +211,47 @@ rewrites, and the two strategic limitations recorded by the earlier passes.
 
 | File | Phase | Status |
 | --- | --- | --- |
-| `issues/01-relocate-semantic-baseline.md` | 1 | open |
-| `issues/02-fold-school-subgraph.md` | 2 | open |
-| `issues/03-extract-serve-twin.md` | 3 | open |
-| `issues/04-effect-service-idioms.md` | 4 | open |
-| `issues/05-rename-route-tests.md` | 5 | open |
-| `issues/06-final-verification.md` | 6 | open |
+| `issues/01-relocate-semantic-baseline.md` | 1 | resolved |
+| `issues/02-fold-school-subgraph.md` | 2 | resolved |
+| `issues/03-extract-serve-twin.md` | 3 | resolved |
+| `issues/04-effect-service-idioms.md` | 4 | resolved |
+| `issues/05-rename-route-tests.md` | 5 | resolved |
+| `issues/06-final-verification.md` | 6 | resolved |
+
+## 11. Verification
+
+Gates were last run on the phase-5 tree at `e0db273`; the final commit changes only this
+spec and the issue statuses.
+
+- `npm test`: 38 files / 192 tests passed.
+- `npm run type-check`: clean.
+- `npm run lint`: clean.
+- `npm run gt:check`: clean; no `src/_gt` diff.
+- `git diff --exit-code -- src/testing/baselines`: clean; the 27 baselines have not
+  changed since phase 1.
+
+### Wire spot-check
+
+Local dev server (`npm run dev -- --port 5173`), with and without
+`Accept-Language: pl`.
+
+| Request | Status | Content-Language | Vary | Cache-Control | Canonical / Markdown / JSON-LD |
+| --- | --- | --- | --- | --- | --- |
+| `/` | 200 | `en` | `Cookie, Accept-Language` | `no-cache, private` | 1 / 1 / 1 |
+| `/` + `Accept-Language: pl` | 200 | `pl` | `Cookie, Accept-Language` | `no-cache, private` | 1 / 1 / 1 |
+| `/<experience>` | 200 | `en` | `Cookie, Accept-Language` | `no-cache, private` | 1 / 1 / 1 |
+| `/<experience>` + `Accept-Language: pl` | 200 | `pl` | `Cookie, Accept-Language` | `no-cache, private` | 1 / 1 / 1 |
+| `/no-such-page` | 404 | `en` | `Cookie, Accept-Language` | `no-cache, private` | 0 / 0 / 0; `X-Robots-Tag: noindex, follow` |
+| `/robots.txt` | 200 | `en` | `Origin` | `public, max-age=3600, stale-while-revalidate=86400` | — |
+| `/sitemap.xml` | 200 | `en` | `Origin` | `public, max-age=3600, stale-while-revalidate=86400` | — |
+| `/llms.txt` | 200 | `en` | `Origin` | `public, max-age=3600, stale-while-revalidate=86400` | — |
+| `/index.md` | 200 | `en` | `Origin` | `public, max-age=3600, stale-while-revalidate=86400` | canonical via `Link` |
+| `/<experience>.md` | 200 | `en` | `Origin` | `public, max-age=3600, stale-while-revalidate=86400` | canonical via `Link` |
+
+Every machine document carries `Content-Language: en` and `Vary: Origin` only; there is no
+locale `Vary`. `robots.txt`, `sitemap.xml`, `llms.txt`, and both `.md` documents carry
+`Content-Location`. `llms.txt` omits the self-referential `Link`; the other machine
+documents link `llms.txt` as `describedby`. The HTML responses carry one canonical, one
+`text/markdown` alternate, one JSON-LD block, `Vary: Cookie, Accept-Language`, and
+`Cache-Control: no-cache, private`. The 404 carries `X-Robots-Tag: noindex, follow` and no
+canonical, Markdown alternate, or JSON-LD.

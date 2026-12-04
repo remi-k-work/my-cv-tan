@@ -1,7 +1,7 @@
 # 06 — Final verification
 
 Type: task
-Status: open
+Status: resolved
 Phase: 6
 
 ## Task
@@ -52,3 +52,7 @@ recording the verification result in the spec.
 - One final commit containing only the spec/issue status updates.
 
 ## Comments
+
+All four gates green at `e0db273`; 38 files / 192 tests. The baseline diff is clean, and
+the wire spot-check matched the contract (spec §11). The final commit contains only the
+spec and issue status updates.

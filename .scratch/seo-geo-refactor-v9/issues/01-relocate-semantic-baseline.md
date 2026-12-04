@@ -1,7 +1,7 @@
 # 01 — Relocate the semantic baseline
 
 Type: task
-Status: open
+Status: resolved
 Phase: 1
 
 ## Task
@@ -46,3 +46,8 @@ Make the temporary semantic-freeze guard permanent and move its baselines out of
 - One commit containing only the move and path/header updates.
 
 ## Comments
+
+Moved in `0ce01c6`. The test resolves `src/testing/baselines`, still compares exactly 27
+files, and runs in the default suite. `src/testing/baselines/**` was added to the
+formatter ignore list because `vp check --fix` rewrites trailing newlines and would have
+changed the byte-exact fixtures. `.scratch/seo-geo-refactor-v8/` is gone.

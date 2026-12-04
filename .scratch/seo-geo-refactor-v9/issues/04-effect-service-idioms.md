@@ -1,7 +1,7 @@
 # 04 — Effect service idiom pass
 
 Type: task
-Status: open
+Status: resolved
 Phase: 4
 
 ## Task
@@ -65,3 +65,8 @@ object-literal returns.
 - One commit.
 
 ## Comments
+
+Implemented in `8d33d7a`. `DocumentHead` now uses `Effect.gen` + `Effect.fnUntraced`;
+`TwinDocuments` and `DiscoveryDocuments` use `Effect.gen`. `Data`,
+`HtmlUnavailableFallback`, and `Translations` kept their honest constructors. No
+`Service.of`, no shape interfaces, and no new spans.

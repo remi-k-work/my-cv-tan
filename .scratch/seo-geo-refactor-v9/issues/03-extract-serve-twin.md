@@ -1,7 +1,7 @@
 # 03 — Extract `serveTwin`
 
 Type: task
-Status: open
+Status: resolved
 Phase: 3
 
 ## Task
@@ -77,3 +77,8 @@ const serveTwin = (
 - One commit.
 
 ## Comments
+
+Implemented in `784e84f` as `serveTwin` plus `TwinDocument`. The helper owns the
+found/not-found/unavailable lifecycle, including the dataset read for experience Twins;
+the first draft only wrapped the success mapping and would have let a read failure escape
+recovery. Span names, 404s, the 503 body, and `Content-Location` are unchanged.
