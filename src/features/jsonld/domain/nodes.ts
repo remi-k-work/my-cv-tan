@@ -33,7 +33,6 @@ import {
   KNOWS_ABOUT,
   PERSON_DESCRIPTION,
   PERSON_ID,
-  PUBLISHER_ID,
   SITE_DESCRIPTION,
   SITE_NAME,
   SOCIAL_LINKS,
@@ -86,7 +85,7 @@ export const experienceNode = ({ kind, id, url, role, description, language, key
         mainEntityOfPage: { "@id": url },
         inLanguage: language,
         creator: { "@id": PERSON_ID },
-        publisher: { "@id": PUBLISHER_ID },
+        publisher: { "@id": PERSON_ID },
         keywords: Array.join(keywords, ", "),
         codeRepository: repository,
       };
@@ -105,7 +104,7 @@ export const siteNodes = (translate: Translate): ReadonlyArray<JsonLdNode> => [
     inLanguage: [...SITE_LANGUAGES],
     mainEntity: { "@id": PERSON_ID },
     author: { "@id": PERSON_ID },
-    publisher: { "@id": PUBLISHER_ID },
+    publisher: { "@id": PERSON_ID },
   },
   {
     "@type": "Person",
@@ -121,16 +120,5 @@ export const siteNodes = (translate: Translate): ReadonlyArray<JsonLdNode> => [
     address: POSTAL_ADDRESS,
     homeLocation: { "@type": "Place", name: translate(HOME_LOCATION), address: POSTAL_ADDRESS },
     sameAs: [...SOCIAL_LINKS],
-  },
-  {
-    "@type": "Organization",
-    "@id": PUBLISHER_ID,
-    name: translate(SITE_NAME),
-    description: translate(SITE_DESCRIPTION),
-    url: HOME_URL,
-    address: POSTAL_ADDRESS,
-    logo: imageObject(AVATAR),
-    sameAs: [...SOCIAL_LINKS],
-    member: { "@id": PERSON_ID },
   },
 ];

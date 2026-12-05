@@ -23,7 +23,6 @@ interface SocialImage extends ImageFacts {
 
 interface SocialCard extends PageIdentity {
   readonly image: SocialImage;
-  readonly article?: Experience["kind"];
 }
 
 interface PageHeadInput {
@@ -36,7 +35,7 @@ interface PageHeadInput {
 // constants
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 import { SITE_LANGUAGES } from "@/domain/language";
-import { AUTHOR_URL, BRANDED_TITLE, GLOBAL_SOCIAL_IMAGE, PUBLISHER_URL, SITE_NAME } from "@/domain/site";
+import { BRANDED_TITLE, GLOBAL_SOCIAL_IMAGE, SITE_NAME } from "@/domain/site";
 import { INDEXABLE_ROBOTS } from "@/lib/http";
 
 const OPEN_GRAPH_LOCALES = { en: "en_US", pl: "pl_PL" } as const satisfies Record<SiteLanguage, string>;
@@ -44,13 +43,7 @@ const GLOBAL_SOCIAL_IMAGE_ALT = msg("Portfolio collage showing web development s
 
 const globalSocialImage = (translate: Translate): SocialImage => ({ ...GLOBAL_SOCIAL_IMAGE, alt: translate(GLOBAL_SOCIAL_IMAGE_ALT) });
 
-const articleMeta = (section: Experience["kind"]): ReadonlyArray<MetaTag> => [
-  { property: "article:author", content: AUTHOR_URL },
-  { property: "article:publisher", content: PUBLISHER_URL },
-  { property: "article:section", content: section },
-];
-
-const socialCardMeta = ({ title, description, canonical, image, language, article }: SocialCard): ReadonlyArray<MetaTag> => [
+const socialCardMeta = ({ title, description, canonical, image, language }: SocialCard): ReadonlyArray<MetaTag> => [
   { property: "og:title", content: title },
   { property: "og:description", content: description },
   { property: "og:image", content: image.src },
@@ -58,7 +51,7 @@ const socialCardMeta = ({ title, description, canonical, image, language, articl
   { property: "og:image:type", content: image.mime },
   { property: "og:image:width", content: `${image.width}` },
   { property: "og:image:height", content: `${image.height}` },
-  { property: "og:type", content: article ? "article" : "website" },
+  { property: "og:type", content: "website" },
   { property: "og:url", content: canonical },
   { property: "og:site_name", content: SITE_NAME },
   { property: "og:locale", content: OPEN_GRAPH_LOCALES[language] },
@@ -67,7 +60,6 @@ const socialCardMeta = ({ title, description, canonical, image, language, articl
     Array.filter((candidate) => candidate !== language),
     Array.map((candidate) => ({ property: "og:locale:alternate", content: OPEN_GRAPH_LOCALES[candidate] }))
   ),
-  ...(article ? articleMeta(article) : []),
   { name: "twitter:card", content: "summary_large_image" },
   { name: "twitter:title", content: title },
   { name: "twitter:description", content: description },
@@ -93,7 +85,6 @@ export const experienceHead = (input: Localized<{ readonly experience: Experienc
     card: {
       ...identity,
       image: { ...identity.screenshot, alt: experienceImageAlt(identity.title, input) },
-      article: identity.experience.kind,
     },
     twinPath: identity.twinPath,
     graph: experienceGraph({ ...identity, translate: input.translate }),

@@ -110,7 +110,7 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     assert.include(twin, `lang: ${JSON.stringify(SOURCE_LANGUAGE)}`, `${path} twin language`);
     const sitemapEntry = sitemap.split(`<loc>${copy.canonical}</loc>`)[1]?.split("</url>")[0] ?? "";
     assert.notStrictEqual(sitemapEntry, "", `${path} sitemap entry`);
-    assert.include(sitemapEntry, `<image:loc>${metaContent(head, "property", "og:image")}</image:loc>`, `${path} sitemap image`);
+    assert.notInclude(sitemapEntry, "<image:loc>", `${path} social card is not a page-content sitemap image`);
     const sourceTwin = absoluteUrl(STATIC_PAGES[path].twinPath);
     const indexEntry = index.split("\n").find((line) => line.includes(`](${sourceTwin})`));
     assert.isDefined(indexEntry, `${path} AI index entry`);

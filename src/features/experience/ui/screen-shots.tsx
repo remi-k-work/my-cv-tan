@@ -7,6 +7,7 @@ import { experienceImagePath } from "@/features/experience/domain/helpers";
 
 // types
 import type { Experience } from "@/features/experience/domain/models";
+import type { ExperienceScreenshotVariant } from "@/features/experience/domain/constants";
 
 interface ScreenShotsProps {
   experience: Experience;
@@ -18,14 +19,16 @@ interface ScreenShotsProps {
 }
 
 // constants
-import { SCREENSHOT_WIDTH, SCREENSHOT_HEIGHT } from "@/features/experience/domain/constants";
+import { EXPERIENCE_SCREENSHOT_VARIANTS, SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "@/features/experience/domain/constants";
 
-// The three screenshots that crossfade into one another; delays are literal class strings so Tailwind can generate them
-const FADE_CYCLE = [
-  { suffix: "a", className: "[animation-delay:-9.6s]" },
-  { suffix: "b", className: "[animation-delay:6.4s]" },
-  { suffix: "c", className: "[animation-delay:22.4s]" },
-] as const;
+// Delays stay literal so Tailwind can generate the animation classes; the shared variants keep the UI and image sitemap aligned
+const FADE_DELAY_CLASSES = {
+  a: "[animation-delay:-9.6s]",
+  b: "[animation-delay:6.4s]",
+  c: "[animation-delay:22.4s]",
+} as const satisfies Record<ExperienceScreenshotVariant, string>;
+
+const FADE_CYCLE = EXPERIENCE_SCREENSHOT_VARIANTS.map((suffix) => ({ suffix, className: FADE_DELAY_CLASSES[suffix] }));
 
 // The experience's cycling screenshots; links to the project's video or live site when it has one
 export function ScreenShots({ experience: { role, company, imageName, liveLink, videoLink }, priorityFirstFrame = false }: ScreenShotsProps) {

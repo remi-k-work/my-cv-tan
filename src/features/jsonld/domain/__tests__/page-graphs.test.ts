@@ -1,6 +1,7 @@
 import { assert, it } from "@effect/vitest";
-import { educationGraph, experienceGraph, homeGraph } from "../page-graphs";
+import { contactGraph, educationGraph, experienceGraph, homeGraph } from "../page-graphs";
 import { HOME_URL, PERSON_ID } from "@/domain/site";
+import { siteNodes } from "../nodes";
 import { nodeOf } from "./fixtures";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
@@ -75,6 +76,36 @@ it("empty collections leave no empty JSON-LD arrays or collection nodes", () => 
     ["CollectionPage", "BreadcrumbList"]
   );
   assert.deepStrictEqual(nodeOf(education, "CollectionPage")?.mainEntity, { "@id": PERSON_ID });
+});
+
+it("omits the social-card image from static page graphs", () => {
+  const identity = {
+    title: "Contact",
+    description: "Contact Remi.",
+    canonical: "https://www.remiforge.dev/contact",
+    ...testLocalizer("en"),
+  };
+  const graphs = [homeGraph({ ...identity, experienceList: [] }), educationGraph({ ...identity, educationList: [] }), contactGraph(identity)];
+  const pageTypes = new Set(["ProfilePage", "CollectionPage", "ContactPage"]);
+
+  for (const graph of graphs) {
+    const page = graph.find(({ "@type": type }) => type !== undefined && pageTypes.has(type));
+    assert.isDefined(page);
+    assert.isUndefined(page.primaryImageOfPage);
+  }
+});
+
+it("uses the authored person as publisher and keeps real employer organizations", () => {
+  const site = siteNodes(testLocalizer("en").translate);
+  assert.deepStrictEqual(nodeOf(site, "WebSite")?.publisher, { "@id": PERSON_ID });
+  assert.isUndefined(nodeOf(site, "Organization"));
+
+  const project = experienceGraphFor(sampleExperience);
+  assert.deepStrictEqual(nodeOf(project, "SoftwareSourceCode")?.publisher, { "@id": PERSON_ID });
+  assert.isUndefined(nodeOf(project, "Organization"));
+
+  const employment = experienceGraphFor({ ...sampleExperience, kind: "employment" });
+  assert.strictEqual(nodeOf(employment, "Organization")?.name, "Sample Co");
 });
 
 it("experienceGraph normalizes role names and keeps employment resources on the WebPage", () => {

@@ -1,7 +1,7 @@
 // services, features, and other libraries
 import { Array, String, flow, pipe } from "effect";
 import { isCrawlablePath } from "./robots";
-import { experiencePageReference, experienceScreenshot } from "@/features/experience/domain/page-identity";
+import { experiencePageReference, experienceScreenshots } from "@/features/experience/domain/page-identity";
 import { absoluteUrl } from "@/domain/urls";
 
 // types
@@ -9,7 +9,6 @@ import type { ExperienceList } from "@/features/experience/domain/models";
 
 // constants
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
-import { GLOBAL_SOCIAL_IMAGE } from "@/domain/site";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { STATIC_PAGE_PATHS } from "@/domain/pages";
 
@@ -36,7 +35,7 @@ const imageElements = (src: string) => ["  <image:image>", `    <image:loc>${esc
 const STATIC_SITEMAP_ENTRIES = Array.map(STATIC_PAGE_PATHS, (path) => ({
   path,
   loc: absoluteUrl(path),
-  images: imageElements(GLOBAL_SOCIAL_IMAGE.src),
+  images: Array.empty<string>(),
 }));
 
 const DOWNLOAD_SITEMAP_ENTRIES = Array.map(DOWNLOADABLE_DOCUMENTS, ({ path }) => ({
@@ -53,7 +52,7 @@ export const buildSitemapXml = (experiences: ExperienceList) => {
     return {
       path: reference.path,
       loc: reference.canonical,
-      images: imageElements(experienceScreenshot(experience.imageName).src),
+      images: Array.flatMap(experienceScreenshots(experience.imageName), ({ src }) => imageElements(src)),
     };
   });
 

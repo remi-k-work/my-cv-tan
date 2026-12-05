@@ -41,13 +41,15 @@ it("sitemap never advertises a crawl-disallowed URL", () => {
   }
 });
 
-it("sitemap publishes every required experience screenshot", () => {
+it("sitemap lists all experience screenshots and omits social-only page images", () => {
   const xml = buildSitemapXml([sampleExperience]);
 
   assert.include(xml, 'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"');
-  assert.include(xml, "<image:loc>https://www.remiforge.dev/images/01-a.webp</image:loc>");
-  // One page-specific screenshot in addition to each static page's global share image
-  assert.strictEqual((xml.match(/<image:image>/g) ?? []).length, STATIC_PAGE_PATHS.length + 1);
+  for (const suffix of ["a", "b", "c"]) {
+    assert.include(xml, `<image:loc>https://www.remiforge.dev/images/01-${suffix}.webp</image:loc>`);
+  }
+  assert.notInclude(xml, "opengraph-image.jpg");
+  assert.strictEqual((xml.match(/<image:image>/g) ?? []).length, 3);
 });
 
 it("sitemap encodes experience paths the same way canonical pages and twins do", () => {

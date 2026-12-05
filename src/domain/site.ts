@@ -6,12 +6,10 @@ import { msg } from "gt-i18n";
 export const SITE_URL = "https://www.remiforge.dev";
 export const HOME_URL = `${SITE_URL}/`;
 export const AUTHOR_URL = HOME_URL;
-export const PUBLISHER_URL = HOME_URL;
 
 // Fragment identifiers used for graph merging
 export const WEBSITE_ID = `${HOME_URL}#website`;
 export const PERSON_ID = `${HOME_URL}#person`;
-export const PUBLISHER_ID = `${HOME_URL}#publisher`;
 export const EXPERIENCE_LIST_ID = `${HOME_URL}#experience-list`;
 export const PORTFOLIO_LIST_ID = `${HOME_URL}#portfolio-list`;
 

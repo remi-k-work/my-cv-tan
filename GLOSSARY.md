@@ -45,7 +45,7 @@ Rotating supporting copy displayed around a page's stable heading without alteri
 _Avoid_: Page title copy, rotating header
 
 **Image facts**:
-The published facts of an image—source URL, MIME type, width, and height—shared by the **Social card**, **Structured-data graph**, and sitemap.
+The published source, format, and dimensions of an image used on a page. A **Social card** can use an image distinct from the images shown in page content.
 _Avoid_: Image metadata, screenshot info
 
 ## Identity & Surfaces

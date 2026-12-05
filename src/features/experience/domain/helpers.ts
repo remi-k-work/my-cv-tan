@@ -5,6 +5,7 @@ import { msg } from "gt-i18n";
 // types
 import type { Localizer } from "@/domain/models";
 import type { Experience, ExperienceList } from "./models";
+import type { ExperienceScreenshotVariant } from "./constants";
 
 // constants
 import { EXCERPT_SUFFIX } from "./constants";
@@ -51,7 +52,7 @@ export const experienceHeadline = (experience: Pick<Experience, "kind" | "role" 
 };
 
 // The page and its social card use the same encoded frame path, so an image name stays one URL segment on both surfaces
-export const experienceImagePath = (imageName: string, suffix: "a" | "b" | "c") => `/images/${encodeURIComponent(imageName)}-${suffix}.webp`;
+export const experienceImagePath = (imageName: string, suffix: ExperienceScreenshotVariant) => `/images/${encodeURIComponent(imageName)}-${suffix}.webp`;
 
 // Bounds prose to `maxLength` user-visible characters, preferring the last word boundary so a
 // summary never ends mid-word; shared by meta descriptions, JSON-LD, Twins, and the slider

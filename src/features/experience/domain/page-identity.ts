@@ -10,14 +10,22 @@ import type { ImageFacts, Localizer } from "@/domain/models";
 import type { Experience, ExperiencePageIdentity, ExperiencePageReference } from "./models";
 
 // constants
-import { META_DESCRIPTION_LENGTH, SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "./constants";
+import { EXPERIENCE_SCREENSHOT_VARIANTS, META_DESCRIPTION_LENGTH, SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "./constants";
 
-export const experienceScreenshot = (imageName: string): ImageFacts => ({
-  src: absoluteUrl(experienceImagePath(imageName.trim(), "a")),
+const screenshotFacts = (imageName: string, suffix: (typeof EXPERIENCE_SCREENSHOT_VARIANTS)[number]): ImageFacts => ({
+  src: absoluteUrl(experienceImagePath(imageName.trim(), suffix)),
   mime: "image/webp",
   width: SCREENSHOT_WIDTH,
   height: SCREENSHOT_HEIGHT,
 });
+
+export const experienceScreenshot = (imageName: string): ImageFacts => screenshotFacts(imageName, "a");
+
+export const experienceScreenshots = (imageName: string): ReadonlyArray<ImageFacts> =>
+  pipe(
+    EXPERIENCE_SCREENSHOT_VARIANTS,
+    Array.map((suffix) => screenshotFacts(imageName, suffix))
+  );
 
 // Social cards and Twin image facts share the same localized alternative text
 const SCREENSHOT_ALT = msg("Screenshot of {title}");

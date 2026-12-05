@@ -90,7 +90,8 @@ it("the index route builds home and detail heads from their respective loader pa
     params: { slug: samplePortfolio.slug },
   });
 
-  assert.strictEqual(metaContent(detail, "property", "og:type"), "article");
+  assert.strictEqual(metaContent(detail, "property", "og:type"), "website");
+  assert.notInclude(JSON.stringify(detail.meta), "article:");
   assert.strictEqual(metaContent(detail, "property", "og:locale"), "pl_PL");
   assert.deepStrictEqual(
     detail.links.find(({ rel }) => rel === "canonical"),

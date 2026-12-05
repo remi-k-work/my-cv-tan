@@ -18,17 +18,14 @@ interface PageGraphInput extends PageGraphIdentity {
   readonly type: PageNodeType;
   readonly breadcrumb?: boolean;
   readonly mainEntity: JsonLdNode;
-  readonly primaryImageOfPage: JsonLdNode;
+  readonly primaryImageOfPage?: JsonLdNode;
   readonly hasPart?: JsonLdNodes;
   readonly relatedLinks?: ReadonlyArray<string>;
 }
 
 // constants
-import { CONTACT_EMAIL, EXPERIENCE_LIST_ID, GLOBAL_SOCIAL_IMAGE, PERSON_ID, PORTFOLIO_LIST_ID, WEBSITE_ID } from "@/domain/site";
+import { CONTACT_EMAIL, EXPERIENCE_LIST_ID, PERSON_ID, PORTFOLIO_LIST_ID, WEBSITE_ID } from "@/domain/site";
 import { SITE_LANGUAGES } from "@/domain/language";
-
-// Matches the og:image published on static pages so JSON-LD extractors see the same sized asset
-const STATIC_PRIMARY_IMAGE = imageObject(GLOBAL_SOCIAL_IMAGE);
 
 const nonEmptyOrUndefined = <A>(items: ReadonlyArray<A> | undefined): ReadonlyArray<A> | undefined => (items?.length ? items : undefined);
 
@@ -104,7 +101,6 @@ export const educationGraph = ({ educationList, ...identity }: PageGraphIdentity
     ...identity,
     type: "CollectionPage",
     mainEntity: { "@id": PERSON_ID },
-    primaryImageOfPage: STATIC_PRIMARY_IMAGE,
   }),
   ...Array.match(educationList, {
     onEmpty: () => [],
@@ -131,7 +127,6 @@ export const contactGraph = (identity: PageGraphIdentity): JsonLdNodes => {
       ...identity,
       type: "ContactPage",
       mainEntity: { "@id": PERSON_ID },
-      primaryImageOfPage: STATIC_PRIMARY_IMAGE,
     }),
     personEdge({ contactPoint: { "@id": contactPointId } }),
     {
@@ -200,7 +195,6 @@ export const homeGraph = ({ experienceList, ...identity }: PageGraphIdentity & {
       type: "ProfilePage",
       breadcrumb: false,
       mainEntity: { "@id": PERSON_ID },
-      primaryImageOfPage: STATIC_PRIMARY_IMAGE,
       hasPart: collectionRefs,
     }),
     ...collections,
