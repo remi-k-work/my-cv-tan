@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { aiIndexLinkHeader, canonicalLink, joinLinkHeader } from "@/domain/links";
+import { canonicalLink, joinLinkHeader } from "@/domain/links";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
@@ -29,24 +29,21 @@ export type MachineDocument =
 // constants
 import { CONTENT_SIGNAL } from "@/domain/constants";
 import { SOURCE_LANGUAGE } from "@/domain/language";
-import { AI_INDEX_LINK, AI_INDEX_LINK_HEADER } from "@/domain/links";
+import { AI_INDEX, AI_INDEX_LINK, AI_INDEX_LINK_HEADER } from "@/domain/links";
 
 // Response directives
 const NO_STORE = "no-store";
-export const NEGOTIATED_HTML_CACHE = "private, no-cache";
+const NEGOTIATED_HTML_CACHE = "private, no-cache";
 export const NOINDEX_FOLLOW = "noindex, follow";
 const RETRY_AFTER = "300";
 
 export const INDEXABLE_ROBOTS = "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1";
-export const CACHEABLE_HEADERS = { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" } as const;
+const CACHEABLE_HEADERS = { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" } as const;
 
 const BASE_HEADERS = { "Content-Signal": CONTENT_SIGNAL, "X-Content-Type-Options": "nosniff" } as const;
 const NOINDEX_HEADERS = { "X-Robots-Tag": NOINDEX_FOLLOW } as const;
 const NOT_FOUND_HEADERS = { "Cache-Control": NO_STORE, ...NOINDEX_HEADERS } as const;
 export const UNAVAILABLE_HEADERS = { "Cache-Control": NO_STORE, "Retry-After": RETRY_AFTER, ...NOINDEX_HEADERS } as const;
-
-// Omits empty or absent optional headers rather than emitting blank header values on the wire
-const optionalHeader = (name: string, value: string | undefined): Readonly<Record<string, string>> => (value ? { [name]: value } : {});
 
 // Base response headers for rendered HTML documents; error routes override the indexing policy
 export const negotiatedHtmlHeaders = (language: SiteLanguage, robots: string = INDEXABLE_ROBOTS) =>
@@ -66,7 +63,7 @@ const STATUSES = { ok: 200, notFound: 404, unavailable: 503 } as const;
 const machineDocumentLinks = (document: MachineDocument): Readonly<Record<string, string>> => {
   if (document.kind === "twin")
     return document.outcome === "ok" ? { Link: joinLinkHeader([canonicalLink(document.canonical), AI_INDEX_LINK]) } : { Link: AI_INDEX_LINK_HEADER };
-  return optionalHeader("Link", aiIndexLinkHeader(document.contentLocation));
+  return document.contentLocation === AI_INDEX.url ? {} : { Link: AI_INDEX_LINK_HEADER };
 };
 
 // Only successful Twins are indexable; every fallback is no-store and noindex
@@ -86,6 +83,6 @@ export const machineDocumentResponse = (document: MachineDocument) =>
       "Content-Language": SOURCE_LANGUAGE,
       ...machineDocumentLinks(document),
       ...machineDocumentOutcomeHeaders(document),
-      ...optionalHeader("Content-Location", document.contentLocation),
+      ...(document.contentLocation ? { "Content-Location": document.contentLocation } : {}),
     },
   });

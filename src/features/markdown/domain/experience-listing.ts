@@ -7,17 +7,10 @@ import { mdAiIndexEntry, mdLinkedEntry } from "./format";
 // types
 import type { Experience } from "@/features/experience/domain/models";
 
-interface ExperienceListing {
-  readonly title: string;
-  readonly canonical: string;
-  readonly twinUrl: string;
-  readonly summary: string;
-}
-
 // constants
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 
-const experienceListing = (experience: Experience): ExperienceListing => {
+const experienceListing = (experience: Experience) => {
   const reference = experiencePageReference(experience, SOURCE_LOCALIZER);
 
   return {

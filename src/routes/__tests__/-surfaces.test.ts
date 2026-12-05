@@ -9,15 +9,14 @@ import { Route as LegacyExperienceIndexRoute } from "@/routes/exp.index";
 import { absoluteUrl, experiencePath } from "@/domain/urls";
 import { BRANDED_TITLE, HOME_URL } from "@/domain/site";
 import { STATIC_PAGES } from "@/domain/pages";
-import { INDEXABLE_ROBOTS, NEGOTIATED_HTML_CACHE, NOINDEX_FOLLOW } from "@/lib/http";
+import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/lib/http";
 import { HOME_PATH } from "@/domain/constants";
 import { pageHighlights, sampleEducation, samplePortfolio } from "@/testing/fixtures";
 import { initializeTranslations, testTranslate } from "@/testing/translations";
+import { metaContent } from "@/testing/head";
 import type { PageHead } from "@/features/document-head/domain/models";
 import type { MatchChain, RouteStatus } from "@/features/document-head/domain/models";
 
-// Route heads resolve static copy synchronously through the primed dictionary; the root loader
-// primes it in production, so the test primes both languages before calling any head()
 await initializeTranslations();
 
 interface HeadRoute {
@@ -42,17 +41,7 @@ const headOf = async (route: HeadRoute, { loaderData, params = {}, matchStatus =
     { loaderData, status: matchStatus },
   ];
 
-  // Route callbacks receive a large TanStack context; these tests exercise only the fields the
-  // application declared it reads, without mocking the head builders themselves.
-  return (await head({ loaderData, matches, match: { status: matchStatus }, params } as never)) as PageHead;
-};
-
-const metaContent = (head: PageHead, key: "name" | "property", value: string) => {
-  const tag = head.meta.find(
-    (candidate) =>
-      (key === "name" && "name" in candidate && candidate.name === value) || (key === "property" && "property" in candidate && candidate.property === value)
-  );
-  return tag !== undefined && "content" in tag ? tag.content : undefined;
+  return (await head({ loaderData, matches, params } as never)) as PageHead;
 };
 
 it("the index route builds home and detail heads from their respective loader payloads", async () => {
@@ -181,7 +170,7 @@ it("the root route publishes response headers for the language negotiated by its
   } as never);
 
   assert.strictEqual(result?.["Content-Language"], "pl");
-  assert.strictEqual(result?.["Cache-Control"], NEGOTIATED_HTML_CACHE);
+  assert.strictEqual(result?.["Cache-Control"], "private, no-cache");
   assert.strictEqual(result?.Vary, "Cookie, Accept-Language");
   assert.strictEqual(result?.["X-Content-Type-Options"], "nosniff");
   assert.strictEqual(result?.["X-Robots-Tag"], INDEXABLE_ROBOTS);

@@ -3,7 +3,7 @@ import { Effect, Layer } from "effect";
 import { Data } from "@/features/data/services/data";
 import { RequiredDataError } from "@/features/data/domain/required";
 import { AI_INDEX } from "@/domain/links";
-import { NOINDEX_FOLLOW, CACHEABLE_HEADERS } from "@/lib/http";
+import { NOINDEX_FOLLOW } from "@/lib/http";
 import { ROBOTS_TXT } from "@/features/discovery/domain/robots";
 import { buildAiIndex } from "@/features/discovery/domain/ai-index";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
@@ -51,8 +51,9 @@ it.effect("robots.txt is a fresh cacheable document on every read", () => {
       assert.strictEqual(response.headers.get("Content-Type"), "text/plain; charset=utf-8");
       assert.strictEqual(response.headers.get("Content-Language"), SOURCE_LANGUAGE);
       assert.strictEqual(response.headers.get("Content-Location"), "https://www.remiforge.dev/robots.txt");
-      assert.strictEqual(response.headers.get("Cache-Control"), CACHEABLE_HEADERS["Cache-Control"]);
+      assert.strictEqual(response.headers.get("Cache-Control"), "public, max-age=3600, stale-while-revalidate=86400");
       assert.include(response.headers.get("Link") ?? "", AI_INDEX.url);
+      assert.notInclude(response.headers.get("Link") ?? "", "/robots.txt");
       assert.strictEqual(yield* Effect.promise(() => response.text()), ROBOTS_TXT);
     }
   }).pipe(Effect.provide(testLayer(availableData(reads))));
@@ -84,9 +85,15 @@ it.effect("sitemap.xml and llms.txt re-read English source content on every requ
         assert.strictEqual(response.headers.get("Content-Type"), document.contentType);
         assert.strictEqual(response.headers.get("Content-Language"), SOURCE_LANGUAGE);
         assert.strictEqual(response.headers.get("Content-Location"), document.contentLocation);
-        assert.strictEqual(response.headers.get("Cache-Control"), CACHEABLE_HEADERS["Cache-Control"]);
+        assert.strictEqual(response.headers.get("Cache-Control"), "public, max-age=3600, stale-while-revalidate=86400");
         assert.strictEqual(response.headers.get("X-Robots-Tag"), NOINDEX_FOLLOW);
         assert.isNull(response.headers.get("Vary"));
+        if (document.contentLocation === AI_INDEX.url) {
+          assert.isNull(response.headers.get("Link"), "the AI index must not advertise itself");
+        } else {
+          assert.include(response.headers.get("Link") ?? "", AI_INDEX.url);
+          assert.notInclude(response.headers.get("Link") ?? "", document.contentLocation);
+        }
         assert.strictEqual(yield* Effect.promise(() => response.text()), document.build([sampleEmployment]));
       }
     }

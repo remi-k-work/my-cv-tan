@@ -1,6 +1,5 @@
 // services, features, and other libraries
 import { Array, Record, pipe } from "effect";
-import { isDownloadEntry, isPageEntry } from "./entries";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
 import { absoluteUrl } from "@/domain/urls";
 import { aiIndexListing } from "@/features/markdown/domain/experience-listing";
@@ -21,8 +20,9 @@ import {
 import type { ExperienceList } from "@/features/experience/domain/models";
 
 // constants
-import { DISCOVERY_ENTRIES } from "./entries";
 import { CONTENT_SIGNAL } from "@/domain/constants";
+import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
+import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { AI_INDEX } from "@/domain/links";
 import {
   CONTACT_EMAIL,
@@ -68,12 +68,13 @@ const experienceIndexSection = (title: string, experiences: ExperienceList) =>
 const PAGES_SECTION = mdTitledSection(
   "Pages",
   mdBulletList(
-    Array.map(Array.filter(DISCOVERY_ENTRIES, isPageEntry), ({ label, canonical, twinPath, indexSummary }) =>
-      mdAiIndexEntry(label, canonical, absoluteUrl(twinPath), indexSummary)
-    )
+    Array.map(STATIC_PAGE_PATHS, (path) => {
+      const { label, twinPath, indexSummary } = STATIC_PAGES[path];
+      return mdAiIndexEntry(label, absoluteUrl(path), absoluteUrl(twinPath), indexSummary);
+    })
   )
 );
-const OPTIONAL_SECTION = mdTitledSection("Optional", mdDownloadLinks(Array.filter(DISCOVERY_ENTRIES, isDownloadEntry)));
+const OPTIONAL_SECTION = mdTitledSection("Optional", mdDownloadLinks(DOWNLOADABLE_DOCUMENTS));
 
 // Builds the concise AI index published at llms.txt
 export const buildAiIndex = (experienceList: ExperienceList) => {

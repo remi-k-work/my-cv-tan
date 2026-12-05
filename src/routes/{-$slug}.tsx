@@ -30,11 +30,10 @@ import { STATIC_PAGES } from "@/domain/pages";
 export const Route = createFileRoute("/{-$slug}")({
   notFoundComponent: NotFoundPage,
   loader: ({ params, abortController }) => loaderIndex(Option.fromNullishOr(params.slug), abortController.signal),
-  head: ({ loaderData, matches, match, params }) =>
+  head: ({ loaderData, matches, params }) =>
     runRouteHead({
       loaderData,
       matches,
-      matchStatus: match.status,
       pagePath: params.slug ? experiencePath(params.slug) : HOME_PATH,
       build: (data, localizer) => {
         if (data.type === "experience") return experienceHead({ experience: data.experience, ...localizer });

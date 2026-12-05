@@ -27,7 +27,6 @@ export type MatchChain = ReadonlyArray<{ readonly loaderData?: unknown; readonly
 export interface RouteHeadSpec<TData> {
   readonly loaderData: TData;
   readonly matches: MatchChain;
-  readonly matchStatus: RouteStatus;
   readonly pagePath: string;
   readonly build: (loaderData: NonNullable<TData>, localizer: Localizer) => PageHead;
 }

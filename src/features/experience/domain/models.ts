@@ -20,13 +20,13 @@ export interface ExperiencePageIdentity extends ExperiencePageReference {
 
 // constants
 import { HOME_PATH } from "@/domain/constants";
-import { STATIC_PAGES } from "@/domain/pages";
+import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 
 // The grammar rejects every dotted asset, download, machine document, and the `.md` suffix; only
 // the dotless root names need an explicit reservation
 const RESERVED_ROOT_SLUGS = new Set(
   [
-    ...Object.keys(STATIC_PAGES).map((path) => path.replace(/^\//, "")),
+    ...STATIC_PAGE_PATHS.map((path) => path.replace(/^\//, "")),
     STATIC_PAGES[HOME_PATH].twinPath.replace(/^\//, "").replace(/\.md$/, ""),
     "exp", // legacy redirect prefix
   ].filter(Boolean)

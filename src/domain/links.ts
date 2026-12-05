@@ -32,7 +32,6 @@ const linkHeader = ({ href, rel, type, title }: LinkTag) =>
 
 export const joinLinkHeader = (links: ReadonlyArray<LinkTag>) => Array.join(Array.map(links, linkHeader), ", ");
 export const canonicalLink = (href: string): LinkTag => ({ rel: "canonical", href });
-export const authorLink = (href: string): LinkTag => ({ rel: "author", href });
 
 // Every HTML page advertises the single English Twin, whatever language the page serves
 // hreflang belongs on distinct localized HTML URLs, not on this alternate media type
@@ -47,8 +46,5 @@ export const SITEMAP_LINK = { rel: "sitemap", href: SITEMAP_URL } as const;
 // One declaration feeds HTML links, HTTP headers and Twin navigation
 export const AI_INDEX_LINK: LinkTag = { rel: "describedby", type: "text/plain", title: AI_INDEX.name, href: AI_INDEX.url };
 export const AI_INDEX_LINK_HEADER = joinLinkHeader([AI_INDEX_LINK]);
-
-// The AI index is the only discovery relation, so it advertises no link when serving itself
-export const aiIndexLinkHeader = (selfUrl: string) => (selfUrl === AI_INDEX.url ? "" : AI_INDEX_LINK_HEADER);
 
 export const ME_LINKS: ReadonlyArray<LinkTag> = Array.map(SOCIAL_LINKS, (href) => ({ rel: "me", href }));

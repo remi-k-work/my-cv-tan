@@ -2,11 +2,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 // services, features, and other libraries
-import { machineHandlers } from "@/lib/server-route.server";
+import { machineDocumentHandlers } from "@/lib/machine-document-route.server";
 import { DiscoveryDocuments } from "@/features/discovery/services/discovery-documents";
 
 export const Route = createFileRoute("/llms.txt")({
   server: {
-    handlers: machineHandlers(() => DiscoveryDocuments.use((documents) => documents.aiIndex)),
+    handlers: machineDocumentHandlers(() => DiscoveryDocuments.use((documents) => documents.aiIndex)),
   },
 });

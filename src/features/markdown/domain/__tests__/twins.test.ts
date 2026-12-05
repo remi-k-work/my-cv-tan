@@ -1,10 +1,9 @@
 import { assert, it } from "@effect/vitest";
-import { Record } from "effect";
 import { buildContactTwin, buildEducationTwin, buildExperienceTwin, buildHomeTwin, NOT_FOUND_TWIN, twinDocument } from "../twins";
 import { escapeMd } from "../format";
 import { experiencePageIdentity } from "@/features/experience/domain/page-identity";
 import { BRANDED_TITLE, NOT_FOUND_COPY } from "@/domain/site";
-import { STATIC_PAGES } from "@/domain/pages";
+import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { CONTACT_EMAIL } from "@/domain/site";
 import { contactTwin, sampleEmployment } from "@/testing/fixtures";
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
@@ -34,11 +33,9 @@ it("each static twin publishes the shared English frame with its own authored co
     assert.include(twin, `description: "${copy.description}"`, `${path} description`);
     assert.include(twin, `author: "Remi Forge"`, `${path} author`);
     assert.include(twin, `type: "${type}"`, `${path} type`);
-    // Twins stay UI-chrome free and carry no crawler instructions of their own
     assert.notInclude(twin, "Cite the canonical HTML URL");
     assert.notInclude(twin.toLowerCase(), "<html");
     assert.notInclude(twin.toLowerCase(), "<footer");
-    // One H1 per document, and the document declares its own section shape
     assert.strictEqual((twin.match(/^# /gm) ?? []).length, headings, `${path} heading count`);
     assert.strictEqual((twin.match(/^## /gm) ?? []).length, sections, `${path} section count`);
   }
@@ -63,11 +60,9 @@ it("the home twin's two experience listings are one split: every experience exac
 
     assert.include(own, twin, `${slug} is listed under its own kind`);
     assert.notInclude(other, twin, `${slug} is not filed under the other kind`);
-    // Exactly once in the whole document: the sibling index and the escape links never repeat it
     assert.strictEqual(md.split(twin).length - 1, 1, `${slug} is advertised exactly once`);
   }
 
-  // And nothing else: the two listings publish the whole list, so no section grew a third kind
   const listed = [...employment.matchAll(/]\((https:\/\/[^)]+)\)/g), ...projects.matchAll(/]\((https:\/\/[^)]+)\)/g)].map(([, href]) => href);
   assert.deepStrictEqual(
     listed,
@@ -86,10 +81,8 @@ it("the education twin nests each school one level below its own section", () =>
   assert.include(md, "## Education");
   assert.include(md, "### Example School");
   assert.include(md, "### Second School");
-  // The heading level is the only thing that changed: the facts and prose stay in the section
   assert.include(md, "- Years: 2020");
   assert.include(md, "Studied interaction design.");
-  // One H1 per document, and the school entries sit strictly below the document's own sections
   assert.strictEqual((md.match(/^# /gm) ?? []).length, 1);
   assert.isTrue((md.match(/^## /gm) ?? []).length >= 3); // Education, Documents, Related documents
   assert.strictEqual((md.match(/^### /gm) ?? []).length, 2);
@@ -111,7 +104,7 @@ it("the contact twin publishes its channels", () => {
 });
 
 it("every static twin enumerates its siblings and the AI index from the one declaration", () => {
-  const staticPaths = Record.keys(STATIC_PAGES);
+  const staticPaths = STATIC_PAGE_PATHS;
   const staticTwin = (path: StaticPagePath) =>
     twinDocument(
       {
@@ -120,29 +113,22 @@ it("every static twin enumerates its siblings and the AI index from the one decl
         [CONTACT_PATH]: buildContactTwin(),
       }[path]
     );
-  // The Related documents section is the document's last, so everything after its heading is it
   const relatedOf = (document: string) => document.split("## Related documents\n")[1] ?? "";
 
   for (const path of staticPaths) {
     const links = relatedOf(staticTwin(path));
 
-    // Every other static page plus the AI index — nothing else, exactly once each
     assert.strictEqual((links.match(/^- \[/gm) ?? []).length, staticPaths.length - 1 + 1, `${path} sibling count`);
     assert.include(links, "[llms.txt](https://www.remiforge.dev/llms.txt)");
-    // No twin advertises itself, and every sibling is named
     assert.notInclude(links, STATIC_PAGES[path].twinPath);
     for (const sibling of staticPaths.filter((other) => other !== path)) {
       assert.include(links, STATIC_PAGES[sibling].twinPath);
     }
   }
 });
-
-// --- The experience detail twin ---
-
 it("the experience twin renders frontmatter, H1, skills and links without repeated crawler instructions", () => {
   const md = twinDocument(buildExperienceTwin(experiencePageIdentity(sampleEmployment, SOURCE_LOCALIZER)));
   assert.include(md, `canonical: "https://www.remiforge.dev/sample-role"`);
-  // author mirrors the HTML author meta on every twin
   assert.include(md, `author: "Remi Forge"`);
   assert.include(md, `# Full-Stack Developer at Sample Co`);
   assert.include(md, `- TypeScript`);
@@ -150,7 +136,6 @@ it("the experience twin renders frontmatter, H1, skills and links without repeat
   assert.include(md, `https://github.com/example/repo`);
   assert.include(md, `lang: "en"`);
   assert.include(md, `type: "work-experience"`);
-  // Discrete frontmatter facts stay queryable without parsing the title or body
   assert.include(md, `role: "Full-Stack Developer"`);
   assert.include(md, `company: "Sample Co"`);
   assert.include(md, `repository: "https://github.com/example/repo"`);
@@ -160,15 +145,11 @@ it("the experience twin renders frontmatter, H1, skills and links without repeat
   assert.include(md, `image_width: "1600"`);
   assert.include(md, `image_height: "900"`);
   assert.notInclude(md, "Cite the canonical HTML URL");
-  // Twins stay UI-chrome free: no navs, footers, or scripts ever reach the Markdown surface
   assert.notInclude(md.toLowerCase(), "<html");
   assert.notInclude(md.toLowerCase(), "<nav");
   assert.notInclude(md.toLowerCase(), "<footer");
-  // Body prose must be escaped (frontmatter is YAML-quoted, so raw chars are fine there): the
-  // inline constructors are neutralized, while markers that only bind at a line start survive
   assert.include(md, "\\*\\*care\\*\\*");
   assert.include(md, "and #hashtags.");
-  // One H1 per document, flat H2 hierarchy: an AI parser reads the shape without visual context
   assert.strictEqual((md.match(/^# /gm) ?? []).length, 1);
   assert.isTrue((md.match(/^## /gm) ?? []).length >= 4);
   assert.strictEqual((md.match(/^### /gm) ?? []).length, 0);
@@ -195,7 +176,6 @@ it("experience link builders drop destinations that are not http(s) URLs", () =>
   assert.notInclude(md, "ftp://");
   assert.notInclude(md, "repository:");
   assert.notInclude(md, "live:");
-  // Every link dropped: the section itself disappears instead of rendering an empty shell
   assert.notInclude(md, "## Links");
 });
 
@@ -212,9 +192,7 @@ it("authored prose beginning with an indent cannot revive the marker its indent 
   const twin = buildExperienceTwin(experiencePageIdentity({ ...sampleEmployment, txt: "    # Injected heading\n\n    - forged bullet" }, SOURCE_LOCALIZER));
 
   assert.include(twin.body, "\\# Injected heading");
-  // One H1 per document: the forged heading is neutralized, not merely re-indented
   assert.strictEqual((twin.body.match(/^# /gm) ?? []).length, 1);
-  // The later block keeps its indent, and so the code block the author actually wrote
   assert.strictEqual(escapeMd("para\n\n    # indented heading"), "para\n\n    # indented heading");
 });
 

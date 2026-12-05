@@ -33,7 +33,7 @@ export interface Twin {
 }
 
 // constants
-import { STATIC_PAGES } from "@/domain/pages";
+import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
@@ -89,7 +89,7 @@ const AI_INDEX_LINK = mdLink(AI_INDEX.name, AI_INDEX.url);
 const twinIndexLinks = (pagePath: StaticPagePath) =>
   mdBulletList([
     ...Array.map(
-      Array.filter(Record.keys(STATIC_PAGES), (path) => path !== pagePath),
+      Array.filter(STATIC_PAGE_PATHS, (path) => path !== pagePath),
       staticTwinLink
     ),
     AI_INDEX_LINK,

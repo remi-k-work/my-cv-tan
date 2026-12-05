@@ -1,7 +1,7 @@
 // services, features, and other libraries
-import { authorLink, canonicalLink } from "@/domain/links";
+import { canonicalLink } from "@/domain/links";
 import { absoluteUrl } from "@/domain/urls";
-import { isIndexableMatchChain, isNotFoundMatch } from "./helpers";
+import { hasNotFoundMatch, isIndexableMatchChain } from "./matches";
 
 // types
 import type { LinkTag } from "@/domain/links";
@@ -30,7 +30,7 @@ const ROOT_META: ReadonlyArray<MetaTag> = [
 const ROOT_LINKS: ReadonlyArray<LinkTag> = [
   { rel: "icon", href: "/icon.svg", type: "image/svg+xml" },
   { rel: "apple-touch-icon", href: AVATAR.src },
-  authorLink(AUTHOR_URL),
+  { rel: "author", href: AUTHOR_URL },
   SITEMAP_LINK,
   ...ME_LINKS,
   AI_INDEX_LINK,
@@ -54,13 +54,13 @@ export const notFoundHead = (localizer: Localizer): PageHead => {
 };
 
 export const rootHead = (matches: MatchChain, localizer: Localizer): PageHead => ({
-  meta: [...SHELL_META, ...(matches.some(isNotFoundMatch) ? notFoundHead(localizer).meta : ROOT_META)],
+  meta: [...SHELL_META, ...(hasNotFoundMatch(matches) ? notFoundHead(localizer).meta : ROOT_META)],
   links: [...ROOT_LINKS],
   scripts: [],
 });
 
-export const routeHead = <TData>({ loaderData, matches, matchStatus, pagePath, build }: RouteHeadSpec<TData>, localizer: Localizer): PageHead => {
-  if (matchStatus === "notFound" || matches.some(isNotFoundMatch)) return { meta: [], links: [], scripts: [] };
+export const routeHead = <TData>({ loaderData, matches, pagePath, build }: RouteHeadSpec<TData>, localizer: Localizer): PageHead => {
+  if (hasNotFoundMatch(matches)) return { meta: [], links: [], scripts: [] };
   if (!isIndexableMatchChain(matches) || loaderData === null || loaderData === undefined) return unavailableHead(pagePath, localizer);
 
   return build(loaderData, localizer);

@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Predicate, Record } from "effect";
+import { Array, Predicate } from "effect";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
@@ -41,9 +41,6 @@ import {
 } from "@/domain/site";
 import { STATIC_PAGES } from "@/domain/pages";
 
-// Strip undefined properties so JSON-LD nodes never publish unset optional keys
-export const definedNode = <T extends JsonLdObject>(node: T): JsonLdNode => Record.filter(node, Predicate.isNotUndefined);
-
 // The address is protocol data: locality and country code stay as authored
 const POSTAL_ADDRESS = { "@type": "PostalAddress", addressLocality: HOME_LOCALITY, addressCountry: HOME_COUNTRY } as const;
 
@@ -79,7 +76,7 @@ export const experienceNode = ({ kind, id, url, role, description, language, key
         member: { "@id": PERSON_ID },
         mainEntityOfPage: { "@id": url },
       }
-    : definedNode({
+    : {
         "@type": Predicate.isUndefined(repository) ? "CreativeWork" : "SoftwareSourceCode",
         "@id": id,
         name: role,
@@ -92,7 +89,7 @@ export const experienceNode = ({ kind, id, url, role, description, language, key
         publisher: { "@id": PUBLISHER_ID },
         keywords: Array.join(keywords, ", "),
         codeRepository: repository,
-      });
+      };
 
 // Extends the site Person without allowing edge data to redirect the shared entity's identity
 export const personEdge = (fields: JsonLdObject): JsonLdNode => ({ ...fields, "@type": "Person", "@id": PERSON_ID });

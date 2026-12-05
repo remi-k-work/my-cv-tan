@@ -20,11 +20,10 @@ import { STATIC_PAGES } from "@/domain/pages";
 
 export const Route = createFileRoute("/education")({
   loader: ({ abortController }) => loaderEducation(abortController.signal),
-  head: ({ loaderData, matches, match }) =>
+  head: ({ loaderData, matches }) =>
     runRouteHead({
       loaderData,
       matches,
-      matchStatus: match.status,
       pagePath: EDUCATION_PATH,
       build: (data, localizer) => educationHead({ educationList: data.educationList, ...localizer }),
     }),

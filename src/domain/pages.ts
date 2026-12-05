@@ -68,6 +68,8 @@ export const STATIC_PAGES = {
   },
 } as const satisfies Record<StaticPagePath, StaticPageSettings>;
 
+export const STATIC_PAGE_PATHS: ReadonlyArray<StaticPagePath> = Record.keys(STATIC_PAGES);
+
 export const staticPage = (pagePath: StaticPagePath, localizer: Localizer): StaticPageProjection => {
   const { twinPath, type, copy } = STATIC_PAGES[pagePath];
   const { heading, lead, title, description } = copy;

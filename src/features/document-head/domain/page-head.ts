@@ -23,8 +23,7 @@ interface SocialImage extends ImageFacts {
 
 interface SocialCard extends PageIdentity {
   readonly image: SocialImage;
-  readonly ogType?: "website" | "article";
-  readonly articleSection?: Experience["kind"];
+  readonly article?: Experience["kind"];
 }
 
 interface PageHeadInput {
@@ -45,13 +44,13 @@ const GLOBAL_SOCIAL_IMAGE_ALT = msg("Portfolio collage showing web development s
 
 const globalSocialImage = (translate: Translate): SocialImage => ({ ...GLOBAL_SOCIAL_IMAGE, alt: translate(GLOBAL_SOCIAL_IMAGE_ALT) });
 
-const articleMeta = (articleSection: SocialCard["articleSection"]): ReadonlyArray<MetaTag> => [
+const articleMeta = (section: Experience["kind"]): ReadonlyArray<MetaTag> => [
   { property: "article:author", content: AUTHOR_URL },
   { property: "article:publisher", content: PUBLISHER_URL },
-  ...(articleSection ? [{ property: "article:section", content: articleSection }] : []),
+  { property: "article:section", content: section },
 ];
 
-const socialCardMeta = ({ title, description, canonical, image, language, ogType = "website", articleSection }: SocialCard): ReadonlyArray<MetaTag> => [
+const socialCardMeta = ({ title, description, canonical, image, language, article }: SocialCard): ReadonlyArray<MetaTag> => [
   { property: "og:title", content: title },
   { property: "og:description", content: description },
   { property: "og:image", content: image.src },
@@ -59,7 +58,7 @@ const socialCardMeta = ({ title, description, canonical, image, language, ogType
   { property: "og:image:type", content: image.mime },
   { property: "og:image:width", content: `${image.width}` },
   { property: "og:image:height", content: `${image.height}` },
-  { property: "og:type", content: ogType },
+  { property: "og:type", content: article ? "article" : "website" },
   { property: "og:url", content: canonical },
   { property: "og:site_name", content: SITE_NAME },
   { property: "og:locale", content: OPEN_GRAPH_LOCALES[language] },
@@ -68,7 +67,7 @@ const socialCardMeta = ({ title, description, canonical, image, language, ogType
     Array.filter((candidate) => candidate !== language),
     Array.map((candidate) => ({ property: "og:locale:alternate", content: OPEN_GRAPH_LOCALES[candidate] }))
   ),
-  ...(ogType === "article" ? articleMeta(articleSection) : []),
+  ...(article ? articleMeta(article) : []),
   { name: "twitter:card", content: "summary_large_image" },
   { name: "twitter:title", content: title },
   { name: "twitter:description", content: description },
@@ -94,8 +93,7 @@ export const experienceHead = (input: Localized<{ readonly experience: Experienc
     card: {
       ...identity,
       image: { ...identity.screenshot, alt: experienceImageAlt(identity.title, input) },
-      ogType: "article",
-      articleSection: identity.experience.kind,
+      article: identity.experience.kind,
     },
     twinPath: identity.twinPath,
     graph: experienceGraph({ ...identity, translate: input.translate }),

@@ -4,10 +4,13 @@ import { createServerEntry, getResponseHeader, setCookie } from "@tanstack/react
 // services, features, and other libraries
 import { assert, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { machineHandlers } from "../server-route.server";
+import { machineDocumentHandlers } from "../machine-document-route.server";
 
-const cookieStateAfter = async (document: Parameters<typeof machineHandlers>[0] = () => Effect.sync(() => new Response("document")), signal?: AbortSignal) => {
-  const { GET: route } = machineHandlers(document);
+const cookieStateAfter = async (
+  document: Parameters<typeof machineDocumentHandlers>[0] = () => Effect.sync(() => new Response("document")),
+  signal?: AbortSignal
+) => {
+  const { GET: route } = machineDocumentHandlers(document);
   const entry = createServerEntry({
     fetch: async (request) => {
       setCookie("locale", "pl");
@@ -25,7 +28,7 @@ const cookieStateAfter = async (document: Parameters<typeof machineHandlers>[0] 
 };
 
 it("GET and HEAD share one handler, and HEAD preserves GET metadata without transferring the body", async () => {
-  const handlers = machineHandlers(() => Effect.sync(() => new Response("document", { status: 200, headers: { "Content-Language": "en" } })));
+  const handlers = machineDocumentHandlers(() => Effect.sync(() => new Response("document", { status: 200, headers: { "Content-Language": "en" } })));
   const getResponse = await handlers.GET({ request: new Request("https://www.remiforge.dev/robots.txt") });
   const headResponse = await handlers.HEAD({ request: new Request("https://www.remiforge.dev/robots.txt", { method: "HEAD" }) });
 

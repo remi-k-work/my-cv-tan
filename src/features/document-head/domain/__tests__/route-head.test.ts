@@ -2,7 +2,7 @@ import { assert, it } from "@effect/vitest";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/lib/http";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { notFoundHead, rootHead, routeHead, unavailableHead } from "../route-head";
-import { headLanguage, headRobots } from "../helpers";
+import { headLanguage, headRobots } from "../matches";
 import type { PageHead } from "../models";
 import { BRANDED_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, UNAVAILABLE_COPY } from "@/domain/site";
 
@@ -42,30 +42,27 @@ it("rootHead defaults to noindex, handles not-found markers, and returns fresh a
 
 it("routeHead fails closed on unresolved/error chains, delegates 404s to root, and matches headRobots", () => {
   const failingChains = [
-    { loaderData: undefined, matches: [] as const, matchStatus: "success" as const, pagePath: "/contact", language: "en" as const },
+    { loaderData: undefined, matches: [] as const, pagePath: "/contact", language: "en" as const },
     {
       loaderData: null,
       matches: [{ loaderData: { language: "pl" }, status: "success" }] as const,
-      matchStatus: "success" as const,
       pagePath: "/missing",
       language: "pl" as const,
     },
     {
       loaderData: { stale: "data" },
       matches: [{ loaderData: { language: "pl" }, status: "success" }, { status: "pending" }] as const,
-      matchStatus: "pending" as const,
       pagePath: "/contact",
       language: "pl" as const,
     },
   ];
 
-  for (const { loaderData, matches, matchStatus, pagePath, language } of failingChains) {
+  for (const { loaderData, matches, pagePath, language } of failingChains) {
     let builderCalled = false;
     const head = routeHead(
       {
         loaderData,
         matches,
-        matchStatus,
         pagePath,
         build: () => {
           builderCalled = true;
@@ -84,7 +81,6 @@ it("routeHead fails closed on unresolved/error chains, delegates 404s to root, a
     {
       loaderData: { stale: "data" },
       matches: [{ loaderData: { language: "pl" }, status: "success" }, { status: "notFound" }],
-      matchStatus: "notFound",
       pagePath: "/missing",
       build: () => pageHeadFromInput("Stale", "pl"),
     },
@@ -94,14 +90,12 @@ it("routeHead fails closed on unresolved/error chains, delegates 404s to root, a
 
   const scenarios = [
     {
-      matchStatus: "success",
       matches: [
         { loaderData: { language: "pl" }, status: "success" },
         { loaderData: { title: "Ok" }, status: "success" },
       ],
     },
     {
-      matchStatus: "error",
       matches: [
         { loaderData: { language: "pl" }, status: "success" },
         { loaderData: { title: "Stale" }, status: "error" },
@@ -109,9 +103,9 @@ it("routeHead fails closed on unresolved/error chains, delegates 404s to root, a
     },
   ] as const;
 
-  for (const { matches, matchStatus } of scenarios) {
+  for (const { matches } of scenarios) {
     const head = routeHead(
-      { loaderData: { title: "Ok" }, matches, matchStatus, pagePath: "/contact", build: (data) => pageHeadFromInput(data.title, "pl") },
+      { loaderData: { title: "Ok" }, matches, pagePath: "/contact", build: (data) => pageHeadFromInput(data.title, "pl") },
       testLocalizer("pl")
     );
     const robots = head.meta.find((tag) => "name" in tag && tag.name === "robots");

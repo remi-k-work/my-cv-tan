@@ -1,5 +1,4 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Record } from "effect";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, sep } from "node:path";
 import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/domain/page-head";
@@ -12,7 +11,7 @@ import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import { experienceHeadline } from "@/features/experience/domain/helpers";
 import { experiencePageIdentity } from "@/features/experience/domain/page-identity";
-import { STATIC_PAGES, staticPage } from "@/domain/pages";
+import { STATIC_PAGES, STATIC_PAGE_PATHS, staticPage } from "@/domain/pages";
 import { AI_INDEX, SITEMAP_URL } from "@/domain/links";
 import { absoluteUrl } from "@/domain/urls";
 import { SOURCE_LANGUAGE } from "@/domain/language";
@@ -22,15 +21,9 @@ import type { StaticPagePath } from "@/domain/models";
 import type { PageHead } from "@/features/document-head/domain/models";
 import type { MachineDocument } from "@/lib/http";
 
-// The dictionary is primed exactly as a request primes it before any synchronous head runs
 await initializeTranslations();
 
-// One distinctive English phrase from each identity source that must never survive onto a Polish
-// surface: the job title and a `knowsAbout` topic (site-wide), the person description and the place
-// name. Each is specific enough that data (a project title, a school name) cannot trip the check
 const ENGLISH_SENTINELS = ["Web Developer", "Web Development", "Passionate, self-taught", "Rzeszów, Poland"] as const;
-
-// Their Polish counterparts, which must appear instead on every localized head
 const POLISH_SENTINELS = ["Programista Stron Internetowych", "Tworzenie Stron Internetowych", "Rzeszów, Polska"] as const;
 
 const plHeads: Readonly<Record<StaticPagePath, PageHead>> = {
@@ -39,8 +32,6 @@ const plHeads: Readonly<Record<StaticPagePath, PageHead>> = {
   "/contact": contactHead({ ...testLocalizer("pl") }),
 };
 
-// Production modules only: a feature's own tests may translate freely, because comparing languages
-// is what they are for. The scan walks the source tree itself rather than trusting type checks.
 const productionSourcesIn = (dir: string): ReadonlyArray<{ readonly path: string; readonly source: string }> => {
   const walk = (current: string): ReadonlyArray<{ readonly path: string; readonly source: string }> =>
     readdirSync(current, { withFileTypes: true }).flatMap((entry) => {
@@ -57,8 +48,6 @@ const productionSources = (feature: string) => productionSourcesIn(join(process.
 
 describe("a Polish document is Polish all the way through", () => {
   it("the sentinels are real: they do appear when the language is English", () => {
-    // Guards the checks below from going vacuous if an identity source is renamed: the same head in
-    // English must carry every English sentinel and none of the Polish ones
     const english = JSON.stringify(homeHead({ experienceList: [], ...testLocalizer("en") }));
 
     for (const sentinel of ENGLISH_SENTINELS) assert.include(english, sentinel);
@@ -80,13 +69,10 @@ describe("a Polish document is Polish all the way through", () => {
 
     for (const sentinel of ENGLISH_SENTINELS) assert.notInclude(serialized, sentinel);
     for (const sentinel of POLISH_SENTINELS) assert.include(serialized, sentinel);
-    // The role and company are data, not site copy: the head publishes them exactly as stored
     assert.include(serialized, sampleEmployment.role);
   });
 
   it("interpolated experience copy resolves through the dictionary in both languages", () => {
-    // The headline and image alt carry authored data inside a dictionary sentence. Both languages
-    // must render the sentence, interpolate the data, and never leak the raw `{placeholder}` template
     const en = JSON.stringify(experienceHead({ experience: samplePortfolio, ...testLocalizer("en") }));
     const pl = JSON.stringify(experienceHead({ experience: samplePortfolio, ...testLocalizer("pl") }));
 
@@ -110,9 +96,9 @@ describe("Machine documents stay English", () => {
       "/education": twinDocument(buildEducationTwin([])),
       "/contact": twinDocument(buildContactTwin()),
     };
-    const polishLabels = Record.keys(STATIC_PAGES).map((path) => testTranslate("pl")(STATIC_PAGES[path].label));
+    const polishLabels = STATIC_PAGE_PATHS.map((path) => testTranslate("pl")(STATIC_PAGES[path].label));
 
-    for (const path of Record.keys(STATIC_PAGES)) {
+    for (const path of STATIC_PAGE_PATHS) {
       const twin = twins[path];
       const source = staticPage(path, SOURCE_LOCALIZER);
       const polish = testTranslate("pl")(STATIC_PAGES[path].copy.heading);
@@ -162,16 +148,12 @@ describe("Machine documents stay English", () => {
     for (const cell of Object.values(cellsByKind).flat()) {
       const response = machineDocumentResponse(cell);
       const cellName = `${cell.kind}/${cell.outcome}`;
-
-      // The literal, not SOURCE_LANGUAGE: the guarantee is English, so a constant drift must fail
       assert.strictEqual(response.headers.get("Content-Language"), "en", cellName);
-      // The bytes are identical for every visitor, so a cache must not key them on a locale header
       assert.isNull(response.headers.get("Vary"), cellName);
     }
   });
 
   it("an HTML document alone negotiates the visitor's language", () => {
-    // The contrast that gives the previous assertion meaning: only the localized surface varies
     const headers = negotiatedHtmlHeaders("pl");
 
     assert.strictEqual(headers["Content-Language"], "pl");
@@ -179,9 +161,6 @@ describe("Machine documents stay English", () => {
   });
 
   it("the English-only features never call the translator", () => {
-    // A translator call in `markdown` or `discovery` would register English-only copy in the
-    // dictionary and start re-localizing a machine surface. Nothing else can see a call that does
-    // not exist yet, so this rule is enforced against the source rather than the output
     const translatorCall = [/\bmsg\s*\(/u, /\btranslate(?:For)?\s*\(/u, /\buseGT\s*\(/u, /\buseMessages\s*\(/u];
 
     for (const feature of ["markdown", "discovery"]) {

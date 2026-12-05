@@ -46,6 +46,3 @@ export const slugFromTwinUrl = (url: string) =>
     // The shared codec is the exact inverse of experiencePath, so encoded slugs round-trip
     Option.flatMap(decodeExperienceSlug)
   );
-
-// Names a URL by its pathname for a log line, without trusting the URL to parse
-export const urlPathname = (url: string) => Option.getOrUndefined(decodeUrlOption(url))?.pathname ?? url;

@@ -1,6 +1,5 @@
 // services, features, and other libraries
-import { Array, HashMap, Option, Predicate, String, pipe } from "effect";
-import { definedNode } from "./nodes";
+import { Array, HashMap, Option, Predicate, Record, String, pipe } from "effect";
 
 // types
 import type { JsonLdNode, JsonLdObject, JsonLdScript } from "./models";
@@ -18,17 +17,15 @@ const jsonLdScript = (data: JsonLdObject): JsonLdScript => ({
   children: pipe(JSON.stringify(data), String.replaceAll(/</g, "\\u003C")),
 });
 
-// Typing the empty accumulator separately is what an inline literal could only express with a cast
 const emptyMergeState: MergeState = { order: [], nodes: HashMap.empty<NodeKey, JsonLdNode>() };
 
-// Merges nodes by @id, preserving first-occurrence order and letting subsequent defined fields override
+// Serialization owns unset-field cleanup, merging, first-occurrence order, and safe HTML embedding
 const mergeNodes = (nodes: ReadonlyArray<JsonLdNode>): ReadonlyArray<JsonLdNode> => {
   const { order, nodes: merged } = Array.reduce(nodes, emptyMergeState, (state, node, index) => {
-    const defined = definedNode(node);
+    const defined = Record.filter(node, Predicate.isNotUndefined);
     const id = defined["@id"];
-
-    // Anonymous nodes key by position so they never fold into an earlier entity's slot
     const key: NodeKey = Predicate.isString(id) ? id : index;
+
     return Option.match(HashMap.get(state.nodes, key), {
       onNone: () => ({
         order: Array.append(state.order, key),
@@ -41,7 +38,6 @@ const mergeNodes = (nodes: ReadonlyArray<JsonLdNode>): ReadonlyArray<JsonLdNode>
     });
   });
 
-  // Every key was inserted before it was recorded, so this reads the merged nodes in first-seen order
   return Array.getSomes(Array.map(order, (key) => HashMap.get(merged, key)));
 };
 

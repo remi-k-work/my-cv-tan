@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { Option } from "effect";
-import { absoluteUrl, experiencePath, experienceTwinPath, httpUrlOption, slugFromTwinUrl, urlPathname, validatedHref } from "@/domain/urls";
+import { absoluteUrl, experiencePath, experienceTwinPath, httpUrlOption, slugFromTwinUrl, validatedHref } from "@/domain/urls";
 
 it("httpUrlOption publishes only parseable http(s) destinations", () => {
   assert.deepStrictEqual(httpUrlOption("https://github.com/example/repo"), Option.some("https://github.com/example/repo"));
@@ -46,9 +46,4 @@ it("a published twin route parses back to the very slug it was built from", () =
   for (const slug of ["benefit-finance", "my project", "résumé & more", "role (senior)", "C# .NET", "a/b"]) {
     assert.deepStrictEqual(slugFromTwinUrl(absoluteUrl(experienceTwinPath(slug))), Option.some(slug), `${slug} twin route`);
   }
-});
-
-it("urlPathname names a route by its pathname and tolerates an unparseable URL", () => {
-  assert.strictEqual(urlPathname("https://www.remiforge.dev/benefit-finance.md?lang=pl"), "/benefit-finance.md");
-  assert.strictEqual(urlPathname("not a URL"), "not a URL");
 });

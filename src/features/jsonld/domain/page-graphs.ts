@@ -4,7 +4,7 @@ import { msg } from "gt-i18n";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
 import { experiencePageReference, experienceKeywords, experienceLinks } from "@/features/experience/domain/page-identity";
 import { inlineText } from "@/domain/helpers";
-import { breadcrumb, definedNode, experienceNode, imageObject, personEdge } from "./nodes";
+import { breadcrumb, experienceNode, imageObject, personEdge } from "./nodes";
 
 // types
 import type { Localized, PageIdentity, Localizer } from "@/domain/models";
@@ -46,7 +46,7 @@ const pageGraph = ({
   hasPart,
   relatedLinks,
 }: PageGraphInput): JsonLdNodes => [
-  definedNode({
+  {
     "@type": type,
     "@id": canonical,
     url: canonical,
@@ -59,7 +59,7 @@ const pageGraph = ({
     primaryImageOfPage,
     hasPart: nonEmptyOrUndefined(hasPart),
     relatedLink: nonEmptyOrUndefined(relatedLinks),
-  }),
+  },
   ...(trail ? [breadcrumb(translate, canonical, title)] : []),
 ];
 

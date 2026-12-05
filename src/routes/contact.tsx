@@ -20,11 +20,10 @@ import { STATIC_PAGES } from "@/domain/pages";
 
 export const Route = createFileRoute("/contact")({
   loader: ({ abortController }) => loaderContact(abortController.signal),
-  head: ({ loaderData, matches, match }) =>
+  head: ({ loaderData, matches }) =>
     runRouteHead({
       loaderData,
       matches,
-      matchStatus: match.status,
       pagePath: CONTACT_PATH,
       build: (_data, localizer) => contactHead(localizer),
     }),
