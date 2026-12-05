@@ -83,7 +83,7 @@ it("the index route builds home and detail heads from their respective loader pa
     home.links.find(({ rel }) => rel === "canonical"),
     { rel: "canonical", href: HOME_URL }
   );
-  assert.include(JSON.stringify(home.meta), JSON.stringify({ title: BRANDED_TITLE(testTranslate("pl")(STATIC_PAGES[HOME_PATH].copy.title)) }));
+  assert.include(JSON.stringify(home.meta), JSON.stringify({ title: BRANDED_TITLE(testTranslate("pl")(STATIC_PAGES[HOME_PATH].title)) }));
 
   const detail = await headOf(IndexRoute, {
     loaderData: { type: "experience", experience: samplePortfolio },
@@ -184,7 +184,7 @@ it("route heads fall back to English when the root locale is unsupported", async
 
   assert.strictEqual(metaContent(head, "property", "og:locale"), "en_US");
   assert.strictEqual(metaContent(head, "property", "og:locale:alternate"), "pl_PL");
-  assert.strictEqual(metaContent(head, "name", "description"), STATIC_PAGES["/contact"].copy.description);
+  assert.strictEqual(metaContent(head, "name", "description"), STATIC_PAGES["/contact"].description);
 });
 
 it("legacy experience routes permanently redirect to the canonical home URL", () => {

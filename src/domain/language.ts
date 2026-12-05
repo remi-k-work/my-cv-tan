@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Option, Schema } from "effect";
+import { Array, flow, Option, Schema, String } from "effect";
 
 // types
 export type SiteLanguage = typeof SiteLanguage.Type;
@@ -13,5 +13,12 @@ export const SITE_LANGUAGE_NAMES = { en: "English", pl: "Polish" } as const sati
 export const SiteLanguage = Schema.Literals(SITE_LANGUAGES);
 const decodePreferredLanguage = Schema.decodeUnknownOption(SiteLanguage);
 
-// Normalizes any locale string a caller can hand us onto the site's supported languages
-export const preferredLanguageFromLocale = (locale: string): SiteLanguage => Option.getOrUndefined(decodePreferredLanguage(locale)) ?? FALLBACK_LANGUAGE;
+// Accepts both supported language tags and their regional variants, such as pl-PL
+export const preferredLanguageFromLocale = flow(
+  String.trim,
+  String.toLowerCase,
+  String.split("-"),
+  Array.head,
+  Option.flatMap(decodePreferredLanguage),
+  Option.getOrElse(() => FALLBACK_LANGUAGE)
+);

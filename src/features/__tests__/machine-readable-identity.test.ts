@@ -121,7 +121,7 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     // Every page advertises the single English Twin, whatever language the head serves.
     const markdownLink = head.links.find(({ rel, type }) => rel === "alternate" && type === "text/markdown");
     assert.strictEqual(markdownLink?.href, absoluteUrl(STATIC_PAGES[path].twinPath));
-    assert.strictEqual(copy.title, testTranslate(language)(STATIC_PAGES[path].copy.title), `${path} identity title`);
+    assert.strictEqual(copy.title, testTranslate(language)(STATIC_PAGES[path].title), `${path} identity title`);
     assert.strictEqual(twinHeading, escapeMdInline(sourceSocialTitle ?? ""), `${path} twin H1`);
   }
 });

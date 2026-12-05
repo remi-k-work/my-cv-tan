@@ -5,7 +5,6 @@ import { msg } from "gt-i18n";
 // constants
 export const SITE_URL = "https://www.remiforge.dev";
 export const HOME_URL = `${SITE_URL}/`;
-export const AUTHOR_URL = HOME_URL;
 
 // Fragment identifiers used for graph merging
 export const WEBSITE_ID = `${HOME_URL}#website`;

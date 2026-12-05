@@ -14,18 +14,14 @@ export interface StaticPageProjection extends PageIdentity {
   readonly lead: string;
 }
 
-interface StaticPageCopySource {
-  readonly lead: string;
-  readonly title: string;
-  readonly description: string;
-}
-
 interface StaticPageSettings {
   readonly twinPath: string;
   readonly label: string;
   readonly type: StaticPageType;
   readonly indexSummary: string;
-  readonly copy: StaticPageCopySource;
+  readonly lead: string;
+  readonly title: string;
+  readonly description: string;
 }
 
 // constants
@@ -38,37 +34,34 @@ export const STATIC_PAGES = {
     label: msg("Home page"),
     type: "overview",
     indexSummary: "portfolio overview with experience and project lists.",
-    copy: { lead: PERSON_DESCRIPTION, title: HOME_TITLE, description: SITE_DESCRIPTION },
+    lead: PERSON_DESCRIPTION,
+    title: HOME_TITLE,
+    description: SITE_DESCRIPTION,
   },
   [EDUCATION_PATH]: {
     twinPath: "/education.md",
     label: msg("Education & Certificates"),
     type: "education",
     indexSummary: "schools, courses and certificates.",
-    copy: {
-      lead: msg("Education & certificates."),
-      title: msg("Education & Certificates"),
-      description: msg("Explore Remi Forge's Interactive Media degree, computer science studies, and web development certificates."),
-    },
+    lead: msg("Education & certificates."),
+    title: msg("Education & Certificates"),
+    description: msg("Explore Remi Forge's Interactive Media degree, computer science studies, and web development certificates."),
   },
   [CONTACT_PATH]: {
     twinPath: "/contact.md",
     label: msg("Contact"),
     type: "contact",
     indexSummary: "contact form, location and social profiles.",
-    copy: {
-      lead: msg("Get in touch via the Contact Form."),
-      title: msg("Contact"),
-      description: msg("Contact Remi Forge in Rzeszów, Poland about web development, collaboration, or project opportunities."),
-    },
+    lead: msg("Get in touch via the Contact Form."),
+    title: msg("Contact"),
+    description: msg("Contact Remi Forge in Rzeszów, Poland about web development, collaboration, or project opportunities."),
   },
 } as const satisfies Record<StaticPagePath, StaticPageSettings>;
 
 export const STATIC_PAGE_PATHS: ReadonlyArray<StaticPagePath> = Record.keys(STATIC_PAGES);
 
 export const staticPage = (pagePath: StaticPagePath, localizer: Localizer): StaticPageProjection => {
-  const { twinPath, type, copy } = STATIC_PAGES[pagePath];
-  const { lead, title, description } = copy;
+  const { twinPath, type, lead, title, description } = STATIC_PAGES[pagePath];
   const { language, translate } = localizer;
 
   return {

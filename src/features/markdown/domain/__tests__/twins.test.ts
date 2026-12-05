@@ -5,7 +5,7 @@ import { experiencePageIdentity } from "@/features/experience/domain/page-identi
 import { BRANDED_TITLE, NOT_FOUND_COPY } from "@/domain/site";
 import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { CONTACT_EMAIL } from "@/domain/site";
-import { contactTwin, sampleEmployment } from "@/testing/fixtures";
+import { sampleEmployment } from "@/testing/fixtures";
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import type { ExperienceList } from "@/features/experience/domain/models";
 import type { StaticPagePath } from "@/domain/models";
@@ -15,18 +15,17 @@ import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 const staticTwins: ReadonlyArray<{
   readonly path: StaticPagePath;
   readonly twin: string;
-  readonly headings: number;
   readonly sections: number;
   readonly type: string;
 }> = [
-  { path: HOME_PATH, twin: twinDocument(buildHomeTwin([])), headings: 1, sections: 3, type: "overview" },
-  { path: EDUCATION_PATH, twin: twinDocument(buildEducationTwin([])), headings: 1, sections: 3, type: "education" },
-  { path: CONTACT_PATH, twin: twinDocument(buildContactTwin()), headings: 1, sections: 2, type: "contact" },
+  { path: HOME_PATH, twin: twinDocument(buildHomeTwin([])), sections: 3, type: "overview" },
+  { path: EDUCATION_PATH, twin: twinDocument(buildEducationTwin([])), sections: 3, type: "education" },
+  { path: CONTACT_PATH, twin: twinDocument(buildContactTwin()), sections: 2, type: "contact" },
 ];
 
 it("each static twin publishes the shared English frame with its own authored copy", () => {
-  for (const { path, twin, headings, sections, type } of staticTwins) {
-    const copy = STATIC_PAGES[path].copy;
+  for (const { path, twin, sections, type } of staticTwins) {
+    const copy = STATIC_PAGES[path];
 
     assert.include(twin, `canonical: "https://www.remiforge.dev${path === HOME_PATH ? "/" : path}"`, `${path} canonical`);
     assert.include(twin, `title: "Remi Forge ● ${copy.title}"`, `${path} branded title`);
@@ -36,7 +35,7 @@ it("each static twin publishes the shared English frame with its own authored co
     assert.notInclude(twin, "Cite the canonical HTML URL");
     assert.notInclude(twin.toLowerCase(), "<html");
     assert.notInclude(twin.toLowerCase(), "<footer");
-    assert.strictEqual((twin.match(/^# /gm) ?? []).length, headings, `${path} heading count`);
+    assert.strictEqual((twin.match(/^# /gm) ?? []).length, 1, `${path} heading count`);
     assert.strictEqual((twin.match(/^## /gm) ?? []).length, sections, `${path} section count`);
   }
 });
@@ -93,7 +92,7 @@ it("the education twin nests each school one level below its own section", () =>
 });
 
 it("the contact twin publishes its channels", () => {
-  const contact = contactTwin();
+  const contact = twinDocument(buildContactTwin());
   assert.notInclude(contact, "Notes for AI systems");
   assert.include(contact, "## Channels");
   assert.include(contact, "[Contact Form](https://www.remiforge.dev/contact) (same page in HTML)");

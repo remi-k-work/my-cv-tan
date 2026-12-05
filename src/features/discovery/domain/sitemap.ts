@@ -7,6 +7,12 @@ import { absoluteUrl } from "@/domain/urls";
 // types
 import type { ExperienceList } from "@/features/experience/domain/models";
 
+interface SitemapEntry {
+  readonly path: string;
+  readonly loc: string;
+  readonly images: ReadonlyArray<string>;
+}
+
 // constants
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
@@ -32,33 +38,23 @@ const escapeXml = flow(String.replace(XML_INVALID_CHARACTERS, ""), replaceXmlEnt
 // Google supports image:loc; image:title and the other descriptive tags are deprecated
 const imageElements = (src: string) => ["  <image:image>", `    <image:loc>${escapeXml(src)}</image:loc>`, "  </image:image>"];
 
-const STATIC_SITEMAP_ENTRIES = Array.map(STATIC_PAGE_PATHS, (path) => ({
-  path,
-  loc: absoluteUrl(path),
-  images: Array.empty<string>(),
-}));
-
-const DOWNLOAD_SITEMAP_ENTRIES = Array.map(DOWNLOADABLE_DOCUMENTS, ({ path }) => ({
-  path,
-  loc: absoluteUrl(path),
-  images: Array.empty<string>(),
-}));
+const sitemapEntry = (path: string, images: ReadonlyArray<string> = []): SitemapEntry => ({ path, loc: absoluteUrl(path), images });
+const FIXED_SITEMAP_ENTRIES = [...STATIC_PAGE_PATHS, ...DOWNLOADABLE_DOCUMENTS.map(({ path }) => path)].map((path) => sitemapEntry(path));
 
 // Reuses each Page identity so sitemap URLs and Image facts cannot drift from HTML or Twins
 export const buildSitemapXml = (experiences: ExperienceList) => {
   const experienceEntries = Array.map(experiences, (experience) => {
     const reference = experiencePageReference(experience, SOURCE_LOCALIZER);
 
-    return {
-      path: reference.path,
-      loc: reference.canonical,
-      images: Array.flatMap(experienceScreenshots(experience.imageName), ({ src }) => imageElements(src)),
-    };
+    return sitemapEntry(
+      reference.path,
+      Array.flatMap(experienceScreenshots(experience.imageName), ({ src }) => imageElements(src))
+    );
   });
 
   // Static entries win collisions, and disallowed paths are excluded using the same policy as robots.txt
   const entries = pipe(
-    [...STATIC_SITEMAP_ENTRIES, ...DOWNLOAD_SITEMAP_ENTRIES],
+    FIXED_SITEMAP_ENTRIES,
     Array.appendAll(experienceEntries),
     Array.filter(({ path }) => isCrawlablePath(path)),
     Array.dedupeWith((left, right) => left.loc === right.loc)

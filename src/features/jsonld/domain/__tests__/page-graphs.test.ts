@@ -1,7 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import { contactGraph, educationGraph, experienceGraph, homeGraph } from "../page-graphs";
 import { HOME_URL, PERSON_ID } from "@/domain/site";
-import { siteNodes } from "../nodes";
+import { personEdge, siteNodes } from "../nodes";
 import { nodeOf } from "./fixtures";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
@@ -106,6 +106,20 @@ it("uses the authored person as publisher and keeps real employer organizations"
 
   const employment = experienceGraphFor({ ...sampleExperience, kind: "employment" });
   assert.strictEqual(nodeOf(employment, "Organization")?.name, "Sample Co");
+});
+
+it("personEdge extends the site Person without moving its shared identity", () => {
+  const node = personEdge({
+    "@type": "Organization",
+    "@id": "https://evil.test/#person",
+    name: "Still Remi",
+    worksFor: { "@id": "https://www.remiforge.edu/#org" },
+  });
+
+  assert.strictEqual(node["@type"], "Person");
+  assert.strictEqual(node["@id"], PERSON_ID);
+  assert.strictEqual(node.name, "Still Remi");
+  assert.deepStrictEqual(node.worksFor, { "@id": "https://www.remiforge.edu/#org" });
 });
 
 it("experienceGraph normalizes role names and keeps employment resources on the WebPage", () => {

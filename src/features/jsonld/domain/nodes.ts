@@ -1,23 +1,9 @@
 // services, features, and other libraries
-import { Array, Predicate } from "effect";
+import { Array } from "effect";
 
 // types
-import type { SiteLanguage } from "@/domain/language";
 import type { ImageFacts, Translate } from "@/domain/models";
-import type { Experience } from "@/features/experience/domain/models";
 import type { JsonLdNode, JsonLdObject } from "./models";
-
-interface ExperienceNodeInput {
-  readonly kind: Experience["kind"];
-  readonly id: string;
-  readonly url: string;
-  readonly role: string;
-  readonly description: string;
-  readonly language: SiteLanguage;
-  readonly keywords: Array.NonEmptyReadonlyArray<string>;
-  readonly image?: JsonLdNode;
-  readonly repository?: string;
-}
 
 // constants
 import { HOME_PATH } from "@/domain/constants";
@@ -61,34 +47,6 @@ export const breadcrumb = (translate: Translate, url: string, name: string) =>
       { "@type": "ListItem", position: 2, name, item: url },
     ],
   }) as const;
-
-// Builds an EmployeeRole for employment or SoftwareSourceCode/CreativeWork for projects
-export const experienceNode = ({ kind, id, url, role, description, language, keywords, image, repository }: ExperienceNodeInput): JsonLdNode =>
-  kind === "employment"
-    ? {
-        // EmployeeRole describes employment without implying that a historical role is current
-        // Known limitation: the dataset carries no structured start/end dates, so the role is not date-bounded
-        "@type": "EmployeeRole",
-        "@id": id,
-        roleName: role,
-        description,
-        member: { "@id": PERSON_ID },
-        mainEntityOfPage: { "@id": url },
-      }
-    : {
-        "@type": Predicate.isUndefined(repository) ? "CreativeWork" : "SoftwareSourceCode",
-        "@id": id,
-        name: role,
-        description,
-        image,
-        url,
-        mainEntityOfPage: { "@id": url },
-        inLanguage: language,
-        creator: { "@id": PERSON_ID },
-        publisher: { "@id": PERSON_ID },
-        keywords: Array.join(keywords, ", "),
-        codeRepository: repository,
-      };
 
 // Extends the site Person without allowing edge data to redirect the shared entity's identity
 export const personEdge = (fields: JsonLdObject): JsonLdNode => ({ ...fields, "@type": "Person", "@id": PERSON_ID });

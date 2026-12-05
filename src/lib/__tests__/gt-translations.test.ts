@@ -1,7 +1,15 @@
 import { assert, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { Translations } from "@/services/translations";
+import { preferredLanguageFromLocale } from "@/domain/language";
 import "@/testing/translations";
+
+it("preferredLanguageFromLocale accepts regional tags and falls back for unsupported locales", () => {
+  assert.strictEqual(preferredLanguageFromLocale("pl-PL"), "pl");
+  assert.strictEqual(preferredLanguageFromLocale(" EN-us "), "en");
+  assert.strictEqual(preferredLanguageFromLocale("de-DE"), "en");
+  assert.strictEqual(preferredLanguageFromLocale(""), "en");
+});
 
 it.effect("Translations resolves and memoizes a Localizer per language", () =>
   Effect.gen(function* () {

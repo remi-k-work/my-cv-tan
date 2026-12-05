@@ -1,10 +1,10 @@
 // services, features, and other libraries
-import { Array, Option, pipe } from "effect";
+import { Array, Option, Predicate, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
 import { experiencePageReference, experienceKeywords, experienceLinks } from "@/features/experience/domain/page-identity";
 import { inlineText } from "@/domain/helpers";
-import { breadcrumb, experienceNode, imageObject, personEdge } from "./nodes";
+import { breadcrumb, imageObject, personEdge } from "./nodes";
 
 // types
 import type { Localized, PageIdentity, Localizer } from "@/domain/models";
@@ -155,17 +155,30 @@ export const experienceGraph = (
   const relatedSources = employment ? [links.repository, links.live, links.video] : [links.live, links.video];
   const relatedLinks = pipe(relatedSources, Array.getSomes, Array.dedupe);
 
-  const subject = experienceNode({
-    kind: experience.kind,
-    id: subjectId,
-    url: canonical,
-    role: inlineText(role),
-    description,
-    language: input.language,
-    keywords,
-    image,
-    repository,
-  });
+  const subject: JsonLdNode = employment
+    ? {
+        // EmployeeRole stays date-free because the dataset has no structured start/end facts
+        "@type": "EmployeeRole",
+        "@id": subjectId,
+        roleName: inlineText(role),
+        description,
+        member: { "@id": PERSON_ID },
+        mainEntityOfPage: { "@id": canonical },
+      }
+    : {
+        "@type": Predicate.isUndefined(repository) ? "CreativeWork" : "SoftwareSourceCode",
+        "@id": subjectId,
+        name: inlineText(role),
+        description,
+        image,
+        url: canonical,
+        mainEntityOfPage: { "@id": canonical },
+        inLanguage: input.language,
+        creator: { "@id": PERSON_ID },
+        publisher: { "@id": PERSON_ID },
+        keywords: Array.join(keywords, ", "),
+        codeRepository: repository,
+      };
 
   const employerNodes: JsonLdNodes = employment
     ? [{ "@type": "Organization", "@id": `${canonical}#organization`, name: inlineText(company), member: { "@id": subjectId } }]

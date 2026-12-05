@@ -12,10 +12,15 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
   make: Effect.gen(function* () {
     const translations = yield* Translations;
 
-    const root = (matches: MatchChain) => Effect.map(translations.localizerFor(headLanguage(matches)), (localizer) => rootHead(matches, localizer));
+    const root = Effect.fnUntraced(function* (matches: MatchChain) {
+      const localizer = yield* translations.localizerFor(headLanguage(matches));
+      return rootHead(matches, localizer);
+    });
 
-    const page = <TData>(spec: RouteHeadSpec<TData>) =>
-      Effect.map(translations.localizerFor(headLanguage(spec.matches)), (localizer) => routeHead(spec, localizer));
+    const page = Effect.fnUntraced(function* <TData>(spec: RouteHeadSpec<TData>) {
+      const localizer = yield* translations.localizerFor(headLanguage(spec.matches));
+      return routeHead(spec, localizer);
+    });
 
     return { root, page } as const;
   }),

@@ -10,7 +10,7 @@ import type { MatchChain, MetaTag, PageHead, RouteHeadSpec } from "./models";
 
 // constants
 import { AI_INDEX_LINK, ME_LINKS, SITEMAP_LINK } from "@/domain/links";
-import { AUTHOR_URL, AVATAR, BRANDED_TITLE, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, SITE_NAME, UNAVAILABLE_COPY } from "@/domain/site";
+import { AVATAR, BRANDED_TITLE, HOME_TITLE, HOME_URL, NOT_FOUND_COPY, SITE_DESCRIPTION, SITE_NAME, UNAVAILABLE_COPY } from "@/domain/site";
 import { NOINDEX_FOLLOW } from "@/lib/http";
 
 const SHELL_META: ReadonlyArray<MetaTag> = [
@@ -30,7 +30,7 @@ const ROOT_META: ReadonlyArray<MetaTag> = [
 const ROOT_LINKS: ReadonlyArray<LinkTag> = [
   { rel: "icon", href: "/icon.svg", type: "image/svg+xml" },
   { rel: "apple-touch-icon", href: AVATAR.src },
-  { rel: "author", href: AUTHOR_URL },
+  { rel: "author", href: HOME_URL },
   SITEMAP_LINK,
   ...ME_LINKS,
   AI_INDEX_LINK,

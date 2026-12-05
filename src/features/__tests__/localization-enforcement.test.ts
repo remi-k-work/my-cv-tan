@@ -100,7 +100,7 @@ describe("Machine documents stay English", () => {
 
     for (const path of STATIC_PAGE_PATHS) {
       const twin = twins[path];
-      const polishTitle = testTranslate("pl")(STATIC_PAGES[path].copy.title);
+      const polishTitle = testTranslate("pl")(STATIC_PAGES[path].title);
 
       assert.include(twin, `lang: ${JSON.stringify(SOURCE_LANGUAGE)}`, `${path}: twin language`);
       // A twin that resolved the reader's language would carry the Polish title and nav labels
