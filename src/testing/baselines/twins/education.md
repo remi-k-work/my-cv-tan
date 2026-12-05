@@ -7,7 +7,7 @@ canonical: "https://www.remiforge.dev/education"
 type: "education"
 ---
 
-# My Education
+# Education \& Certificates
 
 > Explore Remi Forge's Interactive Media degree, computer science studies, and web development certificates.
 

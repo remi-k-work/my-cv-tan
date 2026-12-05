@@ -2,8 +2,8 @@ import { assert, describe, it } from "@effect/vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, sep } from "node:path";
 import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/domain/page-head";
-import { buildContactTwin, buildEducationTwin, buildExperienceTwin, buildHomeTwin } from "@/features/markdown/domain/twins";
-import { twinDocument } from "@/features/markdown/domain/twins";
+import { buildContactTwin, buildEducationTwin, buildExperienceTwin, buildHomeTwin, twinDocument } from "@/features/markdown/domain/twins";
+import { escapeMdInline } from "@/features/markdown/domain/format";
 import { negotiatedHtmlHeaders, machineDocumentResponse } from "@/lib/http";
 import { buildAiIndex } from "@/features/discovery/domain/ai-index";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
@@ -11,7 +11,7 @@ import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import { experienceHeadline } from "@/features/experience/domain/helpers";
 import { experiencePageIdentity } from "@/features/experience/domain/page-identity";
-import { STATIC_PAGES, STATIC_PAGE_PATHS, staticPage } from "@/domain/pages";
+import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { AI_INDEX, SITEMAP_URL } from "@/domain/links";
 import { absoluteUrl } from "@/domain/urls";
 import { SOURCE_LANGUAGE } from "@/domain/language";
@@ -100,13 +100,11 @@ describe("Machine documents stay English", () => {
 
     for (const path of STATIC_PAGE_PATHS) {
       const twin = twins[path];
-      const source = staticPage(path, SOURCE_LOCALIZER);
-      const polish = testTranslate("pl")(STATIC_PAGES[path].copy.heading);
+      const polishTitle = testTranslate("pl")(STATIC_PAGES[path].copy.title);
 
       assert.include(twin, `lang: ${JSON.stringify(SOURCE_LANGUAGE)}`, `${path}: twin language`);
-      assert.include(twin, `# ${source.heading}`, `${path}: English heading`);
-      // A twin that resolved the reader's language would carry the Polish heading and nav labels
-      assert.notInclude(twin, `# ${polish}`, `${path}: leaked the Polish heading`);
+      // A twin that resolved the reader's language would carry the Polish title and nav labels
+      assert.notInclude(twin, `# ${escapeMdInline(polishTitle)}`, `${path}: leaked the Polish title`);
       for (const label of polishLabels) assert.notInclude(twin, label, `${path}: leaked the Polish nav label "${label}"`);
     }
   });

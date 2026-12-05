@@ -7,7 +7,7 @@ canonical: "https://www.remiforge.dev/contact"
 type: "contact"
 ---
 
-# Contact Me
+# Contact
 
 > Contact Remi Forge in Rzeszów, Poland about web development, collaboration, or project opportunities.
 

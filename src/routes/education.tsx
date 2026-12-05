@@ -34,7 +34,7 @@ function EducationPage() {
   const m = useMessages();
   const { randomPageHighlights, educationList } = Route.useLoaderData();
   const { eyebrow, intro } = randomPageHighlights[EDUCATION_PATH];
-  const heading = m(STATIC_PAGES[EDUCATION_PATH].copy.heading);
+  const heading = m(STATIC_PAGES[EDUCATION_PATH].copy.title);
 
   return (
     <>

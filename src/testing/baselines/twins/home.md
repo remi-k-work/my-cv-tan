@@ -7,7 +7,7 @@ canonical: "https://www.remiforge.dev/"
 type: "overview"
 ---
 
-# My Resume
+# Web Developer in Rzeszów, Poland
 
 > Remi Forge is a web developer in Rzeszów, Poland, building modern web applications with React, TypeScript, and full-stack tools.
 

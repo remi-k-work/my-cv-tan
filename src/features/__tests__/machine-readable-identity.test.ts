@@ -5,7 +5,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/domain/page-head";
 import { STATIC_PAGES, STATIC_PAGE_PATHS, staticPage } from "@/domain/pages";
 import { ExperienceHeader } from "@/features/experience/ui/experience-header";
-import { PageTitle } from "@/ui/page-title";
 import { BRANDED_TITLE } from "@/domain/site";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { absoluteUrl } from "@/domain/urls";
@@ -15,6 +14,7 @@ import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { buildAiIndex } from "@/features/discovery/domain/ai-index";
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import { buildContactTwin, buildEducationTwin, buildExperienceTwin, buildHomeTwin, twinDocument } from "@/features/markdown/domain/twins";
+import { escapeMdInline } from "@/features/markdown/domain/format";
 import { sampleEmployment } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { graphOf } from "@/features/jsonld/domain/__tests__/fixtures";
@@ -30,13 +30,16 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   const identity = experiencePageIdentity(sampleEmployment, testLocalizer(language));
   const source = experiencePageIdentity(sampleEmployment, SOURCE_LOCALIZER);
   const head = experienceHead({ experience: sampleEmployment, ...testLocalizer(language) });
+  const sourceHead = experienceHead({ experience: sampleEmployment, ...SOURCE_LOCALIZER });
   const graph = graphOf(head.scripts?.[0]?.children);
   const webPage = graph.find((node) => node["@type"] === "WebPage");
   const twin = twinDocument(buildExperienceTwin(source));
+  const socialTitle = metaContent(head, "property", "og:title");
+  const sourceSocialTitle = metaContent(sourceHead, "property", "og:title");
+  const twinHeading = /^# (.+)$/m.exec(twin)?.[1];
 
-  assert.strictEqual(metaContent(head, "property", "og:title"), identity.title);
-  assert.strictEqual(webPage?.["name"], identity.title);
-  assert.include(twin, `# ${source.title}`);
+  assert.strictEqual(webPage?.["name"], socialTitle);
+  assert.strictEqual(twinHeading, escapeMdInline(sourceSocialTitle ?? ""));
   assert.strictEqual(metaContent(head, "name", "description"), identity.description);
   assert.strictEqual(webPage?.["description"], identity.description);
   assert.include(twin, `description: ${JSON.stringify(source.description)}`);
@@ -49,7 +52,7 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   assert.include(twin, `canonical: ${JSON.stringify(identity.canonical)}`);
   assert.include(twin, `[Canonical HTML](${identity.canonical})`);
   const renderedHeader = renderToStaticMarkup(createElement(ExperienceHeader, { experience: sampleEmployment, heading: identity.title, headingLevel: 1 }));
-  assert.include(renderedHeader, `<h1 class="text-xl">${identity.title}</h1>`);
+  assert.include(renderedHeader, `<h1 class="text-xl">${socialTitle}</h1>`);
   const primaryImage = webPage?.["primaryImageOfPage"] as { readonly url?: string } | undefined;
   assert.strictEqual(primaryImage?.url, metaContent(head, "property", "og:image"));
   assert.include(metaContent(head, "property", "og:image") ?? "", "/images/01-a.webp");
@@ -79,8 +82,12 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     const copy = staticPage(path, testLocalizer(language));
     const source = staticPage(path, SOURCE_LOCALIZER);
     const head = buildHead({ experienceList: [], educationList: [], ...testLocalizer(language) });
+    const sourceHead = buildHead({ experienceList: [], educationList: [], ...testLocalizer(SOURCE_LANGUAGE) });
     const twin = twinDocument(buildTwin([]));
     const graph = graphOf(head.scripts[0]?.children);
+    const socialTitle = metaContent(head, "property", "og:title");
+    const sourceSocialTitle = metaContent(sourceHead, "property", "og:title");
+    const twinHeading = /^# (.+)$/m.exec(twin)?.[1];
     const pageNode = graph.find(
       (node) => node["url"] === copy.canonical && ["ProfilePage", "CollectionPage", "ContactPage"].some((type) => node["@type"] === type)
     );
@@ -93,10 +100,11 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
 
     assert.strictEqual(metaContent(head, "name", "description"), copy.description, `${path} description`);
     assert.include(twin, `description: ${JSON.stringify(source.description)}`, `${path} twin description`);
-    assert.strictEqual(metaContent(head, "property", "og:title"), copy.title, `${path} social title`);
+    assert.isDefined(socialTitle, `${path} social title`);
+    assert.isDefined(sourceSocialTitle, `${path} English social title`);
     assert.isDefined(pageNode, `${path} JSON-LD page node`);
-    assert.strictEqual(pageNode?.["name"], copy.title, `${path} JSON-LD title`);
-    assert.strictEqual(pageNode?.["description"], copy.description, `${path} JSON-LD description`);
+    assert.strictEqual(pageNode?.["name"], socialTitle, `${path} JSON-LD title`);
+    assert.strictEqual(pageNode?.["description"], metaContent(head, "name", "description"), `${path} JSON-LD description`);
     assert.strictEqual(pageNode?.["inLanguage"], language, `${path} JSON-LD language`);
     assert.strictEqual(negotiatedHtmlHeaders(language)["Content-Language"], language, `${path} HTTP language`);
     assert.include(twin, `lang: ${JSON.stringify(SOURCE_LANGUAGE)}`, `${path} twin language`);
@@ -108,21 +116,13 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     assert.isDefined(indexEntry, `${path} AI index entry`);
     assert.include(indexEntry ?? "", `[HTML](${copy.canonical})`, `${path} AI index canonical`);
     assert.include(indexEntry ?? "", STATIC_PAGES[path].indexSummary, `${path} AI index summary`);
-    assert.include(JSON.stringify(head.meta), JSON.stringify({ title: BRANDED_TITLE(copy.title) }));
-    assert.include(twin, `title: ${JSON.stringify(BRANDED_TITLE(source.title))}`);
+    assert.include(JSON.stringify(head.meta), JSON.stringify({ title: BRANDED_TITLE(socialTitle ?? "") }));
+    assert.include(twin, `title: ${JSON.stringify(BRANDED_TITLE(sourceSocialTitle ?? ""))}`);
     // Every page advertises the single English Twin, whatever language the head serves.
     const markdownLink = head.links.find(({ rel, type }) => rel === "alternate" && type === "text/markdown");
     assert.strictEqual(markdownLink?.href, absoluteUrl(STATIC_PAGES[path].twinPath));
-    assert.strictEqual(copy.heading, testTranslate(language)(STATIC_PAGES[path].copy.heading), `${path} identity heading`);
-    assert.include(twin, `# ${source.heading}`, `${path} twin H1`);
-    const visible = renderToStaticMarkup(
-      createElement(PageTitle, {
-        heading: copy.heading,
-        eyebrow: copy.heading,
-        intro: copy.lead,
-      })
-    );
-    assert.include(/<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(visible)?.[1] ?? "", copy.heading, `${path} visible H1`);
+    assert.strictEqual(copy.title, testTranslate(language)(STATIC_PAGES[path].copy.title), `${path} identity title`);
+    assert.strictEqual(twinHeading, escapeMdInline(sourceSocialTitle ?? ""), `${path} twin H1`);
   }
 });
 

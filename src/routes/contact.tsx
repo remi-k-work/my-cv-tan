@@ -34,7 +34,7 @@ function ContactPage() {
   const m = useMessages();
   const { randomPageHighlights } = Route.useLoaderData();
   const { eyebrow, intro } = randomPageHighlights[CONTACT_PATH];
-  const heading = m(STATIC_PAGES[CONTACT_PATH].copy.heading);
+  const heading = m(STATIC_PAGES[CONTACT_PATH].copy.title);
 
   return (
     <>

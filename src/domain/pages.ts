@@ -11,12 +11,10 @@ export interface StaticPageProjection extends PageIdentity {
   readonly path: StaticPagePath;
   readonly twinPath: string;
   readonly type: StaticPageType;
-  readonly heading: string;
   readonly lead: string;
 }
 
 interface StaticPageCopySource {
-  readonly heading: string;
   readonly lead: string;
   readonly title: string;
   readonly description: string;
@@ -40,7 +38,7 @@ export const STATIC_PAGES = {
     label: msg("Home page"),
     type: "overview",
     indexSummary: "portfolio overview with experience and project lists.",
-    copy: { heading: msg("My Resume"), lead: PERSON_DESCRIPTION, title: HOME_TITLE, description: SITE_DESCRIPTION },
+    copy: { lead: PERSON_DESCRIPTION, title: HOME_TITLE, description: SITE_DESCRIPTION },
   },
   [EDUCATION_PATH]: {
     twinPath: "/education.md",
@@ -48,7 +46,6 @@ export const STATIC_PAGES = {
     type: "education",
     indexSummary: "schools, courses and certificates.",
     copy: {
-      heading: msg("My Education"),
       lead: msg("Education & certificates."),
       title: msg("Education & Certificates"),
       description: msg("Explore Remi Forge's Interactive Media degree, computer science studies, and web development certificates."),
@@ -60,7 +57,6 @@ export const STATIC_PAGES = {
     type: "contact",
     indexSummary: "contact form, location and social profiles.",
     copy: {
-      heading: msg("Contact Me"),
       lead: msg("Get in touch via the Contact Form."),
       title: msg("Contact"),
       description: msg("Contact Remi Forge in Rzeszów, Poland about web development, collaboration, or project opportunities."),
@@ -72,14 +68,13 @@ export const STATIC_PAGE_PATHS: ReadonlyArray<StaticPagePath> = Record.keys(STAT
 
 export const staticPage = (pagePath: StaticPagePath, localizer: Localizer): StaticPageProjection => {
   const { twinPath, type, copy } = STATIC_PAGES[pagePath];
-  const { heading, lead, title, description } = copy;
+  const { lead, title, description } = copy;
   const { language, translate } = localizer;
 
   return {
     path: pagePath,
     twinPath,
     type,
-    heading: translate(heading),
     title: translate(title),
     lead: translate(lead),
     description: translate(description),

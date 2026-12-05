@@ -143,7 +143,7 @@ const staticTwinDocument = (pagePath: StaticPagePath, sections: (copy: StaticPag
   return {
     facts: pageFacts(copy),
     body: mdBody([
-      mdHeading(1, copy.heading),
+      mdHeading(1, copy.title),
       mdQuote(copy.description),
       canonicalSourceLink(copy.canonical),
       escapeMd(copy.lead),

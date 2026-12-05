@@ -1,5 +1,9 @@
 import { assert, it } from "@effect/vitest";
 import { isRedirect } from "@tanstack/react-router";
+import { getTranslationsSnapshot, GTProvider } from "gt-tanstack-start";
+import { createElement, type ComponentType } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { vi } from "vite-plus/test";
 import { Route as RootRoute } from "@/routes/__root";
 import { Route as IndexRoute } from "@/routes/{-$slug}";
 import { Route as EducationRoute } from "@/routes/education";
@@ -14,6 +18,7 @@ import { HOME_PATH } from "@/domain/constants";
 import { pageHighlights, sampleEducation, samplePortfolio } from "@/testing/fixtures";
 import { initializeTranslations, testTranslate } from "@/testing/translations";
 import { metaContent } from "@/testing/head";
+import { AtomRegistryProvider } from "@/ui/atom-registry-provider";
 import type { PageHead } from "@/features/document-head/domain/models";
 import type { MatchChain, RouteStatus } from "@/features/document-head/domain/models";
 
@@ -23,6 +28,11 @@ interface HeadRoute {
   readonly options: {
     readonly head?: (context: never) => unknown;
   };
+}
+
+interface ComponentRoute extends HeadRoute {
+  readonly options: HeadRoute["options"] & { readonly component?: ComponentType };
+  useLoaderData: () => unknown;
 }
 
 interface HeadInput {
@@ -42,6 +52,20 @@ const headOf = async (route: HeadRoute, { loaderData, params = {}, matchStatus =
   ];
 
   return (await head({ loaderData, matches, params } as never)) as PageHead;
+};
+
+const renderRoute = async (route: ComponentRoute, loaderData: unknown, locale: "en" | "pl"): Promise<string> => {
+  const component = route.options.component;
+  if (component === undefined) throw new Error("Route must declare a component");
+
+  const useLoaderData = vi.spyOn(route, "useLoaderData").mockReturnValue(loaderData);
+  try {
+    const page = createElement(component);
+    const content = createElement(AtomRegistryProvider, null, page);
+    return renderToStaticMarkup(createElement(GTProvider, { locale, translations: await getTranslationsSnapshot(locale) }, content));
+  } finally {
+    useLoaderData.mockRestore();
+  }
 };
 
 it("the index route builds home and detail heads from their respective loader payloads", async () => {
@@ -98,6 +122,32 @@ it("static HTML routes connect their loader data to the correct localized page h
     { rel: "canonical", href: absoluteUrl("/contact") }
   );
   assert.include(JSON.stringify(contact.scripts), "ContactPoint");
+});
+
+it("static routes render the localized H1 published by their page head", async () => {
+  const cases = [
+    {
+      route: IndexRoute,
+      input: { loaderData: { type: "list", randomPageHighlights: pageHighlights, experienceList: [] } },
+    },
+    {
+      route: EducationRoute,
+      input: { loaderData: { randomPageHighlights: pageHighlights, educationList: sampleEducation } },
+    },
+    {
+      route: ContactRoute,
+      input: { loaderData: { randomPageHighlights: pageHighlights } },
+    },
+  ] as const;
+
+  for (const { route, input } of cases) {
+    const [head, markup] = await Promise.all([headOf(route, input), renderRoute(route, input.loaderData, "pl")]);
+    const title = metaContent(head, "property", "og:title");
+    const visibleTitle = /<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(markup)?.[1] ?? "";
+
+    assert.isDefined(title);
+    assert.include(visibleTitle, title ?? "");
+  }
 });
 
 it("every HTML route fails closed with its own canonical and no stale content", async () => {

@@ -54,7 +54,7 @@ function HomeListPage({ pageHighlights, experienceList }: { pageHighlights: Page
   const gt = useGT();
   const m = useMessages();
   const { eyebrow, intro } = pageHighlights[HOME_PATH];
-  const heading = m(STATIC_PAGES[HOME_PATH].copy.heading);
+  const heading = m(STATIC_PAGES[HOME_PATH].copy.title);
 
   const [employmentHistory, portfolioProjects] = partitionExperiences(experienceList);
 
