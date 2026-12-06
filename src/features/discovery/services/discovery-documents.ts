@@ -3,7 +3,7 @@ import { Context, Effect, Layer } from "effect";
 import { Data } from "@/features/data/services/data";
 import { buildAiIndex } from "@/features/discovery/domain/ai-index";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
-import { machineDocumentResponse, recoverUnavailableDocument } from "@/lib/http";
+import { machineDocumentResponse, recoverUnavailableDocument } from "@/lib/http/machine-documents";
 
 // types
 import type { ExperienceList } from "@/features/experience/domain/models";
@@ -58,5 +58,5 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
     return { robots, sitemap, aiIndex } as const;
   }),
 }) {
-  static readonly layer = Layer.effect(this, this.make).pipe(Layer.provideMerge(Data.layer));
+  static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(Data.layer));
 }

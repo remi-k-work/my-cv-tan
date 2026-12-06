@@ -1,19 +1,19 @@
 // types
-import type { JsonLdScript } from "@/features/jsonld/domain/models";
 import type { LinkTag } from "@/domain/link-header";
 import type { Localizer } from "@/domain/models";
+import type { JsonLdObject } from "@/features/jsonld/domain/models";
 
 export type MetaTag =
   | { readonly charSet: "utf-8" }
   | { readonly title: string }
   | { readonly name: string; readonly content: string }
-  | { readonly property: string; readonly content: string };
+  | { readonly property: string; readonly content: string }
+  | { readonly "script:ld+json": JsonLdObject };
 
 // Flat head elements consumed by TanStack Router route head() functions
 export interface PageHead {
   readonly meta: Array<MetaTag>;
   readonly links: Array<LinkTag>;
-  readonly scripts: Array<JsonLdScript>;
 }
 
 // The route statuses a TanStack match reports

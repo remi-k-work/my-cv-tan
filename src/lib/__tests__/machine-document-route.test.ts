@@ -27,12 +27,11 @@ const cookieStateAfter = async (
   return entry.fetch(new Request("https://www.remiforge.dev/robots.txt", { signal }));
 };
 
-it("GET and HEAD share one handler, and HEAD preserves GET metadata without transferring the body", async () => {
+it("HEAD preserves GET metadata without transferring the body", async () => {
   const handlers = machineDocumentHandlers(() => Effect.sync(() => new Response("document", { status: 200, headers: { "Content-Language": "en" } })));
   const getResponse = await handlers.GET({ request: new Request("https://www.remiforge.dev/robots.txt") });
   const headResponse = await handlers.HEAD({ request: new Request("https://www.remiforge.dev/robots.txt", { method: "HEAD" }) });
 
-  assert.strictEqual(handlers.GET, handlers.HEAD);
   assert.strictEqual(headResponse.status, getResponse.status);
   assert.deepStrictEqual(Object.fromEntries(headResponse.headers), Object.fromEntries(getResponse.headers));
   assert.strictEqual(await headResponse.text(), "");

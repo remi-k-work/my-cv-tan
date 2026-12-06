@@ -3,6 +3,8 @@ import { Array } from "effect";
 import { msg } from "gt-i18n";
 
 // constants
+import { SOCIAL_IMAGE_SIZE } from "./constants";
+
 export const SITE_URL = "https://www.remiforge.dev";
 export const HOME_URL = `${SITE_URL}/`;
 
@@ -50,7 +52,7 @@ const HOME_COUNTRY_NAME = "Poland";
 export const HOME_LOCATION = msg(`${HOME_LOCALITY}, ${HOME_COUNTRY_NAME}`);
 export const CONTACT_EMAIL = "remi.k.work@proton.me";
 
-export const GLOBAL_SOCIAL_IMAGE = { src: `${SITE_URL}/opengraph-image.jpg`, mime: "image/jpeg", width: 1200, height: 630 } as const;
+export const GLOBAL_SOCIAL_IMAGE = { src: `${SITE_URL}/opengraph-image.jpg`, mime: "image/jpeg", ...SOCIAL_IMAGE_SIZE } as const;
 export const AVATAR_PATH = "/avatar.jpg";
 export const AVATAR = { src: `${SITE_URL}${AVATAR_PATH}`, width: 288, height: 288 } as const;
 

@@ -1,9 +1,4 @@
 // types
-export interface JsonLdScript {
-  readonly type: "application/ld+json";
-  readonly children: string;
-}
-
 type JsonLdValue = string | number | boolean | null | JsonLdObject | ReadonlyArray<JsonLdValue>;
 
 export interface JsonLdObject {

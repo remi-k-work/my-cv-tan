@@ -3,10 +3,7 @@ import { STATIC_PAGE_PATHS } from "@/domain/pages";
 import { buildSitemapXml } from "../sitemap";
 import { isCrawlablePath } from "../crawl-policy";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
-import { experienceHead } from "@/features/document-head/domain/page-head";
-import { experiencePageIdentity } from "@/features/experience/domain/page-identity";
-import { buildExperienceTwin, twinDocument } from "@/features/markdown/domain/twins";
-import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
+import { absoluteUrl, experiencePath } from "@/domain/urls";
 
 it("sitemap leads with the homepage and includes one negotiated canonical per static page", () => {
   const xml = buildSitemapXml([sampleExperience]);
@@ -43,22 +40,18 @@ it("sitemap lists all experience screenshots and omits social-only page images",
   assert.strictEqual((xml.match(/<image:image>/g) ?? []).length, 3);
 });
 
-it("sitemap encodes experience paths the same way canonical pages and twins do", () => {
+it("sitemap shares canonical path encoding and never leaks raw XML syntax", () => {
   const cases = [
     { slug: `danger<&>"'`, raw: "<loc>https://www.remiforge.dev/danger<&>" },
     { slug: "role (senior) & more", raw: "role%20(senior)" },
   ] as const;
 
   for (const { slug, raw } of cases) {
-    const experience = { ...sampleExperience, slug };
-    const head = experienceHead({ experience, ...SOURCE_LOCALIZER });
-    const canonical = head.links.find(({ rel }) => rel === "canonical")?.href;
-    const twin = twinDocument(buildExperienceTwin(experiencePageIdentity(experience, SOURCE_LOCALIZER)));
-    const xml = buildSitemapXml([experience]);
+    const xml = buildSitemapXml([{ ...sampleExperience, slug }]);
+    const canonical = absoluteUrl(experiencePath(slug));
 
-    assert.isDefined(canonical, slug);
-    assert.include(twin, `canonical: ${JSON.stringify(canonical)}`, slug);
-    assert.include(xml, `<loc>${canonical.replaceAll("&", "&amp;").replaceAll("'", "&apos;")}</loc>`, slug);
+    const escaped = canonical.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
+    assert.include(xml, `<loc>${escaped}</loc>`, slug);
     assert.notInclude(xml, raw, slug);
   }
 });

@@ -3,10 +3,10 @@ import { Array, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { canonicalLink, twinLink } from "@/domain/links";
 import { staticPage } from "@/domain/pages";
-import { experienceImageAlt, experiencePageIdentity } from "@/features/experience/domain/page-identity";
+import { experienceImageAlt, experiencePageIdentity, experienceSocialImage } from "@/features/experience/domain/page-identity";
 import { siteNodes } from "@/features/jsonld/domain/nodes";
 import { contactGraph, educationGraph, experienceGraph, homeGraph } from "@/features/jsonld/domain/page-graphs";
-import { serializeGraph } from "@/features/jsonld/domain/serialize";
+import { structuredDataGraph } from "@/features/jsonld/domain/structured-data";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
@@ -70,9 +70,9 @@ const pageHead = ({ card, twinPath, graph, translate }: PageHeadInput): PageHead
     { name: "description", content: card.description },
     { name: "robots", content: INDEXABLE_ROBOTS },
     ...socialCardMeta(card),
+    { "script:ld+json": structuredDataGraph([...siteNodes(translate), ...graph]) },
   ],
   links: [canonicalLink(card.canonical), twinLink(twinPath)],
-  scripts: [serializeGraph([...siteNodes(translate), ...graph])],
 });
 
 export const experienceHead = (input: Localized<{ readonly experience: Experience }>): PageHead => {
@@ -81,7 +81,7 @@ export const experienceHead = (input: Localized<{ readonly experience: Experienc
   return pageHead({
     card: {
       ...identity,
-      image: { ...identity.screenshot, alt: experienceImageAlt(identity.title, input) },
+      image: { ...experienceSocialImage(input.experience.imageName), alt: experienceImageAlt(identity.title, input) },
       openGraphType: "article",
     },
     twinPath: identity.twinPath,

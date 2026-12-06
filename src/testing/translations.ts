@@ -4,7 +4,6 @@ import { initializeGT } from "gt-tanstack-start";
 import gtConfig from "../../gt.config.json";
 import { loadTranslations } from "@/lib/gt-translations";
 import { Translations } from "@/services/translations";
-import { RuntimeServer } from "@/lib/runtime-server";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
@@ -18,12 +17,12 @@ initializeGT({ ...gtConfig, loadTranslations, _reload: () => {} });
 const cachedLocalizers = new Map<SiteLanguage, Localizer>();
 
 export const initializeTranslations = (): Promise<void> =>
-  RuntimeServer.runPromise(
+  Effect.runPromise(
     Effect.forEach(SITE_LANGUAGES, (language) =>
       Translations.use((translations) => translations.localizerFor(language)).pipe(
         Effect.tap((localizer) => Effect.sync(() => cachedLocalizers.set(language, localizer)))
       )
-    )
+    ).pipe(Effect.provide(Translations.layer))
   ).then(() => undefined);
 
 export const testLocalizer = (language: SiteLanguage): Localizer => {

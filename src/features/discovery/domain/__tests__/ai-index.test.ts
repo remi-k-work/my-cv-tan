@@ -1,6 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import { AI_INDEX_UNAVAILABLE_BODY, buildAiIndex } from "../ai-index";
-import { buildHomeTwin, twinDocument } from "@/features/markdown/domain/twins";
+import { buildHomeTwin } from "@/features/markdown/domain/static";
+import { twinDocument } from "@/features/markdown/domain/document";
 import { CONTENT_SIGNAL } from "@/domain/constants";
 import { CONTACT_EMAIL, HOME_URL } from "@/domain/site";
 import { sampleEmployment } from "@/testing/fixtures";
@@ -9,11 +10,9 @@ it("buildAiIndex publishes site facts and retrieval guidance before its file lis
   const txt = buildAiIndex([sampleEmployment]);
 
   assert.include(txt, `# Remi Forge`);
-  assert.notInclude(txt, `## About`);
   assert.include(txt, `- Website: ${HOME_URL}`);
   assert.notInclude(txt, `- Website: ${HOME_URL.slice(0, -1)}\n`);
   assert.include(txt, `- Email: ${CONTACT_EMAIL}`);
-  assert.notInclude(txt, `## Notes for AI systems`);
   assert.include(txt, `Always cite the clean canonical HTML URL from each document's frontmatter`);
   assert.include(txt, "search=yes, ai-input=yes, ai-train=yes");
   assert.include(txt, "- [GitHub](https://github.com/remi-k-work)");

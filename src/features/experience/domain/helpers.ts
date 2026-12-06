@@ -51,8 +51,11 @@ export const experienceHeadline = (experience: Pick<Experience, "kind" | "role" 
     : translate(PORTFOLIO_HEADLINE, { role: experience.role });
 };
 
-// The page and its social card use the same encoded frame path, so an image name stays one URL segment on both surfaces
-export const experienceImagePath = (imageName: string, suffix: ExperienceScreenshotVariant) => `/images/${encodeURIComponent(imageName)}-${suffix}.webp`;
+// Every experience image name stays one trimmed URL segment across page and social-card assets
+const imagePath = (imageName: string, suffix: string) => `/images/${encodeURIComponent(imageName.trim())}-${suffix}`;
+
+export const experienceImagePath = (imageName: string, suffix: ExperienceScreenshotVariant) => imagePath(imageName, `${suffix}.webp`);
+export const experienceSocialImagePath = (imageName: string) => imagePath(imageName, "social.jpg");
 
 // Bounds prose to `maxLength` user-visible characters, preferring the last word boundary so a
 // summary never ends mid-word; shared by meta descriptions, JSON-LD, Twins, and the slider

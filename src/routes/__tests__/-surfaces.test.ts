@@ -14,8 +14,9 @@ import { absoluteUrl, experiencePath } from "@/domain/urls";
 import { BRANDED_TITLE, HOME_URL } from "@/domain/site";
 import { STATIC_PAGES } from "@/domain/pages";
 import { HOME_PATH, INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/constants";
-import { pageHighlights, sampleEducation, samplePortfolio } from "@/testing/fixtures";
-import { initializeTranslations, testTranslate } from "@/testing/translations";
+import { pageHighlights, sampleEducation, sampleEmployment, samplePortfolio } from "@/testing/fixtures";
+import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
+import { experienceHead } from "@/features/document-head/domain/page-head";
 import { headTitle, metaContent } from "@/testing/head";
 import { AtomRegistryProvider } from "@/ui/atom-registry-provider";
 import type { MatchChain, PageHead, RouteStatus } from "@/features/document-head/domain/models";
@@ -101,22 +102,22 @@ it("static HTML routes connect their loader data to the correct localized page h
 
   assert.strictEqual(metaContent(education, "property", "og:locale"), "pl_PL");
   assert.strictEqual(education.links.find(({ rel }) => rel === "canonical")?.href, absoluteUrl("/education"));
-  assert.include(JSON.stringify(education.scripts), "Pratt Institute");
+  assert.include(JSON.stringify(education.meta), "Pratt Institute");
   assert.strictEqual(metaContent(contact, "property", "og:locale"), "pl_PL");
   assert.strictEqual(contact.links.find(({ rel }) => rel === "canonical")?.href, absoluteUrl("/contact"));
-  assert.include(JSON.stringify(contact.scripts), "ContactPoint");
+  assert.include(JSON.stringify(contact.meta), "ContactPoint");
 });
 
 it("TanStack's merged document head lets the page replace conservative root metadata", async () => {
   const root = createRootRoute({
     loader: () => ({ language: "pl" as const }),
-    head: (context) => RootRoute.options.head!(context as never) as Promise<PageHead>,
+    head: (context) => RootRoute.options.head!(context as never),
   });
   const contact = createRoute({
     getParentRoute: () => root,
     path: "/contact",
     loader: () => ({ randomPageHighlights: pageHighlights }),
-    head: (context) => ContactRoute.options.head!(context as never) as Promise<PageHead>,
+    head: (context) => ContactRoute.options.head!(context as never),
   });
   const router = createRouter({
     routeTree: root.addChildren([contact]),
@@ -134,6 +135,26 @@ it("TanStack's merged document head lets the page replace conservative root meta
   assert.include(markup, `<title>${title}</title>`);
   assert.strictEqual((markup.match(/<link rel="canonical"/g) ?? []).length, 1);
   assert.include(markup, `<link rel="canonical" href="${absoluteUrl("/contact")}"`);
+  assert.strictEqual((markup.match(/<script type="application\/ld\+json">/g) ?? []).length, 1);
+});
+
+it("TanStack safely renders native JSON-LD entries without losing structured content", async () => {
+  const maliciousText = "</script><script>alert(1)</script>&>\u2028";
+  const root = createRootRoute({ loader: () => ({ language: "en" as const }) });
+  const detail = createRoute({
+    getParentRoute: () => root,
+    path: "/sample-role",
+    head: () => experienceHead({ experience: { ...sampleEmployment, txt: maliciousText }, ...testLocalizer("en") }) as never,
+  });
+  const router = createRouter({ routeTree: root.addChildren([detail]), history: createMemoryHistory({ initialEntries: ["/sample-role"] }) });
+
+  await router.load();
+  const markup = renderToStaticMarkup(createElement(RouterContextProvider, { router } as never, createElement(HeadContent)));
+  const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(markup)?.[1];
+
+  assert.isDefined(json);
+  assert.notInclude(markup, maliciousText);
+  assert.include(JSON.stringify(JSON.parse(json ?? "{}")), maliciousText.replace(/\s+/gu, " ").trim());
 });
 
 it("static routes render the localized H1 published by their page head", async () => {
@@ -187,7 +208,10 @@ it("every HTML route fails closed with its own canonical and no stale content", 
 
     assert.strictEqual(metaContent(head, "name", "robots"), NOINDEX_FOLLOW, canonical);
     assert.deepStrictEqual(head.links, [{ rel: "canonical", href: canonical }], canonical);
-    assert.deepStrictEqual(head.scripts, [], canonical);
+    assert.isFalse(
+      head.meta.some((tag) => "script:ld+json" in tag),
+      canonical
+    );
     assert.notInclude(JSON.stringify(head), samplePortfolio.role, canonical);
   }
 });

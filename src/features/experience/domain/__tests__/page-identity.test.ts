@@ -1,7 +1,8 @@
 import { assert, it } from "@effect/vitest";
 import { Option } from "effect";
+import { SOCIAL_IMAGE_SIZE } from "@/domain/constants";
 import { SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "../constants";
-import { experienceKeywords, experienceLinks, experiencePageIdentity, experienceScreenshot } from "../page-identity";
+import { experienceKeywords, experienceLinks, experiencePageIdentity, experienceScreenshot, experienceSocialImage } from "../page-identity";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 
@@ -67,6 +68,14 @@ it("experienceScreenshot resolves the required WebP facts", () => {
   assert.deepStrictEqual(experienceScreenshot(" 01 "), published);
   // The name is one path segment, so a hostile value cannot escape /images/
   assert.strictEqual(experienceScreenshot("../secret").src, "https://www.remiforge.dev/images/..%2Fsecret-a.webp");
+});
+
+it("experienceSocialImage resolves a separate JPEG card with standard social dimensions", () => {
+  assert.deepStrictEqual(experienceSocialImage(" 01 "), {
+    src: "https://www.remiforge.dev/images/01-social.jpg",
+    mime: "image/jpeg",
+    ...SOCIAL_IMAGE_SIZE,
+  });
 });
 
 it("encodes slugs consistently in path, canonical and twinPath", () => {

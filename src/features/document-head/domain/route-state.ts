@@ -21,8 +21,8 @@ export const hasNotFoundMatch = (matches: MatchChain): boolean => matches.some(i
 // One completeness check drives both HTTP and HTML robots directives, so they cannot drift apart
 export const isIndexableMatchChain = (matches: MatchChain): boolean =>
   matches.length > 1 &&
-  matches.every(
-    (match, index) => match.status === "success" && !isNotFoundMatch(match) && (index === 0 || (match.loaderData !== null && match.loaderData !== undefined))
-  );
+  matches.every((match) => match.status === "success" && !isNotFoundMatch(match)) &&
+  matches[matches.length - 1]?.loaderData !== null &&
+  matches[matches.length - 1]?.loaderData !== undefined;
 
 export const headRobots = (matches: MatchChain) => (isIndexableMatchChain(matches) ? INDEXABLE_ROBOTS : NOINDEX_FOLLOW);

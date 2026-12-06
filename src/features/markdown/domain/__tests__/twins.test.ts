@@ -1,5 +1,7 @@
 import { assert, it } from "@effect/vitest";
-import { buildContactTwin, buildEducationTwin, buildExperienceTwin, buildHomeTwin, NOT_FOUND_TWIN, twinDocument } from "../twins";
+import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "../static";
+import { buildExperienceTwin } from "../experience";
+import { NOT_FOUND_TWIN, twinDocument } from "../document";
 import { escapeMd } from "../format";
 import { experiencePageIdentity } from "@/features/experience/domain/page-identity";
 import { BRANDED_TITLE, NOT_FOUND_COPY } from "@/domain/site";
@@ -9,7 +11,7 @@ import { sampleEmployment } from "@/testing/fixtures";
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import type { ExperienceList } from "@/features/experience/domain/models";
 import type { StaticPagePath } from "@/domain/models";
-import type { Twin } from "../twins";
+import type { Twin } from "../document";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 
 const staticTwins: ReadonlyArray<{

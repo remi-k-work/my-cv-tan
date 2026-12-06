@@ -32,6 +32,23 @@ it("discovery routes bind their public addresses to the intended documents", asy
   }
 });
 
+it("cacheable documents emit strong ETags and answer conditional requests without a body", async () => {
+  const initial = await robotsTxtHandler({ request: new Request(ROBOTS_URL) });
+  const etag = initial.headers.get("ETag");
+
+  assert.match(etag ?? "", /^"[a-f0-9]{64}"$/);
+
+  const revalidated = await robotsTxtHandler({ request: new Request(ROBOTS_URL, { headers: { "If-None-Match": `"outdated", W/${etag}` } }) });
+  assert.strictEqual(revalidated.status, 304);
+  assert.strictEqual(revalidated.headers.get("ETag"), etag);
+  assert.strictEqual(revalidated.headers.get("Cache-Control"), initial.headers.get("Cache-Control"));
+  assert.strictEqual(await revalidated.text(), "");
+
+  const changed = await robotsTxtHandler({ request: new Request(ROBOTS_URL, { headers: { "If-None-Match": '"outdated"' } }) });
+  assert.strictEqual(changed.status, 200);
+  assert.strictEqual(changed.headers.get("ETag"), etag);
+});
+
 it("the AI index answers every request with the same English document", async () => {
   // The discovery index is a unilingual English document and ignores both query overrides and headers.
   const english = await llmsTxtHandler({ request: new Request(AI_INDEX.url) });

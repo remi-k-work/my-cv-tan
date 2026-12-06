@@ -2,7 +2,7 @@
 import { Context, Effect, Layer, Predicate } from "effect";
 
 // constants
-import { UNAVAILABLE_HEADERS } from "@/lib/http";
+import { UNAVAILABLE_HEADERS } from "@/lib/http/headers";
 
 // Applies the Unavailable fallback only to HTML responses whose loader raised RequiredDataError
 export class HtmlUnavailableFallback extends Context.Service<HtmlUnavailableFallback>()("my-cv-v4-tan/features/data/services/HtmlUnavailableFallback", {

@@ -20,10 +20,10 @@ const SHELL_META: ReadonlyArray<MetaTag> = [
   { name: "author", content: SITE_NAME },
 ];
 
-// A leaf must explicitly replace this directive before its page can be indexed.
-const rootMeta = (translate: Localizer["translate"]): Array<MetaTag> => [
-  { title: BRANDED_TITLE(translate(HOME_TITLE)) },
-  { name: "description", content: translate(SITE_DESCRIPTION) },
+// A leaf must explicitly replace this conservative directive before its page can be indexed
+const identityMeta = (title: string, description: string): Array<MetaTag> => [
+  { title: BRANDED_TITLE(title) },
+  { name: "description", content: description },
   { name: "robots", content: NOINDEX_FOLLOW },
 ];
 
@@ -35,30 +35,24 @@ const ROOT_LINKS: ReadonlyArray<LinkTag> = [
   AI_INDEX_LINK,
 ];
 
-const errorMeta = (title: string, description: string): Array<MetaTag> => [
-  { title: BRANDED_TITLE(title) },
-  { name: "robots", content: NOINDEX_FOLLOW },
-  { name: "description", content: description },
-];
-
 // An unavailable page retains its canonical; a not-found address has none to publish.
 const unavailableHead = (pagePath: string, { translate }: Localizer): PageHead => ({
-  meta: errorMeta(translate(UNAVAILABLE_COPY.title), translate(UNAVAILABLE_COPY.description)),
+  meta: identityMeta(translate(UNAVAILABLE_COPY.title), translate(UNAVAILABLE_COPY.description)),
   links: [canonicalLink(absoluteUrl(pagePath))],
-  scripts: [],
 });
 
 export const rootHead = (matches: MatchChain, { translate }: Localizer): PageHead => ({
   meta: [
     ...SHELL_META,
-    ...(hasNotFoundMatch(matches) ? errorMeta(translate(NOT_FOUND_COPY.title), translate(NOT_FOUND_COPY.description)) : rootMeta(translate)),
+    ...(hasNotFoundMatch(matches)
+      ? identityMeta(translate(NOT_FOUND_COPY.title), translate(NOT_FOUND_COPY.description))
+      : identityMeta(translate(HOME_TITLE), translate(SITE_DESCRIPTION))),
   ],
   links: [...ROOT_LINKS],
-  scripts: [],
 });
 
 export const routeHead = <TData>({ loaderData, matches, pagePath, build }: RouteHeadSpec<TData>, localizer: Localizer): PageHead => {
-  if (hasNotFoundMatch(matches)) return { meta: [], links: [], scripts: [] };
+  if (hasNotFoundMatch(matches)) return { meta: [], links: [] };
   if (!isIndexableMatchChain(matches) || loaderData === null || loaderData === undefined) return unavailableHead(pagePath, localizer);
 
   return build(loaderData, localizer);

@@ -18,7 +18,7 @@ import {
 } from "@/domain/site";
 import { SITE_LANGUAGES } from "@/domain/language";
 import { personEdge, siteNodes } from "../nodes";
-import { nodeOf } from "./fixtures";
+import { nodeOf } from "@/testing/head";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 import { experienceScreenshot } from "@/features/experience/domain/page-identity";

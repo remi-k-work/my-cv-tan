@@ -2,9 +2,9 @@
 import { Effect } from "effect";
 import { joinLinkHeader } from "@/domain/link-header";
 import { canonicalLink } from "@/domain/links";
+import { BASE_HEADERS, CACHEABLE_HEADERS, NOINDEX_HEADERS, UNAVAILABLE_HEADERS } from "./headers";
 
 // types
-import type { SiteLanguage } from "@/domain/language";
 import type { RequiredDataError } from "@/domain/errors";
 
 // A successful Twin must name both the page it describes and its own published location.
@@ -30,32 +30,11 @@ export type MachineDocument =
     };
 
 // constants
-import { CONTENT_SIGNAL, INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/constants";
+import { INDEXABLE_ROBOTS } from "@/domain/constants";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { AI_INDEX_LINK, AI_INDEX_LINK_HEADER } from "@/domain/links";
 
-// Response directives
-const NO_STORE = "no-store";
-const NEGOTIATED_HTML_CACHE = "private, no-cache";
-const RETRY_AFTER = "300";
-
-const CACHEABLE_HEADERS = { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" } as const;
-
-const BASE_HEADERS = { "Content-Signal": CONTENT_SIGNAL, "X-Content-Type-Options": "nosniff" } as const;
-const NOINDEX_HEADERS = { "X-Robots-Tag": NOINDEX_FOLLOW } as const;
-const NOT_FOUND_HEADERS = { "Cache-Control": NO_STORE, ...NOINDEX_HEADERS } as const;
-export const UNAVAILABLE_HEADERS = { "Cache-Control": NO_STORE, "Retry-After": RETRY_AFTER, ...NOINDEX_HEADERS } as const;
-
-// Base response headers for rendered HTML documents; error routes override the indexing policy
-export const negotiatedHtmlHeaders = (language: SiteLanguage, robots: typeof INDEXABLE_ROBOTS | typeof NOINDEX_FOLLOW) =>
-  ({
-    ...BASE_HEADERS,
-    Link: AI_INDEX_LINK_HEADER,
-    "Cache-Control": NEGOTIATED_HTML_CACHE,
-    "X-Robots-Tag": robots,
-    "Content-Language": language,
-    Vary: "Cookie, Accept-Language",
-  }) as const;
+const NOT_FOUND_HEADERS = { "Cache-Control": "no-store", ...NOINDEX_HEADERS } as const;
 
 const CONTENT_TYPES = {
   twin: "text/markdown; charset=utf-8",

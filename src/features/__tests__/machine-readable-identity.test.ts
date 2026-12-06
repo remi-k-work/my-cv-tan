@@ -1,4 +1,5 @@
 import { assert, it } from "@effect/vitest";
+import { existsSync } from "node:fs";
 import { Schema } from "effect";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -9,18 +10,25 @@ import { BRANDED_TITLE } from "@/domain/site";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { absoluteUrl } from "@/domain/urls";
 import { INDEXABLE_ROBOTS } from "@/domain/constants";
-import { negotiatedHtmlHeaders } from "@/lib/http";
+import { negotiatedHtmlHeaders } from "@/lib/http/headers";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { buildAiIndex } from "@/features/discovery/domain/ai-index";
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
-import { buildContactTwin, buildEducationTwin, buildExperienceTwin, buildHomeTwin, twinDocument } from "@/features/markdown/domain/twins";
+import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "@/features/markdown/domain/static";
+import { buildExperienceTwin } from "@/features/markdown/domain/experience";
+import { twinDocument } from "@/features/markdown/domain/document";
 import { escapeMdInline } from "@/features/markdown/domain/format";
 import { sampleEmployment } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
-import { graphOf } from "@/features/jsonld/domain/__tests__/fixtures";
-import { headTitle, metaContent } from "@/testing/head";
-import { experienceImageAlt, experiencePageReference, experiencePageIdentity, experienceScreenshots } from "@/features/experience/domain/page-identity";
+import { graphOf, headTitle, metaContent } from "@/testing/head";
+import {
+  experienceImageAlt,
+  experiencePageReference,
+  experiencePageIdentity,
+  experienceScreenshots,
+  experienceSocialImage,
+} from "@/features/experience/domain/page-identity";
 import { ExperienceList } from "@/features/experience/domain/models";
 import experienceEn from "@/assets/data/en/experience.json";
 
@@ -32,7 +40,7 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   const source = experiencePageIdentity(sampleEmployment, SOURCE_LOCALIZER);
   const head = experienceHead({ experience: sampleEmployment, ...testLocalizer(language) });
   const sourceHead = experienceHead({ experience: sampleEmployment, ...SOURCE_LOCALIZER });
-  const graph = graphOf(head.scripts?.[0]?.children);
+  const graph = graphOf(head);
   const webPage = graph.find((node) => node["@type"] === "WebPage");
   const twin = twinDocument(buildExperienceTwin(source));
   const socialTitle = metaContent(head, "property", "og:title");
@@ -56,15 +64,15 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   const renderedHeader = renderToStaticMarkup(createElement(ExperienceHeader, { experience: sampleEmployment, heading: identity.title, headingLevel: 1 }));
   assert.include(renderedHeader, `<h1 class="text-xl">${socialTitle}</h1>`);
   const primaryImage = webPage?.["primaryImageOfPage"] as { readonly url?: string } | undefined;
-  assert.strictEqual(primaryImage?.url, metaContent(head, "property", "og:image"));
-  assert.include(metaContent(head, "property", "og:image") ?? "", "/images/01-a.webp");
-  assert.include(twin, `image: ${JSON.stringify(metaContent(head, "property", "og:image"))}`);
+  assert.strictEqual(primaryImage?.url, identity.screenshot.src);
+  assert.strictEqual(metaContent(head, "property", "og:image"), experienceSocialImage(sampleEmployment.imageName).src);
+  assert.include(twin, `image: ${JSON.stringify(source.screenshot.src)}`);
   assert.include(twin, `image_alt: ${JSON.stringify(experienceImageAlt(source.title, SOURCE_LOCALIZER))}`);
   assert.include(twin, `repository: "https://github.com/example/repo"`);
   assert.include(JSON.stringify(webPage?.relatedLink), "https://github.com/example/repo");
   const sitemapEntry = buildSitemapXml([sampleEmployment]).split(`<loc>${identity.canonical}</loc>`)[1]?.split("</url>")[0] ?? "";
   assert.notStrictEqual(sitemapEntry, "");
-  assert.include(sitemapEntry, `<image:loc>${metaContent(head, "property", "og:image")}</image:loc>`);
+  assert.include(sitemapEntry, `<image:loc>${identity.screenshot.src}</image:loc>`);
   const index = buildAiIndex([sampleEmployment]);
   assert.include(index, `](${absoluteUrl(identity.twinPath)})`);
   assert.include(index, `[HTML](${identity.canonical})`);
@@ -86,7 +94,7 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     const head = buildHead({ experienceList: [], educationList: [], ...testLocalizer(language) });
     const sourceHead = buildHead({ experienceList: [], educationList: [], ...testLocalizer(SOURCE_LANGUAGE) });
     const twin = twinDocument(buildTwin([]));
-    const graph = graphOf(head.scripts[0]?.children);
+    const graph = graphOf(head);
     const socialTitle = metaContent(head, "property", "og:title");
     const sourceSocialTitle = metaContent(sourceHead, "property", "og:title");
     const twinHeading = /^# (.+)$/m.exec(twin)?.[1];
@@ -160,6 +168,12 @@ it("every authored experience reaches the sitemap, the AI index and the home twi
     ...DOWNLOADABLE_DOCUMENTS.map(({ path }) => absoluteUrl(path)),
   ]);
   assert.deepStrictEqual(new Set(sitemapLocations.filter((location) => !nonExperienceLocations.has(location))), expectedCanonicals);
+  for (const { imageName } of experiences) {
+    for (const { src } of [...experienceScreenshots(imageName), experienceSocialImage(imageName)]) {
+      const path = new URL(src).pathname;
+      assert.isTrue(existsSync(new URL(`../../../public${path}`, import.meta.url)), `${path} must be published`);
+    }
+  }
   const expectedImages = new Set(experiences.flatMap(({ imageName }) => experienceScreenshots(imageName).map(({ src }) => src)));
   const sitemapImages = new Set(Array.from(sitemap.matchAll(/<image:loc>([^<]+)<\/image:loc>/g), (match) => match[1]!));
   assert.deepStrictEqual(sitemapImages, expectedImages);

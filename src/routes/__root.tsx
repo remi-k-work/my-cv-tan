@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { getLocale, getTranslationsSnapshot, useGT, GTProvider } from "gt-tanstack-start";
 import { runRootHead } from "@/features/document-head/run-head";
 import { headLanguage, headRobots } from "@/features/document-head/domain/route-state";
-import { negotiatedHtmlHeaders } from "@/lib/http";
+import { negotiatedHtmlHeaders } from "@/lib/http/headers";
 import { preferredLanguageFromLocale } from "@/domain/language";
 
 // components

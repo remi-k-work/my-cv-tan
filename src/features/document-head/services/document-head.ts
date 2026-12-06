@@ -21,5 +21,5 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
     return { root, page } as const;
   }),
 }) {
-  static readonly layer = Layer.effect(this, this.make).pipe(Layer.provideMerge(Translations.layer));
+  static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(Translations.layer));
 }

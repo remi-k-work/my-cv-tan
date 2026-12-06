@@ -1,16 +1,16 @@
 import { assert, it } from "@effect/vitest";
-import { NOINDEX_FOLLOW } from "@/domain/constants";
+import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/constants";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { headTitle, metaContent } from "@/testing/head";
 import { rootHead, routeHead } from "../route-head";
-import { headLanguage } from "../route-state";
+import { headLanguage, headRobots } from "../route-state";
 import { BRANDED_TITLE, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, UNAVAILABLE_COPY } from "@/domain/site";
 
 await initializeTranslations();
 
 it("rootHead defaults to noindex and replaces its identity for not-found matches", () => {
   const siteHead = rootHead([], testLocalizer("en"));
-  assert.deepStrictEqual(siteHead.scripts, []);
+  assert.isFalse(siteHead.meta.some((tag) => "script:ld+json" in tag));
   assert.strictEqual(metaContent(siteHead, "name", "robots"), NOINDEX_FOLLOW);
   assert.strictEqual(metaContent(siteHead, "name", "description"), SITE_DESCRIPTION);
 
@@ -59,7 +59,7 @@ it("routeHead fails closed on unresolved/error chains and delegates 404s to root
         pagePath,
         build: () => {
           builderCalled = true;
-          return { meta: [], links: [], scripts: [] };
+          return { meta: [], links: [] };
         },
       },
       testLocalizer(language)
@@ -69,8 +69,9 @@ it("routeHead fails closed on unresolved/error chains and delegates 404s to root
     assert.strictEqual(headTitle(head), BRANDED_TITLE(translate(UNAVAILABLE_COPY.title)));
     assert.strictEqual(metaContent(head, "name", "description"), translate(UNAVAILABLE_COPY.description));
     assert.strictEqual(metaContent(head, "name", "robots"), NOINDEX_FOLLOW);
+    assert.strictEqual(headRobots(matches), metaContent(head, "name", "robots"));
     assert.deepStrictEqual(head.links, [{ rel: "canonical", href: `https://www.remiforge.dev${pagePath}` }]);
-    assert.deepStrictEqual(head.scripts, []);
+    assert.isFalse(head.meta.some((tag) => "script:ld+json" in tag));
   }
 
   const notFound = routeHead(
@@ -78,11 +79,27 @@ it("routeHead fails closed on unresolved/error chains and delegates 404s to root
       loaderData: { stale: "data" },
       matches: [{ loaderData: { language: "pl" }, status: "success" }, { status: "notFound" }],
       pagePath: "/missing",
-      build: () => ({ meta: [], links: [], scripts: [] }),
+      build: () => ({ meta: [], links: [] }),
     },
     testLocalizer("pl")
   );
-  assert.deepStrictEqual(notFound, { meta: [], links: [], scripts: [] });
+  assert.deepStrictEqual(notFound, { meta: [], links: [] });
+});
+
+it("successful leaf data publishes the same indexable directive in HTML and HTTP, including through loader-less layouts", () => {
+  const matches = [{ loaderData: { language: "en" }, status: "success" }, { status: "success" }, { loaderData: { ready: true }, status: "success" }] as const;
+  const head = routeHead(
+    {
+      loaderData: { ready: true },
+      matches,
+      pagePath: "/contact",
+      build: () => ({ meta: [{ name: "robots", content: INDEXABLE_ROBOTS }], links: [] }),
+    },
+    testLocalizer("en")
+  );
+
+  assert.strictEqual(headRobots(matches), INDEXABLE_ROBOTS);
+  assert.strictEqual(metaContent(head, "name", "robots"), headRobots(matches));
 });
 
 it("headLanguage resolves only the root loader locale", () => {

@@ -3,17 +3,18 @@ import { Array, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { inlineText } from "@/domain/helpers";
 import { absoluteUrl, experiencePath, validatedHref } from "@/domain/urls";
-import { excerpt, experienceHeadline, experienceImagePath } from "./helpers";
+import { excerpt, experienceHeadline, experienceImagePath, experienceSocialImagePath } from "./helpers";
 
 // types
 import type { ImageFacts, Localizer } from "@/domain/models";
 import type { Experience, ExperiencePageIdentity, ExperiencePageReference } from "./models";
 
 // constants
+import { SOCIAL_IMAGE_SIZE } from "@/domain/constants";
 import { EXPERIENCE_SCREENSHOT_VARIANTS, META_DESCRIPTION_LENGTH, SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "./constants";
 
 const screenshotFacts = (imageName: string, suffix: (typeof EXPERIENCE_SCREENSHOT_VARIANTS)[number]): ImageFacts => ({
-  src: absoluteUrl(experienceImagePath(imageName.trim(), suffix)),
+  src: absoluteUrl(experienceImagePath(imageName, suffix)),
   mime: "image/webp",
   width: SCREENSHOT_WIDTH,
   height: SCREENSHOT_HEIGHT,
@@ -23,6 +24,13 @@ export const experienceScreenshot = (imageName: string): ImageFacts => screensho
 
 export const experienceScreenshots = (imageName: string): ReadonlyArray<ImageFacts> =>
   Array.map(EXPERIENCE_SCREENSHOT_VARIANTS, (suffix) => screenshotFacts(imageName, suffix));
+
+// Social crawlers receive a dedicated JPEG card; in-page images and JSON-LD retain the full WebP frame
+export const experienceSocialImage = (imageName: string): ImageFacts => ({
+  src: absoluteUrl(experienceSocialImagePath(imageName)),
+  mime: "image/jpeg",
+  ...SOCIAL_IMAGE_SIZE,
+});
 
 // Social cards and Twin image facts share the same localized alternative text
 const SCREENSHOT_ALT = msg("Screenshot of {title}");
