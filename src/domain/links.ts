@@ -1,14 +1,10 @@
 // services, features, and other libraries
-import { Array, Option, String, pipe } from "effect";
+import { Array } from "effect";
+import { joinLinkHeader } from "./link-header";
 import { absoluteUrl } from "./urls";
 
 // types
-export interface LinkTag {
-  readonly rel: string;
-  readonly href: string;
-  readonly type?: string;
-  readonly title?: string;
-}
+import type { LinkTag } from "./link-header";
 
 // constants
 import { SOCIAL_LINKS } from "./site";
@@ -18,20 +14,6 @@ export const AI_INDEX = { name: "llms.txt", url: absoluteUrl("/llms.txt") } as c
 export const ROBOTS_URL = absoluteUrl("/robots.txt");
 export const SITEMAP_URL = absoluteUrl("/sitemap.xml");
 
-const quoteParam = String.replaceAll(/["\\]/g, "\\$&");
-const linkParam = (key: string, value: string | undefined) =>
-  Option.fromUndefinedOr(value).pipe(Option.map((parameter) => `${key}="${quoteParam(parameter)}"`));
-
-// Serializes a link tag in RFC 8288 parameter order: rel, type, title
-const linkHeader = ({ href, rel, type, title }: LinkTag) =>
-  pipe(
-    [Option.some(`rel="${quoteParam(rel)}"`), linkParam("type", type), linkParam("title", title)],
-    Array.getSomes,
-    Array.prepend(`<${href}>`),
-    Array.join("; ")
-  );
-
-export const joinLinkHeader = (links: ReadonlyArray<LinkTag>) => Array.join(Array.map(links, linkHeader), ", ");
 export const canonicalLink = (href: string): LinkTag => ({ rel: "canonical", href });
 
 // Every HTML page advertises the single English Twin, whatever language the page serves

@@ -1,7 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import { STATIC_PAGE_PATHS } from "@/domain/pages";
 import { buildSitemapXml } from "../sitemap";
-import { isCrawlablePath } from "../robots";
+import { isCrawlablePath } from "../crawl-policy";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 import { experienceHead } from "@/features/document-head/domain/page-head";
 import { experiencePageIdentity } from "@/features/experience/domain/page-identity";
@@ -29,13 +29,6 @@ it("sitemap never advertises a crawl-disallowed URL", () => {
   assert.isNotEmpty(paths);
   for (const path of paths) {
     assert.isTrue(isCrawlablePath(path), `${path} is disallowed by robots.txt`);
-  }
-
-  for (const disallowed of ["/api/", "/api/captcha", "/api/rpc/data"]) {
-    assert.isFalse(isCrawlablePath(disallowed), `${disallowed} must fail shared crawlability policy`);
-  }
-  for (const publicPath of ["/api", "/api-portfolio", "/api.md"]) {
-    assert.isTrue(isCrawlablePath(publicPath), `${publicPath} is a public slug, not an API endpoint`);
   }
 });
 

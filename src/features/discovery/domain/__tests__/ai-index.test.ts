@@ -1,7 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { AI_INDEX_UNAVAILABLE_BODY, buildAiIndex } from "../ai-index";
-import { buildHomeTwin } from "@/features/markdown/domain/twins";
-import { twinDocument } from "@/features/markdown/domain/twins";
+import { buildHomeTwin, twinDocument } from "@/features/markdown/domain/twins";
 import { CONTENT_SIGNAL } from "@/domain/constants";
 import { CONTACT_EMAIL, HOME_URL } from "@/domain/site";
 import { sampleEmployment } from "@/testing/fixtures";

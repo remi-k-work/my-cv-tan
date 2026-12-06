@@ -3,11 +3,8 @@ import { useGT } from "gt-tanstack-start";
 import { motion } from "motion/react";
 import { useTilt } from "@/features/experience/hooks/use-tilt";
 
-// assets
-import avatar from "@/assets/avatar.jpg";
-
 // constants
-import { CONTACT_EMAIL } from "@/domain/site";
+import { AVATAR, AVATAR_PATH, CONTACT_EMAIL } from "@/domain/site";
 
 // The floating address card: portrait plus contact details, leaning with pointer tilt
 // It owns its own tilt behavior since the card — not the map — is the tilted element
@@ -18,7 +15,14 @@ export function ContactAddressCard() {
   return (
     <motion.div className="absolute inset-e-4 top-4" style={style} {...handlers}>
       <div className="animate-float rounded-xl bg-surface-1/90 p-3 text-sm select-none [animation-delay:-3.5s]">
-        <img src={avatar} width={288} height={288} alt={gt("Portrait of Remi")} className="aspect-square max-h-32 w-full object-cover" loading="lazy" />
+        <img
+          src={AVATAR_PATH}
+          width={AVATAR.width}
+          height={AVATAR.height}
+          alt={gt("Portrait of Remi")}
+          className="aspect-square max-h-32 w-full object-cover"
+          loading="lazy"
+        />
         {/* The owner's contact information: exactly what the address element is for */}
         <address className="not-italic">
           <p className="mt-4">Remi</p>

@@ -1,6 +1,6 @@
 // types
 import type { JsonLdScript } from "@/features/jsonld/domain/models";
-import type { LinkTag } from "@/domain/links";
+import type { LinkTag } from "@/domain/link-header";
 import type { Localizer } from "@/domain/models";
 
 export type MetaTag =

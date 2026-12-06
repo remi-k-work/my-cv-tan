@@ -51,7 +51,8 @@ export const HOME_LOCATION = msg(`${HOME_LOCALITY}, ${HOME_COUNTRY_NAME}`);
 export const CONTACT_EMAIL = "remi.k.work@proton.me";
 
 export const GLOBAL_SOCIAL_IMAGE = { src: `${SITE_URL}/opengraph-image.jpg`, mime: "image/jpeg", width: 1200, height: 630 } as const;
-export const AVATAR = { src: `${SITE_URL}/avatar.jpg`, width: 288, height: 288 } as const;
+export const AVATAR_PATH = "/avatar.jpg";
+export const AVATAR = { src: `${SITE_URL}${AVATAR_PATH}`, width: 288, height: 288 } as const;
 
 export const NOT_FOUND_COPY = { title: msg("Not Found"), description: msg("The requested page could not be found.") } as const;
 export const UNAVAILABLE_COPY = { title: msg("Page unavailable"), description: msg("This page is temporarily unavailable.") } as const;

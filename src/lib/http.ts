@@ -1,6 +1,7 @@
 // services, features, and other libraries
 import { Effect } from "effect";
-import { canonicalLink, joinLinkHeader } from "@/domain/links";
+import { joinLinkHeader } from "@/domain/link-header";
+import { canonicalLink } from "@/domain/links";
 
 // types
 import type { SiteLanguage } from "@/domain/language";

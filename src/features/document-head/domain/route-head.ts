@@ -4,7 +4,7 @@ import { absoluteUrl } from "@/domain/urls";
 import { hasNotFoundMatch, isIndexableMatchChain } from "./route-state";
 
 // types
-import type { LinkTag } from "@/domain/links";
+import type { LinkTag } from "@/domain/link-header";
 import type { Localizer } from "@/domain/models";
 import type { MatchChain, MetaTag, PageHead, RouteHeadSpec } from "./models";
 

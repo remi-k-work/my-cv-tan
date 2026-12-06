@@ -50,6 +50,10 @@ _Avoid_: Image metadata, screenshot info
 
 ## Identity & Surfaces
 
+**Generative-engine optimization (GEO)**:
+The optimization of machine discovery, consistent **Page identity**, and citation through **Discovery documents**, **Twins**, and **Structured-data graphs**. Prefer the specific **Surface** or projection name over this scope label in code and design documents.
+_Avoid_: Geographic optimization, AI SEO
+
 **Canonical URL**:
 The single stable HTML address of a page, shared across languages and cited by its **Page head**, **Twin**, sitemap, and **AI index**. A **Machine document** address, query variant, or language preference never creates another **Canonical URL**.
 _Avoid_: Clean URL, page URL, retrieval URL
