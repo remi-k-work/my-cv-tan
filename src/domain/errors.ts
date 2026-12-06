@@ -1,8 +1,12 @@
 // services, features, and other libraries
 import { Schema } from "effect";
 
-// The brand keeps each error nominally typed: structurally identical payloads
-// can no longer be substituted for a raised SendError / CaptchaError
+// Brands keep errors nominally typed: structurally identical payloads cannot be substituted for one another
+export class RequiredDataError extends Schema.TaggedError<RequiredDataError, { readonly brand: unique symbol }>()("RequiredDataError", {
+  dataset: Schema.String,
+  message: Schema.String,
+}) {}
+
 export class SendError extends Schema.TaggedError<SendError, { readonly brand: unique symbol }>()("SendError", {
   cause: Schema.Defect(),
   status: Schema.optionalKey(Schema.Int),

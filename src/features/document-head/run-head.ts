@@ -3,18 +3,19 @@ import { createIsomorphicFn } from "@tanstack/react-start";
 
 // services, features, and other libraries
 import { RuntimeClient } from "@/lib/runtime-client";
+// TanStack removes the server branch and its import graph from client builds
+import { RuntimeServer } from "@/lib/runtime-server";
 import { DocumentHead } from "./services/document-head";
-import { runServerRootHead, runServerRouteHead } from "./run-head.server";
 
 // types
+import type { Effect } from "effect";
 import type { MatchChain, PageHead, RouteHeadSpec } from "./domain/models";
 
-export const runRootHead = createIsomorphicFn()
-  .server((matches: MatchChain): Promise<PageHead> => runServerRootHead(matches))
-  .client((matches: MatchChain): Promise<PageHead> => RuntimeClient.runPromise(DocumentHead.use((head) => head.root(matches))));
+type UseDocumentHead = (head: DocumentHead["Service"]) => Effect.Effect<PageHead>;
 
-const runRouteHeadImpl = createIsomorphicFn()
-  .server((spec: RouteHeadSpec<unknown>): Promise<PageHead> => runServerRouteHead(spec))
-  .client((spec: RouteHeadSpec<unknown>): Promise<PageHead> => RuntimeClient.runPromise(DocumentHead.use((head) => head.page(spec))));
+const runHead = createIsomorphicFn()
+  .server((use: UseDocumentHead): Promise<PageHead> => RuntimeServer.runPromise(DocumentHead.use(use)))
+  .client((use: UseDocumentHead): Promise<PageHead> => RuntimeClient.runPromise(DocumentHead.use(use)));
 
-export const runRouteHead = <TData>(spec: RouteHeadSpec<TData>): Promise<PageHead> => runRouteHeadImpl(spec as RouteHeadSpec<unknown>);
+export const runRootHead = (matches: MatchChain): Promise<PageHead> => runHead((head) => head.root(matches));
+export const runRouteHead = <TData>(spec: RouteHeadSpec<TData>): Promise<PageHead> => runHead((head) => head.page(spec));

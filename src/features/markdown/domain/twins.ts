@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Option, Record, String, pipe } from "effect";
+import { Array, Option, Record, pipe } from "effect";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
 import { staticPage } from "@/domain/pages";
 import { experienceImageAlt, experienceKeywords, experienceLinks } from "@/features/experience/domain/page-identity";
@@ -44,8 +44,7 @@ import { BRANDED_TITLE, CONTACT_EMAIL, HOME_LOCATION, NOT_FOUND_COPY, SITE_NAME,
 const YAML_UNSAFE_CHARACTERS = /[\u007f-\u009f\u2028\u2029]/g;
 
 // JSON quoting leaves these characters literal, so escape them for YAML double-quoted scalars
-const yamlValue = (value: string) =>
-  JSON.stringify(value).replace(YAML_UNSAFE_CHARACTERS, (char) => `\\u${pipe(char.charCodeAt(0).toString(16), String.padStart(4, "0"))}`);
+const yamlValue = (value: string) => JSON.stringify(value).replace(YAML_UNSAFE_CHARACTERS, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
 
 const frontmatter = (fields: Readonly<Record<string, string>>) =>
   pipe(
@@ -57,10 +56,6 @@ const frontmatter = (fields: Readonly<Record<string, string>>) =>
 export const twinDocument = ({ facts, body }: Twin) => mdDocument([frontmatter(facts), body]);
 
 const MD_EMPTY_MARKER = "_No entries._";
-
-// Error prose belongs to the English source document, so it never depends on the visitor's locale
-const NOT_FOUND_MESSAGE = "No page for this address.";
-const UNAVAILABLE_MESSAGE = "The required portfolio content could not be loaded. Please try again shortly.";
 
 // Every Twin is an English source document: its `lang` fact names the source language
 const twinBaseFacts = (title: string, description: string) =>
@@ -76,14 +71,9 @@ const twinIdentity = ({ title, description, canonical }: PageIdentity) => ({
   canonical,
 });
 
-const pageFacts = (copy: StaticPageProjection) => ({
-  ...twinIdentity(copy),
-  type: copy.type,
-});
-
 const canonicalSourceLink = (canonical: string) => mdLink("Canonical HTML", canonical);
 const staticTwinLink = (path: StaticPagePath) => mdLink(STATIC_PAGES[path].label, absoluteUrl(STATIC_PAGES[path].twinPath));
-const AI_INDEX_LINK = mdLink(AI_INDEX.name, AI_INDEX.url);
+const AI_INDEX_NAVIGATION = mdLink(AI_INDEX.name, AI_INDEX.url);
 
 // Sibling Twins for a static page, plus the AI index (excludes self)
 const twinIndexLinks = (pagePath: StaticPagePath) =>
@@ -92,12 +82,12 @@ const twinIndexLinks = (pagePath: StaticPagePath) =>
       Array.filter(STATIC_PAGE_PATHS, (path) => path !== pagePath),
       staticTwinLink
     ),
-    AI_INDEX_LINK,
+    AI_INDEX_NAVIGATION,
   ]);
 
 const navigationSection = (links: string) => mdTitledSection("Related documents", links);
-const DETAIL_PAGES_SECTION = navigationSection(mdBulletList([staticTwinLink(HOME_PATH), AI_INDEX_LINK]));
-const FALLBACK_NAVIGATION = `${escapeMdInline("See")} ${staticTwinLink(HOME_PATH)} ${escapeMdInline("or")} ${AI_INDEX_LINK}.`;
+const DETAIL_PAGES_SECTION = navigationSection(mdBulletList([staticTwinLink(HOME_PATH), AI_INDEX_NAVIGATION]));
+const FALLBACK_NAVIGATION = `${escapeMdInline("See")} ${staticTwinLink(HOME_PATH)} ${escapeMdInline("or")} ${AI_INDEX_NAVIGATION}.`;
 
 const screenshotFacts = ({ src, mime, width, height }: ExperiencePageIdentity["screenshot"], title: string) => ({
   image: src,
@@ -141,7 +131,7 @@ const staticTwinDocument = (pagePath: StaticPagePath, sections: (copy: StaticPag
   const copy = staticPage(pagePath, SOURCE_LOCALIZER);
 
   return {
-    facts: pageFacts(copy),
+    facts: { ...twinIdentity(copy), type: copy.type },
     body: mdBody([
       mdHeading(1, copy.title),
       mdQuote(copy.description),
@@ -217,8 +207,14 @@ export const buildExperienceTwin = (identity: ExperiencePageIdentity): Twin => {
   };
 };
 
+// Error prose belongs to the English source document, so it never depends on the visitor's locale
+const NOT_FOUND_MESSAGE = "No page for this address.";
 export const NOT_FOUND_TWIN: Twin = {
   facts: twinBaseFacts(NOT_FOUND_COPY.title, NOT_FOUND_MESSAGE),
   body: mdBody([mdHeading(1, NOT_FOUND_COPY.title), NOT_FOUND_MESSAGE, FALLBACK_NAVIGATION]),
 };
-export const UNAVAILABLE_TWIN_BODY = mdDocument([mdHeading(1, "Content temporarily unavailable"), escapeMd(UNAVAILABLE_MESSAGE), FALLBACK_NAVIGATION]);
+export const UNAVAILABLE_TWIN_BODY = mdDocument([
+  mdHeading(1, "Content temporarily unavailable"),
+  escapeMd("The required portfolio content could not be loaded. Please try again shortly."),
+  FALLBACK_NAVIGATION,
+]);

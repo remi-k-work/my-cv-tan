@@ -1,7 +1,7 @@
 // services, features, and other libraries
 import { canonicalLink } from "@/domain/links";
 import { absoluteUrl } from "@/domain/urls";
-import { hasNotFoundMatch, isIndexableMatchChain } from "./matches";
+import { hasNotFoundMatch, isIndexableMatchChain } from "./route-state";
 
 // types
 import type { LinkTag } from "@/domain/links";
@@ -9,9 +9,9 @@ import type { Localizer } from "@/domain/models";
 import type { MatchChain, MetaTag, PageHead, RouteHeadSpec } from "./models";
 
 // constants
+import { NOINDEX_FOLLOW } from "@/domain/constants";
 import { AI_INDEX_LINK, ME_LINKS, SITEMAP_LINK } from "@/domain/links";
-import { AVATAR, BRANDED_TITLE, HOME_TITLE, HOME_URL, NOT_FOUND_COPY, SITE_DESCRIPTION, SITE_NAME, UNAVAILABLE_COPY } from "@/domain/site";
-import { NOINDEX_FOLLOW } from "@/lib/http";
+import { AVATAR, BRANDED_TITLE, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, SITE_NAME, UNAVAILABLE_COPY } from "@/domain/site";
 
 const SHELL_META: ReadonlyArray<MetaTag> = [
   { charSet: "utf-8" },
@@ -21,40 +21,38 @@ const SHELL_META: ReadonlyArray<MetaTag> = [
 ];
 
 // A leaf must explicitly replace this directive before its page can be indexed.
-const ROOT_META: ReadonlyArray<MetaTag> = [
-  { title: BRANDED_TITLE(HOME_TITLE) },
-  { name: "description", content: SITE_DESCRIPTION },
+const rootMeta = (translate: Localizer["translate"]): Array<MetaTag> => [
+  { title: BRANDED_TITLE(translate(HOME_TITLE)) },
+  { name: "description", content: translate(SITE_DESCRIPTION) },
   { name: "robots", content: NOINDEX_FOLLOW },
 ];
 
 const ROOT_LINKS: ReadonlyArray<LinkTag> = [
   { rel: "icon", href: "/icon.svg", type: "image/svg+xml" },
   { rel: "apple-touch-icon", href: AVATAR.src },
-  { rel: "author", href: HOME_URL },
   SITEMAP_LINK,
   ...ME_LINKS,
   AI_INDEX_LINK,
 ];
 
-const errorHead = (title: string, description: string, links: Array<LinkTag>): PageHead => ({
-  meta: [{ title: BRANDED_TITLE(title) }, { name: "robots", content: NOINDEX_FOLLOW }, { name: "description", content: description }],
-  links,
+const errorMeta = (title: string, description: string): Array<MetaTag> => [
+  { title: BRANDED_TITLE(title) },
+  { name: "robots", content: NOINDEX_FOLLOW },
+  { name: "description", content: description },
+];
+
+// An unavailable page retains its canonical; a not-found address has none to publish.
+const unavailableHead = (pagePath: string, { translate }: Localizer): PageHead => ({
+  meta: errorMeta(translate(UNAVAILABLE_COPY.title), translate(UNAVAILABLE_COPY.description)),
+  links: [canonicalLink(absoluteUrl(pagePath))],
   scripts: [],
 });
 
-// An unavailable page retains its canonical; a not-found address has none to publish.
-export const unavailableHead = (pagePath: string, localizer: Localizer): PageHead => {
-  const { translate } = localizer;
-  return errorHead(translate(UNAVAILABLE_COPY.title), translate(UNAVAILABLE_COPY.description), [canonicalLink(absoluteUrl(pagePath))]);
-};
-
-export const notFoundHead = (localizer: Localizer): PageHead => {
-  const { translate } = localizer;
-  return errorHead(translate(NOT_FOUND_COPY.title), translate(NOT_FOUND_COPY.description), []);
-};
-
-export const rootHead = (matches: MatchChain, localizer: Localizer): PageHead => ({
-  meta: [...SHELL_META, ...(hasNotFoundMatch(matches) ? notFoundHead(localizer).meta : ROOT_META)],
+export const rootHead = (matches: MatchChain, { translate }: Localizer): PageHead => ({
+  meta: [
+    ...SHELL_META,
+    ...(hasNotFoundMatch(matches) ? errorMeta(translate(NOT_FOUND_COPY.title), translate(NOT_FOUND_COPY.description)) : rootMeta(translate)),
+  ],
   links: [...ROOT_LINKS],
   scripts: [],
 });

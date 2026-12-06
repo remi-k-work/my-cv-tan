@@ -1,8 +1,8 @@
 // services, features, and other libraries
-import { Array, String, flow, pipe } from "effect";
+import { Array, pipe } from "effect";
 import { isCrawlablePath } from "./robots";
-import { experiencePageReference, experienceScreenshots } from "@/features/experience/domain/page-identity";
-import { absoluteUrl } from "@/domain/urls";
+import { experienceScreenshots } from "@/features/experience/domain/page-identity";
+import { absoluteUrl, experiencePath } from "@/domain/urls";
 
 // types
 import type { ExperienceList } from "@/features/experience/domain/models";
@@ -14,7 +14,6 @@ interface SitemapEntry {
 }
 
 // constants
-import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { STATIC_PAGE_PATHS } from "@/domain/pages";
 
@@ -26,14 +25,8 @@ const XML_ENTITIES: Readonly<Record<string, string>> = {
   "'": "&apos;",
 };
 
-// oxlint-disable-next-line no-control-regex -- the ranges are the XML 1.0 character production, not accidental control characters
-const XML_INVALID_CHARACTERS = /[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
-const XML_SPECIAL_CHARACTERS = /[&<>"']/g;
-
-const replaceXmlEntities = (value: string) => value.replace(XML_SPECIAL_CHARACTERS, (character) => XML_ENTITIES[character] ?? character);
-
-// XML 1.0 cannot represent these controls or lone surrogates, even as entity references
-const escapeXml = flow(String.replace(XML_INVALID_CHARACTERS, ""), replaceXmlEntities);
+// Fixed paths contain no XML syntax; schema-authored slugs and image names are URL-encoded first
+const escapeXml = (value: string) => value.replace(/[&<>"']/g, (character) => XML_ENTITIES[character] ?? character);
 
 // Google supports image:loc; image:title and the other descriptive tags are deprecated
 const imageElements = (src: string) => ["  <image:image>", `    <image:loc>${escapeXml(src)}</image:loc>`, "  </image:image>"];
@@ -41,16 +34,14 @@ const imageElements = (src: string) => ["  <image:image>", `    <image:loc>${esc
 const sitemapEntry = (path: string, images: ReadonlyArray<string> = []): SitemapEntry => ({ path, loc: absoluteUrl(path), images });
 const FIXED_SITEMAP_ENTRIES = [...STATIC_PAGE_PATHS, ...DOWNLOADABLE_DOCUMENTS.map(({ path }) => path)].map((path) => sitemapEntry(path));
 
-// Reuses each Page identity so sitemap URLs and Image facts cannot drift from HTML or Twins
+// Shares the path codec and Image facts with HTML and Twins without translating unused titles
 export const buildSitemapXml = (experiences: ExperienceList) => {
-  const experienceEntries = Array.map(experiences, (experience) => {
-    const reference = experiencePageReference(experience, SOURCE_LOCALIZER);
-
-    return sitemapEntry(
-      reference.path,
-      Array.flatMap(experienceScreenshots(experience.imageName), ({ src }) => imageElements(src))
-    );
-  });
+  const experienceEntries = Array.map(experiences, (experience) =>
+    sitemapEntry(
+      experiencePath(experience.slug),
+      experienceScreenshots(experience.imageName).map(({ src }) => src)
+    )
+  );
 
   // Static entries win collisions, and disallowed paths are excluded using the same policy as robots.txt
   const entries = pipe(
@@ -60,7 +51,12 @@ export const buildSitemapXml = (experiences: ExperienceList) => {
     Array.dedupeWith((left, right) => left.loc === right.loc)
   );
 
-  const urlElement = ({ loc, images }: (typeof entries)[number]) => ["<url>", `  <loc>${escapeXml(loc)}</loc>`, ...images, "</url>"];
+  const urlElement = ({ loc, images }: (typeof entries)[number]) => [
+    "<url>",
+    `  <loc>${escapeXml(loc)}</loc>`,
+    ...Array.flatMap(images, imageElements),
+    "</url>",
+  ];
 
   return Array.join(
     [

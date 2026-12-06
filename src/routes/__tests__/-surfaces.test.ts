@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { isRedirect } from "@tanstack/react-router";
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, HeadContent, isRedirect, RouterContextProvider } from "@tanstack/react-router";
 import { getTranslationsSnapshot, GTProvider } from "gt-tanstack-start";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -13,14 +13,12 @@ import { Route as LegacyExperienceIndexRoute } from "@/routes/exp.index";
 import { absoluteUrl, experiencePath } from "@/domain/urls";
 import { BRANDED_TITLE, HOME_URL } from "@/domain/site";
 import { STATIC_PAGES } from "@/domain/pages";
-import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/lib/http";
-import { HOME_PATH } from "@/domain/constants";
+import { HOME_PATH, INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/constants";
 import { pageHighlights, sampleEducation, samplePortfolio } from "@/testing/fixtures";
 import { initializeTranslations, testTranslate } from "@/testing/translations";
-import { metaContent } from "@/testing/head";
+import { headTitle, metaContent } from "@/testing/head";
 import { AtomRegistryProvider } from "@/ui/atom-registry-provider";
-import type { PageHead } from "@/features/document-head/domain/models";
-import type { MatchChain, RouteStatus } from "@/features/document-head/domain/models";
+import type { MatchChain, PageHead, RouteStatus } from "@/features/document-head/domain/models";
 
 await initializeTranslations();
 
@@ -79,27 +77,18 @@ it("the index route builds home and detail heads from their respective loader pa
 
   assert.strictEqual(metaContent(home, "property", "og:locale"), "pl_PL");
   assert.strictEqual(metaContent(home, "name", "robots"), INDEXABLE_ROBOTS);
-  assert.deepStrictEqual(
-    home.links.find(({ rel }) => rel === "canonical"),
-    { rel: "canonical", href: HOME_URL }
-  );
-  assert.include(JSON.stringify(home.meta), JSON.stringify({ title: BRANDED_TITLE(testTranslate("pl")(STATIC_PAGES[HOME_PATH].title)) }));
+  assert.strictEqual(home.links.find(({ rel }) => rel === "canonical")?.href, HOME_URL);
+  assert.strictEqual(headTitle(home), BRANDED_TITLE(testTranslate("pl")(STATIC_PAGES[HOME_PATH].title)));
 
   const detail = await headOf(IndexRoute, {
     loaderData: { type: "experience", experience: samplePortfolio },
     params: { slug: samplePortfolio.slug },
   });
 
-  assert.strictEqual(metaContent(detail, "property", "og:type"), "website");
+  assert.strictEqual(metaContent(detail, "property", "og:type"), "article");
   assert.notInclude(JSON.stringify(detail.meta), "article:");
   assert.strictEqual(metaContent(detail, "property", "og:locale"), "pl_PL");
-  assert.deepStrictEqual(
-    detail.links.find(({ rel }) => rel === "canonical"),
-    {
-      rel: "canonical",
-      href: absoluteUrl(experiencePath(samplePortfolio.slug)),
-    }
-  );
+  assert.strictEqual(detail.links.find(({ rel }) => rel === "canonical")?.href, absoluteUrl(experiencePath(samplePortfolio.slug)));
 });
 
 it("static HTML routes connect their loader data to the correct localized page heads", async () => {
@@ -111,18 +100,40 @@ it("static HTML routes connect their loader data to the correct localized page h
   });
 
   assert.strictEqual(metaContent(education, "property", "og:locale"), "pl_PL");
-  assert.deepStrictEqual(
-    education.links.find(({ rel }) => rel === "canonical"),
-    { rel: "canonical", href: absoluteUrl("/education") }
-  );
+  assert.strictEqual(education.links.find(({ rel }) => rel === "canonical")?.href, absoluteUrl("/education"));
   assert.include(JSON.stringify(education.scripts), "Pratt Institute");
-
   assert.strictEqual(metaContent(contact, "property", "og:locale"), "pl_PL");
-  assert.deepStrictEqual(
-    contact.links.find(({ rel }) => rel === "canonical"),
-    { rel: "canonical", href: absoluteUrl("/contact") }
-  );
+  assert.strictEqual(contact.links.find(({ rel }) => rel === "canonical")?.href, absoluteUrl("/contact"));
   assert.include(JSON.stringify(contact.scripts), "ContactPoint");
+});
+
+it("TanStack's merged document head lets the page replace conservative root metadata", async () => {
+  const root = createRootRoute({
+    loader: () => ({ language: "pl" as const }),
+    head: (context) => RootRoute.options.head!(context as never) as Promise<PageHead>,
+  });
+  const contact = createRoute({
+    getParentRoute: () => root,
+    path: "/contact",
+    loader: () => ({ randomPageHighlights: pageHighlights }),
+    head: (context) => ContactRoute.options.head!(context as never) as Promise<PageHead>,
+  });
+  const router = createRouter({
+    routeTree: root.addChildren([contact]),
+    history: createMemoryHistory({ initialEntries: ["/contact"] }),
+  });
+
+  await router.load();
+  const markup = renderToStaticMarkup(createElement(RouterContextProvider, { router } as never, createElement(HeadContent)));
+  const title = BRANDED_TITLE(testTranslate("pl")(STATIC_PAGES["/contact"].title));
+
+  assert.strictEqual((markup.match(/<meta name="robots"/g) ?? []).length, 1);
+  assert.include(markup, `<meta name="robots" content="${INDEXABLE_ROBOTS}"`);
+  assert.notInclude(markup, NOINDEX_FOLLOW);
+  assert.strictEqual((markup.match(/<title>/g) ?? []).length, 1);
+  assert.include(markup, `<title>${title}</title>`);
+  assert.strictEqual((markup.match(/<link rel="canonical"/g) ?? []).length, 1);
+  assert.include(markup, `<link rel="canonical" href="${absoluteUrl("/contact")}"`);
 });
 
 it("static routes render the localized H1 published by their page head", async () => {
@@ -130,24 +141,29 @@ it("static routes render the localized H1 published by their page head", async (
     {
       route: IndexRoute,
       input: { loaderData: { type: "list", randomPageHighlights: pageHighlights, experienceList: [] } },
+      eyebrow: pageHighlights[HOME_PATH].eyebrow,
     },
     {
       route: EducationRoute,
       input: { loaderData: { randomPageHighlights: pageHighlights, educationList: sampleEducation } },
+      eyebrow: pageHighlights["/education"].eyebrow,
     },
     {
       route: ContactRoute,
       input: { loaderData: { randomPageHighlights: pageHighlights } },
+      eyebrow: pageHighlights["/contact"].eyebrow,
     },
   ] as const;
 
-  for (const { route, input } of cases) {
+  for (const { route, input, eyebrow } of cases) {
     const [head, markup] = await Promise.all([headOf(route, input), renderRoute(route, input.loaderData, "pl")]);
     const title = metaContent(head, "property", "og:title");
     const visibleTitle = /<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(markup)?.[1] ?? "";
 
     assert.isDefined(title);
     assert.include(visibleTitle, title ?? "");
+    assert.notInclude(visibleTitle, eyebrow);
+    assert.include(markup, eyebrow);
   }
 });
 

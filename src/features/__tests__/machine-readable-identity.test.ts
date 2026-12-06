@@ -8,6 +8,7 @@ import { ExperienceHeader } from "@/features/experience/ui/experience-header";
 import { BRANDED_TITLE } from "@/domain/site";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { absoluteUrl } from "@/domain/urls";
+import { INDEXABLE_ROBOTS } from "@/domain/constants";
 import { negotiatedHtmlHeaders } from "@/lib/http";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
@@ -18,8 +19,8 @@ import { escapeMdInline } from "@/features/markdown/domain/format";
 import { sampleEmployment } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { graphOf } from "@/features/jsonld/domain/__tests__/fixtures";
-import { metaContent } from "@/testing/head";
-import { experienceImageAlt, experiencePageReference, experiencePageIdentity } from "@/features/experience/domain/page-identity";
+import { headTitle, metaContent } from "@/testing/head";
+import { experienceImageAlt, experiencePageReference, experiencePageIdentity, experienceScreenshots } from "@/features/experience/domain/page-identity";
 import { ExperienceList } from "@/features/experience/domain/models";
 import experienceEn from "@/assets/data/en/experience.json";
 
@@ -39,11 +40,12 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   const twinHeading = /^# (.+)$/m.exec(twin)?.[1];
 
   assert.strictEqual(webPage?.["name"], socialTitle);
+  assert.notStrictEqual(socialTitle, sourceSocialTitle, "the fixture must distinguish negotiated HTML from its English Twin");
   assert.strictEqual(twinHeading, escapeMdInline(sourceSocialTitle ?? ""));
   assert.strictEqual(metaContent(head, "name", "description"), identity.description);
   assert.strictEqual(webPage?.["description"], identity.description);
   assert.include(twin, `description: ${JSON.stringify(source.description)}`);
-  assert.strictEqual(negotiatedHtmlHeaders(identity.language)["Content-Language"], identity.language);
+  assert.strictEqual(negotiatedHtmlHeaders(identity.language, INDEXABLE_ROBOTS)["Content-Language"], identity.language);
   assert.strictEqual(webPage?.["inLanguage"], identity.language);
   assert.include(twin, `lang: ${JSON.stringify(SOURCE_LANGUAGE)}`);
   assert.strictEqual(head.links?.find(({ rel }) => rel === "canonical")?.href, identity.canonical);
@@ -106,7 +108,7 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     assert.strictEqual(pageNode?.["name"], socialTitle, `${path} JSON-LD title`);
     assert.strictEqual(pageNode?.["description"], metaContent(head, "name", "description"), `${path} JSON-LD description`);
     assert.strictEqual(pageNode?.["inLanguage"], language, `${path} JSON-LD language`);
-    assert.strictEqual(negotiatedHtmlHeaders(language)["Content-Language"], language, `${path} HTTP language`);
+    assert.strictEqual(negotiatedHtmlHeaders(language, INDEXABLE_ROBOTS)["Content-Language"], language, `${path} HTTP language`);
     assert.include(twin, `lang: ${JSON.stringify(SOURCE_LANGUAGE)}`, `${path} twin language`);
     const sitemapEntry = sitemap.split(`<loc>${copy.canonical}</loc>`)[1]?.split("</url>")[0] ?? "";
     assert.notStrictEqual(sitemapEntry, "", `${path} sitemap entry`);
@@ -116,7 +118,7 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     assert.isDefined(indexEntry, `${path} AI index entry`);
     assert.include(indexEntry ?? "", `[HTML](${copy.canonical})`, `${path} AI index canonical`);
     assert.include(indexEntry ?? "", STATIC_PAGES[path].indexSummary, `${path} AI index summary`);
-    assert.include(JSON.stringify(head.meta), JSON.stringify({ title: BRANDED_TITLE(socialTitle ?? "") }));
+    assert.strictEqual(headTitle(head), BRANDED_TITLE(socialTitle ?? ""));
     assert.include(twin, `title: ${JSON.stringify(BRANDED_TITLE(sourceSocialTitle ?? ""))}`);
     // Every page advertises the single English Twin, whatever language the head serves.
     const markdownLink = head.links.find(({ rel, type }) => rel === "alternate" && type === "text/markdown");
@@ -158,6 +160,9 @@ it("every authored experience reaches the sitemap, the AI index and the home twi
     ...DOWNLOADABLE_DOCUMENTS.map(({ path }) => absoluteUrl(path)),
   ]);
   assert.deepStrictEqual(new Set(sitemapLocations.filter((location) => !nonExperienceLocations.has(location))), expectedCanonicals);
+  const expectedImages = new Set(experiences.flatMap(({ imageName }) => experienceScreenshots(imageName).map(({ src }) => src)));
+  const sitemapImages = new Set(Array.from(sitemap.matchAll(/<image:loc>([^<]+)<\/image:loc>/g), (match) => match[1]!));
+  assert.deepStrictEqual(sitemapImages, expectedImages);
   const pageTwinUrls = new Set(STATIC_PAGE_PATHS.map((path) => absoluteUrl(STATIC_PAGES[path].twinPath)));
   const detailTwinsIn = (document: string) =>
     new Set(Array.from(document.matchAll(/\]\((https:\/\/[^)\s]+\.md)\)/g), (match) => match[1]!).filter((url) => !pageTwinUrls.has(url)));

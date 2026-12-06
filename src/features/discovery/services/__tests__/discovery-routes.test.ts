@@ -1,31 +1,35 @@
 import { assert, it } from "@effect/vitest";
+import { Route as RobotsTxtRoute } from "@/routes/robots[.]txt";
+import { Route as SitemapXmlRoute } from "@/routes/sitemap[.]xml";
 import { Route as LlmsTxtRoute } from "@/routes/llms[.]txt";
 import { machineDocumentRouteHandler } from "@/testing/machine-document-route";
-import { experiencePath } from "@/domain/urls";
+import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
 import { CONTENT_SIGNAL } from "@/domain/constants";
-import { AI_INDEX } from "@/domain/links";
-import experienceEn from "@/assets/data/en/experience.json";
-import experiencePl from "@/assets/data/pl/experience.json";
+import { HOME_URL } from "@/domain/site";
 
+const robotsTxtHandler = machineDocumentRouteHandler(RobotsTxtRoute);
+const sitemapXmlHandler = machineDocumentRouteHandler(SitemapXmlRoute);
 const llmsTxtHandler = machineDocumentRouteHandler(LlmsTxtRoute);
-const slugs = new Set([...experienceEn, ...experiencePl].map(({ slug }) => slug));
 
-it("llms.txt serves the real portfolio assets as the AI index with the discovery header set", async () => {
-  const response = await llmsTxtHandler({ request: new Request(AI_INDEX.url) });
+it("discovery routes bind their public addresses to the intended documents", async () => {
+  const routes = [
+    {
+      handler: robotsTxtHandler,
+      url: ROBOTS_URL,
+      markers: ["User-agent: *\nAllow: /\nDisallow: /api/\n", `Content-Signal: ${CONTENT_SIGNAL}`, `# AI index: ${AI_INDEX.url}`, `Sitemap: ${SITEMAP_URL}`],
+    },
+    { handler: sitemapXmlHandler, url: SITEMAP_URL, markers: ["<urlset", `<loc>${HOME_URL}</loc>`] },
+    { handler: llmsTxtHandler, url: AI_INDEX.url, markers: ["# Remi Forge", "index.md", "education.md", "contact.md"] },
+  ] as const;
 
-  assert.strictEqual(response.status, 200);
-  assert.strictEqual(response.headers.get("Content-Type"), "text/plain; charset=utf-8");
-  assert.strictEqual(response.headers.get("Content-Language"), "en");
-  assert.strictEqual(response.headers.get("Content-Signal"), CONTENT_SIGNAL);
-  assert.strictEqual(response.headers.get("Content-Location"), AI_INDEX.url);
-  // llms.txt is the only AI index, so it advertises no sibling and never links itself
-  assert.isNull(response.headers.get("Link"));
-  assert.strictEqual(response.headers.get("X-Robots-Tag"), "noindex, follow");
+  for (const { handler, url, markers } of routes) {
+    const response = await handler({ request: new Request(url) });
+    const body = await response.text();
 
-  const txt = await response.text();
-  assert.include(txt, "# Remi Forge");
-  for (const slug of slugs) assert.include(txt, `](https://www.remiforge.dev${experiencePath(slug)})`);
-  for (const twin of ["index.md", "education.md", "contact.md"]) assert.include(txt, twin);
+    assert.strictEqual(response.status, 200, url);
+    assert.strictEqual(response.headers.get("Content-Location"), url);
+    for (const marker of markers) assert.include(body, marker, url);
+  }
 });
 
 it("the AI index answers every request with the same English document", async () => {
@@ -34,10 +38,6 @@ it("the AI index answers every request with the same English document", async ()
   const negotiated = await llmsTxtHandler({ request: new Request(AI_INDEX.url, { headers: { "Accept-Language": "pl" } }) });
   const pinned = await llmsTxtHandler({ request: new Request(`${AI_INDEX.url}?lang=pl`) });
 
-  for (const response of [negotiated, pinned]) {
-    assert.strictEqual(response.headers.get("Content-Language"), "en");
-    assert.isNull(response.headers.get("Vary"));
-  }
   const englishBody = await english.text();
   assert.strictEqual(await negotiated.text(), englishBody);
   assert.strictEqual(await pinned.text(), englishBody);

@@ -27,8 +27,6 @@ interface PageGraphInput extends PageGraphIdentity {
 import { CONTACT_EMAIL, EXPERIENCE_LIST_ID, PERSON_ID, PORTFOLIO_LIST_ID, WEBSITE_ID } from "@/domain/site";
 import { SITE_LANGUAGES } from "@/domain/language";
 
-const nonEmptyOrUndefined = <A>(items: ReadonlyArray<A> | undefined): ReadonlyArray<A> | undefined => (items?.length ? items : undefined);
-
 // Builds the page node and its breadcrumb trail from the canonical identity every other surface cites
 const pageGraph = ({
   type,
@@ -54,8 +52,8 @@ const pageGraph = ({
     breadcrumb: trail ? { "@id": `${canonical}#breadcrumb` } : undefined,
     mainEntity,
     primaryImageOfPage,
-    hasPart: nonEmptyOrUndefined(hasPart),
-    relatedLink: nonEmptyOrUndefined(relatedLinks),
+    hasPart: hasPart?.length ? hasPart : undefined,
+    relatedLink: relatedLinks?.length ? relatedLinks : undefined,
   },
   ...(trail ? [breadcrumb(translate, canonical, title)] : []),
 ];
@@ -149,7 +147,6 @@ export const experienceGraph = (
   const subjectId = `${canonical}#${employment ? "organization-role" : "project"}`;
   const image = imageObject(screenshot);
 
-  const keywords = experienceKeywords(experience);
   const links = experienceLinks(experience);
   const repository = Option.getOrUndefined(links.repository);
   const relatedSources = employment ? [links.repository, links.live, links.video] : [links.live, links.video];
@@ -157,7 +154,8 @@ export const experienceGraph = (
 
   const subject: JsonLdNode = employment
     ? {
-        // EmployeeRole stays date-free because the dataset has no structured start/end facts
+        // Schema.org's Role pattern uses member on both sides to qualify the Organization/Person relationship.
+        // EmployeeRole stays date-free because the dataset has no structured start/end facts.
         "@type": "EmployeeRole",
         "@id": subjectId,
         roleName: inlineText(role),
@@ -176,7 +174,7 @@ export const experienceGraph = (
         inLanguage: input.language,
         creator: { "@id": PERSON_ID },
         publisher: { "@id": PERSON_ID },
-        keywords: Array.join(keywords, ", "),
+        keywords: Array.join(experienceKeywords(experience), ", "),
         codeRepository: repository,
       };
 

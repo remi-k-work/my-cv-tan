@@ -1,8 +1,0 @@
-# The same public-content and reuse policy applies to current and future crawlers
-User-agent: *
-Allow: /
-Disallow: /api/
-Content-Signal: search=yes, ai-input=yes, ai-train=yes
-
-# AI index: https://www.remiforge.dev/llms.txt
-Sitemap: https://www.remiforge.dev/sitemap.xml

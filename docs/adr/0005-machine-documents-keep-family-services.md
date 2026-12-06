@@ -51,7 +51,7 @@ the service.
 - **One `Documents` service keyed by document identity** (`home`, `education`,
   `contact`, `experience`, `llms`, `sitemap`, `robots`) with the family as a
   property: rejected. It buys a one-table view at the cost of the glossary's
-  own two families. Call sites already name the document — `twins.staticPages[HOME_PATH]`,
+  own two families. Call sites already name the document — `twins.home`,
   `documents.aiIndex` — so the registry adds a lookup without removing a decision.
 - **Keep both services and extract a shared lifecycle runner**: rejected. The
   family lifecycles already live in `serveTwin` and `discoveryDocument`, and

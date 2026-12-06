@@ -1,17 +1,15 @@
 // services, features, and other libraries
 import { Context, Effect, Layer, Option, pipe } from "effect";
-import { staticPage } from "@/domain/pages";
 import { absoluteUrl, experienceTwinPath, slugFromTwinUrl } from "@/domain/urls";
-import { recoverUnavailableDocument } from "@/features/data/services/unavailable-document";
 import { Data } from "@/features/data/services/data";
 import { experienceFromList } from "@/features/experience/domain/helpers";
 import { experiencePageIdentity } from "@/features/experience/domain/page-identity";
 import { buildContactTwin, buildEducationTwin, buildExperienceTwin, buildHomeTwin, twinDocument } from "@/features/markdown/domain/twins";
-import { machineDocumentResponse } from "@/lib/http";
+import { machineDocumentResponse, recoverUnavailableDocument } from "@/lib/http";
 
 // types
 import type { StaticPagePath } from "@/domain/models";
-import type { RequiredDataError } from "@/features/data/domain/required";
+import type { RequiredDataError } from "@/domain/errors";
 import type { Twin } from "@/features/markdown/domain/twins";
 
 interface TwinDocument {
@@ -21,6 +19,7 @@ interface TwinDocument {
 
 // constants
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
+import { STATIC_PAGES } from "@/domain/pages";
 import { NOT_FOUND_TWIN, UNAVAILABLE_TWIN_BODY } from "@/features/markdown/domain/twins";
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 
@@ -51,20 +50,15 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
   make: Effect.gen(function* () {
     const data = yield* Data;
 
-    const staticTwin = (path: StaticPagePath, twin: Effect.Effect<Twin, RequiredDataError>): Effect.Effect<Response> => {
-      const { canonical, twinPath } = staticPage(path, SOURCE_LOCALIZER);
-
-      return serveTwin(
-        twinPath,
-        Effect.map(twin, (value) => Option.some({ twin: value, canonical }))
+    const staticTwin = (path: StaticPagePath, twin: Effect.Effect<Twin, RequiredDataError>): Effect.Effect<Response> =>
+      serveTwin(
+        STATIC_PAGES[path].twinPath,
+        Effect.map(twin, (value) => Option.some({ twin: value, canonical: absoluteUrl(path) }))
       ).pipe(Effect.withSpan("TwinDocuments.staticPage"));
-    };
 
-    const staticPages: Record<StaticPagePath, Effect.Effect<Response>> = {
-      [HOME_PATH]: staticTwin(HOME_PATH, Effect.map(data.sourceExperienceList, buildHomeTwin)),
-      [EDUCATION_PATH]: staticTwin(EDUCATION_PATH, Effect.map(data.sourceEducationList, buildEducationTwin)),
-      [CONTACT_PATH]: staticTwin(CONTACT_PATH, Effect.sync(buildContactTwin)),
-    };
+    const home = staticTwin(HOME_PATH, Effect.map(data.sourceExperienceList, buildHomeTwin));
+    const education = staticTwin(EDUCATION_PATH, Effect.map(data.sourceEducationList, buildEducationTwin));
+    const contact = staticTwin(CONTACT_PATH, Effect.sync(buildContactTwin));
 
     const experienceTwin = Effect.fnUntraced(function* (slug: string) {
       const experiences = yield* data.sourceExperienceList;
@@ -88,7 +82,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
         Effect.withSpan("TwinDocuments.experience")
       );
 
-    return { staticPages, experience } as const;
+    return { home, education, contact, experience } as const;
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make).pipe(Layer.provideMerge(Data.layer));

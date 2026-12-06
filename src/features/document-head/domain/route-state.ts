@@ -6,8 +6,8 @@ import { SiteLanguage } from "@/domain/language";
 import type { MatchChain } from "./models";
 
 // constants
+import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/constants";
 import { FALLBACK_LANGUAGE } from "@/domain/language";
-import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/lib/http";
 
 const decodeRootLoaderData = Schema.decodeUnknownOption(Schema.Struct({ language: SiteLanguage }));
 

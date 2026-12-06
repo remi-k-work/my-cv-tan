@@ -40,7 +40,7 @@ export const escapeMd = (text: string) =>
   pipe(text, String.replace(/\r\n?/g, "\n"), String.trimStart, escapeBlocks, String.replace(/\n{3,}/g, "\n\n"), String.trim);
 
 // Escapes inline markdown text, collapsing newlines into spaces
-export const escapeMdInline = (text: string) => escapeMd(pipe(text, String.replace(/[\r\n]+/g, " ")));
+export const escapeMdInline = (text: string) => escapeMd(text.replace(/[\r\n]+/g, " "));
 
 const isBlank = flow(String.trim, String.isEmpty);
 const nonBlank = Predicate.not(isBlank);
@@ -54,7 +54,7 @@ const prefixedInline = (prefix: string, text: string) =>
     Option.getOrElse(() => "")
   );
 
-export const mdHeading = (level: 1 | 2 | 3, text: string) => prefixedInline(pipe("#", String.repeat(level)), text);
+export const mdHeading = (level: 1 | 2 | 3, text: string) => prefixedInline("#".repeat(level), text);
 export const mdQuote = (text: string) => prefixedInline(">", text);
 
 export const mdBulletList = (items: ReadonlyArray<string>) =>

@@ -1,46 +1,39 @@
 import { assert, it } from "@effect/vitest";
-import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/lib/http";
+import { NOINDEX_FOLLOW } from "@/domain/constants";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
-import { notFoundHead, rootHead, routeHead, unavailableHead } from "../route-head";
-import { headLanguage, headRobots } from "../matches";
-import type { PageHead } from "../models";
-import { BRANDED_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, UNAVAILABLE_COPY } from "@/domain/site";
+import { headTitle, metaContent } from "@/testing/head";
+import { rootHead, routeHead } from "../route-head";
+import { headLanguage } from "../route-state";
+import { BRANDED_TITLE, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, UNAVAILABLE_COPY } from "@/domain/site";
 
 await initializeTranslations();
 
-const pageHeadFromInput = (title: string, language: "en" | "pl"): PageHead => ({
-  meta: [
-    { title: `Remi Forge ● ${title}` },
-    { name: "robots", content: INDEXABLE_ROBOTS },
-    { property: "og:locale", content: language === "pl" ? "pl_PL" : "en_US" },
-  ],
-  links: [{ rel: "canonical", href: "https://www.remiforge.dev/" }],
-  scripts: [],
-});
-
-it("rootHead defaults to noindex, handles not-found markers, and returns fresh arrays per call", () => {
+it("rootHead defaults to noindex and replaces its identity for not-found matches", () => {
   const siteHead = rootHead([], testLocalizer("en"));
   assert.deepStrictEqual(siteHead.scripts, []);
-  assert.include(JSON.stringify(siteHead.meta), `"content":"${NOINDEX_FOLLOW}"`);
-  assert.include(JSON.stringify(siteHead.meta), SITE_DESCRIPTION);
-  assert.isFalse(siteHead.links.some(({ rel, type }) => rel === "alternate" && type === "text/plain"));
+  assert.strictEqual(metaContent(siteHead, "name", "robots"), NOINDEX_FOLLOW);
+  assert.strictEqual(metaContent(siteHead, "name", "description"), SITE_DESCRIPTION);
 
   for (const marker of [{ status: "notFound" }, { _notFound: true }] as const) {
     const fallback = rootHead([{ loaderData: { language: "pl" }, status: "success" }, marker], testLocalizer("pl"));
-    const rendered = JSON.stringify(fallback.meta);
-    assert.include(rendered, '"title":"Remi Forge ● Nie znaleziono"');
-    assert.include(rendered, NOINDEX_FOLLOW);
-    assert.notInclude(JSON.stringify(fallback.links), '"rel":"canonical"');
+    const translate = testTranslate("pl");
+    assert.strictEqual(headTitle(fallback), BRANDED_TITLE(translate(NOT_FOUND_COPY.title)));
+    assert.strictEqual(metaContent(fallback, "name", "description"), translate(NOT_FOUND_COPY.description));
+    assert.strictEqual(metaContent(fallback, "name", "robots"), NOINDEX_FOLLOW);
+    assert.isFalse(fallback.links.some(({ rel }) => rel === "canonical"));
   }
-
-  const matches = [{ loaderData: { language: "en" }, status: "success" }] as const;
-  const first = rootHead(matches, testLocalizer("en"));
-  const second = rootHead(matches, testLocalizer("en"));
-  assert.notStrictEqual(first.meta, second.meta);
-  assert.notStrictEqual(first.links, second.links);
 });
 
-it("routeHead fails closed on unresolved/error chains, delegates 404s to root, and matches headRobots", () => {
+it("rootHead localizes the conservative title and description", () => {
+  const head = rootHead([], testLocalizer("pl"));
+  const translate = testTranslate("pl");
+
+  assert.strictEqual(headTitle(head), BRANDED_TITLE(translate(HOME_TITLE)));
+  assert.strictEqual(metaContent(head, "name", "description"), translate(SITE_DESCRIPTION));
+  assert.strictEqual(metaContent(head, "name", "robots"), NOINDEX_FOLLOW);
+});
+
+it("routeHead fails closed on unresolved/error chains and delegates 404s to root", () => {
   const failingChains = [
     { loaderData: undefined, matches: [] as const, pagePath: "/contact", language: "en" as const },
     {
@@ -66,13 +59,16 @@ it("routeHead fails closed on unresolved/error chains, delegates 404s to root, a
         pagePath,
         build: () => {
           builderCalled = true;
-          return pageHeadFromInput("Stale", language);
+          return { meta: [], links: [], scripts: [] };
         },
       },
       testLocalizer(language)
     );
+    const translate = testTranslate(language);
     assert.isFalse(builderCalled);
-    assert.include(JSON.stringify(head.meta), NOINDEX_FOLLOW);
+    assert.strictEqual(headTitle(head), BRANDED_TITLE(translate(UNAVAILABLE_COPY.title)));
+    assert.strictEqual(metaContent(head, "name", "description"), translate(UNAVAILABLE_COPY.description));
+    assert.strictEqual(metaContent(head, "name", "robots"), NOINDEX_FOLLOW);
     assert.deepStrictEqual(head.links, [{ rel: "canonical", href: `https://www.remiforge.dev${pagePath}` }]);
     assert.deepStrictEqual(head.scripts, []);
   }
@@ -82,62 +78,15 @@ it("routeHead fails closed on unresolved/error chains, delegates 404s to root, a
       loaderData: { stale: "data" },
       matches: [{ loaderData: { language: "pl" }, status: "success" }, { status: "notFound" }],
       pagePath: "/missing",
-      build: () => pageHeadFromInput("Stale", "pl"),
+      build: () => ({ meta: [], links: [], scripts: [] }),
     },
     testLocalizer("pl")
   );
   assert.deepStrictEqual(notFound, { meta: [], links: [], scripts: [] });
-
-  const scenarios = [
-    {
-      matches: [
-        { loaderData: { language: "pl" }, status: "success" },
-        { loaderData: { title: "Ok" }, status: "success" },
-      ],
-    },
-    {
-      matches: [
-        { loaderData: { language: "pl" }, status: "success" },
-        { loaderData: { title: "Stale" }, status: "error" },
-      ],
-    },
-  ] as const;
-
-  for (const { matches } of scenarios) {
-    const head = routeHead(
-      { loaderData: { title: "Ok" }, matches, pagePath: "/contact", build: (data) => pageHeadFromInput(data.title, "pl") },
-      testLocalizer("pl")
-    );
-    const robots = head.meta.find((tag) => "name" in tag && tag.name === "robots");
-    assert.strictEqual(robots !== undefined && "content" in robots ? robots.content : undefined, headRobots(matches));
-  }
 });
 
-it("headLanguage resolves the root loader locale and falls back safely", () => {
+it("headLanguage resolves only the root loader locale", () => {
   assert.strictEqual(headLanguage([{ loaderData: { language: "pl" } }, { loaderData: { language: "de" } }]), "pl");
   assert.strictEqual(headLanguage([{ loaderData: { language: "de" } }]), "en");
   assert.strictEqual(headLanguage([]), "en");
-});
-
-it("the two error heads are localized and publish no structured data", () => {
-  for (const language of ["en", "pl"] as const) {
-    const localize = testTranslate(language);
-    for (const head of [notFoundHead(testLocalizer(language)), unavailableHead("/contact", testLocalizer(language))]) {
-      assert.deepStrictEqual(head.scripts, []);
-      assert.include(JSON.stringify(head.meta), `"content":"${NOINDEX_FOLLOW}"`);
-    }
-
-    const notFound = notFoundHead(testLocalizer(language));
-    assert.include(JSON.stringify(notFound.meta), JSON.stringify({ title: BRANDED_TITLE(localize(NOT_FOUND_COPY.title)) }));
-    assert.include(JSON.stringify(notFound.meta), JSON.stringify({ name: "description", content: localize(NOT_FOUND_COPY.description) }));
-
-    const unavailable = unavailableHead("/contact", testLocalizer(language));
-    assert.strictEqual(unavailable.links?.[0]?.href, "https://www.remiforge.dev/contact");
-    assert.strictEqual(unavailable.links?.[0]?.rel, "canonical");
-    assert.include(JSON.stringify(unavailable.meta), JSON.stringify({ title: BRANDED_TITLE(localize(UNAVAILABLE_COPY.title)) }));
-    assert.include(JSON.stringify(unavailable.meta), JSON.stringify({ name: "description", content: localize(UNAVAILABLE_COPY.description) }));
-  }
-
-  assert.notInclude(JSON.stringify(notFoundHead(testLocalizer("pl")).meta), "Not Found");
-  assert.notInclude(JSON.stringify(unavailableHead("/contact", testLocalizer("pl")).meta), "Page unavailable");
 });

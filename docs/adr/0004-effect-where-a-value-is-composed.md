@@ -74,7 +74,7 @@ src/features/<feature>/
 Rules it carries:
 
 - `domain/` holds pure models, constants, helpers, and builders; `services/` holds Effect services and runtime boundaries.
-- Framework/runtime adapters that bridge a feature to TanStack or the runtime (such as `run-head.ts` / `run-head.server.ts`) sit at the feature root alongside `hooks/`, `rpc/`, or `ui/`.
+- Framework/runtime adapters that bridge a feature to TanStack or the runtime (such as `run-head.ts`) sit at the feature root alongside `hooks/`, `rpc/`, or `ui/`.
 - A module that only feeds one builder folds into it. `escape.ts`, `fallback.ts`, `twin-nav.ts` and `site-nodes.ts` were each smaller than the file they served and existed to be named, not to be reused.
 - A `constants.ts` earns its place only by holding constants genuinely shared _within_ the feature. Hoisting single-use constants out of the behaviour that reads them is ritual, not clarity.
 - A helper belongs in the **domain** (`src/domain/helpers.ts`) only when two different features read it and its name means the same thing to both. `inlineText` qualifies; `excerpt` does not, because only `experience` reads it.

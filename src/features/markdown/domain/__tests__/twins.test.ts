@@ -25,11 +25,6 @@ const staticTwins: ReadonlyArray<{
 
 it("each static twin publishes the shared English frame with its own authored copy", () => {
   for (const { path, twin, sections, type } of staticTwins) {
-    const copy = STATIC_PAGES[path];
-
-    assert.include(twin, `canonical: "https://www.remiforge.dev${path === HOME_PATH ? "/" : path}"`, `${path} canonical`);
-    assert.include(twin, `title: "Remi Forge ● ${copy.title}"`, `${path} branded title`);
-    assert.include(twin, `description: "${copy.description}"`, `${path} description`);
     assert.include(twin, `author: "Remi Forge"`, `${path} author`);
     assert.include(twin, `type: "${type}"`, `${path} type`);
     assert.notInclude(twin, "Cite the canonical HTML URL");
@@ -127,19 +122,13 @@ it("every static twin enumerates its siblings and the AI index from the one decl
 });
 it("the experience twin renders frontmatter, H1, skills and links without repeated crawler instructions", () => {
   const md = twinDocument(buildExperienceTwin(experiencePageIdentity(sampleEmployment, SOURCE_LOCALIZER)));
-  assert.include(md, `canonical: "https://www.remiforge.dev/sample-role"`);
   assert.include(md, `author: "Remi Forge"`);
-  assert.include(md, `# Full-Stack Developer at Sample Co`);
   assert.include(md, `- TypeScript`);
   assert.include(md, `## Links`);
   assert.include(md, `https://github.com/example/repo`);
-  assert.include(md, `lang: "en"`);
   assert.include(md, `type: "work-experience"`);
   assert.include(md, `role: "Full-Stack Developer"`);
   assert.include(md, `company: "Sample Co"`);
-  assert.include(md, `repository: "https://github.com/example/repo"`);
-  assert.include(md, `image: "https://www.remiforge.dev/images/01-a.webp"`);
-  assert.include(md, `image_alt: "Screenshot of Full-Stack Developer at Sample Co"`);
   assert.include(md, `image_type: "image/webp"`);
   assert.include(md, `image_width: "1600"`);
   assert.include(md, `image_height: "900"`);

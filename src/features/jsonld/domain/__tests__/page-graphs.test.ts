@@ -1,6 +1,22 @@
 import { assert, it } from "@effect/vitest";
 import { contactGraph, educationGraph, experienceGraph, homeGraph } from "../page-graphs";
-import { HOME_URL, PERSON_ID } from "@/domain/site";
+import {
+  AVATAR,
+  CONTACT_EMAIL,
+  HOME_COUNTRY,
+  HOME_LOCALITY,
+  HOME_LOCATION,
+  HOME_URL,
+  JOB_TITLE,
+  KNOWS_ABOUT,
+  PERSON_DESCRIPTION,
+  PERSON_ID,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SOCIAL_LINKS,
+  WEBSITE_ID,
+} from "@/domain/site";
+import { SITE_LANGUAGES } from "@/domain/language";
 import { personEdge, siteNodes } from "../nodes";
 import { nodeOf } from "./fixtures";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
@@ -105,7 +121,39 @@ it("uses the authored person as publisher and keeps real employer organizations"
   assert.isUndefined(nodeOf(project, "Organization"));
 
   const employment = experienceGraphFor({ ...sampleExperience, kind: "employment" });
-  assert.strictEqual(nodeOf(employment, "Organization")?.name, "Sample Co");
+  const employer = nodeOf(employment, "Organization");
+  const role = nodeOf(employment, "EmployeeRole");
+  assert.strictEqual(employer?.name, "Sample Co");
+  assert.deepStrictEqual(employer?.member, { "@id": role?.["@id"] });
+  assert.deepStrictEqual(role?.member, { "@id": PERSON_ID });
+  assert.isUndefined(role?.startDate);
+  assert.isUndefined(role?.endDate);
+});
+
+it("siteNodes publish the shared website and person identities used by every page graph", () => {
+  const nodes = siteNodes(testLocalizer("en").translate);
+  const website = nodeOf(nodes, "WebSite");
+  const person = nodeOf(nodes, "Person");
+  const address = { "@type": "PostalAddress", addressLocality: HOME_LOCALITY, addressCountry: HOME_COUNTRY };
+
+  assert.strictEqual(website?.["@id"], WEBSITE_ID);
+  assert.strictEqual(website?.name, SITE_NAME);
+  assert.strictEqual(website?.description, SITE_DESCRIPTION);
+  assert.strictEqual(website?.url, HOME_URL);
+  assert.deepStrictEqual(website?.inLanguage, SITE_LANGUAGES);
+  assert.deepStrictEqual(website?.mainEntity, { "@id": PERSON_ID });
+
+  assert.strictEqual(person?.["@id"], PERSON_ID);
+  assert.strictEqual(person?.name, SITE_NAME);
+  assert.strictEqual(person?.description, PERSON_DESCRIPTION);
+  assert.strictEqual(person?.jobTitle, JOB_TITLE);
+  assert.strictEqual(person?.email, CONTACT_EMAIL);
+  assert.deepStrictEqual(person?.knowsAbout, KNOWS_ABOUT);
+  assert.deepStrictEqual(person?.knowsLanguage, SITE_LANGUAGES);
+  assert.deepStrictEqual(person?.sameAs, SOCIAL_LINKS);
+  assert.deepStrictEqual(person?.address, address);
+  assert.deepStrictEqual(person?.homeLocation, { "@type": "Place", name: HOME_LOCATION, address });
+  assert.deepStrictEqual(person?.image, { "@type": "ImageObject", url: AVATAR.src, width: AVATAR.width, height: AVATAR.height });
 });
 
 it("personEdge extends the site Person without moving its shared identity", () => {

@@ -19,8 +19,8 @@ export interface PageHead {
 // The route statuses a TanStack match reports
 export type RouteStatus = "pending" | "success" | "error" | "notFound";
 
-// The slice of a TanStack match chain the head resolvers read. `_notFound` is router-private, but
-// it is the only signal available when a loader throws notFound()
+// The slice of a TanStack match chain the head resolvers read; SSR can expose the router-private
+// `_notFound` flag before the public match status reaches the render boundary
 export type MatchChain = ReadonlyArray<{ readonly loaderData?: unknown; readonly status?: RouteStatus; readonly _notFound?: boolean }>;
 
 // The route state and Page-head builder handed to the shared Route-head resolver

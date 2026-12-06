@@ -10,16 +10,14 @@ import { requireData } from "@/features/data/domain/required";
 import { experienceFromList } from "@/features/experience/domain/helpers";
 
 // types
-import type { PageHighlights } from "@/features/data/domain/page-highlights";
-import type { EducationList } from "@/features/education/domain/models";
-import type { ExperienceList } from "@/features/experience/domain/models";
+import type { Data } from "@/features/data/services/data";
 
-// The localized datasets every page loader reads, as ready-to-run Effects
-export interface PageData<E = never> {
-  readonly randomPageHighlights: Effect.Effect<Option.Option<PageHighlights>, E>;
-  readonly experienceList: Effect.Effect<Option.Option<ExperienceList>, E>;
-  readonly educationList: Effect.Effect<Option.Option<EducationList>, E>;
-}
+type LocalizedData = Data["Service"];
+
+// The localized datasets every page loader reads; RPC errors replace the server errors
+export type PageData<E = never> = {
+  readonly [K in "randomPageHighlights" | "experienceList" | "educationList"]: Effect.Effect<Effect.Success<LocalizedData[K]>, E>;
+};
 
 const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, slug: Option.Option<string>) {
   if (Option.isSome(slug)) {

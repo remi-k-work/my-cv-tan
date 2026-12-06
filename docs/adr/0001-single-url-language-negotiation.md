@@ -7,8 +7,9 @@ Date: 2026-11-30
 
 The site serves English and Polish copy for the same pages. The router has one route
 per page (`/`, `/education`, `/contact`, `/{slug}`), and the root loader resolves the
-visitor's language from the locale cookie and `Accept-Language`, then primes the
-dictionary before any synchronous `head()` or JSON-LD builder runs.
+visitor's language from the locale cookie and `Accept-Language`. Async `head()`
+callbacks run `DocumentHead`, which resolves the matching localizer before composing
+metadata and JSON-LD.
 
 A second architecture was available: localized URL prefixes (`/pl/...`), with the
 language encoded in the address. That would make every page independently

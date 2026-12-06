@@ -5,8 +5,7 @@ import { isCrawlablePath } from "../robots";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 import { experienceHead } from "@/features/document-head/domain/page-head";
 import { experiencePageIdentity } from "@/features/experience/domain/page-identity";
-import { buildExperienceTwin } from "@/features/markdown/domain/twins";
-import { twinDocument } from "@/features/markdown/domain/twins";
+import { buildExperienceTwin, twinDocument } from "@/features/markdown/domain/twins";
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 
 it("sitemap leads with the homepage and includes one negotiated canonical per static page", () => {
@@ -18,7 +17,6 @@ it("sitemap leads with the homepage and includes one negotiated canonical per st
     const location = `<loc>https://www.remiforge.dev${path}</loc>`;
     assert.strictEqual(xml.split(location).length - 1, 1, `${path} must appear exactly once`);
   }
-  assert.include(xml, "<loc>https://www.remiforge.dev/</loc>");
   assert.notInclude(xml, "<loc>https://www.remiforge.dev</loc>");
   assert.notInclude(xml, "?lang=");
   assert.notInclude(xml, ".md</loc>");

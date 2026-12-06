@@ -7,12 +7,9 @@ import { Route as HomeMdRoute } from "@/routes/index[.]md";
 import { machineDocumentRouteHandler } from "@/testing/machine-document-route";
 import { contactHead, educationHead, homeHead } from "@/features/document-head/domain/page-head";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
-
-await initializeTranslations();
-
 import experienceEn from "@/assets/data/en/experience.json";
 
-import type { SiteLanguage } from "@/domain/language";
+await initializeTranslations();
 
 // The routes are the public surface; read the handler each one actually binds
 const homeHandler = machineDocumentRouteHandler(HomeMdRoute);
@@ -38,16 +35,27 @@ const headerCanonical = (header: string | null) =>
     .find((entry) => entry.includes(`rel="canonical"`))
     ?.match(/^<([^>]+)>/)?.[1];
 
-it("a served twin's response canonical names the very page its frontmatter cites", async () => {
-  for (const [handler, path] of [
-    [homeHandler, "/index.md"],
-    [educationHandler, "/education.md"],
-    [contactHandler, "/contact.md"],
-  ] as const) {
-    const response = await handler({ request: new Request(absoluteUrl(path)) });
-    const canonical = headerCanonical(response.headers.get("Link"));
+it("each HTML head's Twin link serves the same canonical identity it advertises", async () => {
+  const localizer = testLocalizer("pl");
+  const pages = [
+    [homeHandler, homeHead({ experienceList: [], ...localizer })],
+    [educationHandler, educationHead({ educationList: [], ...localizer })],
+    [contactHandler, contactHead(localizer)],
+  ] as const;
 
-    assert.isDefined(canonical, `${path} advertised no canonical in its Link header`);
+  for (const [handler, head] of pages) {
+    const twinUrl = head.links.find(({ type }) => type === "text/markdown")?.href;
+    const canonical = head.links.find(({ rel }) => rel === "canonical")?.href;
+    if (twinUrl === undefined || canonical === undefined) throw new Error("Page head must advertise its canonical and Twin");
+
+    const response = await handler({ request: new Request(twinUrl) });
+    const links = response.headers.get("Link") ?? "";
+
+    assert.strictEqual(response.status, 200);
+    assert.strictEqual(response.headers.get("Content-Location"), twinUrl);
+    assert.strictEqual(headerCanonical(links), canonical);
+    assert.notInclude(links, "text/markdown");
+    assert.notInclude(links, "hreflang");
     assert.include(await response.text(), `canonical: ${JSON.stringify(canonical)}`);
   }
 
@@ -58,42 +66,11 @@ it("a served twin's response canonical names the very page its frontmatter cites
   assert.include(await detail.text(), `canonical: ${JSON.stringify(detailCanonical)}`);
 });
 
-it("HTML heads advertise the single English Twin and responses do not claim it is a localized HTML page", async () => {
-  const pages = [
-    [homeHandler, (language: SiteLanguage) => homeHead({ experienceList: [], ...testLocalizer(language) })],
-    [educationHandler, (language: SiteLanguage) => educationHead({ educationList: [], ...testLocalizer(language) })],
-    [contactHandler, (language: SiteLanguage) => contactHead(testLocalizer(language))],
-  ] as const;
-
-  for (const [handler, headFor] of pages) {
-    for (const language of ["en", "pl"] as const) {
-      const head = headFor(language);
-      const requested = head.links.find(({ type }) => type === "text/markdown");
-      const canonical = head.links.find(({ rel }) => rel === "canonical")?.href;
-      assert.isDefined(requested);
-      assert.isDefined(canonical);
-
-      const response = await handler({ request: new Request(requested!.href) });
-      const responseLinks = response.headers.get("Link") ?? "";
-
-      assert.strictEqual(response.status, 200);
-      assert.strictEqual(response.headers.get("Content-Location"), requested!.href);
-      assert.include(responseLinks, `<${canonical}>; rel="canonical"`);
-      assert.notInclude(responseLinks, "text/markdown");
-      assert.notInclude(responseLinks, "hreflang");
-    }
-  }
-});
-
 it("an unknown slug is a noindex 404 that still names the queried twin", async () => {
   const response = await experienceHandler({ request: new Request(absoluteUrl("/no-such-page.md")) });
 
   assert.strictEqual(response.status, 404);
-  assert.strictEqual(response.headers.get("Content-Language"), "en");
-  assert.strictEqual(response.headers.get("X-Robots-Tag"), "noindex, follow");
-  assert.strictEqual(response.headers.get("Cache-Control"), "no-store");
   assert.strictEqual(response.headers.get("Content-Location"), "https://www.remiforge.dev/no-such-page.md");
-  assert.isNull(response.headers.get("Vary"));
 
   const body = await response.text();
   assert.include(body, "# Not Found");

@@ -35,8 +35,11 @@ JSON-LD instead use the request's negotiated `Localizer`.
 - Machine bytes are identical for every visitor and safe to cache publicly.
 - A Polish HTML page and its English twin share one canonical HTML URL and one page
   identity; only the prose language differs.
-- The localization-enforcement test proves both halves: the features never call the
-  translator, and their output stays English while Polish is primed.
+- Successful Twins remain indexable for direct machine retrieval; their HTTP
+  `Link: rel="canonical"` points search engines to the HTML representation. Discovery
+  documents are `noindex, follow` and never advertise themselves as page alternates.
+- Behavioral tests prove that machine output stays English while Polish is primed
+  and that responses do not vary with the request's language preferences.
 - Adding a new machine surface means adding a source projection, not a language
   parameter.
 

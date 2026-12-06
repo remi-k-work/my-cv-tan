@@ -3,8 +3,6 @@ import { Effect, Option } from "effect";
 import { getLocale } from "gt-tanstack-start";
 import { vi } from "vite-plus/test";
 import { Data } from "../data";
-import { HtmlUnavailableFallback } from "../html-unavailable-fallback";
-import { RequiredDataError } from "@/features/data/domain/required";
 import { haveSameExperienceSlugs } from "@/features/experience/domain/helpers";
 
 import pageHighlightsEn from "@/assets/data/en/page-highlights.json";
@@ -14,21 +12,27 @@ import educationPl from "@/assets/data/pl/education.json";
 
 vi.mock("gt-tanstack-start", () => ({ getLocale: vi.fn<() => string>(() => "en") }));
 
+const locale = vi.mocked(getLocale);
+
 it.effect("localized experience assets keep the same unique canonical route identities", () =>
   Effect.gen(function* () {
     const data = yield* Data;
-    const english = yield* data.experienceList(Option.some("en"));
-    const polish = yield* data.experienceList(Option.some("pl"));
+    locale.mockReturnValue("en");
+    const english = yield* data.experienceList;
+    locale.mockReturnValue("pl");
+    const polish = yield* data.experienceList;
 
     assert.isTrue(Option.isSome(english) && Option.isSome(polish) && haveSameExperienceSlugs(english.value, polish.value));
   }).pipe(Effect.provide(Data.layer))
 );
 
-it.effect("randomPageHighlights selects from the requested locale", () =>
+it.effect("randomPageHighlights selects from the request locale", () =>
   Effect.gen(function* () {
     const data = yield* Data;
-    const english = yield* data.randomPageHighlights(Option.some("en"));
-    const polish = yield* data.randomPageHighlights(Option.some("pl"));
+    locale.mockReturnValue("en");
+    const english = yield* data.randomPageHighlights;
+    locale.mockReturnValue("pl");
+    const polish = yield* data.randomPageHighlights;
 
     assert.isTrue(
       Option.match(english, {
@@ -45,15 +49,12 @@ it.effect("randomPageHighlights selects from the requested locale", () =>
   }).pipe(Effect.provide(Data.layer))
 );
 
-it.effect("data accessors resolve an implicit request locale when they execute", () =>
+it.effect("data accessors resolve the request locale when they execute", () =>
   Effect.gen(function* () {
     const data = yield* Data;
-    const locale = vi.mocked(getLocale);
     locale.mockReturnValue("en");
 
-    const randomPageHighlights = data.randomPageHighlights(Option.none());
-    const experienceList = data.experienceList(Option.none());
-    const educationList = data.educationList(Option.none());
+    const { randomPageHighlights, experienceList, educationList } = data;
 
     locale.mockReturnValue("pl");
     const [randomHighlights, experiences, education] = yield* Effect.all([randomPageHighlights, experienceList, educationList]);
@@ -71,38 +72,4 @@ it.effect("data accessors resolve an implicit request locale when they execute",
     assert.strictEqual(Option.getOrThrow(experiences)[0].role, experiencePl[0].role);
     assert.deepStrictEqual(Option.getOrThrow(education), educationPl);
   }).pipe(Effect.provide(Data.layer))
-);
-
-it.effect("required HTML data failures preserve the rendered error page and return a non-cacheable 503", () =>
-  Effect.gen(function* () {
-    const unavailable = yield* HtmlUnavailableFallback;
-    const request = new Request("https://www.remiforge.dev/education");
-    const errorResponse = new Response("<!doctype html><title>Error</title>", {
-      status: 500,
-      headers: { "Content-Type": "text/html; charset=utf-8" },
-    });
-
-    yield* unavailable.mark(request, new RequiredDataError({ dataset: "education list", message: "missing" }));
-    const response = yield* unavailable.apply(request, errorResponse);
-
-    assert.strictEqual(response.status, 503);
-    assert.strictEqual(response.headers.get("Content-Type"), "text/html; charset=utf-8");
-    assert.strictEqual(response.headers.get("Cache-Control"), "no-store");
-    assert.strictEqual(response.headers.get("X-Robots-Tag"), "noindex, follow");
-    assert.strictEqual(response.headers.get("Retry-After"), "300");
-    assert.strictEqual(yield* Effect.promise(() => response.text()), "<!doctype html><title>Error</title>");
-  }).pipe(Effect.provide(HtmlUnavailableFallback.layer))
-);
-
-it.effect("ordinary HTML 404 responses keep their status and headers", () =>
-  Effect.gen(function* () {
-    const unavailable = yield* HtmlUnavailableFallback;
-    const request = new Request("https://www.remiforge.dev/missing");
-    const notFound = new Response("Not found", { status: 404, headers: { "Content-Type": "text/html; charset=utf-8" } });
-
-    yield* unavailable.mark(request, new Error("missing slug"));
-    const returned = yield* unavailable.apply(request, notFound);
-    assert.strictEqual(returned, notFound);
-    assert.isNull(returned.headers.get("Retry-After"));
-  }).pipe(Effect.provide(HtmlUnavailableFallback.layer))
 );

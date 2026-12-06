@@ -15,6 +15,7 @@ import { SOCIAL_LINKS } from "./site";
 
 // One published link inventory feeds HTML links, HTTP headers, discovery documents, and Twin navigation
 export const AI_INDEX = { name: "llms.txt", url: absoluteUrl("/llms.txt") } as const;
+export const ROBOTS_URL = absoluteUrl("/robots.txt");
 export const SITEMAP_URL = absoluteUrl("/sitemap.xml");
 
 const quoteParam = String.replaceAll(/["\\]/g, "\\$&");

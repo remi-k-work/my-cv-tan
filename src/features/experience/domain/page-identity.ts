@@ -2,7 +2,7 @@
 import { Array, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { inlineText } from "@/domain/helpers";
-import { absoluteUrl, experiencePath, experienceTwinPath, validatedHref } from "@/domain/urls";
+import { absoluteUrl, experiencePath, validatedHref } from "@/domain/urls";
 import { excerpt, experienceHeadline, experienceImagePath } from "./helpers";
 
 // types
@@ -22,10 +22,7 @@ const screenshotFacts = (imageName: string, suffix: (typeof EXPERIENCE_SCREENSHO
 export const experienceScreenshot = (imageName: string): ImageFacts => screenshotFacts(imageName, "a");
 
 export const experienceScreenshots = (imageName: string): ReadonlyArray<ImageFacts> =>
-  pipe(
-    EXPERIENCE_SCREENSHOT_VARIANTS,
-    Array.map((suffix) => screenshotFacts(imageName, suffix))
-  );
+  Array.map(EXPERIENCE_SCREENSHOT_VARIANTS, (suffix) => screenshotFacts(imageName, suffix));
 
 // Social cards and Twin image facts share the same localized alternative text
 const SCREENSHOT_ALT = msg("Screenshot of {title}");
@@ -50,7 +47,7 @@ export const experiencePageReference = (experience: Experience, localizer: Local
     language: localizer.language,
     path,
     canonical: absoluteUrl(path),
-    twinPath: experienceTwinPath(experience.slug),
+    twinPath: `${path}.md`,
     title: inlineText(experienceHeadline(experience, localizer)),
   };
 };
