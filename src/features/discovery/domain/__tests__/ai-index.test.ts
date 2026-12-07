@@ -2,7 +2,7 @@ import { assert, it } from "@effect/vitest";
 import { AI_INDEX_UNAVAILABLE_BODY, buildAiIndex } from "../ai-index";
 import { buildHomeTwin } from "@/features/markdown/domain/static";
 import { twinDocument } from "@/features/markdown/domain/document";
-import { CONTENT_SIGNAL } from "@/domain/constants";
+import { CONTENT_SIGNAL } from "../constants";
 import { CONTACT_EMAIL, HOME_URL } from "@/domain/site";
 import { sampleEmployment } from "@/testing/fixtures";
 

@@ -264,6 +264,7 @@ it("the root route publishes response headers for the language negotiated by its
   assert.strictEqual(result?.["Cache-Control"], "private, no-cache");
   assert.strictEqual(result?.Vary, "Cookie, Accept-Language");
   assert.strictEqual(result?.["X-Content-Type-Options"], "nosniff");
+  assert.isFalse("Content-Signal" in (result ?? {}));
   assert.strictEqual(result?.["X-Robots-Tag"], INDEXABLE_ROBOTS);
   assert.include(result?.Link ?? "", "https://www.remiforge.dev/llms.txt");
 });

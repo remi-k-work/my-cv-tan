@@ -1,6 +1,6 @@
 // constants
-import { CONTENT_SIGNAL } from "@/domain/constants";
 import { AI_INDEX, SITEMAP_URL } from "@/domain/links";
+import { CONTENT_SIGNAL } from "./constants";
 import { DISALLOWED_PATH_PREFIXES } from "./crawl-policy";
 
 const DISALLOW_LINES = DISALLOWED_PATH_PREFIXES.map((path) => `Disallow: ${path}`).join("\n");

@@ -10,6 +10,5 @@ export const CONTACT_PATH = "/contact" as const;
 export const SOCIAL_IMAGE_SIZE = { width: 1200, height: 630 } as const;
 
 // Crawler directives shared by HTML metadata and HTTP response headers
-export const CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=yes";
 export const INDEXABLE_ROBOTS = "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1";
 export const NOINDEX_FOLLOW = "noindex, follow";

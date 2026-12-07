@@ -4,7 +4,7 @@ import { Route as SitemapXmlRoute } from "@/routes/sitemap[.]xml";
 import { Route as LlmsTxtRoute } from "@/routes/llms[.]txt";
 import { machineDocumentRouteHandler } from "@/testing/machine-document-route";
 import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
-import { CONTENT_SIGNAL } from "@/domain/constants";
+import { CONTENT_SIGNAL } from "@/features/discovery/domain/constants";
 import { HOME_URL } from "@/domain/site";
 
 const robotsTxtHandler = machineDocumentRouteHandler(RobotsTxtRoute);
