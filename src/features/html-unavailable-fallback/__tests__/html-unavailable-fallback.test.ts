@@ -24,6 +24,9 @@ vi.mock("@/features/data/services/data", async (importOriginal) => {
   return { Data: Object.assign(Data, { layer: Layer.succeed(Data, unavailableData) }) };
 });
 
+// This fallback suite does not establish a GT request scope; the adapter has its own focused test
+vi.mock("@/lib/request-language", () => ({ requestLanguage: () => "pl" }));
+
 await initializeTranslations();
 
 it("a required-data failure produces the complete unavailable HTML fallback", async () => {

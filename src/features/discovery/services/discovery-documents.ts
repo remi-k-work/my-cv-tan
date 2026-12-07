@@ -1,6 +1,7 @@
 // services, features, and other libraries
 import { Context, Effect, Layer } from "effect";
 import { Data } from "@/features/data/services/data";
+import { requireData } from "@/features/data/domain/required";
 import { buildAiIndex } from "@/features/discovery/domain/ai-index";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { machineDocumentResponse, recoverUnavailableDocument } from "@/lib/http/machine-documents";
@@ -10,13 +11,17 @@ import type { ExperienceList } from "@/features/experience/domain/models";
 
 // constants
 import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
+import { SOURCE_LANGUAGE } from "@/domain/language";
 import { AI_INDEX_UNAVAILABLE_BODY } from "@/features/discovery/domain/ai-index";
 import { ROBOTS_TXT } from "@/features/discovery/domain/robots";
 import { SITEMAP_UNAVAILABLE_XML } from "@/features/discovery/domain/sitemap";
 
 export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("my-cv-v4-tan/features/discovery/services/DiscoveryDocuments", {
   make: Effect.gen(function* () {
-    const { sourceExperienceList } = yield* Data;
+    const data = yield* Data;
+
+    // Discovery documents are English-only; derive the required source read here so Data keeps one read family
+    const sourceExperiences = requireData(data.experienceList(SOURCE_LANGUAGE), "experience list");
 
     const discoveryDocument = ({
       kind,
@@ -29,7 +34,7 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
       readonly build: (experiences: ExperienceList) => string;
       readonly unavailableBody: string;
     }) =>
-      sourceExperienceList.pipe(
+      sourceExperiences.pipe(
         Effect.map((experiences) => machineDocumentResponse({ kind, outcome: "ok", body: build(experiences), contentLocation })),
         recoverUnavailableDocument(`[${contentLocation}]`, () =>
           machineDocumentResponse({ kind, outcome: "unavailable", body: unavailableBody, contentLocation })

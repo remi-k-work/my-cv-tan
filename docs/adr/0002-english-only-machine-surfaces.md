@@ -25,10 +25,12 @@ Twins, `llms.txt`, `sitemap.xml` and `robots.txt` are fixed English source
 documents. They publish `Content-Language: en`, never emit `Vary` for locale, and
 never claim a localized alternate (`hreflang`, alternate `Link` types).
 
-The English guarantee is structural: `Data` exposes required `sourceExperienceList`
-and `sourceEducationList` effects fixed to the authored English content, while pure
-builders resolve source projections through `SOURCE_LOCALIZER`. The HTML head and
-JSON-LD instead use the request's negotiated `Localizer`.
+The English guarantee is structural: each machine-document module derives its
+required English reads from `Data` with `SOURCE_LANGUAGE` and `requireData`, while
+pure builders resolve source projections through `SOURCE_LOCALIZER`. The HTML head
+and JSON-LD instead use the request's negotiated `Localizer`. ADR-0006 moved the
+guarantee to this consumer-side derivation, replacing `Data`'s earlier
+`sourceExperienceList` and `sourceEducationList` members.
 
 ## Consequences
 

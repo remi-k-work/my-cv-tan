@@ -1,21 +1,25 @@
 import { assert, it } from "@effect/vitest";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Option } from "effect";
 import { Data } from "@/features/data/services/data";
+import { SOURCE_LANGUAGE } from "@/domain/language";
 import { ROBOTS_TXT } from "@/features/discovery/domain/robots";
 import { AI_INDEX_UNAVAILABLE_BODY, buildAiIndex } from "@/features/discovery/domain/ai-index";
 import { buildSitemapXml, SITEMAP_UNAVAILABLE_XML } from "@/features/discovery/domain/sitemap";
 import { sampleEmployment } from "@/testing/fixtures";
 import { unavailableData } from "@/testing/data";
 import { DiscoveryDocuments } from "../discovery-documents";
+
 const availableData = (reads: { count: number }): Data["Service"] => ({
-  randomPageHighlights: Effect.succeedNone,
-  experienceList: Effect.succeedSome([sampleEmployment]),
-  educationList: Effect.succeedSome([]),
-  sourceExperienceList: Effect.sync(() => {
-    reads.count += 1;
-    return [sampleEmployment];
-  }),
-  sourceEducationList: Effect.die("discovery documents must not read education"),
+  randomPageHighlights: () => Effect.succeedNone,
+  experienceList: (language) => {
+    assert.strictEqual(language, SOURCE_LANGUAGE);
+
+    return Effect.sync(() => {
+      reads.count += 1;
+      return Option.some([sampleEmployment]);
+    });
+  },
+  educationList: () => Effect.die("discovery documents must not read education"),
 });
 
 const testLayer = (data: Data["Service"]) => Layer.effect(DiscoveryDocuments, DiscoveryDocuments.make).pipe(Layer.provide(Layer.succeed(Data, data)));

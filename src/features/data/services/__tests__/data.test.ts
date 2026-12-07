@@ -1,7 +1,5 @@
 import { assert, it } from "@effect/vitest";
 import { Effect, Option } from "effect";
-import { getLocale } from "gt-tanstack-start";
-import { vi } from "vite-plus/test";
 import { Data } from "../data";
 import { haveSameExperienceSlugs } from "@/features/experience/domain/helpers";
 
@@ -10,29 +8,21 @@ import pageHighlightsPl from "@/assets/data/pl/page-highlights.json";
 import experiencePl from "@/assets/data/pl/experience.json";
 import educationPl from "@/assets/data/pl/education.json";
 
-vi.mock("gt-tanstack-start", () => ({ getLocale: vi.fn<() => string>(() => "en") }));
-
-const locale = vi.mocked(getLocale);
-
 it.effect("localized experience assets keep the same unique canonical route identities", () =>
   Effect.gen(function* () {
     const data = yield* Data;
-    locale.mockReturnValue("en");
-    const english = yield* data.experienceList;
-    locale.mockReturnValue("pl");
-    const polish = yield* data.experienceList;
+    const english = yield* data.experienceList("en");
+    const polish = yield* data.experienceList("pl");
 
     assert.isTrue(Option.isSome(english) && Option.isSome(polish) && haveSameExperienceSlugs(english.value, polish.value));
   }).pipe(Effect.provide(Data.layer))
 );
 
-it.effect("randomPageHighlights selects from the request locale", () =>
+it.effect("randomPageHighlights selects from the requested language", () =>
   Effect.gen(function* () {
     const data = yield* Data;
-    locale.mockReturnValue("en");
-    const english = yield* data.randomPageHighlights;
-    locale.mockReturnValue("pl");
-    const polish = yield* data.randomPageHighlights;
+    const english = yield* data.randomPageHighlights("en");
+    const polish = yield* data.randomPageHighlights("pl");
 
     assert.isTrue(
       Option.match(english, {
@@ -49,15 +39,20 @@ it.effect("randomPageHighlights selects from the request locale", () =>
   }).pipe(Effect.provide(Data.layer))
 );
 
-it.effect("data accessors resolve the request locale when they execute", () =>
+it.effect("data reads capture the language they are created with", () =>
   Effect.gen(function* () {
     const data = yield* Data;
-    locale.mockReturnValue("en");
 
-    const { randomPageHighlights, experienceList, educationList } = data;
+    // Create the Polish reads first, then create and run English reads; the Polish effects must stay Polish
+    const polishHighlights = data.randomPageHighlights("pl");
+    const polishExperiences = data.experienceList("pl");
+    const polishEducation = data.educationList("pl");
 
-    locale.mockReturnValue("pl");
-    const [randomHighlights, experiences, education] = yield* Effect.all([randomPageHighlights, experienceList, educationList]);
+    yield* data.randomPageHighlights("en");
+    yield* data.experienceList("en");
+    yield* data.educationList("en");
+
+    const [randomHighlights, experiences, education] = yield* Effect.all([polishHighlights, polishExperiences, polishEducation]);
 
     assert.isTrue(
       Option.match(randomHighlights, {
