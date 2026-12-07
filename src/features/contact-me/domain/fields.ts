@@ -10,7 +10,7 @@ import { EMAIL_MAX_LENGTH, MESSAGE_MAX_LENGTH, NAME_MAX_LENGTH, SUBJECT_MAX_LENG
 export const NameField = Field.makeField(
   "name",
   Schema.Trim.check(
-    Schema.isNonEmpty({ message: msg("Please provide your name; this is a necessary field") }),
+    Schema.isNonEmpty({ message: msg("Please enter your name") }),
     Schema.isMaxLength(NAME_MAX_LENGTH, { message: msg("Please keep the name to a maximum of 25 characters") })
   )
 );
@@ -18,16 +18,16 @@ export const NameField = Field.makeField(
 export const EmailField = Field.makeField(
   "email",
   Schema.Trim.check(
-    Schema.isNonEmpty({ message: msg("Email address is required") }),
+    Schema.isNonEmpty({ message: msg("Please enter your email address") }),
     Schema.isMaxLength(EMAIL_MAX_LENGTH, { message: msg("Please keep the email to a maximum of 50 characters") }),
-    Schema.isPattern(EMAIL_REGEX, { message: msg("The email address you gave appears to be incorrect; please update it") })
+    Schema.isPattern(EMAIL_REGEX, { message: msg("Please enter a valid email address") })
   )
 );
 
 export const SubjectField = Field.makeField(
   "subject",
   Schema.Trim.check(
-    Schema.isNonEmpty({ message: msg("Your message's subject is a required field") }),
+    Schema.isNonEmpty({ message: msg("Please enter a subject") }),
     Schema.isMaxLength(SUBJECT_MAX_LENGTH, { message: msg("Please keep the subject to a maximum of 40 characters") })
   )
 );
@@ -35,7 +35,7 @@ export const SubjectField = Field.makeField(
 export const MessageField = Field.makeField(
   "message",
   Schema.Trim.check(
-    Schema.isNonEmpty({ message: msg("What is the message you want to send? This is a mandatory field") }),
+    Schema.isNonEmpty({ message: msg("Please write your message") }),
     Schema.isMaxLength(MESSAGE_MAX_LENGTH, { message: msg("Please keep the message to a maximum of 2048 characters") })
   )
 );

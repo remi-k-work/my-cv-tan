@@ -48,7 +48,7 @@ const ABOUT_DETAILS = mdBulletList([
   mdFact("Name", SITE_NAME),
   mdFact("Website", HOME_URL),
   mdFact("Email", CONTACT_EMAIL),
-  mdFact("Role", `${JOB_TITLE} (self-taught)`),
+  mdFact("Role", JOB_TITLE),
   mdFact("Based in", `${HOME_LOCATION} (${HOME_COUNTRY})`),
   mdFact("Site languages", pipe(SITE_LANGUAGE_NAMES, Record.values, Array.join(" and "))),
   mdFact("Focus", Array.join(KNOWS_ABOUT, ", ")),

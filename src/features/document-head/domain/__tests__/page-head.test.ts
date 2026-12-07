@@ -68,8 +68,8 @@ it("an experience social card uses its dedicated JPEG and experience-specific al
 
 it("every page head localizes shared prose and interpolates experience copy without leaking English", () => {
   const english = JSON.stringify(homeHead({ experienceList: [], ...testLocalizer("en") }));
-  const englishSentinels = ["Web Developer", "Web Development", "Passionate, self-taught", "Rzeszów, Poland"];
-  const polishSentinels = ["Programista Stron Internetowych", "Tworzenie Stron Internetowych", "Rzeszów, Polska"];
+  const englishSentinels = ["Full-Stack TypeScript Developer", "Web Development", "early-2000s web engineering roots", "Rzeszów, Poland"];
+  const polishSentinels = ["Programista Full-Stack TypeScript", "Tworzenie Stron Internetowych", "Rzeszów, Polska"];
   for (const sentinel of englishSentinels) assert.include(english, sentinel);
   for (const sentinel of polishSentinels) assert.notInclude(english, sentinel);
 

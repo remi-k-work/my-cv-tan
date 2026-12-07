@@ -35,7 +35,7 @@ export function ContactFormFields({ form }: ContactFormFieldsProps) {
         maxLength={EMAIL_MAX_LENGTH + 1}
         spellCheck={false}
         autoComplete="email"
-        placeholder={gt("I will reply to you here")}
+        placeholder={gt("Where should I reply?")}
       />
       <form.subject
         label={gt("Subject")}
@@ -43,7 +43,7 @@ export function ContactFormFields({ form }: ContactFormFieldsProps) {
         maxLength={SUBJECT_MAX_LENGTH + 1}
         spellCheck
         autoComplete="off"
-        placeholder={gt("Project Inquiry? Feedback? Let me know!")}
+        placeholder={gt("Project inquiry, role, or feedback?")}
       />
       <form.message
         label={gt("Message")}

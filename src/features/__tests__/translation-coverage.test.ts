@@ -39,6 +39,8 @@ const IDENTITY_SOURCES: ReadonlyArray<string> = [
   "TanStack Start",
   "Effect",
   "PostgreSQL",
+  "Drizzle ORM",
+  "React Native",
   "Tailwind CSS",
   "GitHub",
   "LinkedIn",

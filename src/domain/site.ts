@@ -15,18 +15,18 @@ export const EXPERIENCE_LIST_ID = `${HOME_URL}#experience-list`;
 export const PORTFOLIO_LIST_ID = `${HOME_URL}#portfolio-list`;
 
 export const SITE_NAME = msg("Remi Forge");
-export const HOME_TITLE = msg("Web Developer in Rzeszów, Poland");
+export const HOME_TITLE = msg("Full-Stack TypeScript Developer in Rzeszów, Poland");
 
 export const PERSON_DESCRIPTION = msg(
-  "Passionate, self-taught web developer with a strong drive for continuous learning and a proven track record of delivering results. Eager to contribute to impactful projects, collaborate with experienced teams, and build high-quality web applications."
+  "Full-stack TypeScript and React developer based in Rzeszów, Poland, with early-2000s web engineering roots in New York City. I build resilient web and mobile applications using Next.js, TanStack Start, Effect, PostgreSQL, Drizzle ORM, and AI/RAG integrations."
 );
 export const SITE_DESCRIPTION = msg(
-  "Remi Forge is a web developer in Rzeszów, Poland, building modern web applications with React, TypeScript, and full-stack tools."
+  "Remi Forge is a full-stack TypeScript developer in Rzeszów, Poland, building modern React, Next.js, TanStack Start, Effect, PostgreSQL, and AI/RAG web apps."
 );
 
 export const BRANDED_TITLE = (title: string) => `${SITE_NAME} ● ${title}`;
 
-export const JOB_TITLE = msg("Web Developer");
+export const JOB_TITLE = msg("Full-Stack TypeScript Developer");
 export const KNOWS_ABOUT = [
   msg("Web Development"),
   msg("TypeScript"),
@@ -35,6 +35,10 @@ export const KNOWS_ABOUT = [
   msg("TanStack Start"),
   msg("Effect"),
   msg("PostgreSQL"),
+  msg("Drizzle ORM"),
+  msg("RAG Search"),
+  msg("AI"),
+  msg("React Native"),
   msg("Tailwind CSS"),
   msg("Front-End Development"),
   msg("Full-Stack Development"),

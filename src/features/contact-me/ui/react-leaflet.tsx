@@ -33,7 +33,7 @@ export default function ReactLeaflet() {
       <TileLayer url={TILE_URL} />
       <Marker position={MAP_CENTER}>
         <Popup>
-          {gt("Let us talk about some projects")}
+          {gt("Let's talk about your next project")}
           <br />
           {gt("over a cup of coffee 😄")}
         </Popup>

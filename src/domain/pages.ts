@@ -43,18 +43,18 @@ export const STATIC_PAGES = {
     label: msg("Education & Certificates"),
     type: "education",
     indexSummary: "schools, courses and certificates.",
-    lead: msg("Education & certificates."),
+    lead: msg("Academic foundations, Pratt Manhattan Interactive Media certificate, and professional credentials."),
     title: msg("Education & Certificates"),
-    description: msg("Explore Remi Forge's Interactive Media degree, computer science studies, and web development certificates."),
+    description: msg("Explore Remi Forge's Pratt Manhattan Interactive Media certificate, computer science studies, and IT graphics credentials."),
   },
   [CONTACT_PATH]: {
     twinPath: "/contact.md",
     label: msg("Contact"),
     type: "contact",
     indexSummary: "contact form, location and social profiles.",
-    lead: msg("Get in touch via the Contact Form."),
+    lead: msg("Get in touch about full-stack engineering roles, consulting, or project collaborations."),
     title: msg("Contact"),
-    description: msg("Contact Remi Forge in Rzeszów, Poland about web development, collaboration, or project opportunities."),
+    description: msg("Contact Remi Forge in Rzeszów, Poland about full-stack TypeScript, React, Next.js, Effect, and AI-enabled web applications."),
   },
 } as const satisfies Record<StaticPagePath, StaticPageSettings>;
 
