@@ -1,22 +1,26 @@
 [
   {
-    "name": "Politechnika Rzeszowska",
-    "year": "• 1997 — 1999 •",
+    "name": "ARTCOM · ECDL",
+    "year": "• 2024 •",
     "location": "Rzeszów, Polska",
-    "info": "Politechnika Rzeszowska jest finansowaną przez państwo uczelnią akademicką, wchodzącą w skład polskiego krajowego systemu edukacji i nauki. Politechnika Rzeszowska oferuje swoim studentom szeroką gamę programów i kursów. Podejmuje także prace badawczo-naukowe w następujących specjalistycznych dziedzinach nauk stosowanych: inżynierii, matematyce, fizyce, ekonomii oraz naukach chemicznych i biologicznych. Pierwotnie studiowałem tam informatykę, ale nie mogłem ukończyć studiów ze względu na problemy osobiste i nieuchronną możliwość wyjazdu do Stanów Zjednoczonych."
+    "info": "W sierpniu i wrześniu 2024 roku ukończyłem intensywne szkolenie z obsługi komputerowego oprogramowania graficznego 2D i 3D w rzeszowskiej firmie ARTCOM w ramach unijnego programu PAMKiK, zdobywając jednocześnie certyfikat ECDL Profile (DIGCOMP S4 — Edycja obrazów / Photoshop). Kurs pozwolił mi odświeżyć i uporządkować warsztat pracy nad zasobami graficznymi dokładnie w momencie powrotu do branży IT. Ta współpraca bezpośrednio zaowocowała stażem, a następnie pracą jako React Developer i Full-Stack Developer w zespole ARTCOM."
   },
-
-  {
-    "name": "American Language Communication Center",
-    "year": "• 2000 — 2002 •",
-    "location": "Nowy Jork, USA",
-    "info": "Uczyłem się języka angielskiego jako drugiego języka i zdałem egzamin z języka angielskiego jako języka obcego. Egzamin sprawdza Twoją zdolność rozumienia i używania języka angielskiego na poziomie uniwersyteckim. Testuje Twoje umiejętności pisania, czytania, słuchania i mówienia."
-  },
-
   {
     "name": "Pratt Institute",
     "year": "• 2002 — 2004 •",
     "location": "Nowy Jork, USA",
-    "info": "Pratt Institute wyposaża przyszłych kreatywnych liderów w wiedzę i doświadczenie, której potrzebują, aby uczynić świat lepszym miejscem. W ramach mojego dyplomu „Media Interaktywne” dowiedziałem się o stale zmieniających się mediach, w tym o komputerach i Internecie, a także o sztuce i projektowaniu w ogóle, które mogą edukować, inspirować i rzucać nam wyzwania. Czy wiedziałeś, że Andy Warhol uczęszczał do Pratta?"
+    "info": "Ukończyłem program certyfikacyjny Interactive Media na nowojorskim Pratt Manhattan (Center for Continuing and Professional Studies, dyplom w lipcu 2004 roku) — w uczelni artystycznej, którą przed laty ukończył między innymi Andy Warhol. Program łączył projektowanie wizualne z inżynierią webową: od typografii, teorii koloru i ilustracji graficznej po architekturę informacji, DHTML oraz projektowanie stron. Dzięki wcześniejszemu doświadczeniu programistycznemu zaliczono mi przedmiot „HTML & Web Design I” bez konieczności uczestnictwa w zajęciach, a kluczowe kursy — w tym Design for Interactive Media, DHTML i Information Architecture — ukończyłem z najwyższymi ocenami (A). To połączenie wyczucia estetyki z rygorem technicznym do dziś definiuje mój sposób tworzenia interfejsów."
+  },
+  {
+    "name": "American Language Communication Center",
+    "year": "• 2000 — 2002 •",
+    "location": "Nowy Jork, USA",
+    "info": "Po przeprowadzce z Polski do Nowego Jorku ukończyłem intensywną naukę języka angielskiego jako obcego aż do poziomu VIII w ALCC (certyfikat ze stycznia 2002 roku) oraz zdałem egzamin potwierdzający znajomość języka na poziomie akademickim, wymagany przy rekrutacji na amerykańskie uczelnie. Biegłość w czytaniu, pisaniu i komunikacji w nowym środowisku otworzyła mi drogę do Pratt Institute. To właśnie w tej szkole poznałem też przyszłego założyciela sklepu DanceShopper, co zaowocowało moim pierwszym komercyjnym projektem e-commerce full-stack w Stanach Zjednoczonych."
+  },
+  {
+    "name": "Politechnika Rzeszowska",
+    "year": "• 1997 — 1999 •",
+    "location": "Rzeszów, Polska",
+    "info": "Przez dwa lata studiowałem informatykę na Politechnice Rzeszowskiej, zdobywając solidne podstawy z zakresu programowania, algorytmiki, matematyki i nauk inżynieryjnych. Choć wyjazd do Stanów Zjednoczonych sprawił, że przerwałem studia przed uzyskaniem dyplomu, ten intensywny początek dał mi analityczny warsztat potrzebny do wejścia na nowojorski rynek webowy na początku lat 2000. Te fundamenty inżynierskie do dziś procentują w bezpiecznych typowo i funkcyjnych systemach, które buduję obecnie."
   }
 ]

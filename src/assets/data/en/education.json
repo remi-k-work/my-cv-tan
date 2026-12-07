@@ -1,22 +1,26 @@
 [
   {
-    "name": "Rzeszów University of Technology",
-    "year": "• 1997 — 1999 •",
+    "name": "ARTCOM · ECDL",
+    "year": "• 2024 •",
     "location": "Rzeszów, Poland",
-    "info": "Rzeszów University of Technology is a state-funded academic university that makes up a part of the Polish national education and science system. Rzeszów University of Technology offers its students a wide variety of programs and courses. It also undertakes research and scientific projects in the following specialized fields of the applied sciences: engineering, mathematics, physics, economics, as well as the chemical and biological sciences. I originally studied \"Computer Science\" there, but I was unable to complete my degree owing to personal issues and an imminent opportunity to travel to the United States."
+    "info": "In August and September 2024, I completed intensive 2D and 3D computer graphics training at ARTCOM in Rzeszów under the EU-funded PAMKiK program, earning my ECDL Profile Certificate (DIGCOMP S4 — Image Editing / Photoshop) alongside it. The program sharpened my visual-asset workflow right as I stepped back into software engineering. That collaboration quickly grew into an internship and, shortly after, roles as a React and Full-Stack Developer on the ARTCOM team."
   },
-
-  {
-    "name": "American Language Communication Center",
-    "year": "• 2000 — 2002 •",
-    "location": "New York, US",
-    "info": "I studied English as a second language and passed the English as a Foreign Language Test. The exam assesses your ability to comprehend and use English at the university level. It puts your writing, reading, listening, and speaking abilities to the test."
-  },
-
   {
     "name": "Pratt Institute",
     "year": "• 2002 — 2004 •",
     "location": "New York, US",
-    "info": "Pratt Institute equips tomorrow's creative leaders with the knowledge and expertise they need to make the world a better place. Learned about the ever changing media, which includes computers and the Internet, as well as art and design in general, which can educate, inspire, and challenge us all, as part of my \"Interactive Media\" degree. Were you aware that Andy Warhol attended Pratt?"
+    "info": "I earned my Interactive Media certificate at Pratt Manhattan's Center for Continuing and Professional Studies in July 2004—studying at the same storied New York art school once attended by Andy Warhol. The curriculum fused visual craft with web engineering across typography, color theory, graphic illustration, information architecture, DHTML, and web design. Thanks to my prior coding background, HTML & Web Design I was waived, and I earned top marks (A's) in core courses including Design for Interactive Media, DHTML, Information Architecture, and Design 2000. That blend of art-school design sensibility and technical execution still shapes how I craft interfaces today."
+  },
+  {
+    "name": "American Language Communication Center",
+    "year": "• 2000 — 2002 •",
+    "location": "New York, US",
+    "info": "After relocating from Poland to New York City, I completed intensive English as a Second Language coursework through Level VIII at ALCC (certified in January 2002) and passed the university-level English proficiency exam required for US college admission. Building fluency across academic reading, writing, listening, and speaking opened the door to Pratt Institute. ALCC also brought an unexpected career turning point: it was there that I met the future founder of DanceShopper, leading directly to my first full-stack e-commerce role in New York."
+  },
+  {
+    "name": "Rzeszów University of Technology",
+    "year": "• 1997 — 1999 •",
+    "location": "Rzeszów, Poland",
+    "info": "I spent two years studying Computer Science in Rzeszów, building a strong grounding in programming, algorithms, mathematics, and core engineering principles. Although an opportunity to relocate to the United States meant leaving before completing the degree, those early semesters gave me the analytical foundation that carried me straight into New York's early-2000s web industry—and still underpins the type-safe, functional systems I engineer today."
   }
 ]
