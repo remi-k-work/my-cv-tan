@@ -10,7 +10,7 @@ import type { PageHead } from "@/features/document-head/domain/models";
 // constants
 import { UNAVAILABLE_COPY } from "@/domain/site";
 
-// An unavailable page retains its canonical; a not-found address has none to publish.
+// An unavailable page retains its canonical; a not-found address has none to publish
 export const unavailableHead = (pagePath: string, { translate }: Localizer): PageHead => ({
   meta: identityMeta(translate(UNAVAILABLE_COPY.title), translate(UNAVAILABLE_COPY.description)),
   links: [canonicalLink(absoluteUrl(pagePath))],

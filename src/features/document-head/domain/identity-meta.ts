@@ -1,10 +1,8 @@
-// services, features, and other libraries
-import { BRANDED_TITLE } from "@/domain/site";
-
 // types
 import type { MetaTag } from "./models";
 
 // constants
+import { BRANDED_TITLE } from "@/domain/site";
 import { NOINDEX_FOLLOW } from "@/domain/constants";
 
 // A leaf must explicitly replace this conservative directive before its page can be indexed
