@@ -1,6 +1,5 @@
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
-import { Array } from "effect";
 import { useGT } from "gt-tanstack-start";
 import { motion } from "motion/react";
 import { useTilt } from "@/features/experience/hooks/use-tilt";
@@ -23,7 +22,7 @@ interface CertificateSheetProps {
 }
 
 // constants
-import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
+import { downloadableDocument } from "@/domain/downloads";
 
 const CERTIFICATES = [
   { src: artcom, width: 1222, height: 870, alt: "ARTCOM" },
@@ -63,7 +62,7 @@ export function Certificates() {
     <PageSection title={gt("My Certificates")}>
       <a
         className="space-y-4"
-        href={Array.findFirst(DOWNLOADABLE_DOCUMENTS, ({ label }) => label === "Certificates").valueOrUndefined?.path}
+        href={downloadableDocument("certificates").path}
         target="_blank"
         rel="noopener noreferrer"
         aria-label={gt("View Certificates PDF")}
