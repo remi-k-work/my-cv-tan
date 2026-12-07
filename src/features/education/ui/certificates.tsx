@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { useGT } from "gt-tanstack-start";
 import { motion } from "motion/react";
 import { useTilt } from "@/features/experience/hooks/use-tilt";
+import { downloadableDocument } from "@/domain/downloads";
 
 // components
 import { PageSection } from "@/ui/page-section";
@@ -22,8 +23,6 @@ interface CertificateSheetProps {
 }
 
 // constants
-import { downloadableDocument } from "@/domain/downloads";
-
 const CERTIFICATES = [
   { src: artcom, width: 1222, height: 870, alt: "ARTCOM" },
   { src: alcc, width: 1222, height: 870, alt: "ALCC" },
