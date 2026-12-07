@@ -10,7 +10,7 @@ import { vi } from "vite-plus/test";
 import { Route as RootRoute } from "@/routes/__root";
 import { Route as EducationRoute } from "@/routes/education";
 import { htmlDataResponseMiddleware } from "@/start";
-import { NOINDEX_FOLLOW } from "@/domain/constants";
+import { EDUCATION_PATH, NOINDEX_FOLLOW } from "@/domain/constants";
 import { BRANDED_TITLE, UNAVAILABLE_COPY } from "@/domain/site";
 import { absoluteUrl } from "@/domain/urls";
 import { initializeTranslations, testTranslate } from "@/testing/translations";
@@ -27,7 +27,7 @@ vi.mock("@/features/data/services/data", async (importOriginal) => {
 await initializeTranslations();
 
 it("a required-data failure produces the complete unavailable HTML fallback", async () => {
-  const request = new Request("https://www.remiforge.dev/education");
+  const request = new Request(absoluteUrl(EDUCATION_PATH));
   let markup = "";
 
   const entry = createServerEntry({
@@ -40,13 +40,13 @@ it("a required-data failure produces the complete unavailable HTML fallback", as
       const loader = EducationRoute.options.loader as unknown as (context: never) => unknown;
       const education = createRoute({
         getParentRoute: () => root,
-        path: "/education",
+        path: EDUCATION_PATH,
         loader: (context) => loader(context as never),
         head: (context) => EducationRoute.options.head!(context as never),
       });
       const router = createRouter({
         routeTree: root.addChildren([education]),
-        history: createMemoryHistory({ initialEntries: ["/education"] }),
+        history: createMemoryHistory({ initialEntries: [EDUCATION_PATH] }),
       });
 
       // The real loader raises RequiredDataError, marks this request, and leaves an error match whose real heads are projected
@@ -60,7 +60,7 @@ it("a required-data failure produces the complete unavailable HTML fallback", as
       const result = await htmlDataResponseMiddleware.options.server!({
         handlerType: "router",
         request: incoming,
-        next: async () => ({ context: {}, pathname: "/education", request: incoming, response: errorResponse }),
+        next: async () => ({ context: {}, pathname: EDUCATION_PATH, request: incoming, response: errorResponse }),
       } as never);
 
       return (result as { response: Response }).response;
@@ -87,6 +87,6 @@ it("a required-data failure produces the complete unavailable HTML fallback", as
   assert.strictEqual((markup.match(/<meta name="robots"/g) ?? []).length, 1);
   assert.include(markup, `<meta name="robots" content="${NOINDEX_FOLLOW}"`);
   assert.strictEqual((markup.match(/<link rel="canonical"/g) ?? []).length, 1);
-  assert.include(markup, `<link rel="canonical" href="${absoluteUrl("/education")}"`);
+  assert.include(markup, `<link rel="canonical" href="${absoluteUrl(EDUCATION_PATH)}"`);
   assert.notInclude(markup, "application/ld+json");
 });
