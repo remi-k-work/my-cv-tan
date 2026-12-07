@@ -18,13 +18,14 @@ const DOWNLOADABLE_DOCUMENTS_BY_KEY = new Map<DownloadableDocumentKey, Downloada
   DOWNLOADABLE_DOCUMENTS.map((document) => [document.key, document] as const)
 );
 
-// A key is total by type; the guard turns a missing document into a hard error instead of a dead link
-export const downloadableDocument = (key: DownloadableDocumentKey): DownloadableDocument => {
+// A key is total by type; the guard turns a missing document into a hard error instead of a dead link.
+// The generic return keeps a literal key tied to its own document, so callers keep the precise path type.
+export const downloadableDocument = <K extends DownloadableDocumentKey>(key: K): Extract<DownloadableDocument, { key: K }> => {
   const document = DOWNLOADABLE_DOCUMENTS_BY_KEY.get(key);
 
   if (document === undefined) throw new Error(`Unknown Downloadable document: ${key}`);
 
-  return document;
+  return document as Extract<DownloadableDocument, { key: K }>;
 };
 
 // The header asks for the CV in the visitor's language; the derived key fails to compile until that CV exists

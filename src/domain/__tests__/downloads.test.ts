@@ -26,7 +26,7 @@ it("the header's CV helper reads the CV paths from the keyed inventory", () => {
   assert.strictEqual(cvPdfHref("pl"), downloadableDocument("cv-pl").path);
 });
 
-it("the education certificates link targets the certificates document's path by key", () => {
-  // The anchor now reads this value instead of comparing the label's copy
+it("the certificates key resolves to the published certificates PDF", () => {
+  // The education anchor reads this value by key instead of comparing the label's copy
   assert.strictEqual(downloadableDocument("certificates").path, "/my-certificates.pdf");
 });
