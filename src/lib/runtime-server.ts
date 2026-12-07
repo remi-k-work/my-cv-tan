@@ -2,7 +2,7 @@
 import { Layer, Logger, ManagedRuntime } from "effect";
 import { Digest } from "effect/crypto";
 import { Data } from "@/features/data/services/data";
-import { HtmlUnavailableFallback } from "@/features/data/services/html-unavailable-fallback";
+import { HtmlUnavailableFallback } from "@/features/html-unavailable-fallback/services/html-unavailable-fallback";
 import { TwinDocuments } from "@/features/markdown/services/twin-documents";
 import { DiscoveryDocuments } from "@/features/discovery/services/discovery-documents";
 import { DocumentHead } from "@/features/document-head/services/document-head";

@@ -8,16 +8,20 @@ The integration contract added by ticket 1 must remain green. **Twin**, **Discov
 
 **Blocked by:** 01 — Lock the Negotiated HTML fallback contract
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The dedicated module owns the unavailable **Page head** projection, request marking, and response downgrade behind a narrow interface.
-- [ ] `routeHead` still selects the unavailable head from route state.
-- [ ] The neutral identity-metadata helper is shared by root identity and unavailable identity without duplication or circular dependencies.
-- [ ] The fallback runtime implementation and focused test no longer live in the data feature.
-- [ ] Every production importer uses the new ownership location.
-- [ ] The `WeakSet<Request>`, one-shot marking, and same-request requirement are unchanged.
-- [ ] The complete-response integration test from ticket 1 passes without weakening its assertions.
-- [ ] Existing focused fallback and page-head tests remain and pass with only necessary import updates.
-- [ ] **Twin**, **Discovery document**, and **Not-found fallback** behavior and tests are unchanged.
-- [ ] No glossary entry or ADR is added or changed.
-- [ ] The full test suite, type checking, linting, and formatting pass.
+- [x] The dedicated module owns the unavailable **Page head** projection, request marking, and response downgrade behind a narrow interface.
+- [x] `routeHead` still selects the unavailable head from route state.
+- [x] The neutral identity-metadata helper is shared by root identity and unavailable identity without duplication or circular dependencies.
+- [x] The fallback runtime implementation and focused test no longer live in the data feature.
+- [x] Every production importer uses the new ownership location.
+- [x] The `WeakSet<Request>`, one-shot marking, and same-request requirement are unchanged.
+- [x] The complete-response integration test from ticket 1 passes without weakening its assertions.
+- [x] Existing focused fallback and page-head tests remain and pass with only necessary import updates.
+- [x] **Twin**, **Discovery document**, and **Not-found fallback** behavior and tests are unchanged.
+- [x] No glossary entry or ADR is added or changed.
+- [x] The full test suite, type checking, linting, and formatting pass.
+
+## Result
+
+The **Unavailable fallback** now lives in `src/features/html-unavailable-fallback/`: `domain/unavailable-head.ts` owns the pure **Page head** projection and `services/html-unavailable-fallback.ts` owns request marking and response downgrade. `routeHead` still selects the unavailable head from route state. The shared `identityMeta` helper moved to `src/features/document-head/domain/identity-meta.ts`, which both root identity and unavailable identity import without a cycle. The runtime implementation and its focused test left the data feature, and every production importer points at the new location; the `WeakSet<Request>`, one-shot semantics, and same-request requirement are unchanged. Focused suites passed (3 files / 8 tests), the full suite passed (38 files / 179 tests), and type checking, linting, formatting, and `gt:check` passed.

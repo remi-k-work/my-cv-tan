@@ -5,7 +5,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { Effect } from "effect";
 import { RuntimeServer } from "@/lib/runtime-server";
 import { Data } from "@/features/data/services/data";
-import { HtmlUnavailableFallback } from "@/features/data/services/html-unavailable-fallback";
+import { HtmlUnavailableFallback } from "@/features/html-unavailable-fallback/services/html-unavailable-fallback";
 
 // types
 import type { PageData } from "./pages";

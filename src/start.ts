@@ -4,7 +4,7 @@ import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/r
 // services, features, and other libraries
 import { gtMiddleware } from "gt-tanstack-start";
 import { RuntimeServer } from "@/lib/runtime-server";
-import { HtmlUnavailableFallback } from "@/features/data/services/html-unavailable-fallback";
+import { HtmlUnavailableFallback } from "@/features/html-unavailable-fallback/services/html-unavailable-fallback";
 
 const csrfMiddleware = createCsrfMiddleware({ filter: (ctx) => ctx.handlerType === "serverFn" });
 
