@@ -54,5 +54,33 @@
       "eyebrow": "Insert Coin to Connect",
       "intro": "Got a co-op mission, a full-time roster spot, or an ambitious build ready for Player Two? Drop your message in the cabinet below—new high scores are waiting."
     }
+  },
+  {
+    "/": {
+      "eyebrow": "Netrunner · Full-Stack Ops",
+      "intro": "I jack into full-stack TypeScript to wire up systems that outrun the noise—React, Next.js, and TanStack on the surface, Effect, PostgreSQL, and Drizzle deep in the mainframe. From RAG-powered memory vaults like Total Recall AI to mobile runs in React Native and Expo, I ship high-signal software built to survive production."
+    },
+    "/education": {
+      "eyebrow": "Rzeszów Grid to NYC",
+      "intro": "Booted up in computer science at Rzeszów University of Technology before rerouting to New York's Pratt Institute—an art school once haunted by Andy Warhol—for Interactive Media. After running early .NET deployments across the city and surviving a long offline stint in the analog world, I reconnected with sharper implants: functional Effect, modern React, and neural search."
+    },
+    "/contact": {
+      "eyebrow": "Open an Encrypted Channel",
+      "intro": "Need a full-stack operator for your engineering team, an AI/RAG build that actually hits its targets, or a mobile app ready to deploy? Ping the terminal below and let's sync on the mission."
+    }
+  },
+  {
+    "/": {
+      "eyebrow": "Pragmatic Full-Stack Dev",
+      "intro": "Yes, this intro was picked at random by Effect—and no, it wasn't written to hide behind buzzwords. I spend my days shipping real TypeScript across React, Next.js, TanStack, PostgreSQL, and Drizzle, plus the occasional React Native app or RAG assistant that actually answers the question asked. Less theater, stricter types, software that works."
+    },
+    "/education": {
+      "eyebrow": "The Scenic Route",
+      "intro": "I started with computer science in Rzeszów, moved to New York for Interactive Media at Pratt Institute—Andy Warhol's alma mater, though my medium is mostly divs and schemas—and spent the 2000s building .NET systems. Then came an unscheduled multi-year career intermission outside tech, followed by a surprisingly stubborn comeback into functional TypeScript and AI."
+    },
+    "/contact": {
+      "eyebrow": "Skip the Small Talk",
+      "intro": "If you've read this far without refreshing to see another theme, we should probably talk. Whether you're hiring a full-stack engineer or need a calm pair of hands on a TypeScript, React, or AI project, the form below goes straight to me."
+    }
   }
 ]

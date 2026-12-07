@@ -54,5 +54,33 @@
       "eyebrow": "Wrzuć Monetę · Kontakt",
       "intro": "Masz misję co-op, wolne miejsce w drużynie albo ambitny projekt gotowy na drugiego gracza? Wrzuć wiadomość poniżej — nowe rekordy czekają."
     }
+  },
+  {
+    "/": {
+      "eyebrow": "Netrunner · Operacje Full-Stack",
+      "intro": "Wpinam się w full-stackowy TypeScript, żeby spinać systemy szybsze od szumu — React, Next.js i TanStack na powierzchni, a głębiej w mainframe'ie Effect, PostgreSQL i Drizzle. Od magazynów wiedzy AI/RAG pokroju Total Recall AI po aplikacje mobilne w React Native i Expo — dowożę kod o wysokim sygnale, gotowy na produkcję."
+    },
+    "/education": {
+      "eyebrow": "Z Sieci Rzeszów do NYC",
+      "intro": "System odpaliłem na informatyce na Politechnice Rzeszowskiej, zanim przekierowałem sygnał do nowojorskiego Pratt Institute — uczelni artystycznej, po której krążył sam Andy Warhol — na kierunek Interactive Media. Po wczesnych wdrożeniach .NET w Nowym Jorku i długim czasie offline w świecie analogowym wróciłem do sieci z nowym osprzętem: funkcyjnym Effect, nowoczesnym Reactem i wyszukiwaniem RAG."
+    },
+    "/contact": {
+      "eyebrow": "Otwórz Szyfrowany Kanał",
+      "intro": "Potrzebujesz operatora full-stack do swojego zespołu, systemu AI/RAG, który naprawdę trafia w cel, albo aplikacji mobilnej gotowej do wdrożenia? Puść sygnał przez terminal poniżej — zsynchronizujmy misję."
+    }
+  },
+  {
+    "/": {
+      "eyebrow": "Pragmatyczny Full-Stack Dev",
+      "intro": "Tak, ten wstęp wylosował Effect — i nie, nie służy do przykrywania konkretów modnymi hasłami. Na co dzień dowożę solidny TypeScript w Reakcie, Next.js, TanStacku, PostgreSQL i Drizzle, a czasem dokładam aplikację w React Native lub asystenta AI/RAG, który naprawdę odpowiada na pytanie. Mniej teatru, ściślejsze typy i kod, który po prostu działa."
+    },
+    "/education": {
+      "eyebrow": "Droga Okrężna",
+      "intro": "Zacząłem od informatyki w Rzeszowie, przeniosłem się do Nowego Jorku na Interactive Media w Pratt Institute — uczelni Andy'ego Warhola, choć moim tworzywem są raczej divy i schematy baz — a w latach 2000. budowałem systemy .NET. Potem przyszła nieplanowana, wieloletnia przerwa poza branżą i wyjątkowo uparty powrót w świat funkcyjnego TypeScriptu i AI."
+    },
+    "/contact": {
+      "eyebrow": "Bez Zbędnego Wstępu",
+      "intro": "Skoro doczytałeś aż tutaj bez odświeżania strony dla innego motywu, to znak, że warto porozmawiać. Niezależnie od tego, czy rekrutujesz full-stacka, czy szukasz spokojnej głowy do projektu w TypeScripcie, Reakcie lub AI — formularz poniżej trafia prosto do mnie."
+    }
   }
 ]
