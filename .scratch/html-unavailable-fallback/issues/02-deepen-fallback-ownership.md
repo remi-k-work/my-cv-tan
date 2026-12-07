@@ -1,0 +1,23 @@
+# 02: Deepen the Unavailable fallback ownership
+
+**What to build:** A dedicated **Negotiated HTML Unavailable fallback** module that owns both the unavailable **Page head** projection and the existing request-marking and response-downgrade implementation. The module exposes only those two entry points; fallback copy, headers, eligibility, and request storage remain implementation details. `routeHead` continues deciding when the unavailable head applies from route state.
+
+Move the shared identity-metadata helper into a neutral document-head projection so root, not-found, and unavailable identities reuse it without duplication or circular dependencies. Move the runtime fallback implementation and its focused test out of the data feature, keeping that test's assertions unchanged apart from import updates. Update all production importers. Keep the `WeakSet<Request>` mechanism, single-use semantics, and request-identity requirement intact.
+
+The integration contract added by ticket 1 must remain green. **Twin**, **Discovery document**, and **Not-found fallback** behavior remain unchanged. Make no glossary or ADR changes.
+
+**Blocked by:** 01 — Lock the Negotiated HTML fallback contract
+
+**Status:** ready-for-agent
+
+- [ ] The dedicated module owns the unavailable **Page head** projection, request marking, and response downgrade behind a narrow interface.
+- [ ] `routeHead` still selects the unavailable head from route state.
+- [ ] The neutral identity-metadata helper is shared by root identity and unavailable identity without duplication or circular dependencies.
+- [ ] The fallback runtime implementation and focused test no longer live in the data feature.
+- [ ] Every production importer uses the new ownership location.
+- [ ] The `WeakSet<Request>`, one-shot marking, and same-request requirement are unchanged.
+- [ ] The complete-response integration test from ticket 1 passes without weakening its assertions.
+- [ ] Existing focused fallback and page-head tests remain and pass with only necessary import updates.
+- [ ] **Twin**, **Discovery document**, and **Not-found fallback** behavior and tests are unchanged.
+- [ ] No glossary entry or ADR is added or changed.
+- [ ] The full test suite, type checking, linting, and formatting pass.

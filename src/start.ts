@@ -8,7 +8,7 @@ import { HtmlUnavailableFallback } from "@/features/data/services/html-unavailab
 
 const csrfMiddleware = createCsrfMiddleware({ filter: (ctx) => ctx.handlerType === "serverFn" });
 
-const htmlDataResponseMiddleware = createMiddleware().server(async ({ handlerType, request, next }) => {
+export const htmlDataResponseMiddleware = createMiddleware().server(async ({ handlerType, request, next }) => {
   const result = await next();
 
   if (handlerType !== "router") return result;
