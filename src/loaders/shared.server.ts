@@ -11,7 +11,7 @@ import { HtmlUnavailableFallback } from "@/features/html-unavailable-fallback/se
 // types
 import type { PageData } from "./pages";
 
-// Runs a server loader against the shared services, logging failures and marking HTML outages before rejecting
+// Runs a server loader against the shared services, tracking failures for the HTML fallback before rejecting
 export const serverLoader = <A, E>(use: (source: PageData) => Effect.Effect<A, E>, signal?: AbortSignal) => {
   const request = getRequest();
   const language = requestLanguage();
@@ -26,7 +26,7 @@ export const serverLoader = <A, E>(use: (source: PageData) => Effect.Effect<A, E
         educationList: data.educationList(language),
       };
 
-      return yield* use(source).pipe(Effect.tapError((error) => Effect.logError(error).pipe(Effect.ensuring(unavailable.mark(request, error)))));
+      return yield* use(source).pipe(unavailable.track(request));
     }),
     { signal }
   );

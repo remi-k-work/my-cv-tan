@@ -4,14 +4,15 @@ import { msg } from "gt-i18n";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
 import { experienceImageAlt, experiencePageReference, experienceKeywords, experienceLinks } from "@/features/experience/domain/page-identity";
 import { inlineText } from "@/domain/helpers";
-import { breadcrumb, imageObject, personEdge } from "./structured-data";
+import { imageObject } from "./structured-data";
 
 // types
-import type { Localized, PageIdentity, Localizer } from "@/domain/models";
+import type { Localized, PageIdentity, Localizer, Translate } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
 import type { ExperienceList, ExperiencePageIdentity } from "@/features/experience/domain/models";
-import type { JsonLdNode, JsonLdNodes, PageNodeType } from "./models";
+import type { JsonLdNode, JsonLdNodes } from "./models";
 
+type PageNodeType = "WebPage" | "ContactPage" | "CollectionPage" | "ProfilePage";
 type PageGraphIdentity = Localized<Pick<PageIdentity, "title" | "description" | "canonical">>;
 
 interface PageGraphInput extends PageGraphIdentity {
@@ -24,8 +25,22 @@ interface PageGraphInput extends PageGraphIdentity {
 }
 
 // constants
-import { CONTACT_EMAIL, EXPERIENCE_LIST_ID, PERSON_ID, PORTFOLIO_LIST_ID, WEBSITE_ID } from "@/domain/site";
+import { CONTACT_EMAIL, EXPERIENCE_LIST_ID, HOME_URL, PERSON_ID, PORTFOLIO_LIST_ID, WEBSITE_ID } from "@/domain/site";
 import { SITE_LANGUAGES } from "@/domain/language";
+import { HOME_PATH } from "@/domain/constants";
+import { STATIC_PAGES } from "@/domain/pages";
+
+const breadcrumb = (translate: Translate, url: string, name: string): JsonLdNode => ({
+  "@type": "BreadcrumbList",
+  "@id": `${url}#breadcrumb`,
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: translate(STATIC_PAGES[HOME_PATH].label), item: HOME_URL },
+    { "@type": "ListItem", position: 2, name, item: url },
+  ],
+});
+
+// Extends the site Person without allowing edge data to redirect the shared entity's identity
+const personEdge = (fields: JsonLdNode): JsonLdNode => ({ ...fields, "@type": "Person", "@id": PERSON_ID });
 
 // Builds the page node and its breadcrumb trail from the canonical identity every other surface cites
 const pageGraph = ({

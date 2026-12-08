@@ -27,11 +27,13 @@ import { NOT_FOUND_TWIN, UNAVAILABLE_TWIN_BODY } from "@/features/twins/domain/d
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 
+const NOT_FOUND_BODY = twinDocument(NOT_FOUND_TWIN);
+
 const notFoundResponse = (contentLocation?: string) =>
   machineDocumentResponse({
     kind: "twin",
     outcome: "notFound",
-    body: twinDocument(NOT_FOUND_TWIN),
+    body: NOT_FOUND_BODY,
     contentLocation,
   });
 
@@ -68,7 +70,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
 
     const home = staticTwin(HOME_PATH, Effect.map(sourceExperiences, buildHomeTwin));
     const education = staticTwin(EDUCATION_PATH, Effect.map(sourceEducation, buildEducationTwin));
-    const contact = staticTwin(CONTACT_PATH, Effect.sync(buildContactTwin));
+    const contact = staticTwin(CONTACT_PATH, Effect.succeed(buildContactTwin()));
 
     const experienceTwin = Effect.fnUntraced(function* (slug: string) {
       const experiences = yield* sourceExperiences;
@@ -95,5 +97,5 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     return { home, education, contact, experience } as const;
   }),
 }) {
-  static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(Data.layer));
+  static readonly layer = Layer.effect(this, this.make);
 }

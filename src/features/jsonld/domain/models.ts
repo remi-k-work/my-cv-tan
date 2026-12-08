@@ -11,6 +11,3 @@ export interface JsonLdNode extends JsonLdObject {
 }
 
 export type JsonLdNodes = ReadonlyArray<JsonLdNode>;
-
-// The page-node vocabulary the node builders share with the graph assemblers
-export type PageNodeType = "WebPage" | "ContactPage" | "CollectionPage" | "ProfilePage";

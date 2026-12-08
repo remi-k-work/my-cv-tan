@@ -2,7 +2,7 @@ import { assert, it } from "@effect/vitest";
 import { Option } from "effect";
 import { SOCIAL_IMAGE_SIZE } from "@/domain/constants";
 import { SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "../constants";
-import { experienceKeywords, experienceLinks, experiencePageIdentity, experienceScreenshot, experienceSocialImage } from "../page-identity";
+import { experienceKeywords, experienceLinks, experiencePageIdentity, experienceSocialImage } from "../page-identity";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 
@@ -55,7 +55,8 @@ it("localizes the title without changing canonical addresses", () => {
   assert.notStrictEqual(en.title, pl.title);
 });
 
-it("experienceScreenshot resolves the required WebP facts", () => {
+it("experience identity resolves the required WebP facts", () => {
+  const screenshotFor = (imageName: string) => experiencePageIdentity({ ...sampleExperience, imageName }, testLocalizer("en")).screenshot;
   const published = {
     src: "https://www.remiforge.dev/images/01-a.webp",
     mime: "image/webp",
@@ -63,11 +64,11 @@ it("experienceScreenshot resolves the required WebP facts", () => {
     height: SCREENSHOT_HEIGHT,
   } as const;
 
-  assert.deepStrictEqual(experienceScreenshot("01"), published);
+  assert.deepStrictEqual(screenshotFor("01"), published);
   // The name is trimmed, so stray formatting whitespace still resolves the file the UI renders
-  assert.deepStrictEqual(experienceScreenshot(" 01 "), published);
+  assert.deepStrictEqual(screenshotFor(" 01 "), published);
   // The name is one path segment, so a hostile value cannot escape /images/
-  assert.strictEqual(experienceScreenshot("../secret").src, "https://www.remiforge.dev/images/..%2Fsecret-a.webp");
+  assert.strictEqual(screenshotFor("../secret").src, "https://www.remiforge.dev/images/..%2Fsecret-a.webp");
 });
 
 it("experienceSocialImage resolves a separate JPEG card with standard social dimensions", () => {

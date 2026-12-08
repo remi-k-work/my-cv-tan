@@ -4,7 +4,7 @@ import { Data } from "@/features/data/services/data";
 import { unavailableData } from "@/testing/data";
 import { TwinDocuments } from "../twin-documents";
 
-const testLayer = Layer.effect(TwinDocuments, TwinDocuments.make).pipe(Layer.provide(Layer.succeed(Data, unavailableData)));
+const testLayer = TwinDocuments.layer.pipe(Layer.provide(Layer.succeed(Data, unavailableData)));
 
 it.effect("static and experience Twins recover required-data failures as 503 responses", () =>
   Effect.gen(function* () {

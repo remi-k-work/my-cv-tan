@@ -1,30 +1,22 @@
 // services, features, and other libraries
+import { Record } from "effect";
 import { msg } from "gt-i18n";
 
 // types
 import type { SiteLanguage } from "./language";
 
-type DownloadableDocument = (typeof DOWNLOADABLE_DOCUMENTS)[number];
-type DownloadableDocumentKey = DownloadableDocument["key"];
-
 // The label is presentation; the key is the stable name every Surface resolves the document through
-export const DOWNLOADABLE_DOCUMENTS = [
-  { key: "cv-en", label: msg("CV (English)"), path: "/my-cv.pdf" },
-  { key: "cv-pl", label: msg("CV (Polish)"), path: "/my-cv-pl.pdf" },
-  { key: "certificates", label: msg("Certificates"), path: "/my-certificates.pdf" },
-] as const;
+const DOCUMENTS_BY_KEY = {
+  "cv-en": { key: "cv-en", label: msg("CV (English)"), path: "/my-cv.pdf" },
+  "cv-pl": { key: "cv-pl", label: msg("CV (Polish)"), path: "/my-cv-pl.pdf" },
+  certificates: { key: "certificates", label: msg("Certificates"), path: "/my-certificates.pdf" },
+} as const;
 
-const DOWNLOADABLE_DOCUMENTS_BY_KEY = new Map<DownloadableDocumentKey, DownloadableDocument>(
-  DOWNLOADABLE_DOCUMENTS.map((document) => [document.key, document] as const)
-);
+type DownloadableDocument = (typeof DOCUMENTS_BY_KEY)[keyof typeof DOCUMENTS_BY_KEY];
+type DownloadableDocumentKey = keyof typeof DOCUMENTS_BY_KEY;
 
-// A key is total by type; the guard turns a missing document into a hard error instead of a dead link
-// The generic return keeps a literal key tied to its own document, so callers keep the precise path type
-export const downloadableDocument = <K extends DownloadableDocumentKey>(key: K): Extract<DownloadableDocument, { key: K }> => {
-  const document = DOWNLOADABLE_DOCUMENTS_BY_KEY.get(key);
-  if (document === undefined) throw new Error(`Unknown Downloadable document: ${key}`);
-  return document as Extract<DownloadableDocument, { key: K }>;
-};
+export const DOWNLOADABLE_DOCUMENTS: ReadonlyArray<DownloadableDocument> = Record.values(DOCUMENTS_BY_KEY);
+export const downloadableDocument = <K extends DownloadableDocumentKey>(key: K): (typeof DOCUMENTS_BY_KEY)[K] => DOCUMENTS_BY_KEY[key];
 
 // The header asks for the CV in the visitor's language; the derived key fails to compile until that CV exists
 export const cvPdfHref = (language: SiteLanguage) => downloadableDocument(`cv-${language}`).path;

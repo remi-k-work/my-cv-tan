@@ -20,7 +20,7 @@ const screenshotFacts = (imageName: string, suffix: (typeof EXPERIENCE_SCREENSHO
   height: SCREENSHOT_HEIGHT,
 });
 
-export const experienceScreenshot = (imageName: string): ImageFacts => screenshotFacts(imageName, "a");
+const experienceScreenshot = (imageName: string): ImageFacts => screenshotFacts(imageName, "a");
 
 export const experienceScreenshots = (imageName: string): ReadonlyArray<ImageFacts> =>
   Array.map(EXPERIENCE_SCREENSHOT_VARIANTS, (suffix) => screenshotFacts(imageName, suffix));

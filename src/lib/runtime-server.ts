@@ -8,14 +8,9 @@ import { DiscoveryDocuments } from "@/features/discovery/services/discovery-docu
 import { DocumentHead } from "@/features/document-head/services/document-head";
 
 const LoggerLayer = Logger.layer([Logger.consolePretty()]);
-const MainLayer = Layer.mergeAll(
-  LoggerLayer,
-  Digest.layerWebCrypto,
-  Data.layer,
-  HtmlUnavailableFallback.layer,
-  TwinDocuments.layer,
-  DiscoveryDocuments.layer,
-  DocumentHead.layer
-);
+
+// Decode localized assets once for loaders and both Machine-document families
+const DocumentsLayer = Layer.mergeAll(TwinDocuments.layer, DiscoveryDocuments.layer).pipe(Layer.provideMerge(Data.layer));
+const MainLayer = Layer.mergeAll(LoggerLayer, Digest.layerWebCrypto, DocumentsLayer, HtmlUnavailableFallback.layer, DocumentHead.layer);
 
 export const RuntimeServer = ManagedRuntime.make(MainLayer);

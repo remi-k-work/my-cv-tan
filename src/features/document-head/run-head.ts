@@ -15,12 +15,12 @@ import type { MatchChain, PageHead, RouteHeadSpec } from "./domain/models";
 type UseDocumentHead = (head: DocumentHead["Service"]) => Effect.Effect<PageHead>;
 type TanStackHead = { readonly meta?: AnyRouteMatch["meta"]; readonly links?: AnyRouteMatch["links"] };
 
-const runHead = createIsomorphicFn()
-  .server((use: UseDocumentHead): Promise<PageHead> => RuntimeServer.runPromise(DocumentHead.use(use)))
-  .client((use: UseDocumentHead): Promise<PageHead> => RuntimeClient.runPromise(DocumentHead.use(use)));
-
 // TanStack Start's head() type still exposes rendered meta props, although Router renders native script:ld+json entries
 const asTanStackHead = (head: PageHead) => head as unknown as TanStackHead;
 
-export const runRootHead = (matches: MatchChain): Promise<TanStackHead> => runHead((head) => head.root(matches)).then(asTanStackHead);
-export const runRouteHead = <TData>(spec: RouteHeadSpec<TData>): Promise<TanStackHead> => runHead((head) => head.page(spec)).then(asTanStackHead);
+const runHead = createIsomorphicFn()
+  .server((use: UseDocumentHead): Promise<TanStackHead> => RuntimeServer.runPromise(DocumentHead.use(use)).then(asTanStackHead))
+  .client((use: UseDocumentHead): Promise<TanStackHead> => RuntimeClient.runPromise(DocumentHead.use(use)).then(asTanStackHead));
+
+export const runRootHead = (matches: MatchChain): Promise<TanStackHead> => runHead((head) => head.root(matches));
+export const runRouteHead = <TData>(spec: RouteHeadSpec<TData>): Promise<TanStackHead> => runHead((head) => head.page(spec));

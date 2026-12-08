@@ -32,11 +32,12 @@ export const buildExperienceTwin = (identity: ExperiencePageIdentity): Twin => {
     ["video", "Watch Video", video],
   ] as const;
 
-  const links = pipe(
+  const publishedResources = pipe(
     resources,
-    Array.map(([, label, href]) => Option.map(href, (url) => mdLink(label, url))),
+    Array.map(([key, label, href]) => Option.map(href, (url) => ({ key, label, url }))),
     Array.getSomes
   );
+  const links = Array.map(publishedResources, ({ label, url }) => mdLink(label, url));
 
   return {
     facts: {
@@ -46,12 +47,7 @@ export const buildExperienceTwin = (identity: ExperiencePageIdentity): Twin => {
       company: inlineText(company),
       year: inlineText(year),
       skills: Array.join(skills, ", "),
-      ...pipe(
-        resources,
-        Array.map(([key, , href]) => Option.map(href, (fact) => [key, fact] as const)),
-        Array.getSomes,
-        Record.fromEntries
-      ),
+      ...Record.fromEntries(Array.map(publishedResources, ({ key, url }) => [key, url] as const)),
       ...twinImageFacts(identity.screenshot, title),
     },
     body: mdBody([

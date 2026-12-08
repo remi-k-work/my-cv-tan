@@ -100,24 +100,13 @@ it("the contact twin publishes its channels", () => {
 });
 
 it("every static twin enumerates its siblings and the AI index from the one declaration", () => {
-  const staticPaths = STATIC_PAGE_PATHS;
-  const staticTwin = (path: StaticPagePath) =>
-    twinDocument(
-      {
-        [HOME_PATH]: buildHomeTwin([]),
-        [EDUCATION_PATH]: buildEducationTwin([]),
-        [CONTACT_PATH]: buildContactTwin(),
-      }[path]
-    );
-  const relatedOf = (document: string) => document.split("## Related documents\n")[1] ?? "";
+  for (const { path, twin } of staticTwins) {
+    const links = twin.split("## Related documents\n")[1] ?? "";
 
-  for (const path of staticPaths) {
-    const links = relatedOf(staticTwin(path));
-
-    assert.strictEqual((links.match(/^- \[/gm) ?? []).length, staticPaths.length - 1 + 1, `${path} sibling count`);
+    assert.strictEqual((links.match(/^- \[/gm) ?? []).length, STATIC_PAGE_PATHS.length, `${path} sibling count`);
     assert.include(links, "[llms.txt](https://www.remiforge.dev/llms.txt)");
     assert.notInclude(links, STATIC_PAGES[path].twinPath);
-    for (const sibling of staticPaths.filter((other) => other !== path)) {
+    for (const sibling of STATIC_PAGE_PATHS.filter((other) => other !== path)) {
       assert.include(links, STATIC_PAGES[sibling].twinPath);
     }
   }

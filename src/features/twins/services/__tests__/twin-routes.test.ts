@@ -53,6 +53,8 @@ it("each HTML head's Twin link serves the same canonical identity it advertises"
 
     assert.strictEqual(response.status, 200);
     assert.strictEqual(response.headers.get("Content-Location"), twinUrl);
+    assert.strictEqual(response.headers.get("Content-Language"), "en");
+    assert.isNull(response.headers.get("Vary"));
     assert.strictEqual(headerCanonical(links), canonical);
     assert.notInclude(links, "text/markdown");
     assert.notInclude(links, "hreflang");

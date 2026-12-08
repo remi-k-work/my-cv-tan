@@ -12,4 +12,6 @@ const PageHighlight = Schema.Struct({
 });
 
 export const PageHighlights = Schema.Record(StaticPagePath, PageHighlight);
-export const PageHighlightsList = Schema.Array(PageHighlights);
+
+// Random.choice requires at least one variant; invalid empty assets become unavailable data instead of a loader defect
+export const PageHighlightsList = Schema.NonEmptyArray(PageHighlights);

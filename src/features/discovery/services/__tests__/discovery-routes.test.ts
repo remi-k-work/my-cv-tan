@@ -28,6 +28,8 @@ it("discovery routes bind their public addresses to the intended documents", asy
 
     assert.strictEqual(response.status, 200, url);
     assert.strictEqual(response.headers.get("Content-Location"), url);
+    assert.strictEqual(response.headers.get("Content-Language"), "en", url);
+    assert.isNull(response.headers.get("Vary"), url);
     for (const marker of markers) assert.include(body, marker, url);
   }
 });

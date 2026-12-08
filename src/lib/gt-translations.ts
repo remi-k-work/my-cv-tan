@@ -29,7 +29,7 @@ export async function loadTranslations(locale: string) {
 
 // The identity translator the English-only surfaces render with, and the fallback when a dictionary
 // lookup fails; a source with `{placeholders}` still interpolates cleanly
-export const sourceTranslate: Translate = (source, variables) => (variables ? gtFallback(source, variables) : source);
+const sourceTranslate: Translate = (source, variables) => (variables ? gtFallback(source, variables) : source);
 
 // Resolves one negotiated translator without reading GT's ambient request state
 export const resolveLocalizer = (language: SiteLanguage): Effect.Effect<Localizer> =>

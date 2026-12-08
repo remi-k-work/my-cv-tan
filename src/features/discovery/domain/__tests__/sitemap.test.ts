@@ -19,7 +19,14 @@ it("sitemap leads with the homepage and includes one negotiated canonical per st
   assert.notInclude(xml, ".md</loc>");
 });
 
-it("sitemap never advertises a crawl-disallowed URL", () => {
+it("sitemap follows the crawl policy without rejecting similarly named public slugs", () => {
+  for (const disallowed of ["/api/", "/api/captcha", "/api/rpc/data"]) {
+    assert.isFalse(isCrawlablePath(disallowed), `${disallowed} must fail shared crawlability policy`);
+  }
+  for (const publicPath of ["/api", "/api-portfolio", "/api.md"]) {
+    assert.isTrue(isCrawlablePath(publicPath), `${publicPath} is a public slug, not an API endpoint`);
+  }
+
   const xml = buildSitemapXml([sampleExperience]);
   const paths = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => new URL(match[1]!).pathname);
 

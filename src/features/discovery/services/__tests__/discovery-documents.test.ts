@@ -21,7 +21,7 @@ const availableData = (reads: { count: number }): Data["Service"] => ({
   educationList: () => Effect.die("discovery documents must not read education"),
 });
 
-const testLayer = (data: Data["Service"]) => Layer.effect(DiscoveryDocuments, DiscoveryDocuments.make).pipe(Layer.provide(Layer.succeed(Data, data)));
+const testLayer = (data: Data["Service"]) => DiscoveryDocuments.layer.pipe(Layer.provide(Layer.succeed(Data, data)));
 
 it.effect("robots.txt publishes fresh responses without loading portfolio data", () => {
   const reads = { count: 0 };

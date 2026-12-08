@@ -12,10 +12,12 @@ export const htmlDataResponseMiddleware = createMiddleware().server(async ({ han
   const result = await next();
 
   if (handlerType !== "router") return result;
-  if (result instanceof Response) return RuntimeServer.runPromise(HtmlUnavailableFallback.use((unavailable) => unavailable.apply(request, result)));
 
-  const response = await RuntimeServer.runPromise(HtmlUnavailableFallback.use((unavailable) => unavailable.apply(request, result.response)));
-  return response === result.response ? result : { ...result, response };
+  const original = result instanceof Response ? result : result.response;
+  const response = await RuntimeServer.runPromise(HtmlUnavailableFallback.use((unavailable) => unavailable.apply(request, original)));
+
+  if (result instanceof Response) return response;
+  return response === original ? result : { ...result, response };
 });
 
 export const startInstance = createStart(() => ({ requestMiddleware: [gtMiddleware, csrfMiddleware, htmlDataResponseMiddleware] }));

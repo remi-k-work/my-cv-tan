@@ -6,9 +6,7 @@ import type { ImageFacts, Translate } from "@/domain/models";
 import type { JsonLdNode, JsonLdObject } from "./models";
 
 // constants
-import { HOME_PATH } from "@/domain/constants";
 import { SITE_LANGUAGES } from "@/domain/language";
-import { STATIC_PAGES } from "@/domain/pages";
 import {
   AVATAR,
   CONTACT_EMAIL,
@@ -62,24 +60,6 @@ const POSTAL_ADDRESS = { "@type": "PostalAddress", addressLocality: HOME_LOCALIT
 
 export const imageObject = ({ src, width, height }: Pick<ImageFacts, "src" | "width" | "height">) =>
   ({ "@type": "ImageObject", url: src, width, height }) as const;
-
-export const breadcrumb = (translate: Translate, url: string, name: string) =>
-  ({
-    "@type": "BreadcrumbList",
-    "@id": `${url}#breadcrumb`,
-    itemListElement: [
-      {
-        "@type": "ListItem",
-        position: 1,
-        name: translate(STATIC_PAGES[HOME_PATH].label),
-        item: HOME_URL,
-      },
-      { "@type": "ListItem", position: 2, name, item: url },
-    ],
-  }) as const;
-
-// Extends the site Person without allowing edge data to redirect the shared entity's identity
-export const personEdge = (fields: JsonLdObject): JsonLdNode => ({ ...fields, "@type": "Person", "@id": PERSON_ID });
 
 // The site-wide root entities every Structured-data graph merges into
 export const siteNodes = (translate: Translate): ReadonlyArray<JsonLdNode> => [

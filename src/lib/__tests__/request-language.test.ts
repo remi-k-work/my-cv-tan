@@ -15,7 +15,9 @@ it("maps a regional request locale to its supported site language", () => {
   assert.strictEqual(requestLanguage(), "en");
 });
 
-it("falls back to English for an unsupported request locale", () => {
-  locale.mockReturnValue("de-DE");
-  assert.strictEqual(requestLanguage(), "en");
+it("falls back to English for an unsupported or missing request locale", () => {
+  for (const value of ["de-DE", ""]) {
+    locale.mockReturnValue(value);
+    assert.strictEqual(requestLanguage(), "en");
+  }
 });

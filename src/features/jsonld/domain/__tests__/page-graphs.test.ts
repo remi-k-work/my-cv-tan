@@ -17,16 +17,16 @@ import {
   WEBSITE_ID,
 } from "@/domain/site";
 import { SITE_LANGUAGES } from "@/domain/language";
-import { personEdge, siteNodes } from "../structured-data";
+import { siteNodes } from "../structured-data";
 import { nodeOf } from "@/testing/head";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
-import { experienceScreenshot } from "@/features/experience/domain/page-identity";
+import { experienceScreenshots } from "@/features/experience/domain/page-identity";
 import type { Experience } from "@/features/experience/domain/models";
 
 await initializeTranslations();
 
-const screenshot = experienceScreenshot(sampleExperience.imageName);
+const screenshot = experienceScreenshots(sampleExperience.imageName)[0]!;
 const experienceGraphFor = (experience: Experience) =>
   experienceGraph({
     experience,
@@ -156,20 +156,6 @@ it("siteNodes publish the shared website and person identities used by every pag
   assert.deepStrictEqual(person?.image, { "@type": "ImageObject", url: AVATAR.src, width: AVATAR.width, height: AVATAR.height });
 });
 
-it("personEdge extends the site Person without moving its shared identity", () => {
-  const node = personEdge({
-    "@type": "Organization",
-    "@id": "https://evil.test/#person",
-    name: "Still Remi",
-    worksFor: { "@id": "https://www.remiforge.edu/#org" },
-  });
-
-  assert.strictEqual(node["@type"], "Person");
-  assert.strictEqual(node["@id"], PERSON_ID);
-  assert.strictEqual(node.name, "Still Remi");
-  assert.deepStrictEqual(node.worksFor, { "@id": "https://www.remiforge.edu/#org" });
-});
-
 it("experienceGraph normalizes role names and keeps employment resources on the WebPage", () => {
   const nodes = experienceGraphFor({
     ...sampleExperience,
@@ -195,5 +181,7 @@ it("educationGraph preserves full school descriptions with normalized whitespace
     ...testLocalizer("en"),
   });
 
-  assert.strictEqual(nodeOf(nodes, "EducationalOrganization")?.description, `${"A".repeat(170)} studied Computer Science.`);
+  const school = nodeOf(nodes, "EducationalOrganization");
+  assert.strictEqual(school?.description, `${"A".repeat(170)} studied Computer Science.`);
+  assert.deepStrictEqual(nodeOf(nodes, "Person"), { "@type": "Person", "@id": PERSON_ID, alumniOf: [{ "@id": school?.["@id"] }] });
 });

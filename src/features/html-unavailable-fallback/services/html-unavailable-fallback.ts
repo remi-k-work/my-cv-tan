@@ -4,7 +4,7 @@ import { Context, Effect, Layer, Predicate } from "effect";
 // constants
 import { UNAVAILABLE_HEADERS } from "@/lib/http/headers";
 
-// Applies the Unavailable fallback only to HTML responses whose loader raised RequiredDataError
+// Tracks loader failures and applies the Unavailable fallback only to HTML responses whose loader raised RequiredDataError
 export class HtmlUnavailableFallback extends Context.Service<HtmlUnavailableFallback>()(
   "my-cv-v4-tan/features/html-unavailable-fallback/services/HtmlUnavailableFallback",
   {
@@ -16,6 +16,11 @@ export class HtmlUnavailableFallback extends Context.Service<HtmlUnavailableFall
           if (Predicate.isTagged("RequiredDataError")(error)) unavailableRequests.add(request);
         });
 
+      const track =
+        (request: Request) =>
+        <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
+          effect.pipe(Effect.tapError((error) => Effect.logError(error).pipe(Effect.ensuring(mark(request, error)))));
+
       const apply = (request: Request, response: Response) =>
         Effect.sync(() => {
           if (!unavailableRequests.delete(request)) return response;
@@ -26,7 +31,7 @@ export class HtmlUnavailableFallback extends Context.Service<HtmlUnavailableFall
           return new Response(response.body, { status: 503, statusText: "Service Unavailable", headers });
         });
 
-      return { mark, apply } as const;
+      return { track, apply } as const;
     }),
   }
 ) {

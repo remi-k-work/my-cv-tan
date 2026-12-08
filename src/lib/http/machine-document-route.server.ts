@@ -7,8 +7,9 @@ import { Digest } from "effect/crypto";
 import { RuntimeServer } from "../runtime-server";
 
 // types
-import type { DiscoveryDocuments } from "@/features/discovery/services/discovery-documents";
-import type { TwinDocuments } from "@/features/twins/services/twin-documents";
+import type { ManagedRuntime } from "effect";
+
+type RuntimeServices = ManagedRuntime.ManagedRuntime.Services<typeof RuntimeServer>;
 
 // Server routes can inherit Set-Cookie from request middleware even when their content is public
 // and independent of the visitor; direct handler tests have no Start response context
@@ -49,7 +50,7 @@ const conditionalDocumentResponse = Effect.fnUntraced(function* (request: Reques
 });
 
 // One Machine document binds both verbs; the finalizer also strips middleware cookie state on failure or interruption
-export const machineDocumentHandlers = (document: (request: Request) => Effect.Effect<Response, never, TwinDocuments | DiscoveryDocuments>) => {
+export const machineDocumentHandlers = (document: (request: Request) => Effect.Effect<Response, never, RuntimeServices>) => {
   const handler = ({ request }: { readonly request: Request }): Promise<Response> =>
     RuntimeServer.runPromise(
       document(request).pipe(
