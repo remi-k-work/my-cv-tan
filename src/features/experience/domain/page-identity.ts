@@ -6,7 +6,7 @@ import { absoluteUrl, experiencePath, validatedHref } from "@/domain/urls";
 import { excerpt, experienceHeadline, experienceImagePath, experienceSocialImagePath } from "./helpers";
 
 // types
-import type { ImageFacts, Localizer } from "@/domain/models";
+import type { ImageFacts, Localizer, Translate } from "@/domain/models";
 import type { Experience, ExperiencePageIdentity, ExperiencePageReference } from "./models";
 
 // constants
@@ -35,7 +35,7 @@ export const experienceSocialImage = (imageName: string): ImageFacts => ({
 // Social cards and Twin image facts share the same localized alternative text
 const SCREENSHOT_ALT = msg("Screenshot of {title}");
 
-export const experienceImageAlt = (title: string, localizer: Localizer) => localizer.translate(SCREENSHOT_ALT, { title });
+export const experienceImageAlt = (title: string, translate: Translate) => translate(SCREENSHOT_ALT, { title });
 
 // Normalizes whitespace before deduplicating so HTML JSON-LD keywords and Twin skills stay identical
 export const experienceKeywords = ({ skillsUsed }: Pick<Experience, "skillsUsed">): Array.NonEmptyReadonlyArray<string> =>
@@ -56,7 +56,7 @@ export const experiencePageReference = (experience: Experience, localizer: Local
     path,
     canonical: absoluteUrl(path),
     twinPath: `${path}.md`,
-    title: inlineText(experienceHeadline(experience, localizer)),
+    title: inlineText(experienceHeadline(experience, localizer.translate)),
   };
 };
 

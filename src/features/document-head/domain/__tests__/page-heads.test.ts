@@ -53,7 +53,7 @@ it("an experience social card uses its dedicated JPEG and experience-specific al
   const identity = experiencePageIdentity(sampleEmployment, SOURCE_LOCALIZER);
   const socialImage = experienceSocialImage(sampleEmployment.imageName);
   const head = experienceHead({ experience: sampleEmployment, ...SOURCE_LOCALIZER });
-  const alt = experienceImageAlt(identity.title, SOURCE_LOCALIZER);
+  const alt = experienceImageAlt(identity.title, SOURCE_LOCALIZER.translate);
 
   assert.strictEqual(metaContent(head, "property", "og:type"), "article");
   assert.strictEqual(metaContent(head, "property", "og:image"), socialImage.src);

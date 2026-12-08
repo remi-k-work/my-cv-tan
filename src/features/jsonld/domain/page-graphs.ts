@@ -160,7 +160,7 @@ export const experienceGraph = (
   const { role, company } = experience;
   const employment = experience.kind === "employment";
   const subjectId = `${canonical}#${employment ? "organization-role" : "project"}`;
-  const image = { ...imageObject(screenshot), caption: experienceImageAlt(input.title, input) };
+  const image = { ...imageObject(screenshot), caption: experienceImageAlt(input.title, input.translate) };
 
   const links = experienceLinks(experience);
   const repository = Option.getOrUndefined(links.repository);

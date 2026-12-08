@@ -65,10 +65,10 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   assert.include(renderedHeader, `<h1 class="text-xl">${socialTitle}</h1>`);
   const primaryImage = webPage?.["primaryImageOfPage"] as { readonly url?: string; readonly caption?: string } | undefined;
   assert.strictEqual(primaryImage?.url, identity.screenshot.src);
-  assert.strictEqual(primaryImage?.caption, experienceImageAlt(identity.title, testLocalizer(language)));
+  assert.strictEqual(primaryImage?.caption, experienceImageAlt(identity.title, testTranslate(language)));
   assert.strictEqual(metaContent(head, "property", "og:image"), experienceSocialImage(sampleEmployment.imageName).src);
   assert.include(twin, `image: ${JSON.stringify(source.screenshot.src)}`);
-  assert.include(twin, `image_alt: ${JSON.stringify(experienceImageAlt(source.title, SOURCE_LOCALIZER))}`);
+  assert.include(twin, `image_alt: ${JSON.stringify(experienceImageAlt(source.title, SOURCE_LOCALIZER.translate))}`);
   assert.include(twin, `repository: "https://github.com/example/repo"`);
   assert.include(JSON.stringify(webPage?.relatedLink), "https://github.com/example/repo");
   const sitemapEntry = buildSitemapXml([sampleEmployment]).split(`<loc>${identity.canonical}</loc>`)[1]?.split("</url>")[0] ?? "";

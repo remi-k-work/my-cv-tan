@@ -2,7 +2,7 @@
 import { Array, HashSet, Number, Option, pipe, Result, String } from "effect";
 
 // types
-import type { Localizer } from "@/domain/models";
+import type { Translate } from "@/domain/models";
 import type { Experience, ExperienceList } from "./models";
 import type { ExperienceScreenshotVariant } from "./constants";
 
@@ -39,9 +39,7 @@ export const partitionExperiences = (experienceList: ExperienceList) =>
 
 // Keep headlines consistent across route metadata, JSON-LD, UI headings, and Twins; the English
 // source is the same function resolved through SOURCE_LOCALIZER
-export const experienceHeadline = (experience: Pick<Experience, "kind" | "role" | "company">, localizer: Localizer) => {
-  const { translate } = localizer;
-
+export const experienceHeadline = (experience: Pick<Experience, "kind" | "role" | "company">, translate: Translate) => {
   return experience.kind === "employment"
     ? translate(EMPLOYMENT_HEADLINE, { role: experience.role, company: experience.company })
     : translate(PORTFOLIO_HEADLINE, { role: experience.role });

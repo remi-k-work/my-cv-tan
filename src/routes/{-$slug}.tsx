@@ -3,12 +3,11 @@ import { createFileRoute } from "@tanstack/react-router";
 
 // services, features, and other libraries
 import { Option } from "effect";
-import { useGT, useLocale, useMessages } from "gt-tanstack-start";
+import { useGT, useMessages } from "gt-tanstack-start";
 import { loaderIndex } from "@/loaders/pages";
 import { runRouteHead } from "@/features/document-head/run-head";
 import { experienceHead, homeHead } from "@/features/document-head/domain/page-heads";
 import { experienceHeadline, partitionExperiences } from "@/features/experience/domain/helpers";
-import { preferredLanguageFromLocale } from "@/domain/language";
 import { experiencePath } from "@/domain/urls";
 
 // components
@@ -72,8 +71,7 @@ function HomeListPage({ pageHighlights, experienceList }: { pageHighlights: Page
 
 function ExperienceDetailPage({ experience }: { experience: Experience }) {
   const m = useMessages();
-  const locale = useLocale();
-  const headline = experienceHeadline(experience, { language: preferredLanguageFromLocale(locale), translate: m });
+  const headline = experienceHeadline(experience, m);
 
   return <ExperienceDetails experience={experience} heading={headline} headingLevel={1} />;
 }

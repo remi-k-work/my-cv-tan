@@ -14,7 +14,7 @@ import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 
 const twinImageFacts = ({ src, mime, width, height }: ExperiencePageIdentity["screenshot"], title: string) => ({
   image: src,
-  image_alt: experienceImageAlt(title, SOURCE_LOCALIZER),
+  image_alt: experienceImageAlt(title, SOURCE_LOCALIZER.translate),
   image_type: mime,
   image_width: `${width}`,
   image_height: `${height}`,

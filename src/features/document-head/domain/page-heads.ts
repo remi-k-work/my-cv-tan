@@ -80,7 +80,7 @@ export const experienceHead = (input: Localized<{ readonly experience: Experienc
   return pageHead({
     card: {
       ...identity,
-      image: { ...experienceSocialImage(input.experience.imageName), alt: experienceImageAlt(identity.title, input) },
+      image: { ...experienceSocialImage(input.experience.imageName), alt: experienceImageAlt(identity.title, input.translate) },
       openGraphType: "article",
     },
     twinPath: identity.twinPath,
