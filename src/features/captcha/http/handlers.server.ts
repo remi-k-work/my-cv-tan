@@ -2,7 +2,6 @@
 import { Effect, Layer } from "effect";
 import { HttpEffect, HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api";
-import { createCaptchaSvg } from "@/features/captcha/domain/helpers";
 import { Captcha } from "@/features/captcha/services/captcha";
 import { CaptchaApi } from "./api";
 
@@ -13,16 +12,14 @@ const CaptchaApiHandlers = HttpApiBuilder.group(
   CaptchaApi,
   "Captcha",
   Effect.fn("CaptchaApiHandlers")(function* (handlers) {
-    const { generate, seal } = yield* Captcha;
+    const { issue } = yield* Captcha;
 
     return handlers.handle(
       "captcha",
       Effect.fnUntraced(
         function* () {
-          const captchaString = yield* generate;
+          const { svg, sealed } = yield* issue;
 
-          // Sealing the cookie and rendering the SVG are independent, so run them together
-          const [sealed, svg] = yield* Effect.all([seal(captchaString), createCaptchaSvg(captchaString)], { concurrency: "unbounded" });
           yield* HttpEffect.appendPreResponseHandler((_request, response) =>
             HttpServerResponse.setCookie(response, CAPTCHA_COOKIE_NAME, sealed, CAPTCHA_COOKIE_OPTIONS).pipe(
               // Without its commitment cookie the SVG cannot be solved, so fail the whole captcha
@@ -45,8 +42,11 @@ const CaptchaApiHandlers = HttpApiBuilder.group(
       )
     );
   })
-).pipe(Layer.provide(Captcha.layer));
+);
 
-const CaptchaApiRoutes = HttpApiBuilder.layer(CaptchaApi).pipe(Layer.provide(CaptchaApiHandlers));
+export const makeCaptchaHttpHandler = <E>(captchaLayer: Layer.Layer<Captcha, E>) => {
+  const routes = HttpApiBuilder.layer(CaptchaApi).pipe(Layer.provide(CaptchaApiHandlers.pipe(Layer.provide(captchaLayer))));
+  return HttpRouter.toWebHandler(routes.pipe(Layer.provide(HttpServer.layerServices)), { disableLogger: true });
+};
 
-export const handler = HttpRouter.toWebHandler(CaptchaApiRoutes.pipe(Layer.provide(HttpServer.layerServices)), { disableLogger: true });
+export const handler = makeCaptchaHttpHandler(Captcha.layer);

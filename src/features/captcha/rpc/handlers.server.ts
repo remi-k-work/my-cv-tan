@@ -4,8 +4,13 @@ import { RpcCaptcha } from "./requests";
 import { Captcha } from "@/features/captcha/services/captcha";
 import { makeRpcHandler } from "@/services/rpc";
 
-const RpcCaptchaLayer = RpcCaptcha.toLayer({
-  isCaptchaValid: ({ captchaInput }, { headers }) => Effect.flatMap(Captcha, ({ verify }) => verify(headers, captchaInput)),
-}).pipe(Layer.provide(Captcha.layer));
+export const makeRpcCaptchaHandler = <E>(captchaLayer: Layer.Layer<Captcha, E>) =>
+  makeRpcHandler(
+    RpcCaptcha,
+    "/api/rpc/captcha",
+    RpcCaptcha.toLayer({
+      isCaptchaValid: ({ captchaInput }, { headers }) => Effect.flatMap(Captcha, ({ verify }) => verify(headers, captchaInput)),
+    }).pipe(Layer.provide(captchaLayer))
+  );
 
-export const handler = makeRpcHandler(RpcCaptcha, "/api/rpc/captcha", RpcCaptchaLayer);
+export const handler = makeRpcCaptchaHandler(Captcha.layer);
