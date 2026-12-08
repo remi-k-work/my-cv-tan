@@ -1,15 +1,23 @@
 // tanstack
 import { createIsomorphicFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { notFound } from "@tanstack/react-router";
 
 // services, features, and other libraries
 import { Effect, Option } from "effect";
-import { clientLoader } from "./shared";
-import { serverLoader } from "./shared.server";
+import { RuntimeClient } from "@/lib/runtime-client";
+// TanStack removes the server branch and its import graph from client builds
+import { RuntimeServer } from "@/lib/runtime-server";
+import { requestLanguage } from "@/lib/request-language";
+import { Data } from "@/features/data/services/data";
+import { RpcDataClient } from "@/features/data/rpc/client";
 import { requireData } from "@/features/data/domain/required";
 import { experienceFromList } from "@/features/experience/domain/helpers";
+import { HtmlUnavailableFallback } from "@/features/html-unavailable-fallback/services/html-unavailable-fallback";
 
 // types
+import type { RpcClientError } from "effect/rpc";
+import type { SiteLanguage } from "@/domain/language";
 import type { PageHighlights } from "@/features/data/domain/page-highlights";
 import type { ExperienceList } from "@/features/experience/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
@@ -21,7 +29,7 @@ export type PageData<E = never> = {
   readonly educationList: Effect.Effect<Option.Option<EducationList>, E>;
 };
 
-const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, slug: Option.Option<string>) {
+export const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, slug: Option.Option<string>) {
   if (Option.isSome(slug)) {
     const experiences = yield* requireData(source.experienceList, "experience list");
 
@@ -40,16 +48,50 @@ const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, slug: Opt
   return { type: "list" as const, randomPageHighlights, experienceList };
 });
 
-const loadEducation = <E>(source: PageData<E>) =>
+export const loadEducation = <E>(source: PageData<E>) =>
   Effect.all({
     randomPageHighlights: requireData(source.randomPageHighlights, "random page highlights"),
     educationList: requireData(source.educationList, "education list"),
   });
 
-const loadContact = <E>(source: PageData<E>) =>
+export const loadContact = <E>(source: PageData<E>) =>
   Effect.all({
     randomPageHighlights: requireData(source.randomPageHighlights, "random page highlights"),
   });
+
+// Runs a server page loader against Data, tracking RequiredDataError for the Unavailable fallback before rejecting
+export const runServerPageLoader = <A, E>(
+  request: Request,
+  language: SiteLanguage,
+  use: (source: PageData) => Effect.Effect<A, E>
+): Effect.Effect<A, E, Data | HtmlUnavailableFallback> =>
+  Effect.gen(function* () {
+    const data = yield* Data;
+    const unavailable = yield* HtmlUnavailableFallback;
+    const source: PageData = {
+      randomPageHighlights: data.randomPageHighlights(language),
+      experienceList: data.experienceList(language),
+      educationList: data.educationList(language),
+    };
+
+    return yield* use(source).pipe(unavailable.track(request));
+  });
+
+const serverLoader = <A, E>(use: (source: PageData) => Effect.Effect<A, E>, signal?: AbortSignal) =>
+  RuntimeServer.runPromise(runServerPageLoader(getRequest(), requestLanguage(), use), { signal });
+
+// Runs a client loader against the data RPC client, logging failures before rejecting
+export const clientLoader = <A, E>(use: (source: PageData<RpcClientError.RpcClientError>) => Effect.Effect<A, E>, signal?: AbortSignal) =>
+  RuntimeClient.runPromise(
+    Effect.flatMap(RpcDataClient, (client) =>
+      use({
+        randomPageHighlights: client.randomPageHighlights(),
+        experienceList: client.experienceList(),
+        educationList: client.educationList(),
+      })
+    ).pipe(Effect.tapError(Effect.logError)),
+    { signal }
+  );
 
 export const loaderIndex = createIsomorphicFn()
   .server((slug: Option.Option<string>, signal?: AbortSignal) => serverLoader((source) => loadIndex(source, slug), signal))
