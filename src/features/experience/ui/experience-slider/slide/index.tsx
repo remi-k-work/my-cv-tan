@@ -19,7 +19,7 @@ interface SlideProps {
 }
 
 // constants
-import { SLIDE_EXCERPT_LENGTH } from "@/features/experience/domain/constants";
+const SLIDE_EXCERPT_LENGTH = 240;
 
 export function Slide({ experience, experience: { slug, txt } }: SlideProps) {
   const { style, handlers, glareStyle } = useTilt();

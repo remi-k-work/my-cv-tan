@@ -1,5 +1,6 @@
 // services, features, and other libraries
 import { Array, HashSet, Number, Option, pipe, Result, String } from "effect";
+import { msg } from "gt-i18n";
 
 // types
 import type { Translate } from "@/domain/models";
@@ -7,7 +8,10 @@ import type { Experience, ExperienceList } from "./models";
 import type { ExperienceScreenshotVariant } from "./constants";
 
 // constants
-import { EMPLOYMENT_HEADLINE, EXCERPT_SUFFIX, GRAPHEME_SEGMENTER, PORTFOLIO_HEADLINE } from "./constants";
+const EXCERPT_SUFFIX = "…";
+const GRAPHEME_SEGMENTER = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+const EMPLOYMENT_HEADLINE = msg("{role} at {company}");
+const PORTFOLIO_HEADLINE = msg("Portfolio project: {role}");
 
 const graphemes = (text: string) => Array.map(Array.fromIterable(GRAPHEME_SEGMENTER.segment(text)), ({ segment }) => segment);
 const EXCERPT_SUFFIX_LENGTH = graphemes(EXCERPT_SUFFIX).length;

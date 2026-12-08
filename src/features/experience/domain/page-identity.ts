@@ -11,7 +11,9 @@ import type { Experience, ExperiencePageIdentity, ExperiencePageReference } from
 
 // constants
 import { SOCIAL_IMAGE_SIZE } from "@/domain/constants";
-import { EXPERIENCE_SCREENSHOT_VARIANTS, META_DESCRIPTION_LENGTH, SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "./constants";
+import { EXPERIENCE_SCREENSHOT_VARIANTS, SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "./constants";
+
+const META_DESCRIPTION_LENGTH = 160;
 
 const screenshotFacts = (imageName: string, suffix: (typeof EXPERIENCE_SCREENSHOT_VARIANTS)[number]): ImageFacts => ({
   src: absoluteUrl(experienceImagePath(imageName, suffix)),

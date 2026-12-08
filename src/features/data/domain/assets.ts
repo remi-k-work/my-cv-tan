@@ -24,6 +24,8 @@ export const localizedExperienceAsset = <A extends ReadonlyArray<Pick<Experience
 
   if (disagrees) return { en: Option.none<A>(), pl: Option.none<A>() };
 
+  // The pair check only runs when both bundles decoded; a lone bundle still has to prove its
+  // own slugs are unique before it is published.
   return {
     en: Option.filter(english, hasUniqueSlugs),
     pl: Option.filter(polish, hasUniqueSlugs),

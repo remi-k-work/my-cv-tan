@@ -5,9 +5,6 @@ import { Option } from "effect";
 // domain
 import { experienceFromList, excerpt, experienceImagePath, haveSameExperienceSlugs } from "../helpers";
 
-// constants
-import { EXCERPT_SUFFIX } from "../constants";
-
 describe("excerpt", () => {
   it("returns text that already fits untouched", () => {
     assert.strictEqual(excerpt("Short text.", 160), "Short text.");
@@ -15,7 +12,7 @@ describe("excerpt", () => {
 
   it("cuts at the last word boundary inside the limit and counts the suffix in the budget", () => {
     // The suffix is part of the budget, so the whole result — ellipsis included — stays within it
-    assert.strictEqual(excerpt("one two three four", 12), `one two${EXCERPT_SUFFIX}`);
+    assert.strictEqual(excerpt("one two three four", 12), "one two…");
     assert.strictEqual(excerpt("one two three four", 12).length <= 12, true);
     // The suffix can no longer push a truncated summary past the limit a search engine enforces
     assert.strictEqual(excerpt("word ", 7).length <= 7, true);
@@ -25,18 +22,18 @@ describe("excerpt", () => {
     // The suffix counts as one grapheme, so four emoji plus it fill a five-character limit exactly.
     const result = excerpt("😀😀😀😀😀😀", 5);
 
-    assert.strictEqual(result, `😀😀😀😀${EXCERPT_SUFFIX}`);
+    assert.strictEqual(result, "😀😀😀😀…");
     assert.strictEqual(Array.from(result).length, 5);
     assert.isFalse(result.includes("\uFFFD"));
   });
 
   it("finds a word boundary after astral characters without mixing grapheme and UTF-16 indexes", () => {
-    assert.strictEqual(excerpt("😀😀 one two three", 13), `😀😀 one two${EXCERPT_SUFFIX}`);
+    assert.strictEqual(excerpt("😀😀 one two three", 13), "😀😀 one two…");
   });
 
   it("keeps combining marks and joined emoji intact and handles an empty limit", () => {
-    assert.strictEqual(excerpt("e\u0301e\u0301e\u0301", 2), `e\u0301${EXCERPT_SUFFIX}`);
-    assert.strictEqual(excerpt("👩‍💻👩‍💻👩‍💻", 2), `👩‍💻${EXCERPT_SUFFIX}`);
+    assert.strictEqual(excerpt("e\u0301e\u0301e\u0301", 2), "e\u0301…");
+    assert.strictEqual(excerpt("👩‍💻👩‍💻👩‍💻", 2), "👩‍💻…");
     assert.strictEqual(excerpt("Some text", 0), "");
   });
 });
