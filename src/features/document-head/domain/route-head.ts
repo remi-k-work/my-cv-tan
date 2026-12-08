@@ -1,6 +1,5 @@
 // services, features, and other libraries
-import { unavailableHead } from "@/features/html-unavailable-fallback/domain/unavailable-head";
-import { identityMeta } from "./identity-meta";
+import { absoluteUrl } from "@/domain/urls";
 import { hasNotFoundMatch, isIndexableMatchChain } from "./route-state";
 
 // types
@@ -9,8 +8,9 @@ import type { Localizer } from "@/domain/models";
 import type { MatchChain, MetaTag, PageHead, RouteHeadSpec } from "./models";
 
 // constants
-import { AI_INDEX_LINK, ME_LINKS, SITEMAP_LINK } from "@/domain/links";
-import { AVATAR, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, SITE_NAME } from "@/domain/site";
+import { AI_INDEX_LINK, canonicalLink, ME_LINKS, SITEMAP_LINK } from "@/domain/links";
+import { AVATAR, BRANDED_TITLE, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, SITE_NAME, UNAVAILABLE_COPY } from "@/domain/site";
+import { NOINDEX_FOLLOW } from "@/domain/constants";
 
 const SHELL_META: ReadonlyArray<MetaTag> = [
   { charSet: "utf-8" },
@@ -27,14 +27,26 @@ const ROOT_LINKS: ReadonlyArray<LinkTag> = [
   AI_INDEX_LINK,
 ];
 
-export const rootHead = (matches: MatchChain, { translate }: Localizer): PageHead => ({
-  meta: [
-    ...SHELL_META,
-    ...(hasNotFoundMatch(matches)
-      ? identityMeta(translate(NOT_FOUND_COPY.title), translate(NOT_FOUND_COPY.description))
-      : identityMeta(translate(HOME_TITLE), translate(SITE_DESCRIPTION))),
-  ],
-  links: [...ROOT_LINKS],
+// A leaf must explicitly replace this conservative directive before its page can be indexed
+const identityMeta = (title: string, description: string): Array<MetaTag> => [
+  { title: BRANDED_TITLE(title) },
+  { name: "description", content: description },
+  { name: "robots", content: NOINDEX_FOLLOW },
+];
+
+export const rootHead = (matches: MatchChain, { translate }: Localizer): PageHead => {
+  const copy = hasNotFoundMatch(matches) ? NOT_FOUND_COPY : { title: HOME_TITLE, description: SITE_DESCRIPTION };
+
+  return {
+    meta: [...SHELL_META, ...identityMeta(translate(copy.title), translate(copy.description))],
+    links: [...ROOT_LINKS],
+  };
+};
+
+// An unavailable page retains its canonical; a not-found address has none to publish
+const unavailableHead = (pagePath: string, { translate }: Localizer): PageHead => ({
+  meta: identityMeta(translate(UNAVAILABLE_COPY.title), translate(UNAVAILABLE_COPY.description)),
+  links: [canonicalLink(absoluteUrl(pagePath))],
 });
 
 export const routeHead = <TData>({ loaderData, matches, pagePath, build }: RouteHeadSpec<TData>, localizer: Localizer): PageHead => {

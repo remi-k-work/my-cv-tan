@@ -16,7 +16,7 @@ import { STATIC_PAGES } from "@/domain/pages";
 import { HOME_PATH, INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/constants";
 import { pageHighlights, sampleEducation, sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
-import { experienceHead } from "@/features/document-head/domain/page-head";
+import { experienceHead } from "@/features/document-head/domain/page-heads";
 import { headTitle, metaContent } from "@/testing/head";
 import { AtomRegistryProvider } from "@/ui/atom-registry-provider";
 import type { MatchChain, PageHead, RouteStatus } from "@/features/document-head/domain/models";

@@ -6,7 +6,7 @@ import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import { headTitle, metaContent } from "@/testing/head";
 import { sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
-import { contactHead, educationHead, experienceHead, homeHead } from "../page-head";
+import { contactHead, educationHead, experienceHead, homeHead } from "../page-heads";
 
 await initializeTranslations();
 

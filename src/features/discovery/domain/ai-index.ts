@@ -2,7 +2,7 @@
 import { Array, Record, pipe } from "effect";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
 import { absoluteUrl } from "@/domain/urls";
-import { aiIndexListing } from "@/features/markdown/domain/experience-listing";
+import { aiIndexListing } from "@/features/twins/domain/experience-listing";
 import {
   escapeMd,
   mdBulletList,
@@ -14,7 +14,7 @@ import {
   mdProfileLinks,
   mdQuote,
   mdTitledSection,
-} from "@/features/markdown/domain/format";
+} from "@/features/twins/domain/format";
 
 // types
 import type { ExperienceList } from "@/features/experience/domain/models";

@@ -5,7 +5,7 @@ import { Route as EducationMdRoute } from "@/routes/education[.]md";
 import { Route as ExperienceMdRoute } from "@/routes/{$slug}[.]md";
 import { Route as HomeMdRoute } from "@/routes/index[.]md";
 import { machineDocumentRouteHandler } from "@/testing/machine-document-route";
-import { contactHead, educationHead, homeHead } from "@/features/document-head/domain/page-head";
+import { contactHead, educationHead, homeHead } from "@/features/document-head/domain/page-heads";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import experienceEn from "@/assets/data/en/experience.json";
 

@@ -1,9 +1,11 @@
 // services, features, and other libraries
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { gtFallback } from "gt-i18n";
+import { getGTInternal } from "gt-i18n/internal";
 import { preferredLanguageFromLocale } from "@/domain/language";
 
 // types
+import type { SiteLanguage } from "@/domain/language";
 import type { Localizer, Translate } from "@/domain/models";
 
 // constants
@@ -28,6 +30,15 @@ export async function loadTranslations(locale: string) {
 // The identity translator the English-only surfaces render with, and the fallback when a dictionary
 // lookup fails; a source with `{placeholders}` still interpolates cleanly
 export const sourceTranslate: Translate = (source, variables) => (variables ? gtFallback(source, variables) : source);
+
+// Resolves one negotiated translator without reading GT's ambient request state
+export const resolveLocalizer = (language: SiteLanguage): Effect.Effect<Localizer> =>
+  Effect.tryPromise(() => getGTInternal({ locale: language, enableI18n: true })).pipe(
+    Effect.catch((error) =>
+      Effect.logWarning(`Failed to resolve translations for "${language}"; falling back to source`, error).pipe(Effect.as(sourceTranslate))
+    ),
+    Effect.map((translate) => ({ language, translate }))
+  );
 
 // The English source as one Localizer: every Machine document resolves its source
 // projections through this value, so no surface needs a source-prefixed function family

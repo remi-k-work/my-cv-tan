@@ -13,7 +13,6 @@ const availableData = (reads: { count: number }): Data["Service"] => ({
   randomPageHighlights: () => Effect.succeedNone,
   experienceList: (language) => {
     assert.strictEqual(language, SOURCE_LANGUAGE);
-
     return Effect.sync(() => {
       reads.count += 1;
       return Option.some([sampleEmployment]);
@@ -24,7 +23,7 @@ const availableData = (reads: { count: number }): Data["Service"] => ({
 
 const testLayer = (data: Data["Service"]) => Layer.effect(DiscoveryDocuments, DiscoveryDocuments.make).pipe(Layer.provide(Layer.succeed(Data, data)));
 
-it.effect("robots.txt publishes a fresh document without loading portfolio data", () => {
+it.effect("robots.txt publishes fresh responses without loading portfolio data", () => {
   const reads = { count: 0 };
 
   return Effect.gen(function* () {
@@ -39,7 +38,7 @@ it.effect("robots.txt publishes a fresh document without loading portfolio data"
   }).pipe(Effect.provide(testLayer(availableData(reads))));
 });
 
-it.effect("sitemap.xml and llms.txt re-read source content on every request", () => {
+it.effect("sitemap.xml and llms.txt re-read English source content for every fresh response", () => {
   const reads = { count: 0 };
 
   return Effect.gen(function* () {

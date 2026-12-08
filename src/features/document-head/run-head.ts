@@ -19,7 +19,7 @@ const runHead = createIsomorphicFn()
   .server((use: UseDocumentHead): Promise<PageHead> => RuntimeServer.runPromise(DocumentHead.use(use)))
   .client((use: UseDocumentHead): Promise<PageHead> => RuntimeClient.runPromise(DocumentHead.use(use)));
 
-// TanStack renders script:ld+json but its public head() type currently exposes only rendered meta props
+// TanStack Start's head() type still exposes rendered meta props, although Router renders native script:ld+json entries
 const asTanStackHead = (head: PageHead) => head as unknown as TanStackHead;
 
 export const runRootHead = (matches: MatchChain): Promise<TanStackHead> => runHead((head) => head.root(matches)).then(asTanStackHead);

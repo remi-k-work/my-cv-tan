@@ -4,9 +4,8 @@ import { msg } from "gt-i18n";
 import { canonicalLink, twinLink } from "@/domain/links";
 import { staticPage } from "@/domain/pages";
 import { experienceImageAlt, experiencePageIdentity, experienceSocialImage } from "@/features/experience/domain/page-identity";
-import { siteNodes } from "@/features/jsonld/domain/nodes";
 import { contactGraph, educationGraph, experienceGraph, homeGraph } from "@/features/jsonld/domain/page-graphs";
-import { structuredDataGraph } from "@/features/jsonld/domain/structured-data";
+import { siteNodes, structuredDataGraph } from "@/features/jsonld/domain/structured-data";
 
 // types
 import type { SiteLanguage } from "@/domain/language";

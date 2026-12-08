@@ -6,7 +6,7 @@ import { Option } from "effect";
 import { useGT, useLocale, useMessages } from "gt-tanstack-start";
 import { loaderIndex } from "@/loaders/pages";
 import { runRouteHead } from "@/features/document-head/run-head";
-import { experienceHead, homeHead } from "@/features/document-head/domain/page-head";
+import { experienceHead, homeHead } from "@/features/document-head/domain/page-heads";
 import { experienceHeadline, partitionExperiences } from "@/features/experience/domain/helpers";
 import { preferredLanguageFromLocale } from "@/domain/language";
 import { experiencePath } from "@/domain/urls";

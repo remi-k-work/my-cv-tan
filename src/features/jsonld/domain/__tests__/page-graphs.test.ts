@@ -17,7 +17,7 @@ import {
   WEBSITE_ID,
 } from "@/domain/site";
 import { SITE_LANGUAGES } from "@/domain/language";
-import { personEdge, siteNodes } from "../nodes";
+import { personEdge, siteNodes } from "../structured-data";
 import { nodeOf } from "@/testing/head";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";

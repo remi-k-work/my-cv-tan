@@ -2,9 +2,9 @@
 import { Array, Option, Predicate, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
-import { experiencePageReference, experienceKeywords, experienceLinks } from "@/features/experience/domain/page-identity";
+import { experienceImageAlt, experiencePageReference, experienceKeywords, experienceLinks } from "@/features/experience/domain/page-identity";
 import { inlineText } from "@/domain/helpers";
-import { breadcrumb, imageObject, personEdge } from "./nodes";
+import { breadcrumb, imageObject, personEdge } from "./structured-data";
 
 // types
 import type { Localized, PageIdentity, Localizer } from "@/domain/models";
@@ -145,7 +145,7 @@ export const experienceGraph = (
   const { role, company } = experience;
   const employment = experience.kind === "employment";
   const subjectId = `${canonical}#${employment ? "organization-role" : "project"}`;
-  const image = imageObject(screenshot);
+  const image = { ...imageObject(screenshot), caption: experienceImageAlt(input.title, input) };
 
   const links = experienceLinks(experience);
   const repository = Option.getOrUndefined(links.repository);

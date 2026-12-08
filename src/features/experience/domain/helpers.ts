@@ -19,12 +19,13 @@ const EXCERPT_SUFFIX_LENGTH = graphemes(EXCERPT_SUFFIX).length;
 export const experienceFromList = (experienceList: ExperienceList, slug: string) => Array.findFirst(experienceList, (experience) => experience.slug === slug);
 
 // Localized records share canonical URLs, so every language must publish the same unique slugs
-export const hasUniqueSlugs = (experiences: ReadonlyArray<Pick<Experience, "slug">>) =>
-  HashSet.size(HashSet.fromIterable(Array.map(experiences, ({ slug }) => slug))) === experiences.length;
+const slugSet = (experiences: ReadonlyArray<Pick<Experience, "slug">>) => HashSet.fromIterable(Array.map(experiences, ({ slug }) => slug));
+
+export const hasUniqueSlugs = (experiences: ReadonlyArray<Pick<Experience, "slug">>) => HashSet.size(slugSet(experiences)) === experiences.length;
 
 export const haveSameExperienceSlugs = (left: ReadonlyArray<Pick<Experience, "slug">>, right: ReadonlyArray<Pick<Experience, "slug">>) => {
-  const leftSlugs = HashSet.fromIterable(Array.map(left, ({ slug }) => slug));
-  const rightSlugs = HashSet.fromIterable(Array.map(right, ({ slug }) => slug));
+  const leftSlugs = slugSet(left);
+  const rightSlugs = slugSet(right);
 
   return (
     HashSet.size(leftSlugs) === left.length &&

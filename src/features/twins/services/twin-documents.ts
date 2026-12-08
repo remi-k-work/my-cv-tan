@@ -5,15 +5,15 @@ import { Data } from "@/features/data/services/data";
 import { requireData } from "@/features/data/domain/required";
 import { experienceFromList } from "@/features/experience/domain/helpers";
 import { experiencePageIdentity } from "@/features/experience/domain/page-identity";
-import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "@/features/markdown/domain/static";
-import { buildExperienceTwin } from "@/features/markdown/domain/experience";
-import { twinDocument } from "@/features/markdown/domain/document";
+import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "@/features/twins/domain/static";
+import { buildExperienceTwin } from "@/features/twins/domain/experience";
+import { twinDocument } from "@/features/twins/domain/document";
 import { machineDocumentResponse, recoverUnavailableDocument } from "@/lib/http/machine-documents";
 
 // types
 import type { StaticPagePath } from "@/domain/models";
 import type { RequiredDataError } from "@/domain/errors";
-import type { Twin } from "@/features/markdown/domain/document";
+import type { Twin } from "@/features/twins/domain/document";
 
 interface TwinDocument {
   readonly twin: Twin;
@@ -23,7 +23,7 @@ interface TwinDocument {
 // constants
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 import { STATIC_PAGES } from "@/domain/pages";
-import { NOT_FOUND_TWIN, UNAVAILABLE_TWIN_BODY } from "@/features/markdown/domain/document";
+import { NOT_FOUND_TWIN, UNAVAILABLE_TWIN_BODY } from "@/features/twins/domain/document";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 
@@ -52,7 +52,7 @@ const serveTwin = (twinPath: string, document: Effect.Effect<Option.Option<TwinD
   );
 };
 
-export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-tan/features/markdown/services/TwinDocuments", {
+export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-tan/features/twins/services/TwinDocuments", {
   make: Effect.gen(function* () {
     const data = yield* Data;
 

@@ -4,7 +4,7 @@ import { createServerEntry, getResponseHeader, setCookie } from "@tanstack/react
 // services, features, and other libraries
 import { assert, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { machineDocumentHandlers } from "../machine-document-route.server";
+import { machineDocumentHandlers } from "../http/machine-document-route.server";
 
 const cookieStateAfter = async (
   document: Parameters<typeof machineDocumentHandlers>[0] = () => Effect.sync(() => new Response("document")),

@@ -51,12 +51,7 @@ export const buildSitemapXml = (experiences: ExperienceList) => {
     Array.dedupeWith((left, right) => left.loc === right.loc)
   );
 
-  const urlElement = ({ loc, images }: (typeof entries)[number]) => [
-    "<url>",
-    `  <loc>${escapeXml(loc)}</loc>`,
-    ...Array.flatMap(images, imageElements),
-    "</url>",
-  ];
+  const urlElement = ({ loc, images }: SitemapEntry) => ["<url>", `  <loc>${escapeXml(loc)}</loc>`, ...Array.flatMap(images, imageElements), "</url>"];
 
   return Array.join(
     [
