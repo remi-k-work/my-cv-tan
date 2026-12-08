@@ -8,7 +8,11 @@ import { createCaptchaSvg } from "@/features/captcha/domain/helpers";
 import { CaptchaError } from "@/domain/errors";
 
 // constants
-import { CAPTCHA_COOKIE_NAME, PERMITTED_CHARS, SALT_BYTES, STRENGTH } from "@/features/captcha/domain/constants";
+import { PERMITTED_CHARS, SALT_BYTES, STRENGTH } from "@/features/captcha/domain/constants";
+
+const CAPTCHA_COOKIE_NAME = "captcha";
+
+const CAPTCHA_COOKIE_OPTIONS = { httpOnly: true, sameSite: "lax", path: "/", secure: import.meta.env.PROD } as const satisfies Cookies.Cookie["options"];
 
 const textEncoder = new TextEncoder();
 
@@ -44,9 +48,10 @@ export class Captcha extends Context.Service<Captcha>()("my-cv-v4-tan/features/c
 
     const issue = Effect.gen(function* () {
       const captchaString = yield* generate;
-      // Sealing the cookie and rendering the SVG are independent, so run them together
+      // Sealing the commitment and rendering the SVG are independent, so run them together
       const [sealed, svg] = yield* Effect.all([seal(captchaString), createCaptchaSvg(captchaString)], { concurrency: "unbounded" });
-      return { svg, sealed } as const;
+      const cookie = yield* Effect.fromResult(Cookies.makeCookie(CAPTCHA_COOKIE_NAME, sealed, CAPTCHA_COOKIE_OPTIONS));
+      return { svg, cookie } as const;
     }).pipe(Effect.mapError((error) => new CaptchaError({ cause: error })));
 
     const verifyCommitment = (sealed: string, captchaInput: string): Effect.Effect<boolean, unknown> =>

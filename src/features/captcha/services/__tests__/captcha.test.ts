@@ -4,11 +4,12 @@ import { Array, ConfigProvider, Effect, Layer } from "effect";
 import { Base64Url } from "effect/encoding";
 import { SecureRandom } from "effect/crypto";
 import { Headers } from "effect/http";
+import type { Cookies } from "effect/http";
 import { BrowserCrypto } from "@effect/platform-browser";
 import { Captcha } from "../captcha";
 
 // constants
-import { CAPTCHA_COOKIE_NAME, PERMITTED_CHARS, STRENGTH } from "@/features/captcha/domain/constants";
+import { PERMITTED_CHARS, STRENGTH } from "@/features/captcha/domain/constants";
 
 // The service reads its signing secret from Config when it boots, so the tests supply one from a
 // record rather than depending on the ambient environment (or on one being configured)
@@ -30,8 +31,8 @@ const LAST_CHAR_RANDOM = Layer.effect(
 ).pipe(Layer.provide(BrowserCrypto.layerSecureRandom));
 const LAST_CHAR_CAPTCHA = Layer.effect(Captcha, Captcha.make).pipe(Layer.provide([SECRETS, BrowserCrypto.layerMac, LAST_CHAR_RANDOM]));
 
-// Cookie header carrying one sealed commitment, built the way a browser sends it back
-const cookieHeader = (sealed: string) => Headers.fromInput({ cookie: `${CAPTCHA_COOKIE_NAME}=${sealed}` });
+// Cookie header carrying one commitment, built the way a browser sends it back
+const cookieHeader = (cookie: Cookies.Cookie) => Headers.fromInput({ cookie: `${cookie.name}=${cookie.value}` });
 
 const captchaFromSvg = (svg: string) =>
   Array.join(
@@ -55,6 +56,19 @@ describe("Captcha", () => {
     }).pipe(Effect.provide(CAPTCHA))
   );
 
+  it.effect("issue returns a validated commitment cookie with the captcha policy", () =>
+    Effect.gen(function* () {
+      const { issue } = yield* Captcha;
+      const { cookie } = yield* issue;
+
+      assert.strictEqual(cookie.name, "captcha");
+      assert.isTrue(cookie.options?.httpOnly);
+      assert.strictEqual(cookie.options?.sameSite, "lax");
+      assert.strictEqual(cookie.options?.path, "/");
+      assert.strictEqual(cookie.options?.secure, import.meta.env.PROD);
+    }).pipe(Effect.provide(CAPTCHA))
+  );
+
   it.effect("issue includes the final permitted character in its random range", () =>
     Effect.gen(function* () {
       const { issue } = yield* Captcha;
@@ -68,9 +82,9 @@ describe("Captcha", () => {
     Effect.gen(function* () {
       const { issue, verify } = yield* Captcha;
 
-      const { svg, sealed } = yield* issue;
+      const { svg, cookie } = yield* issue;
       const captcha = captchaFromSvg(svg);
-      const headers = cookieHeader(sealed);
+      const headers = cookieHeader(cookie);
 
       assert.isTrue(yield* verify(headers, captcha));
       assert.isFalse(yield* verify(headers, `${captcha}x`));
@@ -87,10 +101,10 @@ describe("Captcha", () => {
       const secondAnswer = captchaFromSvg(second.svg);
 
       if (firstAnswer !== secondAnswer) {
-        assert.isFalse(yield* Effect.flatMap(Captcha, ({ verify }) => verify(cookieHeader(first.sealed), secondAnswer)).pipe(Effect.provide(CAPTCHA)));
+        assert.isFalse(yield* Effect.flatMap(Captcha, ({ verify }) => verify(cookieHeader(first.cookie), secondAnswer)).pipe(Effect.provide(CAPTCHA)));
       }
 
-      assert.isFalse(yield* Effect.flatMap(Captcha, ({ verify }) => verify(cookieHeader(first.sealed), firstAnswer)).pipe(Effect.provide(OTHER_CAPTCHA)));
+      assert.isFalse(yield* Effect.flatMap(Captcha, ({ verify }) => verify(cookieHeader(first.cookie), firstAnswer)).pipe(Effect.provide(OTHER_CAPTCHA)));
     })
   );
 
@@ -98,20 +112,20 @@ describe("Captcha", () => {
     Effect.gen(function* () {
       const { issue, verify } = yield* Captcha;
 
-      const { svg, sealed } = yield* issue;
+      const { svg, cookie } = yield* issue;
       const captcha = captchaFromSvg(svg);
-      const [salt, tag] = sealed.split(".") as [string, string];
+      const [salt, tag] = cookie.value.split(".") as [string, string];
       const tagBytes = Base64Url.decode(tag);
       const truncated = `${salt}.${Base64Url.encode(tagBytes instanceof Uint8Array ? tagBytes.slice(0, -1) : new Uint8Array(0))}`;
       const padded = `${salt}.${Base64Url.encode(new Uint8Array((tagBytes instanceof Uint8Array ? tagBytes.length : 32) + 1))}`;
 
       const unreadable: ReadonlyArray<Headers.Headers> = [
         Headers.fromInput({}),
-        Headers.fromInput({ cookie: `other=${sealed}` }),
-        Headers.fromInput({ cookie: `${CAPTCHA_COOKIE_NAME}=only-one-segment` }),
-        Headers.fromInput({ cookie: `${CAPTCHA_COOKIE_NAME}=${sealed}.extra` }),
-        Headers.fromInput({ cookie: `${CAPTCHA_COOKIE_NAME}=${truncated}` }),
-        Headers.fromInput({ cookie: `${CAPTCHA_COOKIE_NAME}=${padded}` }),
+        Headers.fromInput({ cookie: `other=${cookie.value}` }),
+        Headers.fromInput({ cookie: `${cookie.name}=only-one-segment` }),
+        Headers.fromInput({ cookie: `${cookie.name}=${cookie.value}.extra` }),
+        Headers.fromInput({ cookie: `${cookie.name}=${truncated}` }),
+        Headers.fromInput({ cookie: `${cookie.name}=${padded}` }),
       ];
 
       for (const headers of unreadable) {

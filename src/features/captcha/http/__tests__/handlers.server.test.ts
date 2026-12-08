@@ -6,7 +6,7 @@ import { Captcha } from "@/features/captcha/services/captcha";
 import { makeCaptchaHttpHandler } from "../handlers.server";
 
 // constants
-import { CAPTCHA_CACHE_CONTROL, CAPTCHA_COOKIE_NAME } from "@/features/captcha/domain/constants";
+import { CAPTCHA_CACHE_CONTROL } from "@/features/captcha/domain/constants";
 
 const SECRETS = ConfigProvider.layer(ConfigProvider.fromEnvRecord({ SESSION_SECRET: "test-session-secret" }));
 const CAPTCHA = Captcha.layer.pipe(Layer.provide(SECRETS));
@@ -21,16 +21,16 @@ it.effect("GET /api/captcha returns an SVG, non-cacheable headers, and a verifia
       const response = yield* Effect.promise(() => webHandler.handler(new Request("https://www.remiforge.dev/api/captcha")));
       const svg = yield* Effect.promise(() => response.text());
       const setCookie = response.headers.get("set-cookie") ?? "";
-      const sealed = new RegExp(`${CAPTCHA_COOKIE_NAME}=([^;]+)`).exec(setCookie)?.[1];
+      const cookiePair = setCookie.split(";", 1)[0] ?? "";
 
       assert.strictEqual(response.status, 200);
       assert.include(response.headers.get("content-type") ?? "", "image/svg+xml");
       assert.strictEqual(response.headers.get("cache-control"), CAPTCHA_CACHE_CONTROL);
       assert.include(setCookie, "HttpOnly");
-      assert.isDefined(sealed);
+      assert.notStrictEqual(cookiePair, "");
 
       const { verify } = yield* Captcha;
-      const cookieHeader = Headers.fromInput({ cookie: `${CAPTCHA_COOKIE_NAME}=${sealed}` });
+      const cookieHeader = Headers.fromInput({ cookie: cookiePair });
       assert.isTrue(yield* verify(cookieHeader, captchaFromSvg(svg)));
     } finally {
       yield* Effect.promise(() => webHandler.dispose());

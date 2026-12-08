@@ -7,9 +7,6 @@ import { Captcha } from "@/features/captcha/services/captcha";
 import { RpcCaptcha } from "../requests";
 import { makeRpcCaptchaHandler } from "../handlers.server";
 
-// constants
-import { CAPTCHA_COOKIE_NAME } from "@/features/captcha/domain/constants";
-
 const SECRETS = ConfigProvider.layer(ConfigProvider.fromEnvRecord({ SESSION_SECRET: "test-session-secret" }));
 const CAPTCHA = Captcha.layer.pipe(Layer.provide(SECRETS));
 
@@ -21,8 +18,9 @@ it.effect("isCaptchaValid verifies the captchaInput against the request cookie",
 
     try {
       const { issue } = yield* Captcha;
-      const { svg, sealed } = yield* issue;
+      const { svg, cookie } = yield* issue;
       const answer = captchaFromSvg(svg);
+      const cookiePair = `${cookie.name}=${cookie.value}`;
 
       const clientLayer = (cookie?: string) => {
         const fetchStub: typeof globalThis.fetch = (input, init) => {
@@ -39,14 +37,10 @@ it.effect("isCaptchaValid verifies the captchaInput against the request cookie",
       };
 
       const valid = yield* Effect.scoped(
-        Effect.flatMap(RpcClient.make(RpcCaptcha), (client) => client.isCaptchaValid({ captchaInput: answer })).pipe(
-          Effect.provide(clientLayer(`${CAPTCHA_COOKIE_NAME}=${sealed}`))
-        )
+        Effect.flatMap(RpcClient.make(RpcCaptcha), (client) => client.isCaptchaValid({ captchaInput: answer })).pipe(Effect.provide(clientLayer(cookiePair)))
       );
       const wrong = yield* Effect.scoped(
-        Effect.flatMap(RpcClient.make(RpcCaptcha), (client) => client.isCaptchaValid({ captchaInput: "WRONG1" })).pipe(
-          Effect.provide(clientLayer(`${CAPTCHA_COOKIE_NAME}=${sealed}`))
-        )
+        Effect.flatMap(RpcClient.make(RpcCaptcha), (client) => client.isCaptchaValid({ captchaInput: "WRONG1" })).pipe(Effect.provide(clientLayer(cookiePair)))
       );
       const missingCookie = yield* Effect.scoped(
         Effect.flatMap(RpcClient.make(RpcCaptcha), (client) => client.isCaptchaValid({ captchaInput: answer })).pipe(Effect.provide(clientLayer()))

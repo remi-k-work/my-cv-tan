@@ -8,9 +8,6 @@ import { Send } from "@/features/contact-me/services/send";
 import { RpcContactMe } from "../requests";
 import { makeRpcContactMeHandler } from "../handlers.server";
 
-// constants
-import { CAPTCHA_COOKIE_NAME } from "@/features/captcha/domain/constants";
-
 const SECRETS = ConfigProvider.layer(ConfigProvider.fromEnvRecord({ SESSION_SECRET: "test-session-secret" }));
 const CAPTCHA = Captcha.layer.pipe(Layer.provide(SECRETS));
 
@@ -37,8 +34,9 @@ it.effect("contactForm rejects invalid captcha with CaptchaError before calling 
 
     try {
       const { issue } = yield* Captcha;
-      const { svg, sealed } = yield* issue;
+      const { svg, cookie } = yield* issue;
       const answer = captchaFromSvg(svg);
+      const cookiePair = `${cookie.name}=${cookie.value}`;
 
       const clientLayer = (cookie?: string) => {
         const fetchStub: typeof globalThis.fetch = (input, init) => {
@@ -56,7 +54,7 @@ it.effect("contactForm rejects invalid captcha with CaptchaError before calling 
 
       const rejected = yield* Effect.scoped(
         Effect.flatMap(RpcClient.make(RpcContactMe), (client) => Effect.exit(client.contactForm(payload("WRONG1")))).pipe(
-          Effect.provide(clientLayer(`${CAPTCHA_COOKIE_NAME}=${sealed}`))
+          Effect.provide(clientLayer(cookiePair))
         )
       );
 
@@ -68,9 +66,7 @@ it.effect("contactForm rejects invalid captcha with CaptchaError before calling 
       assert.strictEqual(sent.length, 0);
 
       yield* Effect.scoped(
-        Effect.flatMap(RpcClient.make(RpcContactMe), (client) => client.contactForm(payload(answer))).pipe(
-          Effect.provide(clientLayer(`${CAPTCHA_COOKIE_NAME}=${sealed}`))
-        )
+        Effect.flatMap(RpcClient.make(RpcContactMe), (client) => client.contactForm(payload(answer))).pipe(Effect.provide(clientLayer(cookiePair)))
       );
 
       assert.deepStrictEqual(sent, [["Remi", "remi@example.dev", "Project inquiry", "Hello there, I would like to discuss a project."]]);
