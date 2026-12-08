@@ -1,12 +1,12 @@
 // services, features, and other libraries
-import { Array, Context, Duration, Effect, Layer, Match, Number, Option, Random, Stream, pipe } from "effect";
-import { planScript } from "@/features/typewriter/domain/actions";
+import { Array, Duration, Effect, Match, Number, Option, Random, Stream, pipe } from "effect";
+import { planScript } from "./actions";
 
 // types
-import type { TypewriterOp } from "@/features/typewriter/domain/models";
+import type { TypewriterOp } from "./models";
 
 // constants
-import { DELETING_SPEED, TYPING_SPEED } from "@/features/typewriter/domain/constants";
+import { DELETING_SPEED, TYPING_SPEED } from "./constants";
 
 // Expands a single script op into the timed frames it produces, starting from the currently visible text
 const expandOp = (currText: string, typewriterOp: TypewriterOp) =>
@@ -44,7 +44,7 @@ const expandOp = (currText: string, typewriterOp: TypewriterOp) =>
 
 // Executes a planned script as a stream of progressively visible texts, threading the visible
 // text through the ops and sleeping each frame's hold before emitting it
-const run = (script: ReadonlyArray<TypewriterOp>) =>
+export const run = (script: ReadonlyArray<TypewriterOp>) =>
   Stream.fromIterable(script).pipe(
     Stream.mapAccumEffect(
       () => "",
@@ -65,13 +65,5 @@ const run = (script: ReadonlyArray<TypewriterOp>) =>
     Stream.mapEffect((frame) => Effect.as(Effect.sleep(Duration.millis(frame.holdMillis)), frame.text))
   );
 
-export class Typewriter extends Context.Service<
-  Typewriter,
-  {
-    readonly plan: typeof planScript;
-    readonly run: typeof run;
-  }
->()("my-cv-v4-tan/features/typewriter/services/Typewriter") {
-  // The implementation is a pure value, so it needs no effectful layer construction
-  static readonly layer = Layer.succeed(this, { plan: planScript, run });
-}
+// Plans the script for the full text, then plays it back as one stream; the single production-facing seam
+export const typewriterStream = (fullText: string) => Stream.unwrap(Effect.map(planScript(fullText), run));

@@ -4,17 +4,16 @@ import { Effect, Fiber, Stream } from "effect";
 import { TestClock } from "effect/testing";
 
 // domain
-import { DeleteChars, Pause, TypeChars } from "../../domain/models";
+import { run, typewriterStream } from "../stream";
 
 // types
-import type { TypewriterOp } from "../../domain/models";
+import type { TypewriterOp } from "../models";
 
-// services
-import { Typewriter } from "../typewriter";
+// constants
+import { DeleteChars, Pause, TypeChars } from "../models";
 
 // The per-frame holds run on the test clock: fork the stream, then jump time forward to run it to completion
 const collectFrames = Effect.fnUntraced(function* (script: ReadonlyArray<TypewriterOp>) {
-  const { run } = yield* Typewriter;
   const fiber = yield* Stream.runCollect(run(script)).pipe(Effect.forkChild);
   yield* TestClock.adjust("1 hour");
   return yield* Fiber.join(fiber);
@@ -25,7 +24,7 @@ it.effect("emits one frame per character, then holds the pause", () =>
     const frames = yield* collectFrames([TypeChars({ text: "hi " }), Pause({ millis: 50 })]);
 
     assert.deepStrictEqual(Array.from(frames), ["h", "hi", "hi ", "hi "]);
-  }).pipe(Effect.provide(Typewriter.layer))
+  })
 );
 
 it.effect("deletes characters frame by frame", () =>
@@ -33,7 +32,7 @@ it.effect("deletes characters frame by frame", () =>
     const frames = yield* collectFrames([TypeChars({ text: "hix " }), DeleteChars({ count: 4 }), TypeChars({ text: "hi " })]);
 
     assert.deepStrictEqual(Array.from(frames), ["h", "hi", "hix", "hix ", "hix", "hi", "h", "", "h", "hi", "hi "]);
-  }).pipe(Effect.provide(Typewriter.layer))
+  })
 );
 
 it.effect("emits no deletion frames when the visible text is already empty", () =>
@@ -44,7 +43,7 @@ it.effect("emits no deletion frames when the visible text is already empty", () 
     const frames = yield* collectFrames([DeleteChars({ count: 4 })]);
 
     assert.deepStrictEqual(Array.from(frames), []);
-  }).pipe(Effect.provide(Typewriter.layer))
+  })
 );
 
 it.effect("deletes astral characters whole instead of leaving lone surrogates", () =>
@@ -54,17 +53,16 @@ it.effect("deletes astral characters whole instead of leaving lone surrogates", 
     const frames = yield* collectFrames([TypeChars({ text: "a😀 " }), DeleteChars({ count: 3 })]);
 
     assert.deepStrictEqual(Array.from(frames), ["a", "a😀", "a😀 ", "a😀", "a", ""]);
-  }).pipe(Effect.provide(Typewriter.layer))
+  })
 );
 
 it.effect("always finishes on the exact full text", () =>
   Effect.gen(function* () {
-    const { plan } = yield* Typewriter;
+    const fiber = yield* Stream.runCollect(typewriterStream("hello world")).pipe(Effect.forkChild);
+    yield* TestClock.adjust("1 hour");
+    const frames = Array.from(yield* Fiber.join(fiber));
 
-    const frames = yield* collectFrames(yield* plan("hello world"));
-
-    const emitted = Array.from(frames);
-    assert.isAbove(emitted.length, 0);
-    assert.strictEqual(emitted[emitted.length - 1], "hello world ");
-  }).pipe(Effect.provide(Typewriter.layer))
+    assert.isAbove(frames.length, 0);
+    assert.strictEqual(frames[frames.length - 1], "hello world ");
+  })
 );
