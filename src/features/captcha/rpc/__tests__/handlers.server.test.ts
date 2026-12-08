@@ -22,11 +22,11 @@ it.effect("isCaptchaValid verifies the captchaInput against the request cookie",
       const answer = captchaFromSvg(svg);
       const cookiePair = `${cookie.name}=${cookie.value}`;
 
-      const clientLayer = (cookie?: string) => {
+      const clientLayer = (cookieHeader?: string) => {
         const fetchStub: typeof globalThis.fetch = (input, init) => {
           const request = input instanceof Request ? input : new Request(input, init);
           const headers = new Headers(request.headers);
-          if (cookie !== undefined) headers.set("cookie", cookie);
+          if (cookieHeader !== undefined) headers.set("cookie", cookieHeader);
           return Promise.resolve(webHandler.handler(new Request(request, { headers })));
         };
 

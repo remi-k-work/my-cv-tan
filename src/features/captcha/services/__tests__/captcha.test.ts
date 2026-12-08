@@ -56,7 +56,7 @@ describe("Captcha", () => {
     }).pipe(Effect.provide(CAPTCHA))
   );
 
-  it.effect("issue returns a validated commitment cookie with the captcha policy", () =>
+  it.effect("issue returns a validated commitment cookie with the service's cookie options", () =>
     Effect.gen(function* () {
       const { issue } = yield* Captcha;
       const { cookie } = yield* issue;
