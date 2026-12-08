@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { AI_INDEX_UNAVAILABLE_BODY, buildAiIndex, mdAiIndexEntry } from "../ai-index";
+import { AI_INDEX_UNAVAILABLE_BODY, buildAiIndex } from "../ai-index";
 import { buildHomeTwin } from "@/features/twins/domain/static";
 import { twinDocument } from "@/features/twins/domain/document";
 import { CONTENT_SIGNAL } from "../constants";
@@ -54,17 +54,6 @@ it("the index cites the canonical HTML beside each experience listing and the ho
 
   // The standalone twin needs no second link to the HTML representation it describes.
   assert.notInclude(twin, citation);
-});
-
-it("mdAiIndexEntry leads with its Twin, cites the canonical HTML, and encodes both destinations", () => {
-  assert.strictEqual(
-    mdAiIndexEntry("Role", "https://site.test/role", "https://site.test/role.md", "A *bold* summary"),
-    "[Role](https://site.test/role.md): A \\*bold\\* summary [HTML](https://site.test/role)"
-  );
-  const entry = mdAiIndexEntry("Role", "https://site.test/role(1)", "https://site.test/role(1).md", "Summary");
-  assert.include(entry, "](https://site.test/role%281%29)");
-  assert.include(entry, "[HTML](https://site.test/role%281%29)");
-  assert.notInclude(entry, "(1)");
 });
 
 it("the index fallback body names the document and restates the reuse policy", () => {

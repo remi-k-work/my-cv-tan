@@ -43,12 +43,12 @@ import { SITE_LANGUAGE_NAMES } from "@/domain/language";
 const { translate } = SOURCE_LOCALIZER;
 
 // llms.txt retrieval links lead to Markdown; the canonical HTML URL remains the citation source
-export const mdAiIndexEntry = (label: string, canonical: string, markdownUrl: string, summary: string) =>
+const aiIndexEntry = (label: string, canonical: string, markdownUrl: string, summary: string) =>
   `${mdLinkedEntry(label, markdownUrl, summary)} ${mdLink("HTML", canonical)}`;
 
 const aiIndexListing = (experience: Experience): string => {
   const { title, canonical, twinUrl, summary } = experienceListing(experience, SOURCE_LOCALIZER);
-  return mdAiIndexEntry(title, canonical, twinUrl, summary);
+  return aiIndexEntry(title, canonical, twinUrl, summary);
 };
 
 const AI_NOTES = [
@@ -92,7 +92,7 @@ const PAGES_SECTION = mdTitledSection(
   mdBulletList(
     Array.map(STATIC_PAGE_PATHS, (path) => {
       const { label, twinPath, indexSummary } = STATIC_PAGES[path];
-      return mdAiIndexEntry(translate(label), absoluteUrl(path), absoluteUrl(twinPath), indexSummary);
+      return aiIndexEntry(translate(label), absoluteUrl(path), absoluteUrl(twinPath), indexSummary);
     })
   )
 );
