@@ -5,19 +5,20 @@ import { TestClock } from "effect/testing";
 
 // domain
 import { run, typewriterStream } from "../stream";
+import { DeleteChars, Pause, TypeChars } from "../models";
 
 // types
 import type { TypewriterOp } from "../models";
 
-// constants
-import { DeleteChars, Pause, TypeChars } from "../models";
-
 // The per-frame holds run on the test clock: fork the stream, then jump time forward to run it to completion
-const collectFrames = Effect.fnUntraced(function* (script: ReadonlyArray<TypewriterOp>) {
-  const fiber = yield* Stream.runCollect(run(script)).pipe(Effect.forkChild);
-  yield* TestClock.adjust("1 hour");
-  return yield* Fiber.join(fiber);
-});
+const collectStream = (stream: Stream.Stream<string>) =>
+  Effect.gen(function* () {
+    const fiber = yield* Stream.runCollect(stream).pipe(Effect.forkChild);
+    yield* TestClock.adjust("1 hour");
+    return yield* Fiber.join(fiber);
+  });
+
+const collectFrames = (script: ReadonlyArray<TypewriterOp>) => collectStream(run(script));
 
 it.effect("emits one frame per character, then holds the pause", () =>
   Effect.gen(function* () {
@@ -56,11 +57,10 @@ it.effect("deletes astral characters whole instead of leaving lone surrogates", 
   })
 );
 
-it.effect("always finishes on the exact full text", () =>
+it.effect("always finishes on the full text plus its trailing word space", () =>
   Effect.gen(function* () {
-    const fiber = yield* Stream.runCollect(typewriterStream("hello world")).pipe(Effect.forkChild);
-    yield* TestClock.adjust("1 hour");
-    const frames = Array.from(yield* Fiber.join(fiber));
+    // planScript types each word with a trailing space, so the terminal frame is the input plus that space
+    const frames = Array.from(yield* collectStream(typewriterStream("hello world")));
 
     assert.isAbove(frames.length, 0);
     assert.strictEqual(frames[frames.length - 1], "hello world ");

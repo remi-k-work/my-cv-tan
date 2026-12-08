@@ -1,6 +1,6 @@
 # Collapse shallow Typewriter and narrow Experience interfaces
 
-Status: accepted
+Status: implemented
 Date: 2026-12-08
 Scope: Candidate 5 of the 2026-12-08 architecture review. Replace the stateless `Typewriter` service with a direct stream function, narrow `experienceHeadline` and `experienceImageAlt` to `Translate`, fold single-use Experience constants into their callers, and preserve the one-sided uniqueness check in `assets.ts`.
 

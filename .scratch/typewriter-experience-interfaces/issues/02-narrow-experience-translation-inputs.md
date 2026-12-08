@@ -4,12 +4,16 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Both helpers accept `Translate` and no longer require `Localizer`.
-- [ ] The detail page computes the headline from `useMessages()` alone; no `useLocale` or `preferredLanguageFromLocale` read remains for that purpose.
-- [ ] Call sites that already hold a `Localizer` pass its `translate`.
-- [ ] Functions that publish `language` continue to require `Localizer`.
-- [ ] Existing localization tests pass and pin the same headline and image-alt output.
-- [ ] No copy changes.
-- [ ] Type-check, lint, the full test suite, and the production build pass.
+- [x] Both helpers accept `Translate` and no longer require `Localizer`.
+- [x] The detail page computes the headline from `useMessages()` alone; no `useLocale` or `preferredLanguageFromLocale` read remains for that purpose.
+- [x] Call sites that already hold a `Localizer` pass its `translate`.
+- [x] Functions that publish `language` continue to require `Localizer`.
+- [x] Existing localization tests pass and pin the same headline and image-alt output.
+- [x] No copy changes.
+- [x] Type-check, lint, the full test suite, and the production build pass.
+
+## Result
+
+`experienceHeadline` and `experienceImageAlt` now take `Translate`; the detail route builds the headline from `useMessages()` without `useLocale`, and the JSON-LD, document-head, and Twin callers pass `.translate`. Functions that publish `language` or pass it onward keep `Localizer`. Localization tests pass with unchanged copy.
