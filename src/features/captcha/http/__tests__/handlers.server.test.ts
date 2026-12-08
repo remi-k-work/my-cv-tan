@@ -21,7 +21,7 @@ it.effect("GET /api/captcha returns an SVG, non-cacheable headers, and a verifia
       const response = yield* Effect.promise(() => webHandler.handler(new Request("https://www.remiforge.dev/api/captcha")));
       const svg = yield* Effect.promise(() => response.text());
       const setCookie = response.headers.get("set-cookie") ?? "";
-      const cookiePair = setCookie.split(";", 1)[0] ?? "";
+      const cookiePair = setCookie.split(";", 1)[0];
 
       assert.strictEqual(response.status, 200);
       assert.include(response.headers.get("content-type") ?? "", "image/svg+xml");

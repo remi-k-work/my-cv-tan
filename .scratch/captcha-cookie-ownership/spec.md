@@ -1,6 +1,6 @@
 # Captcha commitment cookie ownership
 
-Status: ready-for-agent
+Status: implemented
 Date: 2026-12-08
 Scope: Move the captcha commitment-cookie policy out of the HTTP handler and into the `Captcha` service while preserving the endpoint, cookie values, verification behavior, and published response.
 
@@ -82,7 +82,7 @@ No glossary or ADR change is needed. The relevant decisions are local, reversibl
 
 - The HTTP handler destructures the issued cookie and attaches it to the response with Effect HTTP’s response cookie-update combinator. It no longer imports captcha cookie constants and no longer has a `CookiesError` recovery branch.
 
-- The handler keeps its existing `CaptchaError` recovery path: a sealing or cookie-construction failure still logs with context and returns the current “temporarily unavailable” response.
+- The handler keeps its existing `CaptchaError` recovery path: a sealing or cookie-construction failure still logs with context — now naming issuance rather than sealing, since both share the path — and returns the current “temporarily unavailable” response.
 
 - Verification keeps its current signature and behavior. It reads the captcha cookie from request headers by the service-owned name, parses the sealed commitment, and returns `false` for missing, malformed, or mismatched values.
 
@@ -108,7 +108,7 @@ No new seam is introduced. The existing service-layer test and the existing hand
 
 ### Service coverage
 
-- Update the existing issue test to capture `{ svg, cookie }` and assert the cookie name, `HttpOnly`, `SameSite`, path, and environment-derived secure flag.
+- Add a focused issue test that captures `{ svg, cookie }` and asserts the cookie name, `HttpOnly`, `SameSite`, path, and environment-derived secure flag.
 
 - Update the issue-to-verify round-trip test to build the request cookie header from the issued cookie’s value rather than a private `sealed` variable.
 
