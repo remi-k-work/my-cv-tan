@@ -2,8 +2,6 @@
 import { assert, it } from "@effect/vitest";
 import { Effect, Fiber, Stream } from "effect";
 import { TestClock } from "effect/testing";
-
-// domain
 import { run, typewriterStream } from "../stream";
 import { DeleteChars, Pause, TypeChars } from "../models";
 

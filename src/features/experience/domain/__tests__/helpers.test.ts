@@ -1,8 +1,6 @@
 // services, features, and other libraries
 import { assert, describe, it } from "@effect/vitest";
 import { Option } from "effect";
-
-// domain
 import { experienceFromList, excerpt, experienceImagePath, haveSameExperienceSlugs } from "../helpers";
 
 describe("excerpt", () => {
