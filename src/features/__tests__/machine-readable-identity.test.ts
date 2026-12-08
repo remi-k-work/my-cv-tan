@@ -18,7 +18,7 @@ import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "@/features/twins/domain/static";
 import { buildExperienceTwin } from "@/features/twins/domain/experience";
 import { twinDocument } from "@/features/twins/domain/document";
-import { escapeMdInline } from "@/features/twins/domain/format";
+import { escapeMdInline } from "@/domain/markdown";
 import { sampleEmployment } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { graphOf, headTitle, metaContent } from "@/testing/head";

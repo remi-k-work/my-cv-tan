@@ -1,8 +1,8 @@
 // services, features, and other libraries
 import { Array, Record, pipe } from "effect";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
+import { experienceListing } from "@/features/experience/domain/page-identity";
 import { absoluteUrl } from "@/domain/urls";
-import { aiIndexListing } from "@/features/twins/domain/experience-listing";
 import {
   escapeMd,
   mdBulletList,
@@ -10,20 +10,22 @@ import {
   mdDownloadLinks,
   mdFact,
   mdHeading,
-  mdAiIndexEntry,
+  mdLink,
+  mdLinkedEntry,
   mdProfileLinks,
   mdQuote,
   mdTitledSection,
-} from "@/features/twins/domain/format";
+} from "@/domain/markdown";
 
 // types
-import type { ExperienceList } from "@/features/experience/domain/models";
+import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 
 // constants
 import { CONTENT_SIGNAL } from "./constants";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { AI_INDEX } from "@/domain/links";
+import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import {
   CONTACT_EMAIL,
   HOME_COUNTRY,
@@ -38,6 +40,17 @@ import {
 } from "@/domain/site";
 import { SITE_LANGUAGE_NAMES } from "@/domain/language";
 
+const { translate } = SOURCE_LOCALIZER;
+
+// llms.txt retrieval links lead to Markdown; the canonical HTML URL remains the citation source
+export const mdAiIndexEntry = (label: string, canonical: string, markdownUrl: string, summary: string) =>
+  `${mdLinkedEntry(label, markdownUrl, summary)} ${mdLink("HTML", canonical)}`;
+
+const aiIndexListing = (experience: Experience): string => {
+  const { title, canonical, twinUrl, summary } = experienceListing(experience, SOURCE_LOCALIZER);
+  return mdAiIndexEntry(title, canonical, twinUrl, summary);
+};
+
 const AI_NOTES = [
   `Reuse is permitted for search, AI input and AI training (\`Content-Signal: ${CONTENT_SIGNAL}\`).`,
   "Every Twin is an English source document; it does not change with the request's language preferences.",
@@ -45,19 +58,28 @@ const AI_NOTES = [
 ] as const;
 
 const ABOUT_DETAILS = mdBulletList([
-  mdFact("Name", SITE_NAME),
+  mdFact("Name", translate(SITE_NAME)),
   mdFact("Website", HOME_URL),
   mdFact("Email", CONTACT_EMAIL),
-  mdFact("Role", JOB_TITLE),
-  mdFact("Based in", `${HOME_LOCATION} (${HOME_COUNTRY})`),
+  mdFact("Role", translate(JOB_TITLE)),
+  mdFact("Based in", `${translate(HOME_LOCATION)} (${HOME_COUNTRY})`),
   mdFact("Site languages", pipe(SITE_LANGUAGE_NAMES, Record.values, Array.join(" and "))),
-  mdFact("Focus", Array.join(KNOWS_ABOUT, ", ")),
+  mdFact(
+    "Focus",
+    Array.join(
+      Array.map(KNOWS_ABOUT, (topic) => translate(topic)),
+      ", "
+    )
+  ),
 ]);
 
 // Background and guidance belong before the first H2 in llms.txt: every H2 in that discovery document is reserved for a file list
 const INDEX_NOTES = mdBulletList(AI_NOTES);
-const SITE_OPENING: ReadonlyArray<string> = [mdHeading(1, SITE_NAME), mdQuote(HOME_TITLE), escapeMd(PERSON_DESCRIPTION)];
-const PROFILES_SECTION = mdTitledSection("Profiles", mdBulletList(mdProfileLinks(SOCIAL_PROFILES)));
+const SITE_OPENING: ReadonlyArray<string> = [mdHeading(1, translate(SITE_NAME)), mdQuote(translate(HOME_TITLE)), escapeMd(translate(PERSON_DESCRIPTION))];
+const PROFILES_SECTION = mdTitledSection(
+  "Profiles",
+  mdBulletList(mdProfileLinks(Array.map(SOCIAL_PROFILES, ({ name, href }) => ({ name: translate(name), href }))))
+);
 
 const experienceIndexSection = (title: string, experiences: ExperienceList) =>
   Array.match(experiences, {
@@ -70,11 +92,14 @@ const PAGES_SECTION = mdTitledSection(
   mdBulletList(
     Array.map(STATIC_PAGE_PATHS, (path) => {
       const { label, twinPath, indexSummary } = STATIC_PAGES[path];
-      return mdAiIndexEntry(label, absoluteUrl(path), absoluteUrl(twinPath), indexSummary);
+      return mdAiIndexEntry(translate(label), absoluteUrl(path), absoluteUrl(twinPath), indexSummary);
     })
   )
 );
-const OPTIONAL_SECTION = mdTitledSection("Optional", mdDownloadLinks(DOWNLOADABLE_DOCUMENTS));
+const OPTIONAL_SECTION = mdTitledSection(
+  "Optional",
+  mdDownloadLinks(Array.map(DOWNLOADABLE_DOCUMENTS, ({ label, path }) => ({ label: translate(label), path })))
+);
 
 // Builds the concise AI index published at llms.txt
 export const buildAiIndex = (experienceList: ExperienceList) => {

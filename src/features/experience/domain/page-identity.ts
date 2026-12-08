@@ -69,3 +69,15 @@ export const experiencePageIdentity = (experience: Experience, localizer: Locali
   description: experienceDescription(experience),
   screenshot: experienceScreenshot(experience.imageName),
 });
+
+// Shared projection of an Experience for list surfaces (Twins and the AI index)
+export const experienceListing = (experience: Experience, localizer: Localizer) => {
+  const reference = experiencePageReference(experience, localizer);
+
+  return {
+    title: reference.title,
+    canonical: reference.canonical,
+    twinUrl: absoluteUrl(reference.twinPath),
+    summary: `${experienceDescription(experience)} (${inlineText(experience.year)})`,
+  };
+};

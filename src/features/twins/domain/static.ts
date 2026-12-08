@@ -1,15 +1,28 @@
 // services, features, and other libraries
 import { Array } from "effect";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
+import { experienceListing } from "@/features/experience/domain/page-identity";
 import { staticPage } from "@/domain/pages";
-import { escapeMd, escapeMdInline, mdBody, mdBulletList, mdDownloadLinks, mdFact, mdHeading, mdLink, mdProfileLinks, mdQuote, mdTitledSection } from "./format";
+import {
+  escapeMd,
+  escapeMdInline,
+  mdBody,
+  mdBulletList,
+  mdDownloadLinks,
+  mdFact,
+  mdHeading,
+  mdLink,
+  mdLinkedEntry,
+  mdProfileLinks,
+  mdQuote,
+  mdTitledSection,
+} from "@/domain/markdown";
 import { canonicalSourceLink, staticTwinNavigation, twinIdentity } from "./document";
-import { twinListing } from "./experience-listing";
 
 // types
 import type { StaticPagePath } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
-import type { ExperienceList } from "@/features/experience/domain/models";
+import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 import type { StaticPageProjection } from "@/domain/pages";
 import type { Twin } from "./document";
 
@@ -35,6 +48,11 @@ const educationSection = (educationList: EducationList) =>
         ),
     })
   );
+
+const twinListing = (experience: Experience): string => {
+  const { title, twinUrl, summary } = experienceListing(experience, SOURCE_LOCALIZER);
+  return mdLinkedEntry(title, twinUrl, summary);
+};
 
 const experienceListMarkdown = (experiences: ExperienceList) =>
   Array.match(experiences, {

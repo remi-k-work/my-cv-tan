@@ -2,7 +2,7 @@ import { assert, it } from "@effect/vitest";
 import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "../static";
 import { buildExperienceTwin } from "../experience";
 import { NOT_FOUND_TWIN, twinDocument } from "../document";
-import { escapeMd } from "../format";
+import { escapeMd } from "@/domain/markdown";
 import { experiencePageIdentity } from "@/features/experience/domain/page-identity";
 import { BRANDED_TITLE, NOT_FOUND_COPY } from "@/domain/site";
 import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";

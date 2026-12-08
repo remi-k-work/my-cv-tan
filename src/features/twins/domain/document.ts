@@ -1,7 +1,7 @@
 // services, features, and other libraries
 import { Array, Record, pipe } from "effect";
 import { absoluteUrl } from "@/domain/urls";
-import { escapeMd, mdBody, mdBulletList, mdDocument, mdHeading, mdLink, mdTitledSection, escapeMdInline } from "./format";
+import { escapeMd, mdBody, mdBulletList, mdDocument, mdHeading, mdLink, mdTitledSection, escapeMdInline } from "@/domain/markdown";
 
 // types
 import type { PageIdentity, StaticPagePath } from "@/domain/models";

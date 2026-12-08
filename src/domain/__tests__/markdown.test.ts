@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { escapeMd, escapeMdInline, mdAiIndexEntry, mdBody, mdBulletList, mdDocument, mdFact, mdHeading, mdLink, mdQuote } from "../format";
+import { escapeMd, escapeMdInline, mdBody, mdBulletList, mdDocument, mdFact, mdHeading, mdLink, mdQuote } from "../markdown";
 
 it("mdHeading renders one escaped line, and drops a blank one rather than leaving a stray marker", () => {
   assert.strictEqual(mdHeading(1, "Hello *world*"), "# Hello \\*world\\*");
@@ -23,17 +23,6 @@ it("mdDocument joins blocks with blank lines and ends with a newline", () => {
   assert.strictEqual(mdDocument(["only"]), "only\n");
   assert.strictEqual(mdDocument([]), "");
   assert.strictEqual(mdDocument(["", " \n\t "]), "");
-});
-
-it("mdAiIndexEntry leads with its Twin, cites the canonical HTML, and encodes both destinations", () => {
-  assert.strictEqual(
-    mdAiIndexEntry("Role", "https://site.test/role", "https://site.test/role.md", "A *bold* summary"),
-    "[Role](https://site.test/role.md): A \\*bold\\* summary [HTML](https://site.test/role)"
-  );
-  const entry = mdAiIndexEntry("Role", "https://site.test/role(1)", "https://site.test/role(1).md", "Summary");
-  assert.include(entry, "](https://site.test/role%281%29)");
-  assert.include(entry, "[HTML](https://site.test/role%281%29)");
-  assert.notInclude(entry, "(1)");
 });
 
 it("mdLink escapes its label and every character that would end or reroute its destination", () => {

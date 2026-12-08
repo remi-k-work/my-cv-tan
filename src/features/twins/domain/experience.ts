@@ -2,7 +2,7 @@
 import { Array, Option, Record, pipe } from "effect";
 import { experienceImageAlt, experienceKeywords, experienceLinks } from "@/features/experience/domain/page-identity";
 import { inlineText } from "@/domain/helpers";
-import { escapeMd, escapeMdInline, mdBody, mdBulletList, mdFact, mdHeading, mdLink, mdQuote, mdTitledSection } from "./format";
+import { escapeMd, escapeMdInline, mdBody, mdBulletList, mdFact, mdHeading, mdLink, mdQuote, mdTitledSection } from "@/domain/markdown";
 import { canonicalSourceLink, EXPERIENCE_TWIN_NAVIGATION, twinIdentity } from "./document";
 
 // types
