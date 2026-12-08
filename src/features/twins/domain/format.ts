@@ -2,16 +2,13 @@
 import { Array, Option, Predicate, String, flow, pipe } from "effect";
 import { absoluteUrl, encodeDestination, httpUrlOption } from "@/domain/urls";
 
-// Backslashes are literal in indented code, so text escaping runs only outside code blocks
 const TEXT_RULES: ReadonlyArray<readonly [RegExp, string]> = [
   [/\\/g, "\\\\"],
   [/!(?=\[)/g, "\\!"],
   [/([`*[\]<&])/g, "\\$1"],
-  // Escape multi-character runs first, then paired single tildes; lone tildes remain prose
   [/(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu, "\\$&"],
   [/~(?=~)|(?<=~)~/gu, "\\~"],
   [/(?<!\\)~([^~\n]+)(?<!\\)~/g, "\\~$1\\~"],
-  // Block constructs binding within 0-3 leading spaces
   [/^( {0,3})([#>])/gm, "$1\\$2"],
   [/^( {0,3})([-+])(?=\s|$)/gm, "$1\\$2"],
   [/^( {0,3})(\d+)([.)])(?=\s|$)/gm, "$1$2\\$3"],

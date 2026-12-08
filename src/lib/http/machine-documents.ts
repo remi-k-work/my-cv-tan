@@ -2,7 +2,6 @@
 import { Effect } from "effect";
 import { joinLinkHeader } from "@/domain/link-header";
 import { canonicalLink } from "@/domain/links";
-import { BASE_HEADERS, CACHEABLE_HEADERS, NOINDEX_HEADERS, UNAVAILABLE_HEADERS } from "./headers";
 
 // types
 import type { RequiredDataError } from "@/domain/errors";
@@ -33,6 +32,7 @@ export type MachineDocument =
 import { INDEXABLE_ROBOTS } from "@/domain/constants";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { AI_INDEX_LINK, AI_INDEX_LINK_HEADER } from "@/domain/links";
+import { BASE_HEADERS, CACHEABLE_HEADERS, NOINDEX_HEADERS, UNAVAILABLE_HEADERS } from "./headers";
 
 const NOT_FOUND_HEADERS = { "Cache-Control": "no-store", ...NOINDEX_HEADERS } as const;
 

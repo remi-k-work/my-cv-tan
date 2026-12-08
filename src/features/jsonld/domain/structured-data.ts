@@ -5,6 +5,13 @@ import { Array, HashMap, Option, Predicate, Record } from "effect";
 import type { ImageFacts, Translate } from "@/domain/models";
 import type { JsonLdNode, JsonLdObject } from "./models";
 
+type NodeKey = string | number;
+
+interface MergeState {
+  readonly order: ReadonlyArray<NodeKey>;
+  readonly nodes: HashMap.HashMap<NodeKey, JsonLdNode>;
+}
+
 // constants
 import { SITE_LANGUAGES } from "@/domain/language";
 import {
@@ -23,13 +30,6 @@ import {
   SOCIAL_LINKS,
   WEBSITE_ID,
 } from "@/domain/site";
-
-type NodeKey = string | number;
-
-interface MergeState {
-  readonly order: ReadonlyArray<NodeKey>;
-  readonly nodes: HashMap.HashMap<NodeKey, JsonLdNode>;
-}
 
 const emptyMergeState: MergeState = { order: [], nodes: HashMap.empty<NodeKey, JsonLdNode>() };
 
