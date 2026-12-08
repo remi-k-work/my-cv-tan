@@ -1,4 +1,3 @@
-// constants
 // The one Cache-Control value the captcha endpoint declares
 export const CAPTCHA_CACHE_CONTROL = "private, no-store";
 

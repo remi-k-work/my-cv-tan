@@ -1,6 +1,6 @@
 // services, features, and other libraries
 import { Array, Bytes, Config, Context, Effect, Layer, Option, pipe, Record, Redacted, Schema, String } from "effect";
-import { Mac, SecureRandom } from "effect/crypto";
+import { CryptoError, Mac, SecureRandom } from "effect/crypto";
 import { Base64Url } from "effect/encoding";
 import { Cookies, Headers } from "effect/http";
 import { BrowserCrypto } from "@effect/platform-browser";
@@ -11,7 +11,6 @@ import { CaptchaError } from "@/domain/errors";
 import { PERMITTED_CHARS, SALT_BYTES, STRENGTH } from "@/features/captcha/domain/constants";
 
 const CAPTCHA_COOKIE_NAME = "captcha";
-
 const CAPTCHA_COOKIE_OPTIONS = { httpOnly: true, sameSite: "lax", path: "/", secure: import.meta.env.PROD } as const satisfies Cookies.Cookie["options"];
 
 const textEncoder = new TextEncoder();
@@ -48,13 +47,14 @@ export class Captcha extends Context.Service<Captcha>()("my-cv-v4-tan/features/c
 
     const issue = Effect.gen(function* () {
       const captchaString = yield* generate;
+
       // Sealing the commitment and rendering the SVG are independent, so run them together
       const [sealed, svg] = yield* Effect.all([seal(captchaString), createCaptchaSvg(captchaString)], { concurrency: "unbounded" });
       const cookie = yield* Effect.fromResult(Cookies.makeCookie(CAPTCHA_COOKIE_NAME, sealed, CAPTCHA_COOKIE_OPTIONS));
       return { svg, cookie } as const;
     }).pipe(Effect.mapError((error) => new CaptchaError({ cause: error })));
 
-    const verifyCommitment = (sealed: string, captchaInput: string): Effect.Effect<boolean, unknown> =>
+    const verifyCommitment = (sealed: string, captchaInput: string): Effect.Effect<boolean, CryptoError.CryptoError> =>
       pipe(
         decodeSealed(String.split(sealed, ".")),
         Option.match({
@@ -72,7 +72,7 @@ export class Captcha extends Context.Service<Captcha>()("my-cv-v4-tan/features/c
         Option.match({
           // A missing captcha cookie is a failed verification, not an error: there is no sealed
           // commitment to compare against
-          onNone: (): Effect.Effect<boolean, unknown> => Effect.succeed(false),
+          onNone: (): Effect.Effect<boolean, CryptoError.CryptoError> => Effect.succeed(false),
           onSome: (sealedValue) => verifyCommitment(sealedValue, captchaInput),
         }),
         Effect.mapError((error) => new CaptchaError({ cause: error }))
