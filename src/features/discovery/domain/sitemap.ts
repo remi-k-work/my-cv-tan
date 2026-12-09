@@ -2,9 +2,11 @@
 import { Array, pipe } from "effect";
 import { isCrawlablePath } from "./crawl-policy";
 import { experienceScreenshots } from "@/features/experience/domain/images";
-import { absoluteUrl, experiencePath } from "@/domain/urls";
+import { experiencePageAddress } from "@/features/experience/domain/page-identity";
+import { absoluteUrl } from "@/domain/urls";
 
 // types
+import type { PageAddress } from "@/domain/page-addresses";
 import type { ExperienceList } from "@/features/experience/domain/models";
 
 interface SitemapEntry {
@@ -15,7 +17,7 @@ interface SitemapEntry {
 
 // constants
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
-import { STATIC_PAGE_PATHS } from "@/domain/pages";
+import { STATIC_PAGE_PATHS, staticPageAddress } from "@/domain/pages";
 
 const XML_ENTITIES: Readonly<Record<string, string>> = {
   "&": "&amp;",
@@ -31,14 +33,22 @@ const escapeXml = (value: string) => value.replace(/[&<>"']/g, (character) => XM
 // Google supports image:loc; image:title and the other descriptive tags are deprecated
 const imageElements = (src: string) => ["  <image:image>", `    <image:loc>${escapeXml(src)}</image:loc>`, "  </image:image>"];
 
-const sitemapEntry = (path: string, images: ReadonlyArray<string> = []): SitemapEntry => ({ path, loc: absoluteUrl(path), images });
-const FIXED_SITEMAP_ENTRIES = [...STATIC_PAGE_PATHS, ...DOWNLOADABLE_DOCUMENTS.map(({ path }) => path)].map((path) => sitemapEntry(path));
+// Page families own their address facts; Downloadable documents have no Twin, so they pair their own path and URL
+const sitemapEntry = ({ path, canonical }: Pick<PageAddress, "path" | "canonical">, images: ReadonlyArray<string> = []): SitemapEntry => ({
+  path,
+  loc: canonical,
+  images,
+});
+const FIXED_SITEMAP_ENTRIES = [
+  ...Array.map(STATIC_PAGE_PATHS, (path) => sitemapEntry(staticPageAddress(path))),
+  ...Array.map(DOWNLOADABLE_DOCUMENTS, ({ path }) => sitemapEntry({ path, canonical: absoluteUrl(path) })),
+];
 
 // Shares the path codec and Image facts with HTML and Twins without translating unused titles
 export const buildSitemapXml = (experiences: ExperienceList) => {
   const experienceEntries = Array.map(experiences, (experience) =>
     sitemapEntry(
-      experiencePath(experience.slug),
+      experiencePageAddress(experience.slug),
       experienceScreenshots(experience.imageName).map(({ src }) => src)
     )
   );

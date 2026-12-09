@@ -2,7 +2,6 @@
 import { Array, Record, pipe } from "effect";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
 import { experienceListing } from "@/features/experience/domain/page-identity";
-import { absoluteUrl } from "@/domain/urls";
 import {
   escapeMd,
   mdBulletList,
@@ -23,7 +22,7 @@ import type { Experience, ExperienceList } from "@/features/experience/domain/mo
 // constants
 import { CONTENT_SIGNAL } from "./crawl-policy";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
-import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
+import { STATIC_PAGES, STATIC_PAGE_PATHS, staticPageAddress } from "@/domain/pages";
 import { AI_INDEX } from "@/domain/links";
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import {
@@ -91,8 +90,9 @@ const PAGES_SECTION = mdTitledSection(
   "Pages",
   mdBulletList(
     Array.map(STATIC_PAGE_PATHS, (path) => {
-      const { label, twinPath, indexSummary } = STATIC_PAGES[path];
-      return aiIndexEntry(translate(label), absoluteUrl(path), absoluteUrl(twinPath), indexSummary);
+      const { canonical, twinUrl } = staticPageAddress(path);
+      const { label, indexSummary } = STATIC_PAGES[path];
+      return aiIndexEntry(translate(label), canonical, twinUrl, indexSummary);
     })
   )
 );
