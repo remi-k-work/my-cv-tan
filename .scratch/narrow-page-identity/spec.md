@@ -1,6 +1,6 @@
 # Narrow Page identity to the facts it publishes
 
-Status: approved
+Status: implemented
 Date: 2026-12-09
 Scope: Keep **Page identity** exactly the four glossary facts and stop bundling Surface facts into the family projections. The **Page head** stops deriving the Static page copy it never publishes, and the wide Experience projection gets an honest name. Published heads, Twins, JSON-LD, sitemap, and **AI index** stay unchanged.
 
