@@ -5,16 +5,17 @@ import { canonicalLink, twinLink } from "@/domain/links";
 import { staticPage } from "@/domain/pages";
 import { experiencePageIdentity } from "@/features/experience/domain/page-identity";
 import { experienceImageAlt, experienceSocialImage } from "@/features/experience/domain/images";
-import { contactGraph, educationGraph, experienceGraph, homeGraph } from "@/features/jsonld/domain/page-graphs";
+import { pageGraph } from "@/features/jsonld/domain/page-graphs";
 import { siteNodes, structuredDataGraph } from "@/features/jsonld/domain/structured-data";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
 import type { ImageFacts, Localized, Localizer, PageIdentity, Translate } from "@/domain/models";
 import type { PageAddress } from "@/domain/page-addresses";
-import type { StaticPagePath, StaticPageProjection } from "@/domain/pages";
+import type { StaticPagePath } from "@/domain/pages";
 import type { EducationList } from "@/features/education/domain/models";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
+import type { PageGraphContent } from "@/features/jsonld/domain/page-graphs";
 import type { JsonLdNodes } from "@/features/jsonld/domain/structured-data";
 import type { MetaTag, PageHead } from "./route-head";
 
@@ -89,26 +90,29 @@ export const experienceHead = (input: Localized<{ readonly experience: Experienc
   return pageHead({
     address: identity,
     card: socialCard(identity, { ...experienceSocialImage(input.experience.imageName), alt: experienceImageAlt(identity.title, input.translate) }, "article"),
-    graph: experienceGraph({ ...identity, translate: input.translate }),
+    graph: pageGraph({
+      identity: { ...identity, translate: input.translate },
+      content: { type: "experience", experience: input.experience, screenshot: identity.screenshot },
+    }),
     translate: input.translate,
   });
 };
 
-const staticPageHead = (localizer: Localizer, path: StaticPagePath, graph: (copy: Localized<StaticPageProjection>) => JsonLdNodes): PageHead => {
+const staticPageHead = (localizer: Localizer, path: StaticPagePath, content: PageGraphContent): PageHead => {
   const copy = staticPage(path, localizer);
 
   return pageHead({
     address: copy,
     card: socialCard(copy, { ...GLOBAL_SOCIAL_IMAGE, alt: localizer.translate(GLOBAL_SOCIAL_IMAGE_ALT) }, "website"),
-    graph: graph({ ...copy, ...localizer }),
+    graph: pageGraph({ identity: { ...copy, ...localizer }, content }),
     translate: localizer.translate,
   });
 };
 
 export const homeHead = (input: Localized<{ readonly experienceList: ExperienceList }>): PageHead =>
-  staticPageHead(input, HOME_PATH, (copy) => homeGraph({ ...copy, experienceList: input.experienceList }));
+  staticPageHead(input, HOME_PATH, { type: "overview", experienceList: input.experienceList });
 
 export const educationHead = (input: Localized<{ readonly educationList: EducationList }>): PageHead =>
-  staticPageHead(input, EDUCATION_PATH, (copy) => educationGraph({ ...copy, educationList: input.educationList }));
+  staticPageHead(input, EDUCATION_PATH, { type: "education", educationList: input.educationList });
 
-export const contactHead = (input: Localizer): PageHead => staticPageHead(input, CONTACT_PATH, contactGraph);
+export const contactHead = (input: Localizer): PageHead => staticPageHead(input, CONTACT_PATH, { type: "contact" });

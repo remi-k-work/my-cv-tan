@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { contactGraph, educationGraph, experienceGraph, homeGraph } from "../page-graphs";
+import { pageGraph } from "../page-graphs";
 import {
   AVATAR,
   CONTACT_EMAIL,
@@ -21,24 +21,45 @@ import { siteNodes } from "../structured-data";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 import { experienceScreenshots } from "@/features/experience/domain/images";
+import type { Localized, PageIdentity } from "@/domain/models";
 import type { Experience } from "@/features/experience/domain/models";
+import type { PageGraphContent } from "../page-graphs";
 
 await initializeTranslations();
 
 const nodeOf = (graph: ReadonlyArray<Record<string, unknown>>, type: string) => graph.find((node) => node["@type"] === type);
 
 const screenshot = experienceScreenshots(sampleExperience.imageName)[0]!;
-const experienceGraphFor = (experience: Experience) =>
-  experienceGraph({
-    experience,
-    canonical: "https://www.remiforge.dev/sample-role",
-    title: "Full-Stack Developer",
-    description: "Built things with care.",
-    screenshot,
-    ...testLocalizer("en"),
-  });
 
-it("experienceGraph publishes SoftwareSourceCode only for a valid repository", () => {
+const pageIdentity = (overrides: Partial<Localized<PageIdentity>> = {}): Localized<PageIdentity> => ({
+  title: "Full-Stack Developer",
+  description: "Built things with care.",
+  canonical: "https://www.remiforge.dev/sample-role",
+  ...testLocalizer("en"),
+  ...overrides,
+});
+
+const graphFor = (content: PageGraphContent, overrides: Partial<Localized<PageIdentity>> = {}) => pageGraph({ identity: pageIdentity(overrides), content });
+
+const experienceGraphFor = (experience: Experience) => graphFor({ type: "experience", experience, screenshot });
+
+const staticIdentity = (overrides: Partial<Localized<PageIdentity>> = {}) =>
+  pageIdentity({ title: "Home", description: "A home page.", canonical: HOME_URL, ...overrides });
+
+it("pageGraph selects the page node type for every Page type", () => {
+  const cases = [
+    [{ type: "overview", experienceList: [] }, "ProfilePage"],
+    [{ type: "education", educationList: [] }, "CollectionPage"],
+    [{ type: "contact" }, "ContactPage"],
+    [{ type: "experience", experience: sampleExperience, screenshot }, "WebPage"],
+  ] as const;
+
+  for (const [content, type] of cases) {
+    assert.isDefined(nodeOf(pageGraph({ identity: staticIdentity(), content }), type));
+  }
+});
+
+it("the experience page graph publishes SoftwareSourceCode only for a valid repository", () => {
   for (const gitHubLink of ["javascript:alert(1)", undefined]) {
     const nodes = experienceGraphFor({ ...sampleExperience, gitHubLink });
 
@@ -48,7 +69,7 @@ it("experienceGraph publishes SoftwareSourceCode only for a valid repository", (
   }
 });
 
-it("experienceGraph publishes only validated, distinct page resources", () => {
+it("the experience page graph publishes only validated, distinct page resources", () => {
   const project = experienceGraphFor({
     ...sampleExperience,
     liveLink: "https://example.com/demo",
@@ -71,23 +92,14 @@ it("experienceGraph publishes only validated, distinct page resources", () => {
 });
 
 it("empty collections leave no empty JSON-LD arrays or collection nodes", () => {
-  const home = homeGraph({
-    title: "Home",
-    description: "A home page.",
-    canonical: HOME_URL,
-    experienceList: [],
-    ...testLocalizer("en"),
-  });
+  const home = graphFor({ type: "overview", experienceList: [] }, { title: "Home", description: "A home page.", canonical: HOME_URL });
   assert.isUndefined(nodeOf(home, "ProfilePage")?.hasPart);
   assert.isUndefined(nodeOf(home, "Collection"));
 
-  const education = educationGraph({
-    title: "Education",
-    description: "Schools and certificates.",
-    canonical: "https://www.remiforge.dev/education",
-    educationList: [],
-    ...testLocalizer("en"),
-  });
+  const education = graphFor(
+    { type: "education", educationList: [] },
+    { title: "Education", description: "Schools and certificates.", canonical: "https://www.remiforge.dev/education" }
+  );
   assert.deepStrictEqual(
     education.map((node) => node["@type"]),
     ["CollectionPage", "BreadcrumbList"]
@@ -96,13 +108,12 @@ it("empty collections leave no empty JSON-LD arrays or collection nodes", () => 
 });
 
 it("omits the social-card image from static page graphs", () => {
-  const identity = {
-    title: "Contact",
-    description: "Contact Remi.",
-    canonical: "https://www.remiforge.dev/contact",
-    ...testLocalizer("en"),
-  };
-  const graphs = [homeGraph({ ...identity, experienceList: [] }), educationGraph({ ...identity, educationList: [] }), contactGraph(identity)];
+  const identity = staticIdentity({ title: "Contact", description: "Contact Remi.", canonical: "https://www.remiforge.dev/contact" });
+  const graphs = [
+    pageGraph({ identity, content: { type: "overview", experienceList: [] } }),
+    pageGraph({ identity, content: { type: "education", educationList: [] } }),
+    pageGraph({ identity, content: { type: "contact" } }),
+  ];
   const pageTypes = new Set(["ProfilePage", "CollectionPage", "ContactPage"]);
 
   for (const graph of graphs) {
@@ -157,21 +168,18 @@ it("siteNodes publish the shared website and person identities used by every pag
   assert.deepStrictEqual(person?.image, { "@type": "ImageObject", url: AVATAR.src, width: AVATAR.width, height: AVATAR.height });
 });
 
-it("experienceGraph normalizes role names", () => {
+it("the experience page graph normalizes role names", () => {
   const nodes = experienceGraphFor({ ...sampleExperience, kind: "employment", role: "  Full-Stack\nDeveloper " });
 
   assert.strictEqual(nodeOf(nodes, "EmployeeRole")?.roleName, "Full-Stack Developer");
 });
 
-it("educationGraph preserves full school descriptions with normalized whitespace", () => {
+it("the education page graph preserves full school descriptions with normalized whitespace", () => {
   const longInfo = `${"A".repeat(170)}\n  studied Computer Science.`;
-  const nodes = educationGraph({
-    title: "Education",
-    description: "Schools and certificates.",
-    canonical: "https://www.remiforge.dev/education",
-    educationList: [{ name: "Example University", year: "2020", location: "Poland", info: longInfo }],
-    ...testLocalizer("en"),
-  });
+  const nodes = graphFor(
+    { type: "education", educationList: [{ name: "Example University", year: "2020", location: "Poland", info: longInfo }] },
+    { title: "Education", description: "Schools and certificates.", canonical: "https://www.remiforge.dev/education" }
+  );
 
   const school = nodeOf(nodes, "EducationalOrganization");
   assert.strictEqual(school?.description, `${"A".repeat(170)} studied Computer Science.`);

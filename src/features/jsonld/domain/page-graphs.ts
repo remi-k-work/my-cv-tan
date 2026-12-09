@@ -8,15 +8,15 @@ import { inlineText } from "@/domain/helpers";
 import { imageObject } from "./structured-data";
 
 // types
-import type { Localized, PageIdentity, Localizer, Translate } from "@/domain/models";
+import type { ImageFacts, Localized, PageIdentity, Localizer, Translate } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
-import type { ExperienceList, ExperiencePageIdentity } from "@/features/experience/domain/models";
+import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 import type { JsonLdNode, JsonLdNodes } from "./structured-data";
 
 type PageNodeType = "WebPage" | "ContactPage" | "CollectionPage" | "ProfilePage";
 type PageGraphIdentity = Localized<Pick<PageIdentity, "title" | "description" | "canonical">>;
 
-interface PageGraphInput extends PageGraphIdentity {
+interface PageNodeInput extends PageGraphIdentity {
   readonly type: PageNodeType;
   readonly breadcrumb?: boolean;
   readonly mainEntity: JsonLdNode;
@@ -24,6 +24,12 @@ interface PageGraphInput extends PageGraphIdentity {
   readonly hasPart?: JsonLdNodes;
   readonly relatedLinks?: ReadonlyArray<string>;
 }
+
+export type PageGraphContent =
+  | { readonly type: "overview"; readonly experienceList: ExperienceList }
+  | { readonly type: "education"; readonly educationList: EducationList }
+  | { readonly type: "contact" }
+  | { readonly type: "experience"; readonly experience: Experience; readonly screenshot: ImageFacts };
 
 // constants
 import { CONTACT_EMAIL, EXPERIENCE_LIST_ID, HOME_URL, PERSON_ID, PORTFOLIO_LIST_ID, WEBSITE_ID } from "@/domain/site";
@@ -43,7 +49,7 @@ const breadcrumb = (translate: Translate, url: string, name: string): JsonLdNode
 const personEdge = (fields: JsonLdNode): JsonLdNode => ({ ...fields, "@type": "Person", "@id": PERSON_ID });
 
 // Builds the page node and its breadcrumb trail from the canonical identity every other surface cites
-const pageGraph = ({
+const pageNodes = ({
   type,
   canonical,
   title,
@@ -55,7 +61,7 @@ const pageGraph = ({
   primaryImageOfPage,
   hasPart,
   relatedLinks,
-}: PageGraphInput): JsonLdNodes => [
+}: PageNodeInput): JsonLdNodes => [
   {
     "@type": type,
     "@id": canonical,
@@ -108,8 +114,25 @@ const experienceCollections = ({
   );
 };
 
-export const educationGraph = ({ educationList, ...identity }: PageGraphIdentity & { readonly educationList: EducationList }): JsonLdNodes => [
-  ...pageGraph({
+const overviewGraph = (identity: PageGraphIdentity, experienceList: ExperienceList): JsonLdNodes => {
+  const [employment, projects] = partitionExperiences(experienceList);
+  const collections = experienceCollections({ employment, projects, localizer: identity });
+  const collectionRefs = Array.map(collections, ({ "@id": id }) => ({ "@id": id }));
+
+  return [
+    ...pageNodes({
+      ...identity,
+      type: "ProfilePage",
+      breadcrumb: false,
+      mainEntity: { "@id": PERSON_ID },
+      hasPart: collectionRefs,
+    }),
+    ...collections,
+  ];
+};
+
+const educationGraph = (identity: PageGraphIdentity, educationList: EducationList): JsonLdNodes => [
+  ...pageNodes({
     ...identity,
     type: "CollectionPage",
     mainEntity: { "@id": PERSON_ID },
@@ -131,11 +154,11 @@ export const educationGraph = ({ educationList, ...identity }: PageGraphIdentity
   }),
 ];
 
-export const contactGraph = (identity: PageGraphIdentity): JsonLdNodes => {
+const contactGraph = (identity: PageGraphIdentity): JsonLdNodes => {
   const contactPointId = `${identity.canonical}#contact-point`;
 
   return [
-    ...pageGraph({
+    ...pageNodes({
       ...identity,
       type: "ContactPage",
       mainEntity: { "@id": PERSON_ID },
@@ -152,14 +175,12 @@ export const contactGraph = (identity: PageGraphIdentity): JsonLdNodes => {
   ];
 };
 
-export const experienceGraph = (
-  input: Localized<Pick<ExperiencePageIdentity, "experience" | "canonical" | "title" | "description" | "screenshot">>
-): JsonLdNodes => {
-  const { experience, canonical, description, screenshot } = input;
+const experienceGraph = (identity: PageGraphIdentity, experience: Experience, screenshot: ImageFacts): JsonLdNodes => {
+  const { canonical, description } = identity;
   const { role, company } = experience;
   const employment = experience.kind === "employment";
   const subjectId = `${canonical}#${employment ? "organization-role" : "project"}`;
-  const image = { ...imageObject(screenshot), caption: experienceImageAlt(input.title, input.translate) };
+  const image = { ...imageObject(screenshot), caption: experienceImageAlt(identity.title, identity.translate) };
 
   const links = experienceLinks(experience);
   const repository = Option.getOrUndefined(links.repository);
@@ -185,7 +206,7 @@ export const experienceGraph = (
         image,
         url: canonical,
         mainEntityOfPage: { "@id": canonical },
-        inLanguage: input.language,
+        inLanguage: identity.language,
         creator: { "@id": PERSON_ID },
         publisher: { "@id": PERSON_ID },
         keywords: Array.join(experienceKeywords(experience), ", "),
@@ -197,8 +218,8 @@ export const experienceGraph = (
     : [];
 
   return [
-    ...pageGraph({
-      ...input,
+    ...pageNodes({
+      ...identity,
       type: "WebPage",
       mainEntity: { "@id": subjectId },
       primaryImageOfPage: image,
@@ -209,19 +230,15 @@ export const experienceGraph = (
   ];
 };
 
-export const homeGraph = ({ experienceList, ...identity }: PageGraphIdentity & { readonly experienceList: ExperienceList }): JsonLdNodes => {
-  const [employment, projects] = partitionExperiences(experienceList);
-  const collections = experienceCollections({ employment, projects, localizer: identity });
-  const collectionRefs = Array.map(collections, ({ "@id": id }) => ({ "@id": id }));
-
-  return [
-    ...pageGraph({
-      ...identity,
-      type: "ProfilePage",
-      breadcrumb: false,
-      mainEntity: { "@id": PERSON_ID },
-      hasPart: collectionRefs,
-    }),
-    ...collections,
-  ];
+export const pageGraph = ({ identity, content }: { readonly identity: Localized<PageIdentity>; readonly content: PageGraphContent }): JsonLdNodes => {
+  switch (content.type) {
+    case "overview":
+      return overviewGraph(identity, content.experienceList);
+    case "education":
+      return educationGraph(identity, content.educationList);
+    case "contact":
+      return contactGraph(identity);
+    case "experience":
+      return experienceGraph(identity, content.experience, content.screenshot);
+  }
 };

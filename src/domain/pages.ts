@@ -4,11 +4,9 @@ import { msg } from "gt-i18n";
 import { pageAddress } from "./page-addresses";
 
 // types
-import type { Localizer, PageIdentity } from "./models";
+import type { Localizer, PageIdentity, StaticPageType } from "./models";
 import type { PageAddress } from "./page-addresses";
 export type StaticPagePath = typeof StaticPagePath.Type;
-
-type StaticPageType = "overview" | "education" | "contact";
 
 export interface StaticPageProjection extends PageIdentity, PageAddress<StaticPagePath> {
   readonly type: StaticPageType;

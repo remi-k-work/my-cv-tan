@@ -24,3 +24,7 @@ export interface PageIdentity extends Pick<PageAddress<string>, "canonical"> {
   readonly description: string;
   readonly language: SiteLanguage;
 }
+
+export type StaticPageType = "overview" | "education" | "contact";
+
+export type PageType = StaticPageType | "experience";
