@@ -15,8 +15,7 @@ import { PagePanel } from "@/ui/page-panel";
 import { PageTitle } from "@/ui/page-title";
 
 // constants
-import { EDUCATION_PATH } from "@/domain/constants";
-import { STATIC_PAGES } from "@/domain/pages";
+import { EDUCATION_PATH, STATIC_PAGES } from "@/domain/pages";
 
 export const Route = createFileRoute("/education")({
   loader: ({ abortController }) => loaderEducation(abortController.signal),

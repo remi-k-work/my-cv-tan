@@ -21,8 +21,7 @@ interface TwinDocument {
 }
 
 // constants
-import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
-import { STATIC_PAGES } from "@/domain/pages";
+import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH, STATIC_PAGES } from "@/domain/pages";
 import { NOT_FOUND_TWIN, UNAVAILABLE_TWIN_BODY } from "@/features/twins/domain/document";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";

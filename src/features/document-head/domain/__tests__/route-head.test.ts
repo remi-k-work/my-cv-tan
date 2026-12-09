@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/constants";
+import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { headTitle, metaContent } from "@/testing/head";
 import { headLanguage, headRobots, rootHead, routeHead } from "../route-head";

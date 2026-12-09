@@ -50,9 +50,7 @@ export const loadEducation = <E>(source: PageData<E>) =>
   });
 
 export const loadContact = <E>(source: PageData<E>) =>
-  Effect.all({
-    randomPageHighlights: requireData(source.randomPageHighlights, "random page highlights"),
-  });
+  Effect.map(requireData(source.randomPageHighlights, "random page highlights"), (randomPageHighlights) => ({ randomPageHighlights }));
 
 // Runs a client loader against the data RPC client, logging failures before rejecting
 export const clientLoader = <A, E>(use: (source: PageData<RpcClientError.RpcClientError>) => Effect.Effect<A, E>, signal?: AbortSignal) =>

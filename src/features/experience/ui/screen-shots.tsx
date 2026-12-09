@@ -3,11 +3,11 @@ import { Option } from "effect";
 import { cn } from "@/lib/utils";
 import { useGT } from "gt-tanstack-start";
 import { validatedHref } from "@/domain/urls";
-import { experienceImagePath } from "@/features/experience/domain/helpers";
+import { experienceImagePath } from "@/features/experience/domain/images";
 
 // types
 import type { Experience } from "@/features/experience/domain/models";
-import type { ExperienceScreenshotVariant } from "@/features/experience/domain/constants";
+import type { ExperienceScreenshotVariant } from "@/features/experience/domain/images";
 
 interface ScreenShotsProps {
   experience: Experience;
@@ -19,7 +19,7 @@ interface ScreenShotsProps {
 }
 
 // constants
-import { EXPERIENCE_SCREENSHOT_VARIANTS, SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "@/features/experience/domain/constants";
+import { EXPERIENCE_SCREENSHOT_VARIANTS, SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "@/features/experience/domain/images";
 
 // Delays stay literal so Tailwind can generate the animation classes; the shared variants keep the UI and image sitemap aligned
 const FADE_DELAY_CLASSES = {

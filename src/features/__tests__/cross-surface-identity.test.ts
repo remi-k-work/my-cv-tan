@@ -9,7 +9,7 @@ import { ExperienceHeader } from "@/features/experience/ui/experience-header";
 import { BRANDED_TITLE } from "@/domain/site";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { absoluteUrl } from "@/domain/urls";
-import { INDEXABLE_ROBOTS } from "@/domain/constants";
+import { INDEXABLE_ROBOTS } from "@/domain/indexing";
 import { negotiatedHtmlHeaders } from "@/lib/http/headers";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
@@ -22,13 +22,8 @@ import { escapeMdInline } from "@/domain/markdown";
 import { sampleEmployment } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { graphOf, headTitle, metaContent } from "@/testing/head";
-import {
-  experienceImageAlt,
-  experiencePageIdentity,
-  experiencePageReference,
-  experienceScreenshots,
-  experienceSocialImage,
-} from "@/features/experience/domain/page-identity";
+import { experiencePageIdentity, experiencePageReference } from "@/features/experience/domain/page-identity";
+import { experienceImageAlt, experienceScreenshots, experienceSocialImage } from "@/features/experience/domain/images";
 import { ExperienceList } from "@/features/experience/domain/models";
 import experienceEn from "@/assets/data/en/experience.json";
 

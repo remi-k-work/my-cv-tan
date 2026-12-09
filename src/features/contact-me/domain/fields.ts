@@ -4,8 +4,9 @@ import { Field } from "@lucas-barake/effect-form-react";
 import { msg } from "gt-tanstack-start";
 
 // constants
-import { EMAIL_REGEX } from "@/domain/constants";
 import { EMAIL_MAX_LENGTH, MESSAGE_MAX_LENGTH, NAME_MAX_LENGTH, SUBJECT_MAX_LENGTH } from "./constants";
+
+const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
 export const NameField = Field.makeField(
   "name",

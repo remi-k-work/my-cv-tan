@@ -26,7 +26,7 @@ import type { Experience, ExperienceList } from "@/features/experience/domain/mo
 import type { Twin } from "./document";
 
 // constants
-import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
+import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/pages";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import { CONTACT_EMAIL, HOME_LOCATION, SOCIAL_PROFILES } from "@/domain/site";

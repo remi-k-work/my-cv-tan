@@ -1,9 +1,10 @@
 // services, features, and other libraries
 import { Array, Option, Record, pipe } from "effect";
-import { experienceImageAlt, experienceKeywords, experienceLinks } from "@/features/experience/domain/page-identity";
+import { experienceKeywords, experienceLinks } from "@/features/experience/domain/helpers";
+import { experienceImageAlt } from "@/features/experience/domain/images";
 import { inlineText } from "@/domain/helpers";
 import { escapeMd, escapeMdInline, mdBody, mdBulletList, mdFact, mdHeading, mdLink, mdQuote, mdTitledSection } from "@/domain/markdown";
-import { canonicalSourceLink, EXPERIENCE_TWIN_NAVIGATION, twinIdentity } from "./document";
+import { canonicalSourceLink, twinIdentity } from "./document";
 
 // types
 import type { ExperiencePageIdentity } from "@/features/experience/domain/models";
@@ -11,6 +12,7 @@ import type { Twin } from "./document";
 
 // constants
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
+import { EXPERIENCE_TWIN_NAVIGATION } from "./document";
 
 const twinImageFacts = ({ src, mime, width, height }: ExperiencePageIdentity["screenshot"], title: string) => ({
   image: src,

@@ -3,7 +3,7 @@ import { Array } from "effect";
 import { msg } from "gt-i18n";
 
 // constants
-import { SOCIAL_IMAGE_SIZE } from "./constants";
+export const SOCIAL_IMAGE_SIZE = { width: 1200, height: 630 } as const;
 
 export const SITE_URL = "https://www.remiforge.dev";
 export const HOME_URL = `${SITE_URL}/`;

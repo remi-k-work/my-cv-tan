@@ -1,11 +1,12 @@
 // services, features, and other libraries
 import { Array, HashSet, Number, Option, pipe, Result, String } from "effect";
 import { msg } from "gt-i18n";
+import { inlineText } from "@/domain/helpers";
+import { validatedHref } from "@/domain/urls";
 
 // types
 import type { Translate } from "@/domain/models";
 import type { Experience, ExperienceList } from "./models";
-import type { ExperienceScreenshotVariant } from "./constants";
 
 // constants
 const EXCERPT_SUFFIX = "…";
@@ -49,11 +50,16 @@ export const experienceHeadline = (experience: Pick<Experience, "kind" | "role" 
     : translate(PORTFOLIO_HEADLINE, { role: experience.role });
 };
 
-// Every experience image name stays one trimmed URL segment across page and social-card assets
-const imagePath = (imageName: string, suffix: string) => `/images/${encodeURIComponent(imageName.trim())}-${suffix}`;
+// Normalizes whitespace before deduplicating so HTML JSON-LD keywords and Twin skills stay identical
+export const experienceKeywords = ({ skillsUsed }: Pick<Experience, "skillsUsed">): Array.NonEmptyReadonlyArray<string> =>
+  pipe(skillsUsed, Array.map(inlineText), Array.dedupe);
 
-export const experienceImagePath = (imageName: string, suffix: ExperienceScreenshotVariant) => imagePath(imageName, `${suffix}.webp`);
-export const experienceSocialImagePath = (imageName: string) => imagePath(imageName, "social.jpg");
+// Validates authored external URLs once so HTML, JSON-LD and Twins enforce identical destination safety
+export const experienceLinks = ({ gitHubLink, liveLink, videoLink }: Pick<Experience, "gitHubLink" | "liveLink" | "videoLink">) => ({
+  repository: validatedHref(gitHubLink),
+  live: validatedHref(liveLink),
+  video: validatedHref(videoLink),
+});
 
 // Bounds prose to `maxLength` user-visible characters, preferring the last word boundary so a
 // summary never ends mid-word; shared by meta descriptions, JSON-LD, Twins, and the slider

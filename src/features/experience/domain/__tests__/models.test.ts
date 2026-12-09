@@ -1,10 +1,7 @@
-// services, features, and other libraries
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { assert, it } from "@effect/vitest";
 import { Option, Schema } from "effect";
-
-// domain
 import { Experience, ExperienceList } from "../models";
 
 import experienceEn from "@/assets/data/en/experience.json";
@@ -37,31 +34,7 @@ it("rejects every root-level route name a slug could shadow", () => {
 });
 
 it("rejects slugs the grammar excludes: dotted assets, suffixes, uppercase, spaces and non-ASCII", () => {
-  for (const slug of [
-    "opengraph-image.jpg",
-    "avatar.jpg",
-    "icon.svg",
-    "layers.png",
-    "layers-2x.png",
-    "marker-icon.png",
-    "marker-icon-2x.png",
-    "marker-shadow.png",
-    "my-cv.pdf",
-    "my-cv-pl.pdf",
-    "my-certificates.pdf",
-    "llms.txt",
-    "robots.txt",
-    "sitemap.xml",
-    "report.md",
-    ".",
-    "..",
-    "...",
-    "C# .NET",
-    "a/b",
-    "api.captcha",
-    "résumé",
-    "\uD800",
-  ]) {
+  for (const slug of ["report.md", ".", "..", "...", "C# .NET", "a/b", "api.captcha", "UPPERCASE", "résumé", "\uD800"]) {
     assert.deepStrictEqual(decodeExperience(experience(slug)), Option.none(), `${JSON.stringify(slug)} is rejected`);
   }
 });

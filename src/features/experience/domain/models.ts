@@ -19,8 +19,7 @@ export interface ExperiencePageIdentity extends ExperiencePageReference {
 }
 
 // constants
-import { HOME_PATH } from "@/domain/constants";
-import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
+import { HOME_PATH, STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 
 // The grammar rejects every dotted asset, download, machine document, and the `.md` suffix; only
 // the dotless root names need an explicit reservation

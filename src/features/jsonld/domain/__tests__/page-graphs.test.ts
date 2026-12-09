@@ -20,7 +20,7 @@ import { SITE_LANGUAGES } from "@/domain/language";
 import { siteNodes } from "../structured-data";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
-import { experienceScreenshots } from "@/features/experience/domain/page-identity";
+import { experienceScreenshots } from "@/features/experience/domain/images";
 import type { Experience } from "@/features/experience/domain/models";
 
 await initializeTranslations();

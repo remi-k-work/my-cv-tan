@@ -1,7 +1,7 @@
 // services, features, and other libraries
 import { assert, describe, it } from "@effect/vitest";
 import { Option } from "effect";
-import { experienceFromList, excerpt, experienceImagePath, haveSameExperienceSlugs } from "../helpers";
+import { experienceFromList, experienceKeywords, experienceLinks, excerpt, haveSameExperienceSlugs } from "../helpers";
 
 describe("excerpt", () => {
   it("returns text that already fits untouched", () => {
@@ -51,10 +51,12 @@ describe("haveSameExperienceSlugs", () => {
   });
 });
 
-describe("experienceImagePath", () => {
-  it("encodes the image name as one path segment and appends the requested frame", () => {
-    assert.strictEqual(experienceImagePath("01", "a"), "/images/01-a.webp");
-    assert.strictEqual(experienceImagePath("shot/name?dark#crop", "b"), "/images/shot%2Fname%3Fdark%23crop-b.webp");
+it("experience projections deduplicate normalized skills and validate external links", () => {
+  assert.deepStrictEqual(experienceKeywords({ skillsUsed: ["TypeScript", " TypeScript\n ", "React"] }), ["TypeScript", "React"]);
+  assert.deepStrictEqual(experienceLinks({ gitHubLink: "https://github.com/example/repo", liveLink: "javascript:alert(1)", videoLink: undefined }), {
+    repository: Option.some("https://github.com/example/repo"),
+    live: Option.none(),
+    video: Option.none(),
   });
 });
 

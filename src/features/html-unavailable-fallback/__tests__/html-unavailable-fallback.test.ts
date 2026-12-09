@@ -1,7 +1,4 @@
-// tanstack
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, HeadContent, RouterContextProvider } from "@tanstack/react-router";
-
-// services, features, and other libraries
 import { assert, it } from "@effect/vitest";
 import { Layer, ManagedRuntime } from "effect";
 import { createElement } from "react";
@@ -12,7 +9,8 @@ import { Data } from "@/features/data/services/data";
 import { HtmlUnavailableFallback } from "@/features/html-unavailable-fallback/services/html-unavailable-fallback";
 import { loadEducation } from "@/loaders/pages";
 import { runServerPageLoader } from "@/loaders/pages.server";
-import { EDUCATION_PATH, NOINDEX_FOLLOW } from "@/domain/constants";
+import { EDUCATION_PATH } from "@/domain/pages";
+import { NOINDEX_FOLLOW } from "@/domain/indexing";
 import { BRANDED_TITLE, UNAVAILABLE_COPY } from "@/domain/site";
 import { absoluteUrl } from "@/domain/urls";
 import { unavailableData } from "@/testing/data";
@@ -41,7 +39,6 @@ it("a required-data failure produces the complete unavailable HTML fallback", as
       history: createMemoryHistory({ initialEntries: [EDUCATION_PATH] }),
     });
 
-    // The real loader raises RequiredDataError, marks this request, and leaves an error match whose real heads are projected
     await router.load();
     const markup = renderToStaticMarkup(createElement(RouterContextProvider, { router } as never, createElement(HeadContent)));
 

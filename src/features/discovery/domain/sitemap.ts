@@ -1,7 +1,7 @@
 // services, features, and other libraries
 import { Array, pipe } from "effect";
 import { isCrawlablePath } from "./crawl-policy";
-import { experienceScreenshots } from "@/features/experience/domain/page-identity";
+import { experienceScreenshots } from "@/features/experience/domain/images";
 import { absoluteUrl, experiencePath } from "@/domain/urls";
 
 // types

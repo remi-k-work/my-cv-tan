@@ -2,7 +2,7 @@
 import type { SiteLanguage } from "@/domain/language";
 
 // constants
-import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/constants";
+import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { AI_INDEX_LINK_HEADER } from "@/domain/links";
 
 export const BASE_HEADERS = { "X-Content-Type-Options": "nosniff" } as const;

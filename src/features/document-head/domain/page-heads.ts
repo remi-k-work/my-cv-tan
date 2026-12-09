@@ -3,7 +3,8 @@ import { Array, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { canonicalLink, twinLink } from "@/domain/links";
 import { staticPage } from "@/domain/pages";
-import { experienceImageAlt, experiencePageIdentity, experienceSocialImage } from "@/features/experience/domain/page-identity";
+import { experiencePageIdentity } from "@/features/experience/domain/page-identity";
+import { experienceImageAlt, experienceSocialImage } from "@/features/experience/domain/images";
 import { contactGraph, educationGraph, experienceGraph, homeGraph } from "@/features/jsonld/domain/page-graphs";
 import { siteNodes, structuredDataGraph } from "@/features/jsonld/domain/structured-data";
 
@@ -33,7 +34,8 @@ interface PageHeadInput {
 }
 
 // constants
-import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH, INDEXABLE_ROBOTS } from "@/domain/constants";
+import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/pages";
+import { INDEXABLE_ROBOTS } from "@/domain/indexing";
 import { SITE_LANGUAGES } from "@/domain/language";
 import { BRANDED_TITLE, GLOBAL_SOCIAL_IMAGE, SITE_NAME } from "@/domain/site";
 
@@ -100,10 +102,10 @@ const staticPageHead = (localizer: Localizer, path: StaticPagePath, graph: (copy
   });
 };
 
-export const homeHead = (input: Localizer & { readonly experienceList: ExperienceList }): PageHead =>
+export const homeHead = (input: Localized<{ readonly experienceList: ExperienceList }>): PageHead =>
   staticPageHead(input, HOME_PATH, (copy) => homeGraph({ ...copy, experienceList: input.experienceList }));
 
-export const educationHead = (input: Localizer & { readonly educationList: EducationList }): PageHead =>
+export const educationHead = (input: Localized<{ readonly educationList: EducationList }>): PageHead =>
   staticPageHead(input, EDUCATION_PATH, (copy) => educationGraph({ ...copy, educationList: input.educationList }));
 
 export const contactHead = (input: Localizer): PageHead => staticPageHead(input, CONTACT_PATH, contactGraph);

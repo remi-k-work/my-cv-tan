@@ -37,7 +37,7 @@ export interface RouteHeadSpec<TData> {
 // constants
 import { AI_INDEX_LINK, ME_LINKS, SITEMAP_LINK } from "@/domain/links";
 import { AVATAR, BRANDED_TITLE, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, SITE_NAME, UNAVAILABLE_COPY } from "@/domain/site";
-import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/constants";
+import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { FALLBACK_LANGUAGE } from "@/domain/language";
 
 const decodeRootLoaderData = Schema.decodeUnknownOption(Schema.Struct({ language: SiteLanguage }));

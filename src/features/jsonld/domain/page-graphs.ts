@@ -1,8 +1,9 @@
 // services, features, and other libraries
 import { Array, Option, Predicate, Result, pipe } from "effect";
 import { msg } from "gt-i18n";
-import { partitionExperiences } from "@/features/experience/domain/helpers";
-import { experienceImageAlt, experiencePageReference, experienceKeywords, experienceLinks } from "@/features/experience/domain/page-identity";
+import { experienceKeywords, experienceLinks, partitionExperiences } from "@/features/experience/domain/helpers";
+import { experiencePageReference } from "@/features/experience/domain/page-identity";
+import { experienceImageAlt } from "@/features/experience/domain/images";
 import { inlineText } from "@/domain/helpers";
 import { imageObject } from "./structured-data";
 
@@ -27,8 +28,7 @@ interface PageGraphInput extends PageGraphIdentity {
 // constants
 import { CONTACT_EMAIL, EXPERIENCE_LIST_ID, HOME_URL, PERSON_ID, PORTFOLIO_LIST_ID, WEBSITE_ID } from "@/domain/site";
 import { SITE_LANGUAGES } from "@/domain/language";
-import { HOME_PATH } from "@/domain/constants";
-import { STATIC_PAGES } from "@/domain/pages";
+import { HOME_PATH, STATIC_PAGES } from "@/domain/pages";
 
 const breadcrumb = (translate: Translate, url: string, name: string): JsonLdNode => ({
   "@type": "BreadcrumbList",

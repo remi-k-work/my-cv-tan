@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { BRANDED_TITLE, GLOBAL_SOCIAL_IMAGE, HOME_TITLE, HOME_URL, SITE_DESCRIPTION, SITE_NAME } from "@/domain/site";
-import { INDEXABLE_ROBOTS } from "@/domain/constants";
+import { INDEXABLE_ROBOTS } from "@/domain/indexing";
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import { headTitle } from "@/testing/head";
 import { samplePortfolio } from "@/testing/fixtures";

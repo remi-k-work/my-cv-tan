@@ -28,7 +28,7 @@ export type MachineDocument =
     };
 
 // constants
-import { INDEXABLE_ROBOTS } from "@/domain/constants";
+import { INDEXABLE_ROBOTS } from "@/domain/indexing";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { AI_INDEX_LINK, AI_INDEX_LINK_HEADER } from "@/domain/links";
 import { BASE_HEADERS, CACHEABLE_HEADERS, NOINDEX_HEADERS, UNAVAILABLE_HEADERS } from "./headers";
