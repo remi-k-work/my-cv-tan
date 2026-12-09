@@ -3,8 +3,6 @@ import { Array, pipe } from "effect";
 import { isCrawlablePath } from "./crawl-policy";
 import { experienceScreenshots } from "@/features/experience/domain/images";
 import { experiencePageAddress } from "@/features/experience/domain/page-identity";
-import { absoluteUrl } from "@/domain/urls";
-import { staticPageAddress } from "@/domain/pages";
 
 // types
 import type { PageAddress } from "@/domain/page-addresses";
@@ -17,8 +15,7 @@ interface SitemapEntry {
 }
 
 // constants
-import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
-import { STATIC_PAGE_PATHS } from "@/domain/pages";
+import { DISCOVERY_ENTRIES } from "./discovery-entries";
 
 const XML_ENTITIES: Readonly<Record<string, string>> = {
   "&": "&amp;",
@@ -40,10 +37,7 @@ const sitemapEntry = ({ path, canonical }: Pick<PageAddress<string>, "path" | "c
   loc: canonical,
   images,
 });
-const FIXED_SITEMAP_ENTRIES = [
-  ...Array.map(STATIC_PAGE_PATHS, (path) => sitemapEntry(staticPageAddress(path))),
-  ...Array.map(DOWNLOADABLE_DOCUMENTS, ({ path }) => sitemapEntry({ path, canonical: absoluteUrl(path) })),
-];
+const FIXED_SITEMAP_ENTRIES = Array.map(DISCOVERY_ENTRIES, ({ path, canonical }) => sitemapEntry({ path, canonical }));
 
 // Shares the path codec and Image facts with HTML and Twins without translating unused titles
 export const buildSitemapXml = (experiences: ExperienceList) => {

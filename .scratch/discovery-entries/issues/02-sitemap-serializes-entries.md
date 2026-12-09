@@ -4,10 +4,10 @@
 
 **Blocked by:** 01
 
-**Status:** pending
+**Status:** implemented
 
-- [ ] `FIXED_SITEMAP_ENTRIES` maps `DISCOVERY_ENTRIES` to the internal `SitemapEntry` (`path`, `loc: canonical`, no images).
-- [ ] Experience entries and their images, the crawl-policy filter, and dedupe are unchanged; `SitemapEntry` stays internal to `sitemap.ts`.
-- [ ] The sitemap no longer imports `STATIC_PAGE_PATHS`, `staticPageAddress`, `DOWNLOADABLE_DOCUMENTS`, or `absoluteUrl` for the fixed list; unused imports are removed.
-- [ ] `sitemap.test.ts` and the cross-surface identity suite pass with their published expectations unchanged, including entry order and dedupe against Static pages.
-- [ ] `npm test -- --run`, `npm run type-check`, and `npm run lint` pass.
+- [x] `FIXED_SITEMAP_ENTRIES` maps `DISCOVERY_ENTRIES` to the internal `SitemapEntry` (`path`, `loc: canonical`, no images).
+- [x] Experience entries and their images, the crawl-policy filter, and dedupe are unchanged; `SitemapEntry` stays internal to `sitemap.ts`.
+- [x] The sitemap no longer imports `STATIC_PAGE_PATHS`, `staticPageAddress`, `DOWNLOADABLE_DOCUMENTS`, or `absoluteUrl` for the fixed list; unused imports are removed.
+- [x] `sitemap.test.ts` and the cross-surface identity suite pass with their published expectations unchanged, including entry order and dedupe against Static pages.
+- [x] `npm test -- --run`, `npm run type-check`, and `npm run lint` pass.
