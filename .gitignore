@@ -1,9 +1,6 @@
 /.repos
 /_scratchpad
 .env
-loop.ps1
-loop-codex.ps1
-opencode.json
 
 # dependencies
 /node_modules
