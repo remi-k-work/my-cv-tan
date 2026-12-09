@@ -1,6 +1,6 @@
 # Page address seam for canonical and Twin facts
 
-Status: ready-for-agent
+Status: implemented
 Date: 2026-12-09
 Scope: Introduce a language-invariant **Page address** projection and make **Page head**, the Twins, sitemap, **AI index**, the **Unavailable fallback**, and the cross-surface contract consume it. Published URLs, copy, statuses, headers, and **Machine document** bodies stay unchanged.
 
