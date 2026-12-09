@@ -9,6 +9,7 @@ import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "@/features/
 import { buildExperienceTwin } from "@/features/twins/domain/experience";
 import { twinDocument } from "@/features/twins/domain/document";
 import { machineDocumentResponse, recoverUnavailableDocument } from "@/lib/http/machine-documents";
+import { staticPageAddress } from "@/domain/pages";
 
 // types
 import type { PageAddress } from "@/domain/page-addresses";
@@ -17,7 +18,7 @@ import type { RequiredDataError } from "@/domain/errors";
 import type { Twin } from "@/features/twins/domain/document";
 
 // constants
-import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH, staticPageAddress } from "@/domain/pages";
+import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/pages";
 import { NOT_FOUND_TWIN, UNAVAILABLE_TWIN_BODY } from "@/features/twins/domain/document";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";

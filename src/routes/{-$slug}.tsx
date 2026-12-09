@@ -9,6 +9,7 @@ import { runRouteHead } from "@/features/document-head/run-head";
 import { experienceHead, homeHead } from "@/features/document-head/domain/page-heads";
 import { experiencePageAddress } from "@/features/experience/domain/page-identity";
 import { experienceHeadline, partitionExperiences } from "@/features/experience/domain/helpers";
+import { staticPageAddress } from "@/domain/pages";
 
 // components
 import { PageTitle } from "@/ui/page-title";
@@ -23,7 +24,7 @@ import type { PageHighlights } from "@/features/data/domain/page-highlights";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 
 // constants
-import { HOME_PATH, STATIC_PAGES, staticPageAddress } from "@/domain/pages";
+import { HOME_PATH, STATIC_PAGES } from "@/domain/pages";
 
 export const Route = createFileRoute("/{-$slug}")({
   notFoundComponent: NotFoundPage,

@@ -4,6 +4,7 @@ import { isCrawlablePath } from "./crawl-policy";
 import { experienceScreenshots } from "@/features/experience/domain/images";
 import { experiencePageAddress } from "@/features/experience/domain/page-identity";
 import { absoluteUrl } from "@/domain/urls";
+import { staticPageAddress } from "@/domain/pages";
 
 // types
 import type { PageAddress } from "@/domain/page-addresses";
@@ -17,7 +18,7 @@ interface SitemapEntry {
 
 // constants
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
-import { STATIC_PAGE_PATHS, staticPageAddress } from "@/domain/pages";
+import { STATIC_PAGE_PATHS } from "@/domain/pages";
 
 const XML_ENTITIES: Readonly<Record<string, string>> = {
   "&": "&amp;",

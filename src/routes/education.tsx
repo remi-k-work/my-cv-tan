@@ -6,6 +6,7 @@ import { useMessages } from "gt-tanstack-start";
 import { loaderEducation } from "@/loaders/pages";
 import { runRouteHead } from "@/features/document-head/run-head";
 import { educationHead } from "@/features/document-head/domain/page-heads";
+import { staticPageAddress } from "@/domain/pages";
 
 // components
 import { Certificates } from "@/features/education/ui/certificates";
@@ -15,7 +16,7 @@ import { PagePanel } from "@/ui/page-panel";
 import { PageTitle } from "@/ui/page-title";
 
 // constants
-import { EDUCATION_PATH, STATIC_PAGES, staticPageAddress } from "@/domain/pages";
+import { EDUCATION_PATH, STATIC_PAGES } from "@/domain/pages";
 
 export const Route = createFileRoute("/education")({
   loader: ({ abortController }) => loaderEducation(abortController.signal),

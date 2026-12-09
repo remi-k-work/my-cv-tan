@@ -6,6 +6,7 @@ import { useMessages } from "gt-tanstack-start";
 import { loaderContact } from "@/loaders/pages";
 import { runRouteHead } from "@/features/document-head/run-head";
 import { contactHead } from "@/features/document-head/domain/page-heads";
+import { staticPageAddress } from "@/domain/pages";
 
 // components
 import { ContactForm } from "@/features/contact-me/ui/contact-form";
@@ -15,7 +16,7 @@ import { PagePanel } from "@/ui/page-panel";
 import { PageTitle } from "@/ui/page-title";
 
 // constants
-import { CONTACT_PATH, STATIC_PAGES, staticPageAddress } from "@/domain/pages";
+import { CONTACT_PATH, STATIC_PAGES } from "@/domain/pages";
 
 export const Route = createFileRoute("/contact")({
   loader: ({ abortController }) => loaderContact(abortController.signal),

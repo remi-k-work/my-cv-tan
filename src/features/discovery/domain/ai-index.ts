@@ -15,6 +15,7 @@ import {
   mdQuote,
   mdTitledSection,
 } from "@/domain/markdown";
+import { staticPageAddress } from "@/domain/pages";
 
 // types
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
@@ -22,7 +23,7 @@ import type { Experience, ExperienceList } from "@/features/experience/domain/mo
 // constants
 import { CONTENT_SIGNAL } from "./crawl-policy";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
-import { STATIC_PAGES, STATIC_PAGE_PATHS, staticPageAddress } from "@/domain/pages";
+import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { AI_INDEX } from "@/domain/links";
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import {

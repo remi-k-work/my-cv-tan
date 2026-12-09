@@ -1,6 +1,7 @@
 // services, features, and other libraries
 import { Array, Record, pipe } from "effect";
 import { escapeMd, mdBody, mdBulletList, mdDocument, mdHeading, mdLink, mdTitledSection, escapeMdInline } from "@/domain/markdown";
+import { staticPageAddress } from "@/domain/pages";
 
 // types
 import type { PageIdentity } from "@/domain/models";
@@ -12,7 +13,7 @@ export interface Twin {
 }
 
 // constants
-import { STATIC_PAGES, STATIC_PAGE_PATHS, staticPageAddress } from "@/domain/pages";
+import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { AI_INDEX } from "@/domain/links";
 import { BRANDED_TITLE, NOT_FOUND_COPY, SITE_NAME } from "@/domain/site";
