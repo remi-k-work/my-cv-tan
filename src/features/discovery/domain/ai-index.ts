@@ -2,28 +2,15 @@
 import { Array, Record, pipe } from "effect";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
 import { experienceListing } from "@/features/experience/domain/page-identity";
-import {
-  escapeMd,
-  mdBulletList,
-  mdDocument,
-  mdDownloadLinks,
-  mdFact,
-  mdHeading,
-  mdLink,
-  mdLinkedEntry,
-  mdProfileLinks,
-  mdQuote,
-  mdTitledSection,
-} from "@/domain/markdown";
-import { staticPageAddress } from "@/domain/pages";
+import { escapeMd, mdBulletList, mdDocument, mdFact, mdHeading, mdLink, mdLinkedEntry, mdProfileLinks, mdQuote, mdTitledSection } from "@/domain/markdown";
 
 // types
+import type { DiscoveryEntry } from "./discovery-entries";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 
 // constants
 import { CONTENT_SIGNAL } from "./crawl-policy";
-import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
-import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
+import { DISCOVERY_ENTRIES } from "./discovery-entries";
 import { AI_INDEX } from "@/domain/links";
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import {
@@ -87,20 +74,14 @@ const experienceIndexSection = (title: string, experiences: ExperienceList) =>
     onNonEmpty: (entries) => mdTitledSection(title, mdBulletList(Array.map(entries, aiIndexListing))),
   });
 
+const pageEntries = Array.filter(DISCOVERY_ENTRIES, (entry): entry is Extract<DiscoveryEntry, { readonly kind: "page" }> => entry.kind === "page");
+const documentEntries = Array.filter(DISCOVERY_ENTRIES, (entry): entry is Extract<DiscoveryEntry, { readonly kind: "document" }> => entry.kind === "document");
+
 const PAGES_SECTION = mdTitledSection(
   "Pages",
-  mdBulletList(
-    Array.map(STATIC_PAGE_PATHS, (path) => {
-      const { canonical, twinUrl } = staticPageAddress(path);
-      const { label, indexSummary } = STATIC_PAGES[path];
-      return aiIndexEntry(translate(label), canonical, twinUrl, indexSummary);
-    })
-  )
+  mdBulletList(Array.map(pageEntries, ({ label, canonical, twinUrl, summary }) => aiIndexEntry(label, canonical, twinUrl, summary)))
 );
-const OPTIONAL_SECTION = mdTitledSection(
-  "Optional",
-  mdDownloadLinks(Array.map(DOWNLOADABLE_DOCUMENTS, ({ label, path }) => ({ label: translate(label), path })))
-);
+const OPTIONAL_SECTION = mdTitledSection("Optional", mdBulletList(Array.map(documentEntries, ({ label, canonical }) => mdLink(label, canonical))));
 
 // Builds the concise AI index published at llms.txt
 export const buildAiIndex = (experienceList: ExperienceList) => {
