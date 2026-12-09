@@ -1,27 +1,23 @@
 // services, features, and other libraries
 import { Context, Effect, Layer, Option, pipe } from "effect";
-import { absoluteUrl, experienceTwinPath, slugFromTwinUrl } from "@/domain/urls";
+import { slugFromTwinUrl } from "@/domain/urls";
 import { Data } from "@/features/data/services/data";
 import { requireData } from "@/features/data/domain/required";
 import { experienceFromList } from "@/features/experience/domain/helpers";
-import { experiencePageIdentity } from "@/features/experience/domain/page-identity";
+import { experiencePageAddress, experiencePageIdentity } from "@/features/experience/domain/page-identity";
 import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "@/features/twins/domain/static";
 import { buildExperienceTwin } from "@/features/twins/domain/experience";
 import { twinDocument } from "@/features/twins/domain/document";
 import { machineDocumentResponse, recoverUnavailableDocument } from "@/lib/http/machine-documents";
 
 // types
+import type { PageAddress } from "@/domain/page-addresses";
 import type { StaticPagePath } from "@/domain/pages";
 import type { RequiredDataError } from "@/domain/errors";
 import type { Twin } from "@/features/twins/domain/document";
 
-interface TwinDocument {
-  readonly twin: Twin;
-  readonly canonical: string;
-}
-
 // constants
-import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH, STATIC_PAGES } from "@/domain/pages";
+import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH, staticPageAddress } from "@/domain/pages";
 import { NOT_FOUND_TWIN, UNAVAILABLE_TWIN_BODY } from "@/features/twins/domain/document";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
@@ -37,14 +33,14 @@ const notFoundResponse = (contentLocation?: string) =>
   });
 
 // The one Twin lifecycle: Some publishes the document, None is a 404, RequiredDataError is a 503
-const serveTwin = (twinPath: string, document: Effect.Effect<Option.Option<TwinDocument>, RequiredDataError>): Effect.Effect<Response> => {
-  const contentLocation = absoluteUrl(twinPath);
+const serveTwin = (address: PageAddress, document: Effect.Effect<Option.Option<Twin>, RequiredDataError>): Effect.Effect<Response> => {
+  const contentLocation = address.twinUrl;
 
   return document.pipe(
     Effect.map(
       Option.match({
         onNone: () => notFoundResponse(contentLocation),
-        onSome: ({ twin, canonical }) => machineDocumentResponse({ kind: "twin", outcome: "ok", body: twinDocument(twin), canonical, contentLocation }),
+        onSome: (twin) => machineDocumentResponse({ kind: "twin", outcome: "ok", body: twinDocument(twin), canonical: address.canonical, contentLocation }),
       })
     ),
     recoverUnavailableDocument(contentLocation, () =>
@@ -63,8 +59,8 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
 
     const staticTwin = (path: StaticPagePath, twin: Effect.Effect<Twin, RequiredDataError>): Effect.Effect<Response> =>
       serveTwin(
-        STATIC_PAGES[path].twinPath,
-        Effect.map(twin, (value) => Option.some({ twin: value, canonical: absoluteUrl(path) }))
+        staticPageAddress(path),
+        Effect.map(twin, (value) => Option.some(value))
       ).pipe(Effect.withSpan("TwinDocuments.staticPage", { attributes: { path } }));
 
     const home = staticTwin(HOME_PATH, Effect.map(sourceExperiences, buildHomeTwin));
@@ -80,7 +76,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
       }
 
       const identity = experiencePageIdentity(item.value, SOURCE_LOCALIZER);
-      return Option.some({ twin: buildExperienceTwin(identity), canonical: identity.canonical });
+      return Option.some(buildExperienceTwin(identity));
     });
 
     const experience = (request: Request): Effect.Effect<Response> =>
@@ -88,7 +84,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
         slugFromTwinUrl(request.url),
         Option.match({
           onNone: () => Effect.succeed(notFoundResponse()),
-          onSome: (slug) => serveTwin(experienceTwinPath(slug), experienceTwin(slug)),
+          onSome: (slug) => serveTwin(experiencePageAddress(slug), experienceTwin(slug)),
         }),
         Effect.withSpan("TwinDocuments.experience")
       );
