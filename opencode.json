@@ -17,13 +17,13 @@
         "providerID": "nvidia",
         "model": "nvidia/nemotron-3-ultra-550b-a55b"
       }
+    },
+    "general": {
+      "model": {
+        "providerID": "nvidia",
+        "model": "stepfun-ai/step-5-preview"
+      }
     }
-    // "general": {
-    //   "model": {
-    //     "providerID": "nvidia",
-    //     "model": "stepfun-ai/step-5-preview"
-    //   }
-    // }
   },
   "permissions": [
     {
