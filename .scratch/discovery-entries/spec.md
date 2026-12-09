@@ -118,6 +118,6 @@ A good test asserts external behavior through the seam callers cross. For this c
 
 - The projection is English-only because both **Discovery documents** are. A future localized discovery document would need a different projection, not a `Localizer` on this one.
 
-- The sitemap ignores labels, so a single projection carrying them does not translate anything at sitemap call time; the English labels are resolved once at module load, exactly as the **AI index** resolves its sections today.
+- The sitemap ignores labels, so a single projection carrying them does not translate anything at sitemap call time; the English labels are resolved once at module load, exactly as the **AI index** resolves its sections today. This keeps ADR-0007's "sitemap stays localizer-free" consequence: the sitemap interface still takes no `Localizer`.
 
 - Revisit if a third **Discovery document** appears, if a **Twin** needs the same fixed list, or if a fixed listed thing gains a fact only one document needs.

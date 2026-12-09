@@ -31,12 +31,12 @@ const escapeXml = (value: string) => value.replace(/[&<>"']/g, (character) => XM
 // Google supports image:loc; image:title and the other descriptive tags are deprecated
 const imageElements = (src: string) => ["  <image:image>", `    <image:loc>${escapeXml(src)}</image:loc>`, "  </image:image>"];
 
-// Page families own their address facts; Downloadable documents have no Twin, so they pair their own path and URL
 const sitemapEntry = ({ path, canonical }: Pick<PageAddress<string>, "path" | "canonical">, images: ReadonlyArray<string> = []): SitemapEntry => ({
   path,
   loc: canonical,
   images,
 });
+// Fixed entries come from the Discovery entry projection; experience entries carry their own screenshots
 const FIXED_SITEMAP_ENTRIES = Array.map(DISCOVERY_ENTRIES, ({ path, canonical }) => sitemapEntry({ path, canonical }));
 
 // Shares the path codec and Image facts with HTML and Twins without translating unused titles
