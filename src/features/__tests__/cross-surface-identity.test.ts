@@ -24,8 +24,8 @@ import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/
 import { graphOf, headTitle, metaContent } from "@/testing/head";
 import {
   experienceImageAlt,
-  experiencePageReference,
   experiencePageIdentity,
+  experiencePageReference,
   experienceScreenshots,
   experienceSocialImage,
 } from "@/features/experience/domain/page-identity";
@@ -67,6 +67,9 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   assert.strictEqual(primaryImage?.url, identity.screenshot.src);
   assert.strictEqual(primaryImage?.caption, experienceImageAlt(identity.title, testTranslate(language)));
   assert.strictEqual(metaContent(head, "property", "og:image"), experienceSocialImage(sampleEmployment.imageName).src);
+  assert.strictEqual(metaContent(head, "property", "og:image:alt"), experienceImageAlt(identity.title, testTranslate(language)));
+  assert.strictEqual(metaContent(head, "name", "twitter:image"), experienceSocialImage(sampleEmployment.imageName).src);
+  assert.strictEqual(metaContent(head, "name", "twitter:image:alt"), experienceImageAlt(identity.title, testTranslate(language)));
   assert.include(twin, `image: ${JSON.stringify(source.screenshot.src)}`);
   assert.include(twin, `image_alt: ${JSON.stringify(experienceImageAlt(source.title, SOURCE_LOCALIZER.translate))}`);
   assert.include(twin, `repository: "https://github.com/example/repo"`);

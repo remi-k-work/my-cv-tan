@@ -4,7 +4,7 @@ import { Route as SitemapXmlRoute } from "@/routes/sitemap[.]xml";
 import { Route as LlmsTxtRoute } from "@/routes/llms[.]txt";
 import { machineDocumentRouteHandler } from "@/testing/machine-document-route";
 import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
-import { CONTENT_SIGNAL } from "@/features/discovery/domain/constants";
+import { CONTENT_SIGNAL } from "@/features/discovery/domain/crawl-policy";
 import { HOME_URL } from "@/domain/site";
 
 const robotsTxtHandler = machineDocumentRouteHandler(RobotsTxtRoute);
@@ -38,7 +38,8 @@ it("cacheable documents emit strong ETags and answer conditional requests withou
   const initial = await robotsTxtHandler({ request: new Request(ROBOTS_URL) });
   const etag = initial.headers.get("ETag");
 
-  assert.match(etag ?? "", /^"[a-f0-9]{64}"$/);
+  if (etag === null) throw new Error("A cacheable document must publish an ETag");
+  assert.match(etag, /^"[a-f0-9]{64}"$/);
 
   const revalidated = await robotsTxtHandler({ request: new Request(ROBOTS_URL, { headers: { "If-None-Match": `"outdated", W/${etag}` } }) });
   assert.strictEqual(revalidated.status, 304);

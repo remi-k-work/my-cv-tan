@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 
 // types
-import type { PageHead } from "@/features/document-head/domain/models";
+import type { PageHead } from "@/features/document-head/domain/route-head";
 
 const StructuredDataDocument = Schema.Struct({
   "@context": Schema.String,
@@ -24,6 +24,3 @@ export const graphOf = (head: PageHead) => {
   const document = head.meta.find((tag) => "script:ld+json" in tag)?.["script:ld+json"];
   return decodeStructuredDataDocument(document)["@graph"];
 };
-
-export const nodeOf = (graph: ReadonlyArray<Record<string, unknown>>, type: string, idFragment?: string) =>
-  graph.find((node) => node["@type"] === type && (idFragment === undefined || String(node["@id"]).endsWith(idFragment)));

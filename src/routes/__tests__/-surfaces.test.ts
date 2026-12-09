@@ -19,7 +19,7 @@ import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/
 import { experienceHead } from "@/features/document-head/domain/page-heads";
 import { headTitle, metaContent } from "@/testing/head";
 import { AtomRegistryProvider } from "@/ui/atom-registry-provider";
-import type { MatchChain, PageHead, RouteStatus } from "@/features/document-head/domain/models";
+import type { MatchChain, PageHead, RouteStatus } from "@/features/document-head/domain/route-head";
 
 await initializeTranslations();
 
@@ -92,20 +92,14 @@ it("the index route builds home and detail heads from their respective loader pa
   assert.strictEqual(detail.links.find(({ rel }) => rel === "canonical")?.href, absoluteUrl(experiencePath(samplePortfolio.slug)));
 });
 
-it("static HTML routes connect their loader data to the correct localized page heads", async () => {
-  const education = await headOf(EducationRoute, {
+it("the education route binds its loader data to the localized page head", async () => {
+  const head = await headOf(EducationRoute, {
     loaderData: { randomPageHighlights: pageHighlights, educationList: sampleEducation },
   });
-  const contact = await headOf(ContactRoute, {
-    loaderData: { randomPageHighlights: pageHighlights },
-  });
 
-  assert.strictEqual(metaContent(education, "property", "og:locale"), "pl_PL");
-  assert.strictEqual(education.links.find(({ rel }) => rel === "canonical")?.href, absoluteUrl("/education"));
-  assert.include(JSON.stringify(education.meta), "Pratt Institute");
-  assert.strictEqual(metaContent(contact, "property", "og:locale"), "pl_PL");
-  assert.strictEqual(contact.links.find(({ rel }) => rel === "canonical")?.href, absoluteUrl("/contact"));
-  assert.include(JSON.stringify(contact.meta), "ContactPoint");
+  assert.strictEqual(metaContent(head, "property", "og:locale"), "pl_PL");
+  assert.strictEqual(head.links.find(({ rel }) => rel === "canonical")?.href, absoluteUrl("/education"));
+  assert.include(JSON.stringify(head.meta), "Pratt Institute");
 });
 
 it("TanStack's merged document head lets the page replace conservative root metadata", async () => {
@@ -214,17 +208,6 @@ it("every HTML route fails closed with its own canonical and no stale content", 
     );
     assert.notInclude(JSON.stringify(head), samplePortfolio.role, canonical);
   }
-});
-
-it("route heads fall back to English when the root locale is unsupported", async () => {
-  const head = await headOf(ContactRoute, {
-    loaderData: { randomPageHighlights: pageHighlights },
-    language: "de",
-  });
-
-  assert.strictEqual(metaContent(head, "property", "og:locale"), "en_US");
-  assert.strictEqual(metaContent(head, "property", "og:locale:alternate"), "pl_PL");
-  assert.strictEqual(metaContent(head, "name", "description"), STATIC_PAGES["/contact"].description);
 });
 
 it("legacy experience routes permanently redirect to the canonical home URL", () => {

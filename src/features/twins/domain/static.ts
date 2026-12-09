@@ -20,10 +20,9 @@ import {
 import { canonicalSourceLink, staticTwinNavigation, twinIdentity } from "./document";
 
 // types
-import type { StaticPagePath } from "@/domain/models";
+import type { StaticPagePath, StaticPageProjection } from "@/domain/pages";
 import type { EducationList } from "@/features/education/domain/models";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
-import type { StaticPageProjection } from "@/domain/pages";
 import type { Twin } from "./document";
 
 // constants

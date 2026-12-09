@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Option, Predicate, pipe } from "effect";
+import { Array, Option, Predicate, Result, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
 import { experienceImageAlt, experiencePageReference, experienceKeywords, experienceLinks } from "@/features/experience/domain/page-identity";
@@ -10,7 +10,7 @@ import { imageObject } from "./structured-data";
 import type { Localized, PageIdentity, Localizer, Translate } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
 import type { ExperienceList, ExperiencePageIdentity } from "@/features/experience/domain/models";
-import type { JsonLdNode, JsonLdNodes } from "./models";
+import type { JsonLdNode, JsonLdNodes } from "./structured-data";
 
 type PageNodeType = "WebPage" | "ContactPage" | "CollectionPage" | "ProfilePage";
 type PageGraphIdentity = Localized<Pick<PageIdentity, "title" | "description" | "canonical">>;
@@ -83,29 +83,28 @@ const experienceCollections = ({
   readonly localizer: Localizer;
 }): JsonLdNodes => {
   const { translate } = localizer;
-  const collection = (id: string, name: string, experiences: ExperienceList) =>
-    Array.match(experiences, {
-      onEmpty: () => Option.none(),
-      onNonEmpty: (entries) =>
-        Option.some({
-          "@type": "Collection",
-          "@id": id,
-          name,
-          inLanguage: localizer.language,
-          hasPart: Array.map(entries, (experience) => {
-            const { canonical, title } = experiencePageReference(experience, localizer);
-            return { "@type": "WebPage", "@id": canonical, url: canonical, name: title };
-          }),
-        }),
-    });
 
   return pipe(
     [
       [EXPERIENCE_LIST_ID, translate(msg("Experience")), employment],
       [PORTFOLIO_LIST_ID, translate(msg("Portfolio Projects")), projects],
     ] as const,
-    Array.map(([id, name, experiences]) => collection(id, name, experiences)),
-    Array.getSomes
+    Array.filterMap(([id, name, experiences]) =>
+      Array.match(experiences, {
+        onEmpty: () => Result.failVoid,
+        onNonEmpty: (entries) =>
+          Result.succeed({
+            "@type": "Collection",
+            "@id": id,
+            name,
+            inLanguage: localizer.language,
+            hasPart: Array.map(entries, (experience) => {
+              const { canonical, title } = experiencePageReference(experience, localizer);
+              return { "@type": "WebPage", "@id": canonical, url: canonical, name: title };
+            }),
+          }),
+      })
+    )
   );
 };
 

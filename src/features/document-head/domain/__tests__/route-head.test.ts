@@ -2,8 +2,7 @@ import { assert, it } from "@effect/vitest";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/constants";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { headTitle, metaContent } from "@/testing/head";
-import { rootHead, routeHead } from "../route-head";
-import { headLanguage, headRobots } from "../route-state";
+import { headLanguage, headRobots, rootHead, routeHead } from "../route-head";
 import { BRANDED_TITLE, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, UNAVAILABLE_COPY } from "@/domain/site";
 
 await initializeTranslations();

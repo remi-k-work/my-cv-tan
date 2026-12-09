@@ -10,7 +10,7 @@ import { DocumentHead } from "./services/document-head";
 // types
 import type { Effect } from "effect";
 import type { AnyRouteMatch } from "@tanstack/react-router";
-import type { MatchChain, PageHead, RouteHeadSpec } from "./domain/models";
+import type { MatchChain, PageHead, RouteHeadSpec } from "./domain/route-head";
 
 type UseDocumentHead = (head: DocumentHead["Service"]) => Effect.Effect<PageHead>;
 type TanStackHead = { readonly meta?: AnyRouteMatch["meta"]; readonly links?: AnyRouteMatch["links"] };

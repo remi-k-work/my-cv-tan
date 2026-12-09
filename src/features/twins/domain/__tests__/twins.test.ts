@@ -10,7 +10,7 @@ import { CONTACT_EMAIL } from "@/domain/site";
 import { sampleEmployment } from "@/testing/fixtures";
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import type { ExperienceList } from "@/features/experience/domain/models";
-import type { StaticPagePath } from "@/domain/models";
+import type { StaticPagePath } from "@/domain/pages";
 import type { Twin } from "../document";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/constants";
 

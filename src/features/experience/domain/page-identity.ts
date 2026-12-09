@@ -22,8 +22,6 @@ const screenshotFacts = (imageName: string, suffix: (typeof EXPERIENCE_SCREENSHO
   height: SCREENSHOT_HEIGHT,
 });
 
-const experienceScreenshot = (imageName: string): ImageFacts => screenshotFacts(imageName, "a");
-
 export const experienceScreenshots = (imageName: string): ReadonlyArray<ImageFacts> =>
   Array.map(EXPERIENCE_SCREENSHOT_VARIANTS, (suffix) => screenshotFacts(imageName, suffix));
 
@@ -69,7 +67,7 @@ export const experiencePageIdentity = (experience: Experience, localizer: Locali
   ...experiencePageReference(experience, localizer),
   experience,
   description: experienceDescription(experience),
-  screenshot: experienceScreenshot(experience.imageName),
+  screenshot: screenshotFacts(experience.imageName, EXPERIENCE_SCREENSHOT_VARIANTS[0]),
 });
 
 // Shared projection of an Experience for list surfaces (Twins and the AI index)

@@ -1,16 +1,62 @@
 // services, features, and other libraries
+import { Option, Schema } from "effect";
 import { absoluteUrl } from "@/domain/urls";
-import { hasNotFoundMatch, isIndexableMatchChain } from "./route-state";
+import { canonicalLink } from "@/domain/links";
+import { SiteLanguage } from "@/domain/language";
 
 // types
-import type { LinkTag } from "@/domain/link-header";
+import type { LinkTag } from "@/domain/links";
 import type { Localizer } from "@/domain/models";
-import type { MatchChain, MetaTag, PageHead, RouteHeadSpec } from "./models";
+import type { JsonLdObject } from "@/features/jsonld/domain/structured-data";
+
+export type MetaTag =
+  | { readonly charSet: "utf-8" }
+  | { readonly title: string }
+  | { readonly name: string; readonly content: string }
+  | { readonly property: string; readonly content: string }
+  | { readonly "script:ld+json": JsonLdObject };
+
+// Flat head elements consumed by TanStack Router route head() functions
+export interface PageHead {
+  readonly meta: Array<MetaTag>;
+  readonly links: Array<LinkTag>;
+}
+
+export type RouteStatus = "pending" | "success" | "error" | "notFound";
+
+// SSR can expose the router-private flag before the public status reaches the render boundary
+export type MatchChain = ReadonlyArray<{ readonly loaderData?: unknown; readonly status?: RouteStatus; readonly _notFound?: boolean }>;
+
+export interface RouteHeadSpec<TData> {
+  readonly loaderData: TData;
+  readonly matches: MatchChain;
+  readonly pagePath: string;
+  readonly build: (loaderData: NonNullable<TData>, localizer: Localizer) => PageHead;
+}
 
 // constants
-import { AI_INDEX_LINK, canonicalLink, ME_LINKS, SITEMAP_LINK } from "@/domain/links";
+import { AI_INDEX_LINK, ME_LINKS, SITEMAP_LINK } from "@/domain/links";
 import { AVATAR, BRANDED_TITLE, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, SITE_NAME, UNAVAILABLE_COPY } from "@/domain/site";
-import { NOINDEX_FOLLOW } from "@/domain/constants";
+import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/constants";
+import { FALLBACK_LANGUAGE } from "@/domain/language";
+
+const decodeRootLoaderData = Schema.decodeUnknownOption(Schema.Struct({ language: SiteLanguage }));
+
+// TanStack orders the root match first; a missing match or malformed loader data safely falls back to English
+export const headLanguage = (matches: MatchChain): SiteLanguage =>
+  Option.getOrUndefined(decodeRootLoaderData(matches[0]?.loaderData))?.language ?? FALLBACK_LANGUAGE;
+
+const isNotFoundMatch = (match: MatchChain[number]): boolean => match.status === "notFound" || match._notFound === true;
+const hasNotFoundMatch = (matches: MatchChain): boolean => matches.some(isNotFoundMatch);
+
+// One completeness check drives both HTTP and HTML robots directives, so they cannot drift apart
+const isIndexableMatchChain = (matches: MatchChain): boolean =>
+  matches.length > 1 &&
+  matches.every((match) => match.status === "success" && !isNotFoundMatch(match)) &&
+  matches[matches.length - 1]?.loaderData !== null &&
+  matches[matches.length - 1]?.loaderData !== undefined;
+
+export const headRobots = (matches: MatchChain) => (isIndexableMatchChain(matches) ? INDEXABLE_ROBOTS : NOINDEX_FOLLOW);
 
 const SHELL_META: ReadonlyArray<MetaTag> = [
   { charSet: "utf-8" },

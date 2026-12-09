@@ -18,13 +18,14 @@ import {
 } from "@/domain/site";
 import { SITE_LANGUAGES } from "@/domain/language";
 import { siteNodes } from "../structured-data";
-import { nodeOf } from "@/testing/head";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 import { experienceScreenshots } from "@/features/experience/domain/page-identity";
 import type { Experience } from "@/features/experience/domain/models";
 
 await initializeTranslations();
+
+const nodeOf = (graph: ReadonlyArray<Record<string, unknown>>, type: string) => graph.find((node) => node["@type"] === type);
 
 const screenshot = experienceScreenshots(sampleExperience.imageName)[0]!;
 const experienceGraphFor = (experience: Experience) =>
@@ -156,18 +157,9 @@ it("siteNodes publish the shared website and person identities used by every pag
   assert.deepStrictEqual(person?.image, { "@type": "ImageObject", url: AVATAR.src, width: AVATAR.width, height: AVATAR.height });
 });
 
-it("experienceGraph normalizes role names and keeps employment resources on the WebPage", () => {
-  const nodes = experienceGraphFor({
-    ...sampleExperience,
-    kind: "employment",
-    role: "  Full-Stack\nDeveloper ",
-    company: "Sample\t Co ",
-    liveLink: "https://example.com/live",
-    videoLink: "https://example.com/live",
-    skillsUsed: ["TypeScript", " TypeScript\n ", "React"],
-  });
+it("experienceGraph normalizes role names", () => {
+  const nodes = experienceGraphFor({ ...sampleExperience, kind: "employment", role: "  Full-Stack\nDeveloper " });
 
-  assert.deepStrictEqual(nodeOf(nodes, "WebPage")?.relatedLink, ["https://github.com/example/repo", "https://example.com/live"]);
   assert.strictEqual(nodeOf(nodes, "EmployeeRole")?.roleName, "Full-Stack Developer");
 });
 

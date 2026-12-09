@@ -4,7 +4,8 @@ import { absoluteUrl } from "@/domain/urls";
 import { escapeMd, mdBody, mdBulletList, mdDocument, mdHeading, mdLink, mdTitledSection, escapeMdInline } from "@/domain/markdown";
 
 // types
-import type { PageIdentity, StaticPagePath } from "@/domain/models";
+import type { PageIdentity } from "@/domain/models";
+import type { StaticPagePath } from "@/domain/pages";
 
 export interface Twin {
   readonly facts: Readonly<Record<string, string>>;

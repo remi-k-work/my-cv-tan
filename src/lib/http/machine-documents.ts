@@ -1,7 +1,6 @@
 // services, features, and other libraries
 import { Effect } from "effect";
-import { joinLinkHeader } from "@/domain/link-header";
-import { canonicalLink } from "@/domain/links";
+import { canonicalLink, joinLinkHeader } from "@/domain/links";
 
 // types
 import type { RequiredDataError } from "@/domain/errors";
@@ -74,6 +73,6 @@ export const machineDocumentResponse = (document: MachineDocument) =>
 
 // Response construction stays lazy so concurrent requests never share a Response body
 export const recoverUnavailableDocument =
-  (logPrefix: string, fallback: () => Response) =>
+  (contentLocation: string, fallback: () => Response) =>
   <R>(document: Effect.Effect<Response, RequiredDataError, R>): Effect.Effect<Response, never, R> =>
-    document.pipe(Effect.catchTag("RequiredDataError", (error) => Effect.logError(`${logPrefix}: ${error.message}`).pipe(Effect.as(fallback()))));
+    document.pipe(Effect.catchTag("RequiredDataError", (error) => Effect.logError(`[${contentLocation}]: ${error.message}`).pipe(Effect.as(fallback()))));

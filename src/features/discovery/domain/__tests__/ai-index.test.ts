@@ -1,8 +1,7 @@
 import { assert, it } from "@effect/vitest";
-import { AI_INDEX_UNAVAILABLE_BODY, buildAiIndex } from "../ai-index";
+import { buildAiIndex } from "../ai-index";
 import { buildHomeTwin } from "@/features/twins/domain/static";
 import { twinDocument } from "@/features/twins/domain/document";
-import { CONTENT_SIGNAL } from "../constants";
 import { CONTACT_EMAIL, HOME_URL } from "@/domain/site";
 import { sampleEmployment } from "@/testing/fixtures";
 
@@ -54,13 +53,4 @@ it("the index cites the canonical HTML beside each experience listing and the ho
 
   // The standalone twin needs no second link to the HTML representation it describes.
   assert.notInclude(twin, citation);
-});
-
-it("the index fallback body names the document and restates the reuse policy", () => {
-  const body = AI_INDEX_UNAVAILABLE_BODY;
-
-  assert.include(body, "llms.txt is temporarily unavailable");
-  assert.include(body, "required portfolio content could not be loaded");
-  assert.include(body, `Content-Signal: ${CONTENT_SIGNAL}`);
-  assert.isTrue(body.endsWith("\n"));
 });

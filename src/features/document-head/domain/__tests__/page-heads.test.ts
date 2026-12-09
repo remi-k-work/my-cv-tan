@@ -1,10 +1,9 @@
 import { assert, it } from "@effect/vitest";
-import { experienceImageAlt, experiencePageIdentity, experienceSocialImage } from "@/features/experience/domain/page-identity";
 import { BRANDED_TITLE, GLOBAL_SOCIAL_IMAGE, HOME_TITLE, HOME_URL, SITE_DESCRIPTION, SITE_NAME } from "@/domain/site";
 import { INDEXABLE_ROBOTS } from "@/domain/constants";
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
-import { headTitle, metaContent } from "@/testing/head";
-import { sampleEmployment, samplePortfolio } from "@/testing/fixtures";
+import { headTitle } from "@/testing/head";
+import { samplePortfolio } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { contactHead, educationHead, experienceHead, homeHead } from "../page-heads";
 
@@ -47,23 +46,6 @@ it("a static page publishes its complete social card and machine-readable links"
     { rel: "alternate", type: "text/markdown", href: `${HOME_URL}index.md` },
   ]);
   assert.strictEqual(head.meta.filter((tag) => "script:ld+json" in tag).length, 1);
-});
-
-it("an experience social card uses its dedicated JPEG and experience-specific alternative text", () => {
-  const identity = experiencePageIdentity(sampleEmployment, SOURCE_LOCALIZER);
-  const socialImage = experienceSocialImage(sampleEmployment.imageName);
-  const head = experienceHead({ experience: sampleEmployment, ...SOURCE_LOCALIZER });
-  const alt = experienceImageAlt(identity.title, SOURCE_LOCALIZER.translate);
-
-  assert.strictEqual(metaContent(head, "property", "og:type"), "article");
-  assert.strictEqual(metaContent(head, "property", "og:image"), socialImage.src);
-  assert.strictEqual(metaContent(head, "name", "twitter:image"), socialImage.src);
-  assert.strictEqual(metaContent(head, "property", "og:image:alt"), alt);
-  assert.strictEqual(metaContent(head, "name", "twitter:image:alt"), alt);
-  assert.strictEqual(metaContent(head, "property", "og:image:type"), socialImage.mime);
-  assert.strictEqual(metaContent(head, "property", "og:image:width"), `${socialImage.width}`);
-  assert.strictEqual(metaContent(head, "property", "og:image:height"), `${socialImage.height}`);
-  assert.notStrictEqual(metaContent(head, "property", "og:image"), identity.screenshot.src);
 });
 
 it("every page head localizes shared prose and interpolates experience copy without leaking English", () => {

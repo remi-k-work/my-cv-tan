@@ -2,7 +2,7 @@ import { assert, it } from "@effect/vitest";
 import { Effect, Layer, Option } from "effect";
 import { Data } from "@/features/data/services/data";
 import { SOURCE_LANGUAGE } from "@/domain/language";
-import { ROBOTS_TXT } from "@/features/discovery/domain/robots";
+import { ROBOTS_TXT } from "@/features/discovery/domain/crawl-policy";
 import { AI_INDEX_UNAVAILABLE_BODY, buildAiIndex } from "@/features/discovery/domain/ai-index";
 import { buildSitemapXml, SITEMAP_UNAVAILABLE_XML } from "@/features/discovery/domain/sitemap";
 import { sampleEmployment } from "@/testing/fixtures";

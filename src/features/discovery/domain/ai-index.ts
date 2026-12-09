@@ -21,7 +21,7 @@ import {
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 
 // constants
-import { CONTENT_SIGNAL } from "./constants";
+import { CONTENT_SIGNAL } from "./crawl-policy";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { AI_INDEX } from "@/domain/links";

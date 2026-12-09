@@ -1,6 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { joinLinkHeader } from "@/domain/link-header";
-import { AI_INDEX_LINK_HEADER } from "@/domain/links";
+import { AI_INDEX_LINK_HEADER, joinLinkHeader } from "@/domain/links";
 
 it("a link serializes as a URI-reference with its parameters in a fixed order", () => {
   assert.strictEqual(joinLinkHeader([{ rel: "canonical", href: "https://www.remiforge.dev/" }]), '<https://www.remiforge.dev/>; rel="canonical"');

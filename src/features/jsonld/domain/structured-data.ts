@@ -3,9 +3,20 @@ import { Array, HashMap, Option, Predicate, Record } from "effect";
 
 // types
 import type { ImageFacts, Translate } from "@/domain/models";
-import type { JsonLdNode, JsonLdObject } from "./models";
 
+type JsonLdValue = string | number | boolean | null | JsonLdObject | ReadonlyArray<JsonLdValue>;
 type NodeKey = string | number;
+
+export interface JsonLdObject {
+  readonly [property: string]: JsonLdValue | undefined;
+}
+
+export interface JsonLdNode extends JsonLdObject {
+  readonly "@type"?: string;
+  readonly "@id"?: string;
+}
+
+export type JsonLdNodes = ReadonlyArray<JsonLdNode>;
 
 interface MergeState {
   readonly order: ReadonlyArray<NodeKey>;

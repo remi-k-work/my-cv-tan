@@ -11,7 +11,7 @@ import { twinDocument } from "@/features/twins/domain/document";
 import { machineDocumentResponse, recoverUnavailableDocument } from "@/lib/http/machine-documents";
 
 // types
-import type { StaticPagePath } from "@/domain/models";
+import type { StaticPagePath } from "@/domain/pages";
 import type { RequiredDataError } from "@/domain/errors";
 import type { Twin } from "@/features/twins/domain/document";
 
@@ -48,7 +48,7 @@ const serveTwin = (twinPath: string, document: Effect.Effect<Option.Option<TwinD
         onSome: ({ twin, canonical }) => machineDocumentResponse({ kind: "twin", outcome: "ok", body: twinDocument(twin), canonical, contentLocation }),
       })
     ),
-    recoverUnavailableDocument(`[${contentLocation}]`, () =>
+    recoverUnavailableDocument(contentLocation, () =>
       machineDocumentResponse({ kind: "twin", outcome: "unavailable", body: UNAVAILABLE_TWIN_BODY, contentLocation })
     )
   );

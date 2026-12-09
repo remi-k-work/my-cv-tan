@@ -9,12 +9,12 @@ import { siteNodes, structuredDataGraph } from "@/features/jsonld/domain/structu
 
 // types
 import type { SiteLanguage } from "@/domain/language";
-import type { ImageFacts, Localized, Localizer, PageIdentity, StaticPagePath, Translate } from "@/domain/models";
-import type { StaticPageProjection } from "@/domain/pages";
+import type { ImageFacts, Localized, Localizer, PageIdentity, Translate } from "@/domain/models";
+import type { StaticPagePath, StaticPageProjection } from "@/domain/pages";
 import type { EducationList } from "@/features/education/domain/models";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
-import type { JsonLdNodes } from "@/features/jsonld/domain/models";
-import type { MetaTag, PageHead } from "./models";
+import type { JsonLdNodes } from "@/features/jsonld/domain/structured-data";
+import type { MetaTag, PageHead } from "./route-head";
 
 interface SocialImage extends ImageFacts {
   readonly alt: string;

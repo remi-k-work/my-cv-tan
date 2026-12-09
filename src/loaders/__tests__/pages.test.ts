@@ -8,7 +8,8 @@ import { Data } from "@/features/data/services/data";
 import { HtmlUnavailableFallback } from "@/features/html-unavailable-fallback/services/html-unavailable-fallback";
 import { pageHighlights, sampleEducation, sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 import { unavailableData } from "@/testing/data";
-import { clientLoader, loadContact, loadEducation, loadIndex, runServerPageLoader, type PageData } from "../pages";
+import { clientLoader, loadContact, loadEducation, loadIndex, type PageData } from "../pages";
+import { runServerPageLoader } from "../pages.server";
 
 const availableSource: PageData = {
   randomPageHighlights: Effect.succeedSome(pageHighlights),

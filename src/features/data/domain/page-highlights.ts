@@ -1,6 +1,6 @@
 // services, features, and other libraries
 import { Schema } from "effect";
-import { StaticPagePath } from "@/domain/models";
+import { StaticPagePath } from "@/domain/pages";
 
 // types
 export type PageHighlights = typeof PageHighlights.Type;

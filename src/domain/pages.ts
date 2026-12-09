@@ -1,10 +1,12 @@
 // services, features, and other libraries
-import { Record } from "effect";
+import { Record, Schema } from "effect";
 import { msg } from "gt-i18n";
 import { absoluteUrl } from "./urls";
 
 // types
-import type { PageIdentity, StaticPagePath, Localizer } from "./models";
+import type { Localizer, PageIdentity } from "./models";
+export type StaticPagePath = typeof StaticPagePath.Type;
+
 type StaticPageType = "overview" | "education" | "contact";
 
 export interface StaticPageProjection extends PageIdentity {
@@ -27,6 +29,8 @@ interface StaticPageSettings {
 // constants
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "./constants";
 import { HOME_TITLE, PERSON_DESCRIPTION, SITE_DESCRIPTION } from "./site";
+
+export const StaticPagePath = Schema.Literals([HOME_PATH, EDUCATION_PATH, CONTACT_PATH]);
 
 export const STATIC_PAGES = {
   [HOME_PATH]: {
