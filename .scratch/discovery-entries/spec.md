@@ -1,6 +1,6 @@
 # Discovery entry projection for Discovery documents
 
-Status: approved
+Status: implemented
 Date: 2026-12-09
 Scope: Introduce a language-invariant **Discovery entry** projection for the fixed **Static pages** and **Downloadable documents**, and make the sitemap and **AI index** serialize it. Published `sitemap.xml` and `llms.txt`, ordering, labels, summaries, URLs, and all other Surfaces stay unchanged.
 
