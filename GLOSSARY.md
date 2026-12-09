@@ -66,6 +66,10 @@ _Avoid_: Clean URL, page URL, retrieval URL
 The canonical facts one page publishes: **Canonical URL**, title, description, and language. Images and **Social card** facts belong to the **Surface** that publishes them, not to the identity itself.
 _Avoid_: Page metadata, SEO record
 
+**Page type**:
+The kind of page a **Page head** and its **Structured-data graph** describe: `overview`, `education`, `contact`, or `experience`. The first three are the **Static page** kinds.
+_Avoid_: Page kind, route type, loader type
+
 **Lead**:
 The authored sentence published below a **Static page** heading in its **Twin**; distinct from rotating **Page highlights** and the page's search description.
 _Avoid_: Intro, summary, subtitle
