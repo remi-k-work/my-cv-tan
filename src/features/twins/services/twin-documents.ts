@@ -58,10 +58,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     const sourceEducation = requireData(data.educationList(SOURCE_LANGUAGE), "education list");
 
     const staticTwin = (path: StaticPagePath, twin: Effect.Effect<Twin, RequiredDataError>): Effect.Effect<Response> =>
-      serveTwin(
-        staticPageAddress(path),
-        Effect.map(twin, (value) => Option.some(value))
-      ).pipe(Effect.withSpan("TwinDocuments.staticPage", { attributes: { path } }));
+      serveTwin(staticPageAddress(path), Effect.asSome(twin)).pipe(Effect.withSpan("TwinDocuments.staticPage", { attributes: { path } }));
 
     const home = staticTwin(HOME_PATH, Effect.map(sourceExperiences, buildHomeTwin));
     const education = staticTwin(EDUCATION_PATH, Effect.map(sourceEducation, buildEducationTwin));

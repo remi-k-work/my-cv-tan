@@ -4,8 +4,8 @@
 
 **Blocked by:** 02, 03, 04
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] The cross-surface identity suite consumes `staticPageAddress` and `experiencePageAddress` and asserts `path`, `canonical`, `twinPath`, and `twinUrl` agree across **Page head**, **Twin**, sitemap, and **AI index** for every **Static page** and the sample **Experience**.
-- [ ] The suite covers the home `/index.md` exception and proves address facts stay identical under Polish and English projections while localized title and language differ.
-- [ ] Residual duplicate address derivations and unused imports are removed; the full verification plan passes: tests, type-check, lint, `gt:validate`, `gt:check`, build, and `git diff --check`.
+- [x] The cross-surface identity suite consumes `staticPageAddress` and `experiencePageAddress` and asserts `path`, `canonical`, `twinPath`, and `twinUrl` agree across **Page head**, **Twin**, sitemap, and **AI index** for every **Static page** and the sample **Experience**.
+- [x] The suite covers the home `/index.md` exception and proves address facts stay identical under Polish and English projections while localized title and language differ.
+- [x] Residual duplicate address derivations and unused imports are removed; the full verification plan passes: tests, type-check, lint, `gt:validate`, `gt:check`, build, and `git diff --check`.

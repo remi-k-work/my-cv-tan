@@ -1,6 +1,5 @@
 // services, features, and other libraries
 import { Array, Record, pipe } from "effect";
-import { absoluteUrl } from "@/domain/urls";
 import { escapeMd, mdBody, mdBulletList, mdDocument, mdHeading, mdLink, mdTitledSection, escapeMdInline } from "@/domain/markdown";
 
 // types
@@ -13,7 +12,7 @@ export interface Twin {
 }
 
 // constants
-import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
+import { STATIC_PAGES, STATIC_PAGE_PATHS, staticPageAddress } from "@/domain/pages";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { AI_INDEX } from "@/domain/links";
 import { BRANDED_TITLE, NOT_FOUND_COPY, SITE_NAME } from "@/domain/site";
@@ -47,7 +46,7 @@ export const twinIdentity = ({ title, description, canonical }: PageIdentity) =>
 });
 
 export const canonicalSourceLink = (canonical: string) => mdLink("Canonical HTML", canonical);
-const staticTwinLink = (path: StaticPagePath) => mdLink(STATIC_PAGES[path].label, absoluteUrl(STATIC_PAGES[path].twinPath));
+const staticTwinLink = (path: StaticPagePath) => mdLink(STATIC_PAGES[path].label, staticPageAddress(path).twinUrl);
 const AI_INDEX_NAVIGATION = mdLink(AI_INDEX.name, AI_INDEX.url);
 
 const navigationSection = (links: string) => mdTitledSection("Related documents", links);
