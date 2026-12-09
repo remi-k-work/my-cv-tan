@@ -66,16 +66,26 @@ export const STATIC_PAGE_PATHS: ReadonlyArray<StaticPagePath> = Record.keys(STAT
 
 export const staticPageAddress = (pagePath: StaticPagePath): PageAddress<StaticPagePath> => pageAddress(pagePath, STATIC_PAGES[pagePath].twinPath);
 
-export const staticPage = (pagePath: StaticPagePath, localizer: Localizer): StaticPageProjection => {
-  const { type, lead, title, description } = STATIC_PAGES[pagePath];
+// The four identity facts a Page head publishes, without the Twin-only copy it never renders
+export const staticPageIdentity = (pagePath: StaticPagePath, localizer: Localizer): PageIdentity => {
+  const { title, description } = STATIC_PAGES[pagePath];
   const { language, translate } = localizer;
 
   return {
-    ...staticPageAddress(pagePath),
-    type,
+    canonical: staticPageAddress(pagePath).canonical,
     title: translate(title),
-    lead: translate(lead),
     description: translate(description),
     language,
+  };
+};
+
+export const staticPage = (pagePath: StaticPagePath, localizer: Localizer): StaticPageProjection => {
+  const { type, lead } = STATIC_PAGES[pagePath];
+
+  return {
+    ...staticPageIdentity(pagePath, localizer),
+    ...staticPageAddress(pagePath),
+    type,
+    lead: localizer.translate(lead),
   };
 };

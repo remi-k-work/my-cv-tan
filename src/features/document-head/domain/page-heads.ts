@@ -2,7 +2,7 @@
 import { Array, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { canonicalLink, twinLink } from "@/domain/links";
-import { staticPage } from "@/domain/pages";
+import { staticPageAddress, staticPageIdentity } from "@/domain/pages";
 import { experiencePageIdentity } from "@/features/experience/domain/page-identity";
 import { experienceImageAlt, experienceSocialImage } from "@/features/experience/domain/images";
 import { pageGraph } from "@/features/jsonld/domain/page-graphs";
@@ -107,12 +107,12 @@ const experiencePageHead = (input: Localized<{ readonly experience: Experience }
 };
 
 const staticPageHead = (localizer: Localizer, path: StaticPagePath, content: StaticPageHeadContent): PageHead => {
-  const copy = staticPage(path, localizer);
+  const identity = staticPageIdentity(path, localizer);
 
   return buildPageHead({
-    address: copy,
-    card: socialCard(copy, { ...GLOBAL_SOCIAL_IMAGE, alt: localizer.translate(GLOBAL_SOCIAL_IMAGE_ALT) }, "website"),
-    graph: pageGraph({ identity: { ...copy, ...localizer }, content }),
+    address: staticPageAddress(path),
+    card: socialCard(identity, { ...GLOBAL_SOCIAL_IMAGE, alt: localizer.translate(GLOBAL_SOCIAL_IMAGE_ALT) }, "website"),
+    graph: pageGraph({ identity: { ...identity, ...localizer }, content }),
     translate: localizer.translate,
   });
 };
