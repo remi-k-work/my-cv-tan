@@ -7,14 +7,14 @@ import { escapeMd, escapeMdInline, mdBody, mdBulletList, mdFact, mdHeading, mdLi
 import { canonicalSourceLink, twinIdentity } from "./document";
 
 // types
-import type { ExperiencePageIdentity } from "@/features/experience/domain/models";
+import type { ExperiencePageProjection } from "@/features/experience/domain/models";
 import type { Twin } from "./document";
 
 // constants
 import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import { EXPERIENCE_TWIN_NAVIGATION } from "./document";
 
-const twinImageFacts = ({ src, mime, width, height }: ExperiencePageIdentity["screenshot"], title: string) => ({
+const twinImageFacts = ({ src, mime, width, height }: ExperiencePageProjection["screenshot"], title: string) => ({
   image: src,
   image_alt: experienceImageAlt(title, SOURCE_LOCALIZER.translate),
   image_type: mime,
@@ -22,7 +22,7 @@ const twinImageFacts = ({ src, mime, width, height }: ExperiencePageIdentity["sc
   image_height: `${height}`,
 });
 
-export const buildExperienceTwin = (identity: ExperiencePageIdentity): Twin => {
+export const buildExperienceTwin = (identity: ExperiencePageProjection): Twin => {
   const { experience, canonical, title, description } = identity;
   const { role, company, txt, year } = experience;
   const skills = experienceKeywords(experience);

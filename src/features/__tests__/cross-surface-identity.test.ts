@@ -22,7 +22,7 @@ import { escapeMdInline } from "@/domain/markdown";
 import { sampleEmployment } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { graphOf, headTitle, metaContent } from "@/testing/head";
-import { experiencePageAddress, experiencePageIdentity, experienceListing, experiencePageReference } from "@/features/experience/domain/page-identity";
+import { experiencePageAddress, experiencePageProjection, experienceListing, experiencePageReference } from "@/features/experience/domain/page-identity";
 import { experienceImageAlt, experienceScreenshots, experienceSocialImage } from "@/features/experience/domain/images";
 import { ExperienceList } from "@/features/experience/domain/models";
 import type { Localizer } from "@/domain/models";
@@ -32,8 +32,8 @@ await initializeTranslations();
 
 it("the head, Structured-data graph, Twin and visible detail heading share one Page identity", () => {
   const language = "pl";
-  const identity = experiencePageIdentity(sampleEmployment, testLocalizer(language));
-  const source = experiencePageIdentity(sampleEmployment, SOURCE_LOCALIZER);
+  const identity = experiencePageProjection(sampleEmployment, testLocalizer(language));
+  const source = experiencePageProjection(sampleEmployment, SOURCE_LOCALIZER);
   const address = experiencePageAddress(sampleEmployment.slug);
   const reference = experiencePageReference(sampleEmployment, SOURCE_LOCALIZER);
   const head = pageHead({ type: "experience", experience: sampleEmployment, ...testLocalizer(language) });

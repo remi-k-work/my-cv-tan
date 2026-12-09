@@ -8,7 +8,7 @@ import { experienceScreenshot } from "./images";
 // types
 import type { Localizer } from "@/domain/models";
 import type { PageAddress } from "@/domain/page-addresses";
-import type { Experience, ExperiencePageIdentity, ExperiencePageReference } from "./models";
+import type { Experience, ExperiencePageProjection, ExperiencePageReference } from "./models";
 
 // constants
 import { EXPERIENCE_SCREENSHOT_VARIANTS } from "./images";
@@ -26,7 +26,7 @@ export const experiencePageReference = (experience: Experience, localizer: Local
 // One truncation policy for every surface that describes the experience in prose
 export const experienceDescription = (experience: Pick<Experience, "txt">) => excerpt(inlineText(experience.txt), META_DESCRIPTION_LENGTH);
 
-export const experiencePageIdentity = (experience: Experience, localizer: Localizer): ExperiencePageIdentity => ({
+export const experiencePageProjection = (experience: Experience, localizer: Localizer): ExperiencePageProjection => ({
   ...experiencePageReference(experience, localizer),
   experience,
   description: experienceDescription(experience),

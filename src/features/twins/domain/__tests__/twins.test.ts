@@ -2,7 +2,7 @@ import { assert, it } from "@effect/vitest";
 import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "../static";
 import { buildExperienceTwin } from "../experience";
 import { NOT_FOUND_TWIN, twinDocument } from "../document";
-import { experiencePageIdentity } from "@/features/experience/domain/page-identity";
+import { experiencePageProjection } from "@/features/experience/domain/page-identity";
 import { BRANDED_TITLE, NOT_FOUND_COPY } from "@/domain/site";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH, STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { CONTACT_EMAIL } from "@/domain/site";
@@ -96,7 +96,7 @@ it("every static twin enumerates its siblings and the AI index from the one decl
   }
 });
 it("the experience twin renders its authored facts and prose as Markdown, not HTML", () => {
-  const md = twinDocument(buildExperienceTwin(experiencePageIdentity(sampleEmployment, SOURCE_LOCALIZER)));
+  const md = twinDocument(buildExperienceTwin(experiencePageProjection(sampleEmployment, SOURCE_LOCALIZER)));
 
   assert.include(md, `type: "work-experience"`);
   assert.include(md, `role: "Full-Stack Developer"`);
@@ -114,7 +114,7 @@ it("the experience twin renders its authored facts and prose as Markdown, not HT
 
 it("experience twins publish only valid optional links, with fixed labels and no empty facts", () => {
   const everyLink = { ...sampleEmployment, liveLink: "https://example.com/live", videoLink: "https://example.com/video" };
-  const linked = twinDocument(buildExperienceTwin(experiencePageIdentity(everyLink, SOURCE_LOCALIZER)));
+  const linked = twinDocument(buildExperienceTwin(experiencePageProjection(everyLink, SOURCE_LOCALIZER)));
 
   assert.include(linked, "[GitHub Repo](https://github.com/example/repo)");
   assert.include(linked, "[Live Link](https://example.com/live)");
@@ -125,7 +125,7 @@ it("experience twins publish only valid optional links, with fixed labels and no
     { ...sampleEmployment, gitHubLink: "javascript:alert(1)", liveLink: "ftp://example.com/file", videoLink: undefined },
   ];
   for (const experience of withoutLinks) {
-    const { facts, body } = buildExperienceTwin(experiencePageIdentity(experience, SOURCE_LOCALIZER));
+    const { facts, body } = buildExperienceTwin(experiencePageProjection(experience, SOURCE_LOCALIZER));
 
     for (const key of ["repository", "live", "video"]) assert.isFalse(key in facts, `${key} must be absent`);
     assert.notInclude(body, "## Links");
@@ -135,7 +135,7 @@ it("experience twins publish only valid optional links, with fixed labels and no
 });
 
 it("authored prose beginning with an indent cannot revive the marker its indent was hiding", () => {
-  const twin = buildExperienceTwin(experiencePageIdentity({ ...sampleEmployment, txt: "    # Injected heading\n\n    - forged bullet" }, SOURCE_LOCALIZER));
+  const twin = buildExperienceTwin(experiencePageProjection({ ...sampleEmployment, txt: "    # Injected heading\n\n    - forged bullet" }, SOURCE_LOCALIZER));
 
   assert.include(twin.body, "\\# Injected heading");
   assert.strictEqual((twin.body.match(/^# /gm) ?? []).length, 1);
@@ -149,7 +149,7 @@ it("buildExperienceTwin normalizes single-line facts and deduplicates skills in 
     year: " Mar\n2026 ",
     skillsUsed: ["TypeScript", "React", "  TypeScript\n "] as [string, ...Array<string>],
   };
-  const twin = buildExperienceTwin(experiencePageIdentity(experience, SOURCE_LOCALIZER));
+  const twin = buildExperienceTwin(experiencePageProjection(experience, SOURCE_LOCALIZER));
   const md = twinDocument(twin);
 
   assert.strictEqual(twin.facts.role, "Full-Stack Developer");

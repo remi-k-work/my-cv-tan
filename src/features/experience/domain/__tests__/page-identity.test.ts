@@ -1,14 +1,14 @@
 import { assert, it } from "@effect/vitest";
 import { SOCIAL_IMAGE_SIZE } from "@/domain/site";
 import { experienceImagePath, experienceSocialImage, SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "../images";
-import { experienceListing, experiencePageAddress, experiencePageIdentity, experiencePageReference } from "../page-identity";
+import { experienceListing, experiencePageAddress, experiencePageProjection, experiencePageReference } from "../page-identity";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 
 await initializeTranslations();
 
 it("derives canonical, path, twinPath, twinUrl, title and description from one experience", () => {
-  const identity = experiencePageIdentity(sampleExperience, testLocalizer("en"));
+  const identity = experiencePageProjection(sampleExperience, testLocalizer("en"));
   const reference = experiencePageReference(sampleExperience, testLocalizer("en"));
   const address = experiencePageAddress(sampleExperience.slug);
 
@@ -39,7 +39,7 @@ it("keeps address facts language-invariant while the reference follows the Local
 });
 
 it("normalizes authored layout whitespace before publishing snippet metadata", () => {
-  const identity = experiencePageIdentity(
+  const identity = experiencePageProjection(
     {
       ...sampleExperience,
       role: "  Full-Stack\nDeveloper  ",
@@ -55,7 +55,7 @@ it("normalizes authored layout whitespace before publishing snippet metadata", (
 });
 
 it("image projections share one encoded path segment and their published dimensions", () => {
-  const screenshotFor = (imageName: string) => experiencePageIdentity({ ...sampleExperience, imageName }, testLocalizer("en")).screenshot;
+  const screenshotFor = (imageName: string) => experiencePageProjection({ ...sampleExperience, imageName }, testLocalizer("en")).screenshot;
   const published = {
     src: "https://www.remiforge.dev/images/01-a.webp",
     mime: "image/webp",

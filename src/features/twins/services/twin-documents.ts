@@ -4,7 +4,7 @@ import { slugFromTwinUrl } from "@/domain/urls";
 import { Data } from "@/features/data/services/data";
 import { requireData } from "@/features/data/domain/required";
 import { experienceFromList } from "@/features/experience/domain/helpers";
-import { experiencePageAddress, experiencePageIdentity } from "@/features/experience/domain/page-identity";
+import { experiencePageAddress, experiencePageProjection } from "@/features/experience/domain/page-identity";
 import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "@/features/twins/domain/static";
 import { buildExperienceTwin } from "@/features/twins/domain/experience";
 import { twinDocument } from "@/features/twins/domain/document";
@@ -74,7 +74,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
         return Option.none();
       }
 
-      const identity = experiencePageIdentity(item.value, SOURCE_LOCALIZER);
+      const identity = experiencePageProjection(item.value, SOURCE_LOCALIZER);
       return Option.some(buildExperienceTwin(identity));
     });
 

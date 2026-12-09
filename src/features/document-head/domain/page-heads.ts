@@ -3,7 +3,7 @@ import { Array, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { canonicalLink, twinLink } from "@/domain/links";
 import { staticPageAddress, staticPageIdentity } from "@/domain/pages";
-import { experiencePageIdentity } from "@/features/experience/domain/page-identity";
+import { experiencePageProjection } from "@/features/experience/domain/page-identity";
 import { experienceImageAlt, experienceSocialImage } from "@/features/experience/domain/images";
 import { pageGraph } from "@/features/jsonld/domain/page-graphs";
 import { siteNodes, structuredDataGraph } from "@/features/jsonld/domain/structured-data";
@@ -93,7 +93,7 @@ export type PageHeadPage = PageContentByType<{
 type StaticPageHeadContent = Extract<PageHeadPage, { readonly type: StaticPageType }>;
 
 const experiencePageHead = (input: Localized<{ readonly experience: Experience }>): PageHead => {
-  const identity = experiencePageIdentity(input.experience, input);
+  const identity = experiencePageProjection(input.experience, input);
 
   return buildPageHead({
     address: identity,

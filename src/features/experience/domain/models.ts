@@ -14,7 +14,7 @@ export interface ExperiencePageReference extends PageAddress<string> {
   readonly language: SiteLanguage;
 }
 
-export interface ExperiencePageIdentity extends ExperiencePageReference {
+export interface ExperiencePageProjection extends ExperiencePageReference {
   readonly description: string;
   readonly experience: Experience;
   readonly screenshot: ImageFacts;
