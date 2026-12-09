@@ -1,17 +1,16 @@
 // services, features, and other libraries
 import { Record, Schema } from "effect";
 import { msg } from "gt-i18n";
-import { absoluteUrl } from "./urls";
+import { pageAddress } from "./page-addresses";
 
 // types
 import type { Localizer, PageIdentity } from "./models";
+import type { PageAddress } from "./page-addresses";
 export type StaticPagePath = typeof StaticPagePath.Type;
 
 type StaticPageType = "overview" | "education" | "contact";
 
-export interface StaticPageProjection extends PageIdentity {
-  readonly path: StaticPagePath;
-  readonly twinPath: string;
+export interface StaticPageProjection extends PageIdentity, PageAddress<StaticPagePath> {
   readonly type: StaticPageType;
   readonly lead: string;
 }
@@ -67,18 +66,18 @@ export const STATIC_PAGES = {
 
 export const STATIC_PAGE_PATHS: ReadonlyArray<StaticPagePath> = Record.keys(STATIC_PAGES);
 
+export const staticPageAddress = (pagePath: StaticPagePath): PageAddress<StaticPagePath> => pageAddress(pagePath, STATIC_PAGES[pagePath].twinPath);
+
 export const staticPage = (pagePath: StaticPagePath, localizer: Localizer): StaticPageProjection => {
-  const { twinPath, type, lead, title, description } = STATIC_PAGES[pagePath];
+  const { type, lead, title, description } = STATIC_PAGES[pagePath];
   const { language, translate } = localizer;
 
   return {
-    path: pagePath,
-    twinPath,
+    ...staticPageAddress(pagePath),
     type,
     title: translate(title),
     lead: translate(lead),
     description: translate(description),
-    canonical: absoluteUrl(pagePath),
     language,
   };
 };

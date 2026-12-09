@@ -1,18 +1,21 @@
 import { assert, it } from "@effect/vitest";
 import { SOCIAL_IMAGE_SIZE } from "@/domain/site";
 import { experienceImagePath, experienceSocialImage, SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "../images";
-import { experiencePageIdentity } from "../page-identity";
+import { experiencePageAddress, experiencePageIdentity } from "../page-identity";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 
 await initializeTranslations();
 
-it("derives canonical, path, twinPath, title and description from one experience", () => {
+it("derives canonical, path, twinPath, twinUrl, title and description from one experience", () => {
   const identity = experiencePageIdentity(sampleExperience, testLocalizer("en"));
+  const address = experiencePageAddress(sampleExperience.slug);
 
   assert.strictEqual(identity.path, "/sample-role");
   assert.strictEqual(identity.canonical, "https://www.remiforge.dev/sample-role");
   assert.strictEqual(identity.twinPath, "/sample-role.md");
+  assert.strictEqual(identity.twinUrl, "https://www.remiforge.dev/sample-role.md");
+  assert.strictEqual(identity.twinUrl, address.twinUrl);
   assert.strictEqual(identity.title, "Portfolio project: Full-Stack Developer");
   assert.strictEqual(identity.description, "Built things with care.");
   assert.strictEqual(identity.language, "en");

@@ -2,14 +2,16 @@
 import { Schema } from "effect";
 
 // types
-import type { ImageFacts, PageIdentity } from "@/domain/models";
+import type { SiteLanguage } from "@/domain/language";
+import type { ImageFacts } from "@/domain/models";
+import type { PageAddress } from "@/domain/page-addresses";
 
 export type Experience = typeof Experience.Type;
 export type ExperienceList = typeof ExperienceList.Type;
 
-export interface ExperiencePageReference extends Pick<PageIdentity, "title" | "canonical" | "language"> {
-  readonly path: string;
-  readonly twinPath: string;
+export interface ExperiencePageReference extends PageAddress<string> {
+  readonly title: string;
+  readonly language: SiteLanguage;
 }
 
 export interface ExperiencePageIdentity extends ExperiencePageReference {

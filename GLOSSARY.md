@@ -24,8 +24,12 @@ _Avoid_: Personal project, side project
 The authored English copy and datasets underlying every **Source projection**, independent of the visitor's language.
 _Avoid_: Default-language data, machine data
 
+**Page address**:
+The language-invariant address facts of a page: its canonical path, **Canonical URL**, **Twin** path, and **Twin** URL.
+_Avoid_: Page URL, route, link
+
 **Experience page reference**:
-The citable facts of an **Experience** page: its title, canonical path, **Canonical URL**, **Twin** path, and language.
+A **Page address** plus the localized title and language of an **Experience** page.
 _Avoid_: Experience identity, lightweight page identity
 
 **Experience listing**:
@@ -137,7 +141,7 @@ The resolved site language and translation behavior used to produce one localize
 _Avoid_: Translation, translator, locale context
 
 **Source projection**:
-An English-only projection of **Source content** used to build **Machine documents** independently of visitor language. It can include a **Page identity**, **Experience page reference**, **Experience listing**, or **Discovery entry**.
+An English-only projection of **Source content** used to build **Machine documents** independently of visitor language. It can include a **Page address**, **Page identity**, **Experience page reference**, **Experience listing**, or **Discovery entry**.
 _Avoid_: Default projection, English copy
 
 **Negotiated HTML**:

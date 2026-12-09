@@ -4,7 +4,7 @@ import { Schema } from "effect";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/domain/page-heads";
-import { STATIC_PAGES, STATIC_PAGE_PATHS, staticPage } from "@/domain/pages";
+import { STATIC_PAGES, STATIC_PAGE_PATHS, staticPage, staticPageAddress } from "@/domain/pages";
 import { ExperienceHeader } from "@/features/experience/ui/experience-header";
 import { BRANDED_TITLE } from "@/domain/site";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
@@ -22,7 +22,7 @@ import { escapeMdInline } from "@/domain/markdown";
 import { sampleEmployment } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { graphOf, headTitle, metaContent } from "@/testing/head";
-import { experiencePageIdentity, experiencePageReference } from "@/features/experience/domain/page-identity";
+import { experiencePageAddress, experiencePageIdentity, experiencePageReference } from "@/features/experience/domain/page-identity";
 import { experienceImageAlt, experienceScreenshots, experienceSocialImage } from "@/features/experience/domain/images";
 import { ExperienceList } from "@/features/experience/domain/models";
 import experienceEn from "@/assets/data/en/experience.json";
@@ -33,6 +33,7 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   const language = "pl";
   const identity = experiencePageIdentity(sampleEmployment, testLocalizer(language));
   const source = experiencePageIdentity(sampleEmployment, SOURCE_LOCALIZER);
+  const address = experiencePageAddress(sampleEmployment.slug);
   const head = experienceHead({ experience: sampleEmployment, ...testLocalizer(language) });
   const sourceHead = experienceHead({ experience: sampleEmployment, ...SOURCE_LOCALIZER });
   const graph = graphOf(head);
@@ -51,6 +52,7 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   assert.strictEqual(negotiatedHtmlHeaders(identity.language, INDEXABLE_ROBOTS)["Content-Language"], identity.language);
   assert.strictEqual(webPage?.["inLanguage"], identity.language);
   assert.include(twin, `lang: ${JSON.stringify(SOURCE_LANGUAGE)}`);
+  assert.strictEqual(identity.twinUrl, address.twinUrl);
   assert.strictEqual(head.links?.find(({ rel }) => rel === "canonical")?.href, identity.canonical);
   assert.strictEqual(metaContent(head, "property", "og:url"), identity.canonical);
   assert.strictEqual(webPage?.["url"], identity.canonical);
@@ -90,6 +92,7 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
   for (const { path, head: buildHead, twin: buildTwin } of pages) {
     const copy = staticPage(path, testLocalizer(language));
     const source = staticPage(path, SOURCE_LOCALIZER);
+    const address = staticPageAddress(path);
     const head = buildHead({ experienceList: [], educationList: [], ...testLocalizer(language) });
     const sourceHead = buildHead({ experienceList: [], educationList: [], ...testLocalizer(SOURCE_LANGUAGE) });
     const twin = twinDocument(buildTwin([]));
@@ -103,6 +106,8 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     const canonical = head.links?.find(({ rel }) => rel === "canonical")?.href;
 
     assert.strictEqual(canonical, copy.canonical, `${path} canonical`);
+    assert.strictEqual(copy.twinUrl, address.twinUrl, `${path} twin URL`);
+    assert.strictEqual(address.twinPath, STATIC_PAGES[path].twinPath, `${path} authored twin path`);
     assert.strictEqual(metaContent(head, "property", "og:url"), copy.canonical, `${path} og:url`);
     assert.include(twin, `canonical: ${JSON.stringify(source.canonical)}`, `${path} twin canonical`);
     assert.include(twin, `[Canonical HTML](${source.canonical})`, `${path} twin source link`);

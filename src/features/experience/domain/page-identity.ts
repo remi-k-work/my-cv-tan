@@ -1,11 +1,13 @@
 // services, features, and other libraries
 import { inlineText } from "@/domain/helpers";
-import { absoluteUrl, experiencePath } from "@/domain/urls";
+import { pageAddress } from "@/domain/page-addresses";
+import { experiencePath, experienceTwinPath } from "@/domain/urls";
 import { excerpt, experienceHeadline } from "./helpers";
 import { experienceScreenshot } from "./images";
 
 // types
 import type { Localizer } from "@/domain/models";
+import type { PageAddress } from "@/domain/page-addresses";
 import type { Experience, ExperiencePageIdentity, ExperiencePageReference } from "./models";
 
 // constants
@@ -13,17 +15,13 @@ import { EXPERIENCE_SCREENSHOT_VARIANTS } from "./images";
 
 const META_DESCRIPTION_LENGTH = 160;
 
-export const experiencePageReference = (experience: Experience, localizer: Localizer): ExperiencePageReference => {
-  const path = experiencePath(experience.slug);
+export const experiencePageAddress = (slug: string): PageAddress<string> => pageAddress(experiencePath(slug), experienceTwinPath(slug));
 
-  return {
-    language: localizer.language,
-    path,
-    canonical: absoluteUrl(path),
-    twinPath: `${path}.md`,
-    title: inlineText(experienceHeadline(experience, localizer.translate)),
-  };
-};
+export const experiencePageReference = (experience: Experience, localizer: Localizer): ExperiencePageReference => ({
+  ...experiencePageAddress(experience.slug),
+  language: localizer.language,
+  title: inlineText(experienceHeadline(experience, localizer.translate)),
+});
 
 // One truncation policy for every surface that describes the experience in prose
 export const experienceDescription = (experience: Pick<Experience, "txt">) => excerpt(inlineText(experience.txt), META_DESCRIPTION_LENGTH);
@@ -42,7 +40,7 @@ export const experienceListing = (experience: Experience, localizer: Localizer) 
   return {
     title: reference.title,
     canonical: reference.canonical,
-    twinUrl: absoluteUrl(reference.twinPath),
+    twinUrl: reference.twinUrl,
     summary: `${experienceDescription(experience)} (${inlineText(experience.year)})`,
   };
 };

@@ -1,6 +1,7 @@
 // types
 import type { GTFunctionType } from "gt-i18n/types";
 import type { SiteLanguage } from "./language";
+import type { PageAddress } from "./page-addresses";
 
 export type Translate = GTFunctionType;
 
@@ -18,9 +19,8 @@ export interface ImageFacts {
   readonly height: number;
 }
 
-export interface PageIdentity {
+export interface PageIdentity extends Pick<PageAddress<string>, "canonical"> {
   readonly title: string;
   readonly description: string;
-  readonly canonical: string;
   readonly language: SiteLanguage;
 }
