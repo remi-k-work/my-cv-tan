@@ -16,7 +16,7 @@ import { HOME_PATH, STATIC_PAGES } from "@/domain/pages";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { pageHighlights, sampleEducation, sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
-import { experienceHead } from "@/features/document-head/domain/page-heads";
+import { pageHead } from "@/features/document-head/domain/page-heads";
 import { headTitle, metaContent } from "@/testing/head";
 import { AtomRegistryProvider } from "@/ui/atom-registry-provider";
 import type { MatchChain, PageHead, RouteStatus } from "@/features/document-head/domain/route-head";
@@ -138,7 +138,7 @@ it("TanStack safely renders native JSON-LD entries without losing structured con
   const detail = createRoute({
     getParentRoute: () => root,
     path: "/sample-role",
-    head: () => experienceHead({ experience: { ...sampleEmployment, txt: maliciousText }, ...testLocalizer("en") }) as never,
+    head: () => pageHead({ type: "experience", experience: { ...sampleEmployment, txt: maliciousText }, ...testLocalizer("en") }) as never,
   });
   const router = createRouter({ routeTree: root.addChildren([detail]), history: createMemoryHistory({ initialEntries: ["/sample-role"] }) });
 

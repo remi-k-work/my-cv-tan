@@ -5,7 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMessages } from "gt-tanstack-start";
 import { loaderContact } from "@/loaders/pages";
 import { runRouteHead } from "@/features/document-head/run-head";
-import { contactHead } from "@/features/document-head/domain/page-heads";
+import { pageHead } from "@/features/document-head/domain/page-heads";
 import { staticPageAddress } from "@/domain/pages";
 
 // components
@@ -25,7 +25,7 @@ export const Route = createFileRoute("/contact")({
       loaderData,
       matches,
       canonical: staticPageAddress(CONTACT_PATH).canonical,
-      build: (_data, localizer) => contactHead(localizer),
+      build: (_data, localizer) => pageHead({ type: "contact", ...localizer }),
     }),
   component: ContactPage,
 });

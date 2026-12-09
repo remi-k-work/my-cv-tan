@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { Schema } from "effect";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { contactHead, educationHead, experienceHead, homeHead } from "@/features/document-head/domain/page-heads";
+import { pageHead } from "@/features/document-head/domain/page-heads";
 import { STATIC_PAGES, STATIC_PAGE_PATHS, staticPage, staticPageAddress } from "@/domain/pages";
 import { ExperienceHeader } from "@/features/experience/ui/experience-header";
 import { BRANDED_TITLE } from "@/domain/site";
@@ -25,6 +25,7 @@ import { graphOf, headTitle, metaContent } from "@/testing/head";
 import { experiencePageAddress, experiencePageIdentity, experienceListing, experiencePageReference } from "@/features/experience/domain/page-identity";
 import { experienceImageAlt, experienceScreenshots, experienceSocialImage } from "@/features/experience/domain/images";
 import { ExperienceList } from "@/features/experience/domain/models";
+import type { Localizer } from "@/domain/models";
 import experienceEn from "@/assets/data/en/experience.json";
 
 await initializeTranslations();
@@ -35,8 +36,8 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   const source = experiencePageIdentity(sampleEmployment, SOURCE_LOCALIZER);
   const address = experiencePageAddress(sampleEmployment.slug);
   const reference = experiencePageReference(sampleEmployment, SOURCE_LOCALIZER);
-  const head = experienceHead({ experience: sampleEmployment, ...testLocalizer(language) });
-  const sourceHead = experienceHead({ experience: sampleEmployment, ...SOURCE_LOCALIZER });
+  const head = pageHead({ type: "experience", experience: sampleEmployment, ...testLocalizer(language) });
+  const sourceHead = pageHead({ type: "experience", experience: sampleEmployment, ...SOURCE_LOCALIZER });
   const graph = graphOf(head);
   const webPage = graph.find((node) => node["@type"] === "WebPage");
   const twin = twinDocument(buildExperienceTwin(source));
@@ -100,9 +101,9 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
 it("each Static page's head, Structured-data graph and English Twin publish one canonical, description and language", () => {
   const language = "pl";
   const pages = [
-    { path: "/", head: homeHead, twin: buildHomeTwin },
-    { path: "/education", head: educationHead, twin: buildEducationTwin },
-    { path: "/contact", head: contactHead, twin: buildContactTwin },
+    { path: "/", page: (localizer: Localizer) => pageHead({ type: "overview", experienceList: [], ...localizer }), twin: buildHomeTwin },
+    { path: "/education", page: (localizer: Localizer) => pageHead({ type: "education", educationList: [], ...localizer }), twin: buildEducationTwin },
+    { path: "/contact", page: (localizer: Localizer) => pageHead({ type: "contact", ...localizer }), twin: buildContactTwin },
   ] as const;
   const sitemap = buildSitemapXml([]);
   const index = buildAiIndex([]);
@@ -110,12 +111,12 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
   // The home page is the one Static page whose authored Twin is /index.md, not the page path plus .md
   assert.strictEqual(staticPageAddress("/").twinPath, "/index.md");
 
-  for (const { path, head: buildHead, twin: buildTwin } of pages) {
+  for (const { path, page, twin: buildTwin } of pages) {
     const copy = staticPage(path, testLocalizer(language));
     const source = staticPage(path, SOURCE_LOCALIZER);
     const address = staticPageAddress(path);
-    const head = buildHead({ experienceList: [], educationList: [], ...testLocalizer(language) });
-    const sourceHead = buildHead({ experienceList: [], educationList: [], ...testLocalizer(SOURCE_LANGUAGE) });
+    const head = page(testLocalizer(language));
+    const sourceHead = page(testLocalizer(SOURCE_LANGUAGE));
     const twin = twinDocument(buildTwin([]));
     const graph = graphOf(head);
     const socialTitle = metaContent(head, "property", "og:title");

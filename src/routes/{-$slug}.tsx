@@ -6,7 +6,7 @@ import { Option } from "effect";
 import { useGT, useMessages } from "gt-tanstack-start";
 import { loaderIndex } from "@/loaders/pages";
 import { runRouteHead } from "@/features/document-head/run-head";
-import { experienceHead, homeHead } from "@/features/document-head/domain/page-heads";
+import { pageHead } from "@/features/document-head/domain/page-heads";
 import { experiencePageAddress } from "@/features/experience/domain/page-identity";
 import { experienceHeadline, partitionExperiences } from "@/features/experience/domain/helpers";
 import { staticPageAddress } from "@/domain/pages";
@@ -35,8 +35,8 @@ export const Route = createFileRoute("/{-$slug}")({
       matches,
       canonical: params.slug ? experiencePageAddress(params.slug).canonical : staticPageAddress(HOME_PATH).canonical,
       build: (data, localizer) => {
-        if (data.type === "experience") return experienceHead({ experience: data.experience, ...localizer });
-        return homeHead({ experienceList: data.experienceList, ...localizer });
+        if (data.type === "experience") return pageHead({ type: "experience", experience: data.experience, ...localizer });
+        return pageHead({ type: "overview", experienceList: data.experienceList, ...localizer });
       },
     }),
   component: IndexRoutePage,

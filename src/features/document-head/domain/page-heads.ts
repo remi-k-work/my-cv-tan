@@ -10,12 +10,11 @@ import { siteNodes, structuredDataGraph } from "@/features/jsonld/domain/structu
 
 // types
 import type { SiteLanguage } from "@/domain/language";
-import type { ImageFacts, Localized, Localizer, PageIdentity, Translate } from "@/domain/models";
+import type { ImageFacts, Localized, Localizer, PageIdentity, StaticPageType, Translate } from "@/domain/models";
 import type { PageAddress } from "@/domain/page-addresses";
 import type { StaticPagePath } from "@/domain/pages";
 import type { EducationList } from "@/features/education/domain/models";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
-import type { PageGraphContent } from "@/features/jsonld/domain/page-graphs";
 import type { JsonLdNodes } from "@/features/jsonld/domain/structured-data";
 import type { MetaTag, PageHead } from "./route-head";
 
@@ -73,7 +72,7 @@ const socialCardMeta = (address: PageAddress<string>, { title, description, imag
   { name: "twitter:image:alt", content: image.alt },
 ];
 
-const pageHead = ({ address, card, graph, translate }: PageHeadInput): PageHead => ({
+const buildPageHead = ({ address, card, graph, translate }: PageHeadInput): PageHead => ({
   meta: [
     { title: BRANDED_TITLE(card.title) },
     { name: "description", content: card.description },
@@ -84,10 +83,18 @@ const pageHead = ({ address, card, graph, translate }: PageHeadInput): PageHead 
   links: [canonicalLink(address.canonical), twinLink(address.twinUrl)],
 });
 
-export const experienceHead = (input: Localized<{ readonly experience: Experience }>): PageHead => {
+export type PageHeadPage =
+  | { readonly type: "overview"; readonly experienceList: ExperienceList }
+  | { readonly type: "education"; readonly educationList: EducationList }
+  | { readonly type: "contact" }
+  | { readonly type: "experience"; readonly experience: Experience };
+
+type StaticPageHeadPage = Extract<PageHeadPage, { readonly type: StaticPageType }>;
+
+const experiencePageHead = (input: Localized<{ readonly experience: Experience }>): PageHead => {
   const identity = experiencePageIdentity(input.experience, input);
 
-  return pageHead({
+  return buildPageHead({
     address: identity,
     card: socialCard(identity, { ...experienceSocialImage(input.experience.imageName), alt: experienceImageAlt(identity.title, input.translate) }, "article"),
     graph: pageGraph({
@@ -98,10 +105,10 @@ export const experienceHead = (input: Localized<{ readonly experience: Experienc
   });
 };
 
-const staticPageHead = (localizer: Localizer, path: StaticPagePath, content: PageGraphContent): PageHead => {
+const staticPageHead = (localizer: Localizer, path: StaticPagePath, content: StaticPageHeadPage): PageHead => {
   const copy = staticPage(path, localizer);
 
-  return pageHead({
+  return buildPageHead({
     address: copy,
     card: socialCard(copy, { ...GLOBAL_SOCIAL_IMAGE, alt: localizer.translate(GLOBAL_SOCIAL_IMAGE_ALT) }, "website"),
     graph: pageGraph({ identity: { ...copy, ...localizer }, content }),
@@ -109,10 +116,15 @@ const staticPageHead = (localizer: Localizer, path: StaticPagePath, content: Pag
   });
 };
 
-export const homeHead = (input: Localized<{ readonly experienceList: ExperienceList }>): PageHead =>
-  staticPageHead(input, HOME_PATH, { type: "overview", experienceList: input.experienceList });
-
-export const educationHead = (input: Localized<{ readonly educationList: EducationList }>): PageHead =>
-  staticPageHead(input, EDUCATION_PATH, { type: "education", educationList: input.educationList });
-
-export const contactHead = (input: Localizer): PageHead => staticPageHead(input, CONTACT_PATH, { type: "contact" });
+export const pageHead = (input: Localized<PageHeadPage>): PageHead => {
+  switch (input.type) {
+    case "overview":
+      return staticPageHead(input, HOME_PATH, { type: "overview", experienceList: input.experienceList });
+    case "education":
+      return staticPageHead(input, EDUCATION_PATH, { type: "education", educationList: input.educationList });
+    case "contact":
+      return staticPageHead(input, CONTACT_PATH, { type: "contact" });
+    case "experience":
+      return experiencePageHead(input);
+  }
+};

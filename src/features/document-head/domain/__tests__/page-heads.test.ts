@@ -5,14 +5,14 @@ import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import { headTitle } from "@/testing/head";
 import { samplePortfolio } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
-import { contactHead, educationHead, experienceHead, homeHead } from "../page-heads";
+import { pageHead } from "../page-heads";
 
 await initializeTranslations();
 
 const GLOBAL_IMAGE_ALT = "Portfolio collage showing web development skills and project screenshots";
 
 it("a static page publishes its complete social card and machine-readable links", () => {
-  const head = homeHead({ experienceList: [], ...SOURCE_LOCALIZER });
+  const head = pageHead({ type: "overview", experienceList: [], ...SOURCE_LOCALIZER });
   const meta = Object.fromEntries(
     head.meta.flatMap((tag) => {
       if ("name" in tag) return [[tag.name, tag.content]];
@@ -49,7 +49,7 @@ it("a static page publishes its complete social card and machine-readable links"
 });
 
 it("every page head localizes shared prose and interpolates experience copy without leaking English", () => {
-  const english = JSON.stringify(homeHead({ experienceList: [], ...testLocalizer("en") }));
+  const english = JSON.stringify(pageHead({ type: "overview", experienceList: [], ...testLocalizer("en") }));
   const englishSentinels = ["Full-Stack TypeScript Developer", "Web Development", "early-2000s web engineering roots", "Rzeszów, Poland"];
   const polishSentinels = ["Programista Full-Stack TypeScript", "Tworzenie Stron Internetowych", "Rzeszów, Polska"];
   for (const sentinel of englishSentinels) assert.include(english, sentinel);
@@ -57,10 +57,10 @@ it("every page head localizes shared prose and interpolates experience copy with
 
   const localizer = testLocalizer("pl");
   const heads = [
-    homeHead({ experienceList: [], ...localizer }),
-    educationHead({ educationList: [], ...localizer }),
-    contactHead(localizer),
-    experienceHead({ experience: samplePortfolio, ...localizer }),
+    pageHead({ type: "overview", experienceList: [], ...localizer }),
+    pageHead({ type: "education", educationList: [], ...localizer }),
+    pageHead({ type: "contact", ...localizer }),
+    pageHead({ type: "experience", experience: samplePortfolio, ...localizer }),
   ];
 
   for (const head of heads) {

@@ -5,7 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMessages } from "gt-tanstack-start";
 import { loaderEducation } from "@/loaders/pages";
 import { runRouteHead } from "@/features/document-head/run-head";
-import { educationHead } from "@/features/document-head/domain/page-heads";
+import { pageHead } from "@/features/document-head/domain/page-heads";
 import { staticPageAddress } from "@/domain/pages";
 
 // components
@@ -25,7 +25,7 @@ export const Route = createFileRoute("/education")({
       loaderData,
       matches,
       canonical: staticPageAddress(EDUCATION_PATH).canonical,
-      build: (data, localizer) => educationHead({ educationList: data.educationList, ...localizer }),
+      build: (data, localizer) => pageHead({ type: "education", educationList: data.educationList, ...localizer }),
     }),
   component: EducationPage,
 });
