@@ -1,6 +1,6 @@
 # Page type dispatch for Page head and Structured-data graph
 
-Status: approved
+Status: implemented
 Date: 2026-12-09
 Scope: Replace the four Page head builders and four Structured-data graph builders with one Page type dispatch in each module. Promote **Page type** into the domain model. Published metadata, JSON-LD, URLs, copy, statuses, headers, Twins, discovery documents, and fallbacks stay unchanged.
 
