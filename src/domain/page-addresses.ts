@@ -2,7 +2,7 @@
 import { absoluteUrl } from "./urls";
 
 // The language-invariant address facts shared by every page family and Surface
-export interface PageAddress<Path extends string = string> {
+export interface PageAddress<Path extends string> {
   readonly path: Path;
   readonly canonical: string;
   readonly twinPath: string;

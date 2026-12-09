@@ -1,7 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import { SOCIAL_IMAGE_SIZE } from "@/domain/site";
 import { experienceImagePath, experienceSocialImage, SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "../images";
-import { experiencePageAddress, experiencePageIdentity } from "../page-identity";
+import { experienceListing, experiencePageAddress, experiencePageIdentity, experiencePageReference } from "../page-identity";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 
@@ -9,6 +9,7 @@ await initializeTranslations();
 
 it("derives canonical, path, twinPath, twinUrl, title and description from one experience", () => {
   const identity = experiencePageIdentity(sampleExperience, testLocalizer("en"));
+  const reference = experiencePageReference(sampleExperience, testLocalizer("en"));
   const address = experiencePageAddress(sampleExperience.slug);
 
   assert.strictEqual(identity.path, "/sample-role");
@@ -16,10 +17,25 @@ it("derives canonical, path, twinPath, twinUrl, title and description from one e
   assert.strictEqual(identity.twinPath, "/sample-role.md");
   assert.strictEqual(identity.twinUrl, "https://www.remiforge.dev/sample-role.md");
   assert.strictEqual(identity.twinUrl, address.twinUrl);
+  assert.deepStrictEqual({ path: reference.path, canonical: reference.canonical, twinPath: reference.twinPath, twinUrl: reference.twinUrl }, address);
+  assert.strictEqual(experienceListing(sampleExperience, testLocalizer("en")).twinUrl, address.twinUrl);
   assert.strictEqual(identity.title, "Portfolio project: Full-Stack Developer");
   assert.strictEqual(identity.description, "Built things with care.");
   assert.strictEqual(identity.language, "en");
   assert.deepStrictEqual(identity.experience, sampleExperience);
+});
+
+it("keeps address facts language-invariant while the reference follows the Localizer", () => {
+  const english = experiencePageReference(sampleExperience, testLocalizer("en"));
+  const polish = experiencePageReference(sampleExperience, testLocalizer("pl"));
+
+  assert.deepStrictEqual(
+    { path: polish.path, canonical: polish.canonical, twinPath: polish.twinPath, twinUrl: polish.twinUrl },
+    { path: english.path, canonical: english.canonical, twinPath: english.twinPath, twinUrl: english.twinUrl }
+  );
+  assert.strictEqual(english.language, "en");
+  assert.strictEqual(polish.language, "pl");
+  assert.notStrictEqual(polish.title, english.title);
 });
 
 it("normalizes authored layout whitespace before publishing snippet metadata", () => {

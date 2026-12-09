@@ -28,11 +28,17 @@ interface SocialCard extends Omit<PageIdentity, "canonical"> {
 }
 
 interface PageHeadInput {
-  readonly address: PageAddress;
+  readonly address: PageAddress<string>;
   readonly card: SocialCard;
   readonly graph: JsonLdNodes;
   readonly translate: Translate;
 }
+
+const socialCard = (
+  { title, description, language }: Pick<PageIdentity, "title" | "description" | "language">,
+  image: SocialImage,
+  openGraphType: SocialCard["openGraphType"]
+): SocialCard => ({ title, description, language, image, openGraphType });
 
 // constants
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/pages";
@@ -43,7 +49,7 @@ import { BRANDED_TITLE, GLOBAL_SOCIAL_IMAGE, SITE_NAME } from "@/domain/site";
 const OPEN_GRAPH_LOCALES = { en: "en_US", pl: "pl_PL" } as const satisfies Record<SiteLanguage, string>;
 const GLOBAL_SOCIAL_IMAGE_ALT = msg("Portfolio collage showing web development skills and project screenshots");
 
-const socialCardMeta = (address: PageAddress, { title, description, image, language, openGraphType }: SocialCard): ReadonlyArray<MetaTag> => [
+const socialCardMeta = (address: PageAddress<string>, { title, description, image, language, openGraphType }: SocialCard): ReadonlyArray<MetaTag> => [
   { property: "og:title", content: title },
   { property: "og:description", content: description },
   { property: "og:image", content: image.src },
@@ -82,13 +88,7 @@ export const experienceHead = (input: Localized<{ readonly experience: Experienc
 
   return pageHead({
     address: identity,
-    card: {
-      title: identity.title,
-      description: identity.description,
-      language: identity.language,
-      image: { ...experienceSocialImage(input.experience.imageName), alt: experienceImageAlt(identity.title, input.translate) },
-      openGraphType: "article",
-    },
+    card: socialCard(identity, { ...experienceSocialImage(input.experience.imageName), alt: experienceImageAlt(identity.title, input.translate) }, "article"),
     graph: experienceGraph({ ...identity, translate: input.translate }),
     translate: input.translate,
   });
@@ -99,13 +99,7 @@ const staticPageHead = (localizer: Localizer, path: StaticPagePath, graph: (copy
 
   return pageHead({
     address: copy,
-    card: {
-      title: copy.title,
-      description: copy.description,
-      language: copy.language,
-      image: { ...GLOBAL_SOCIAL_IMAGE, alt: localizer.translate(GLOBAL_SOCIAL_IMAGE_ALT) },
-      openGraphType: "website",
-    },
+    card: socialCard(copy, { ...GLOBAL_SOCIAL_IMAGE, alt: localizer.translate(GLOBAL_SOCIAL_IMAGE_ALT) }, "website"),
     graph: graph({ ...copy, ...localizer }),
     translate: localizer.translate,
   });

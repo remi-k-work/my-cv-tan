@@ -34,7 +34,7 @@ const escapeXml = (value: string) => value.replace(/[&<>"']/g, (character) => XM
 const imageElements = (src: string) => ["  <image:image>", `    <image:loc>${escapeXml(src)}</image:loc>`, "  </image:image>"];
 
 // Page families own their address facts; Downloadable documents have no Twin, so they pair their own path and URL
-const sitemapEntry = ({ path, canonical }: Pick<PageAddress, "path" | "canonical">, images: ReadonlyArray<string> = []): SitemapEntry => ({
+const sitemapEntry = ({ path, canonical }: Pick<PageAddress<string>, "path" | "canonical">, images: ReadonlyArray<string> = []): SitemapEntry => ({
   path,
   loc: canonical,
   images,
@@ -58,7 +58,7 @@ export const buildSitemapXml = (experiences: ExperienceList) => {
     FIXED_SITEMAP_ENTRIES,
     Array.appendAll(experienceEntries),
     Array.filter(({ path }) => isCrawlablePath(path)),
-    Array.dedupeWith((left, right) => left.loc === right.loc)
+    Array.dedupeWith((left, right) => left.path === right.path)
   );
 
   const urlElement = ({ loc, images }: SitemapEntry) => ["<url>", `  <loc>${escapeXml(loc)}</loc>`, ...Array.flatMap(images, imageElements), "</url>"];

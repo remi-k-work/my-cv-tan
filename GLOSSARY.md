@@ -111,7 +111,7 @@ The route-owned metadata, canonical and **Twin** links, and **Structured-data gr
 _Avoid_: Head tags, SEO head
 
 **Social card**:
-The Open Graph and Twitter summary of a page's **Page identity**, including the image and alternative text presented when its canonical URL is shared.
+The Open Graph and Twitter summary of a page's title, description, language, and image. Its shared URL comes from the page's **Page address**, not from the card.
 _Avoid_: Social metadata, card metadata, SEO image
 
 **Structured-data graph**:

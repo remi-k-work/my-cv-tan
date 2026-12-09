@@ -22,7 +22,7 @@ import { escapeMdInline } from "@/domain/markdown";
 import { sampleEmployment } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { graphOf, headTitle, metaContent } from "@/testing/head";
-import { experiencePageAddress, experiencePageIdentity, experienceListing } from "@/features/experience/domain/page-identity";
+import { experiencePageAddress, experiencePageIdentity, experienceListing, experiencePageReference } from "@/features/experience/domain/page-identity";
 import { experienceImageAlt, experienceScreenshots, experienceSocialImage } from "@/features/experience/domain/images";
 import { ExperienceList } from "@/features/experience/domain/models";
 import experienceEn from "@/assets/data/en/experience.json";
@@ -34,6 +34,7 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   const identity = experiencePageIdentity(sampleEmployment, testLocalizer(language));
   const source = experiencePageIdentity(sampleEmployment, SOURCE_LOCALIZER);
   const address = experiencePageAddress(sampleEmployment.slug);
+  const reference = experiencePageReference(sampleEmployment, SOURCE_LOCALIZER);
   const head = experienceHead({ experience: sampleEmployment, ...testLocalizer(language) });
   const sourceHead = experienceHead({ experience: sampleEmployment, ...SOURCE_LOCALIZER });
   const graph = graphOf(head);
@@ -56,6 +57,11 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   assert.strictEqual(identity.canonical, address.canonical);
   assert.strictEqual(identity.twinPath, address.twinPath);
   assert.strictEqual(identity.twinUrl, address.twinUrl);
+  assert.deepStrictEqual(
+    { path: reference.path, canonical: reference.canonical, twinPath: reference.twinPath, twinUrl: reference.twinUrl },
+    address,
+    "the source reference and address publish the same facts"
+  );
   assert.strictEqual(experienceListing(sampleEmployment, SOURCE_LOCALIZER).twinUrl, address.twinUrl);
   assert.strictEqual(head.links?.find(({ rel }) => rel === "canonical")?.href, address.canonical);
   assert.strictEqual(metaContent(head, "property", "og:url"), address.canonical);

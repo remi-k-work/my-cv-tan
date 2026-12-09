@@ -33,7 +33,7 @@ const notFoundResponse = (contentLocation?: string) =>
   });
 
 // The one Twin lifecycle: Some publishes the document, None is a 404, RequiredDataError is a 503
-const serveTwin = (address: PageAddress, document: Effect.Effect<Option.Option<Twin>, RequiredDataError>): Effect.Effect<Response> => {
+const serveTwin = (address: PageAddress<string>, document: Effect.Effect<Option.Option<Twin>, RequiredDataError>): Effect.Effect<Response> => {
   const contentLocation = address.twinUrl;
 
   return document.pipe(
@@ -64,6 +64,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     const education = staticTwin(EDUCATION_PATH, Effect.map(sourceEducation, buildEducationTwin));
     const contact = staticTwin(CONTACT_PATH, Effect.succeed(buildContactTwin()));
 
+    // experienceFromList matches an exact slug, so the request address and the identity address agree
     const experienceTwin = Effect.fnUntraced(function* (slug: string) {
       const experiences = yield* sourceExperiences;
       const item = experienceFromList(experiences, slug);
