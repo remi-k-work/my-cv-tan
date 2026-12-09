@@ -46,16 +46,23 @@ const experienceGraphFor = (experience: Experience) => graphFor({ type: "experie
 const staticIdentity = (overrides: Partial<Localized<PageIdentity>> = {}) =>
   pageIdentity({ title: "Home", description: "A home page.", canonical: HOME_URL, ...overrides });
 
-it("pageGraph selects the page node type for every Page type", () => {
+it("pageGraph selects exactly one page node type for every Page type", () => {
   const cases = [
     [{ type: "overview", experienceList: [] }, "ProfilePage"],
     [{ type: "education", educationList: [] }, "CollectionPage"],
     [{ type: "contact" }, "ContactPage"],
     [{ type: "experience", experience: sampleExperience, screenshot }, "WebPage"],
   ] as const;
+  const pageNodeTypes = new Set(["ProfilePage", "CollectionPage", "ContactPage", "WebPage"]);
 
   for (const [content, type] of cases) {
-    assert.isDefined(nodeOf(pageGraph({ identity: staticIdentity(), content }), type));
+    const graph = pageGraph({ identity: staticIdentity(), content });
+    const pages = graph.filter((node) => typeof node["@type"] === "string" && pageNodeTypes.has(node["@type"] as string));
+
+    assert.deepStrictEqual(
+      pages.map((node) => node["@type"]),
+      [type]
+    );
   }
 });
 

@@ -8,7 +8,7 @@ import { inlineText } from "@/domain/helpers";
 import { imageObject } from "./structured-data";
 
 // types
-import type { ImageFacts, Localized, PageIdentity, Localizer, Translate } from "@/domain/models";
+import type { ImageFacts, Localized, PageContentByType, PageIdentity, Localizer, Translate } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 import type { JsonLdNode, JsonLdNodes } from "./structured-data";
@@ -17,7 +17,7 @@ type PageNodeType = "WebPage" | "ContactPage" | "CollectionPage" | "ProfilePage"
 type PageGraphIdentity = Localized<Pick<PageIdentity, "title" | "description" | "canonical">>;
 
 interface PageNodeInput extends PageGraphIdentity {
-  readonly type: PageNodeType;
+  readonly nodeType: PageNodeType;
   readonly breadcrumb?: boolean;
   readonly mainEntity: JsonLdNode;
   readonly primaryImageOfPage?: JsonLdNode;
@@ -25,11 +25,12 @@ interface PageNodeInput extends PageGraphIdentity {
   readonly relatedLinks?: ReadonlyArray<string>;
 }
 
-export type PageGraphContent =
-  | { readonly type: "overview"; readonly experienceList: ExperienceList }
-  | { readonly type: "education"; readonly educationList: EducationList }
-  | { readonly type: "contact" }
-  | { readonly type: "experience"; readonly experience: Experience; readonly screenshot: ImageFacts };
+export type PageGraphContent = PageContentByType<{
+  readonly overview: { readonly experienceList: ExperienceList };
+  readonly education: { readonly educationList: EducationList };
+  readonly contact: Record<never, never>;
+  readonly experience: { readonly experience: Experience; readonly screenshot: ImageFacts };
+}>;
 
 // constants
 import { CONTACT_EMAIL, EXPERIENCE_LIST_ID, HOME_URL, PERSON_ID, PORTFOLIO_LIST_ID, WEBSITE_ID } from "@/domain/site";
@@ -50,7 +51,7 @@ const personEdge = (fields: JsonLdNode): JsonLdNode => ({ ...fields, "@type": "P
 
 // Builds the page node and its breadcrumb trail from the canonical identity every other surface cites
 const pageNodes = ({
-  type,
+  nodeType,
   canonical,
   title,
   description,
@@ -63,7 +64,7 @@ const pageNodes = ({
   relatedLinks,
 }: PageNodeInput): JsonLdNodes => [
   {
-    "@type": type,
+    "@type": nodeType,
     "@id": canonical,
     url: canonical,
     name: title,
@@ -122,7 +123,7 @@ const overviewGraph = (identity: PageGraphIdentity, experienceList: ExperienceLi
   return [
     ...pageNodes({
       ...identity,
-      type: "ProfilePage",
+      nodeType: "ProfilePage",
       breadcrumb: false,
       mainEntity: { "@id": PERSON_ID },
       hasPart: collectionRefs,
@@ -134,7 +135,7 @@ const overviewGraph = (identity: PageGraphIdentity, experienceList: ExperienceLi
 const educationGraph = (identity: PageGraphIdentity, educationList: EducationList): JsonLdNodes => [
   ...pageNodes({
     ...identity,
-    type: "CollectionPage",
+    nodeType: "CollectionPage",
     mainEntity: { "@id": PERSON_ID },
   }),
   ...Array.match(educationList, {
@@ -160,7 +161,7 @@ const contactGraph = (identity: PageGraphIdentity): JsonLdNodes => {
   return [
     ...pageNodes({
       ...identity,
-      type: "ContactPage",
+      nodeType: "ContactPage",
       mainEntity: { "@id": PERSON_ID },
     }),
     personEdge({ contactPoint: { "@id": contactPointId } }),
@@ -220,7 +221,7 @@ const experienceGraph = (identity: PageGraphIdentity, experience: Experience, sc
   return [
     ...pageNodes({
       ...identity,
-      type: "WebPage",
+      nodeType: "WebPage",
       mainEntity: { "@id": subjectId },
       primaryImageOfPage: image,
       relatedLinks,

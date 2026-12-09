@@ -10,7 +10,7 @@ import { siteNodes, structuredDataGraph } from "@/features/jsonld/domain/structu
 
 // types
 import type { SiteLanguage } from "@/domain/language";
-import type { ImageFacts, Localized, Localizer, PageIdentity, StaticPageType, Translate } from "@/domain/models";
+import type { ImageFacts, Localized, Localizer, PageContentByType, PageIdentity, StaticPageType, Translate } from "@/domain/models";
 import type { PageAddress } from "@/domain/page-addresses";
 import type { StaticPagePath } from "@/domain/pages";
 import type { EducationList } from "@/features/education/domain/models";
@@ -83,13 +83,14 @@ const buildPageHead = ({ address, card, graph, translate }: PageHeadInput): Page
   links: [canonicalLink(address.canonical), twinLink(address.twinUrl)],
 });
 
-export type PageHeadPage =
-  | { readonly type: "overview"; readonly experienceList: ExperienceList }
-  | { readonly type: "education"; readonly educationList: EducationList }
-  | { readonly type: "contact" }
-  | { readonly type: "experience"; readonly experience: Experience };
+export type PageHeadPage = PageContentByType<{
+  readonly overview: { readonly experienceList: ExperienceList };
+  readonly education: { readonly educationList: EducationList };
+  readonly contact: Record<never, never>;
+  readonly experience: { readonly experience: Experience };
+}>;
 
-type StaticPageHeadPage = Extract<PageHeadPage, { readonly type: StaticPageType }>;
+type StaticPageHeadContent = Extract<PageHeadPage, { readonly type: StaticPageType }>;
 
 const experiencePageHead = (input: Localized<{ readonly experience: Experience }>): PageHead => {
   const identity = experiencePageIdentity(input.experience, input);
@@ -105,7 +106,7 @@ const experiencePageHead = (input: Localized<{ readonly experience: Experience }
   });
 };
 
-const staticPageHead = (localizer: Localizer, path: StaticPagePath, content: StaticPageHeadPage): PageHead => {
+const staticPageHead = (localizer: Localizer, path: StaticPagePath, content: StaticPageHeadContent): PageHead => {
   const copy = staticPage(path, localizer);
 
   return buildPageHead({
