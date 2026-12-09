@@ -15,7 +15,7 @@ import { PagePanel } from "@/ui/page-panel";
 import { PageTitle } from "@/ui/page-title";
 
 // constants
-import { EDUCATION_PATH, STATIC_PAGES } from "@/domain/pages";
+import { EDUCATION_PATH, STATIC_PAGES, staticPageAddress } from "@/domain/pages";
 
 export const Route = createFileRoute("/education")({
   loader: ({ abortController }) => loaderEducation(abortController.signal),
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/education")({
     runRouteHead({
       loaderData,
       matches,
-      pagePath: EDUCATION_PATH,
+      canonical: staticPageAddress(EDUCATION_PATH).canonical,
       build: (data, localizer) => educationHead({ educationList: data.educationList, ...localizer }),
     }),
   component: EducationPage,

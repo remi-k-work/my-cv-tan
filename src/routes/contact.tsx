@@ -15,7 +15,7 @@ import { PagePanel } from "@/ui/page-panel";
 import { PageTitle } from "@/ui/page-title";
 
 // constants
-import { CONTACT_PATH, STATIC_PAGES } from "@/domain/pages";
+import { CONTACT_PATH, STATIC_PAGES, staticPageAddress } from "@/domain/pages";
 
 export const Route = createFileRoute("/contact")({
   loader: ({ abortController }) => loaderContact(abortController.signal),
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/contact")({
     runRouteHead({
       loaderData,
       matches,
-      pagePath: CONTACT_PATH,
+      canonical: staticPageAddress(CONTACT_PATH).canonical,
       build: (_data, localizer) => contactHead(localizer),
     }),
   component: ContactPage,

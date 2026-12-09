@@ -36,10 +36,10 @@ export const canonicalLink = (href: string): LinkTag => ({ rel: "canonical", hre
 
 // Every HTML page advertises the single English Twin, whatever language the page serves
 // hreflang belongs on distinct localized HTML URLs, not on this alternate media type
-export const twinLink = (twinPath: string): LinkTag => ({
+export const twinLink = (href: string): LinkTag => ({
   rel: "alternate",
   type: "text/markdown",
-  href: absoluteUrl(twinPath),
+  href,
 });
 
 export const SITEMAP_LINK = { rel: "sitemap", href: SITEMAP_URL } as const;

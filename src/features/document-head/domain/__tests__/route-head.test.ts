@@ -34,28 +34,28 @@ it("rootHead localizes the conservative title and description", () => {
 
 it("routeHead fails closed on unresolved/error chains and delegates 404s to root", () => {
   const failingChains = [
-    { loaderData: undefined, matches: [] as const, pagePath: "/contact", language: "en" as const },
+    { loaderData: undefined, matches: [] as const, canonical: "https://www.remiforge.dev/contact", language: "en" as const },
     {
       loaderData: null,
       matches: [{ loaderData: { language: "pl" }, status: "success" }] as const,
-      pagePath: "/missing",
+      canonical: "https://www.remiforge.dev/missing",
       language: "pl" as const,
     },
     {
       loaderData: { stale: "data" },
       matches: [{ loaderData: { language: "pl" }, status: "success" }, { status: "pending" }] as const,
-      pagePath: "/contact",
+      canonical: "https://www.remiforge.dev/contact",
       language: "pl" as const,
     },
   ];
 
-  for (const { loaderData, matches, pagePath, language } of failingChains) {
+  for (const { loaderData, matches, canonical, language } of failingChains) {
     let builderCalled = false;
     const head = routeHead(
       {
         loaderData,
         matches,
-        pagePath,
+        canonical,
         build: () => {
           builderCalled = true;
           return { meta: [], links: [] };
@@ -69,7 +69,7 @@ it("routeHead fails closed on unresolved/error chains and delegates 404s to root
     assert.strictEqual(metaContent(head, "name", "description"), translate(UNAVAILABLE_COPY.description));
     assert.strictEqual(metaContent(head, "name", "robots"), NOINDEX_FOLLOW);
     assert.strictEqual(headRobots(matches), metaContent(head, "name", "robots"));
-    assert.deepStrictEqual(head.links, [{ rel: "canonical", href: `https://www.remiforge.dev${pagePath}` }]);
+    assert.deepStrictEqual(head.links, [{ rel: "canonical", href: canonical }]);
     assert.isFalse(head.meta.some((tag) => "script:ld+json" in tag));
   }
 
@@ -77,7 +77,7 @@ it("routeHead fails closed on unresolved/error chains and delegates 404s to root
     {
       loaderData: { stale: "data" },
       matches: [{ loaderData: { language: "pl" }, status: "success" }, { status: "notFound" }],
-      pagePath: "/missing",
+      canonical: "https://www.remiforge.dev/missing",
       build: () => ({ meta: [], links: [] }),
     },
     testLocalizer("pl")
@@ -91,7 +91,7 @@ it("successful leaf data publishes the same indexable directive in HTML and HTTP
     {
       loaderData: { ready: true },
       matches,
-      pagePath: "/contact",
+      canonical: "https://www.remiforge.dev/contact",
       build: () => ({ meta: [{ name: "robots", content: INDEXABLE_ROBOTS }], links: [] }),
     },
     testLocalizer("en")

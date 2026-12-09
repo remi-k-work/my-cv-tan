@@ -1,6 +1,5 @@
 // services, features, and other libraries
 import { Option, Schema } from "effect";
-import { absoluteUrl } from "@/domain/urls";
 import { canonicalLink } from "@/domain/links";
 import { SiteLanguage } from "@/domain/language";
 
@@ -30,7 +29,7 @@ export type MatchChain = ReadonlyArray<{ readonly loaderData?: unknown; readonly
 export interface RouteHeadSpec<TData> {
   readonly loaderData: TData;
   readonly matches: MatchChain;
-  readonly pagePath: string;
+  readonly canonical: string;
   readonly build: (loaderData: NonNullable<TData>, localizer: Localizer) => PageHead;
 }
 
@@ -91,14 +90,14 @@ export const rootHead = (matches: MatchChain, { translate }: Localizer): PageHea
 };
 
 // An unavailable page retains its canonical; a not-found address has none to publish
-const unavailableHead = (pagePath: string, { translate }: Localizer): PageHead => ({
+const unavailableHead = (canonical: string, { translate }: Localizer): PageHead => ({
   meta: identityMeta(translate(UNAVAILABLE_COPY.title), translate(UNAVAILABLE_COPY.description)),
-  links: [canonicalLink(absoluteUrl(pagePath))],
+  links: [canonicalLink(canonical)],
 });
 
-export const routeHead = <TData>({ loaderData, matches, pagePath, build }: RouteHeadSpec<TData>, localizer: Localizer): PageHead => {
+export const routeHead = <TData>({ loaderData, matches, canonical, build }: RouteHeadSpec<TData>, localizer: Localizer): PageHead => {
   if (hasNotFoundMatch(matches)) return { meta: [], links: [] };
-  if (!isIndexableMatchChain(matches) || loaderData === null || loaderData === undefined) return unavailableHead(pagePath, localizer);
+  if (!isIndexableMatchChain(matches) || loaderData === null || loaderData === undefined) return unavailableHead(canonical, localizer);
 
   return build(loaderData, localizer);
 };

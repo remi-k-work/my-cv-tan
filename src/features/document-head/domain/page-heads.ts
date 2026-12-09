@@ -11,6 +11,7 @@ import { siteNodes, structuredDataGraph } from "@/features/jsonld/domain/structu
 // types
 import type { SiteLanguage } from "@/domain/language";
 import type { ImageFacts, Localized, Localizer, PageIdentity, Translate } from "@/domain/models";
+import type { PageAddress } from "@/domain/page-addresses";
 import type { StaticPagePath, StaticPageProjection } from "@/domain/pages";
 import type { EducationList } from "@/features/education/domain/models";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
@@ -21,14 +22,14 @@ interface SocialImage extends ImageFacts {
   readonly alt: string;
 }
 
-interface SocialCard extends PageIdentity {
+interface SocialCard extends Omit<PageIdentity, "canonical"> {
   readonly image: SocialImage;
   readonly openGraphType: "website" | "article";
 }
 
 interface PageHeadInput {
+  readonly address: PageAddress;
   readonly card: SocialCard;
-  readonly twinPath: string;
   readonly graph: JsonLdNodes;
   readonly translate: Translate;
 }
@@ -42,7 +43,7 @@ import { BRANDED_TITLE, GLOBAL_SOCIAL_IMAGE, SITE_NAME } from "@/domain/site";
 const OPEN_GRAPH_LOCALES = { en: "en_US", pl: "pl_PL" } as const satisfies Record<SiteLanguage, string>;
 const GLOBAL_SOCIAL_IMAGE_ALT = msg("Portfolio collage showing web development skills and project screenshots");
 
-const socialCardMeta = ({ title, description, canonical, image, language, openGraphType }: SocialCard): ReadonlyArray<MetaTag> => [
+const socialCardMeta = (address: PageAddress, { title, description, image, language, openGraphType }: SocialCard): ReadonlyArray<MetaTag> => [
   { property: "og:title", content: title },
   { property: "og:description", content: description },
   { property: "og:image", content: image.src },
@@ -51,7 +52,7 @@ const socialCardMeta = ({ title, description, canonical, image, language, openGr
   { property: "og:image:width", content: `${image.width}` },
   { property: "og:image:height", content: `${image.height}` },
   { property: "og:type", content: openGraphType },
-  { property: "og:url", content: canonical },
+  { property: "og:url", content: address.canonical },
   { property: "og:site_name", content: SITE_NAME },
   { property: "og:locale", content: OPEN_GRAPH_LOCALES[language] },
   ...pipe(
@@ -65,27 +66,29 @@ const socialCardMeta = ({ title, description, canonical, image, language, openGr
   { name: "twitter:image:alt", content: image.alt },
 ];
 
-const pageHead = ({ card, twinPath, graph, translate }: PageHeadInput): PageHead => ({
+const pageHead = ({ address, card, graph, translate }: PageHeadInput): PageHead => ({
   meta: [
     { title: BRANDED_TITLE(card.title) },
     { name: "description", content: card.description },
     { name: "robots", content: INDEXABLE_ROBOTS },
-    ...socialCardMeta(card),
+    ...socialCardMeta(address, card),
     { "script:ld+json": structuredDataGraph([...siteNodes(translate), ...graph]) },
   ],
-  links: [canonicalLink(card.canonical), twinLink(twinPath)],
+  links: [canonicalLink(address.canonical), twinLink(address.twinUrl)],
 });
 
 export const experienceHead = (input: Localized<{ readonly experience: Experience }>): PageHead => {
   const identity = experiencePageIdentity(input.experience, input);
 
   return pageHead({
+    address: identity,
     card: {
-      ...identity,
+      title: identity.title,
+      description: identity.description,
+      language: identity.language,
       image: { ...experienceSocialImage(input.experience.imageName), alt: experienceImageAlt(identity.title, input.translate) },
       openGraphType: "article",
     },
-    twinPath: identity.twinPath,
     graph: experienceGraph({ ...identity, translate: input.translate }),
     translate: input.translate,
   });
@@ -95,8 +98,14 @@ const staticPageHead = (localizer: Localizer, path: StaticPagePath, graph: (copy
   const copy = staticPage(path, localizer);
 
   return pageHead({
-    card: { ...copy, image: { ...GLOBAL_SOCIAL_IMAGE, alt: localizer.translate(GLOBAL_SOCIAL_IMAGE_ALT) }, openGraphType: "website" },
-    twinPath: copy.twinPath,
+    address: copy,
+    card: {
+      title: copy.title,
+      description: copy.description,
+      language: copy.language,
+      image: { ...GLOBAL_SOCIAL_IMAGE, alt: localizer.translate(GLOBAL_SOCIAL_IMAGE_ALT) },
+      openGraphType: "website",
+    },
     graph: graph({ ...copy, ...localizer }),
     translate: localizer.translate,
   });
