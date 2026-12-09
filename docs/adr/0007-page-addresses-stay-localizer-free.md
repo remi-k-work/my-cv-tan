@@ -26,9 +26,9 @@ keeps its own constructor beside its path convention:
   codec.
 
 **Experience page reference** composes a Page address with the localized title
-and language; **Experience page identity** keeps its description, experience,
-and screenshot. `StaticPageProjection` composes a Page address with its
-localized copy. Page head, the Twins lifecycle, sitemap, AI index, the
+and language; `ExperiencePageProjection` keeps its description, experience, and
+screenshot. `StaticPageProjection` composes a Page address with its localized
+copy. Page head, the Twins lifecycle, sitemap, AI index, the
 **Unavailable fallback**, and the cross-surface test take the Page address where
 it owns the fact. Both link builders take the absolute URL from the address.
 

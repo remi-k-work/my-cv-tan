@@ -93,14 +93,18 @@ export type PageHeadPage = PageContentByType<{
 type StaticPageHeadContent = Extract<PageHeadPage, { readonly type: StaticPageType }>;
 
 const experiencePageHead = (input: Localized<{ readonly experience: Experience }>): PageHead => {
-  const identity = experiencePageProjection(input.experience, input);
+  const projection = experiencePageProjection(input.experience, input);
 
   return buildPageHead({
-    address: identity,
-    card: socialCard(identity, { ...experienceSocialImage(input.experience.imageName), alt: experienceImageAlt(identity.title, input.translate) }, "article"),
+    address: projection,
+    card: socialCard(
+      projection,
+      { ...experienceSocialImage(input.experience.imageName), alt: experienceImageAlt(projection.title, input.translate) },
+      "article"
+    ),
     graph: pageGraph({
-      identity: { ...identity, translate: input.translate },
-      content: { type: "experience", experience: input.experience, screenshot: identity.screenshot },
+      identity: { ...projection, translate: input.translate },
+      content: { type: "experience", experience: input.experience, screenshot: projection.screenshot },
     }),
     translate: input.translate,
   });

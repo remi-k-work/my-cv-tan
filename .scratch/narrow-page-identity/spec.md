@@ -105,3 +105,5 @@ A good test asserts external behavior through the seam callers cross. For this c
 - `staticPageIdentity` takes the canonical from `staticPageAddress`, so the narrow and wide Static builders cannot disagree about the address.
 
 - Revisit if an Experience consumer appears that needs only the four facts, or if a Static page consumer needs the copy without the identity.
+
+- The rename updates ADR-0007's vocabulary (`ExperiencePageIdentity` → `ExperiencePageProjection`); the ADR's decision is unchanged, and no new ADR is added.

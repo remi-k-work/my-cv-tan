@@ -22,8 +22,8 @@ const twinImageFacts = ({ src, mime, width, height }: ExperiencePageProjection["
   image_height: `${height}`,
 });
 
-export const buildExperienceTwin = (identity: ExperiencePageProjection): Twin => {
-  const { experience, canonical, title, description } = identity;
+export const buildExperienceTwin = (projection: ExperiencePageProjection): Twin => {
+  const { experience, canonical, title, description } = projection;
   const { role, company, txt, year } = experience;
   const skills = experienceKeywords(experience);
   const { repository, live, video } = experienceLinks(experience);
@@ -43,14 +43,14 @@ export const buildExperienceTwin = (identity: ExperiencePageProjection): Twin =>
 
   return {
     facts: {
-      ...twinIdentity(identity),
+      ...twinIdentity(projection),
       type: experience.kind === "employment" ? "work-experience" : "project",
       role: inlineText(role),
       company: inlineText(company),
       year: inlineText(year),
       skills: Array.join(skills, ", "),
       ...Record.fromEntries(Array.map(publishedResources, ({ key, url }) => [key, url] as const)),
-      ...twinImageFacts(identity.screenshot, title),
+      ...twinImageFacts(projection.screenshot, title),
     },
     body: mdBody([
       mdHeading(1, title),

@@ -32,7 +32,7 @@ await initializeTranslations();
 
 it("the head, Structured-data graph, Twin and visible detail heading share one Page identity", () => {
   const language = "pl";
-  const identity = experiencePageProjection(sampleEmployment, testLocalizer(language));
+  const projection = experiencePageProjection(sampleEmployment, testLocalizer(language));
   const source = experiencePageProjection(sampleEmployment, SOURCE_LOCALIZER);
   const address = experiencePageAddress(sampleEmployment.slug);
   const reference = experiencePageReference(sampleEmployment, SOURCE_LOCALIZER);
@@ -48,16 +48,16 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   assert.strictEqual(webPage?.["name"], socialTitle);
   assert.notStrictEqual(socialTitle, sourceSocialTitle, "the fixture must distinguish negotiated HTML from its English Twin");
   assert.strictEqual(twinHeading, escapeMdInline(sourceSocialTitle ?? ""));
-  assert.strictEqual(metaContent(head, "name", "description"), identity.description);
-  assert.strictEqual(webPage?.["description"], identity.description);
+  assert.strictEqual(metaContent(head, "name", "description"), projection.description);
+  assert.strictEqual(webPage?.["description"], projection.description);
   assert.include(twin, `description: ${JSON.stringify(source.description)}`);
-  assert.strictEqual(negotiatedHtmlHeaders(identity.language, INDEXABLE_ROBOTS)["Content-Language"], identity.language);
-  assert.strictEqual(webPage?.["inLanguage"], identity.language);
+  assert.strictEqual(negotiatedHtmlHeaders(projection.language, INDEXABLE_ROBOTS)["Content-Language"], projection.language);
+  assert.strictEqual(webPage?.["inLanguage"], projection.language);
   assert.include(twin, `lang: ${JSON.stringify(SOURCE_LANGUAGE)}`);
-  assert.strictEqual(identity.path, address.path);
-  assert.strictEqual(identity.canonical, address.canonical);
-  assert.strictEqual(identity.twinPath, address.twinPath);
-  assert.strictEqual(identity.twinUrl, address.twinUrl);
+  assert.strictEqual(projection.path, address.path);
+  assert.strictEqual(projection.canonical, address.canonical);
+  assert.strictEqual(projection.twinPath, address.twinPath);
+  assert.strictEqual(projection.twinUrl, address.twinUrl);
   assert.deepStrictEqual(
     { path: reference.path, canonical: reference.canonical, twinPath: reference.twinPath, twinUrl: reference.twinUrl },
     address,
@@ -69,30 +69,30 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   assert.strictEqual(webPage?.["url"], address.canonical);
   assert.strictEqual(head.links?.find(({ rel, type }) => rel === "alternate" && type === "text/markdown")?.href, address.twinUrl);
   assert.deepStrictEqual(
-    { path: identity.path, canonical: identity.canonical, twinPath: identity.twinPath, twinUrl: identity.twinUrl },
+    { path: projection.path, canonical: projection.canonical, twinPath: projection.twinPath, twinUrl: projection.twinUrl },
     { path: source.path, canonical: source.canonical, twinPath: source.twinPath, twinUrl: source.twinUrl },
     "address facts are language-invariant"
   );
-  assert.notStrictEqual(identity.title, source.title);
-  assert.notStrictEqual(identity.language, source.language);
+  assert.notStrictEqual(projection.title, source.title);
+  assert.notStrictEqual(projection.language, source.language);
   assert.include(twin, `canonical: ${JSON.stringify(address.canonical)}`);
   assert.include(twin, `[Canonical HTML](${address.canonical})`);
-  const renderedHeader = renderToStaticMarkup(createElement(ExperienceHeader, { experience: sampleEmployment, heading: identity.title, headingLevel: 1 }));
+  const renderedHeader = renderToStaticMarkup(createElement(ExperienceHeader, { experience: sampleEmployment, heading: projection.title, headingLevel: 1 }));
   assert.include(renderedHeader, `<h1 class="text-xl">${socialTitle}</h1>`);
   const primaryImage = webPage?.["primaryImageOfPage"] as { readonly url?: string; readonly caption?: string } | undefined;
-  assert.strictEqual(primaryImage?.url, identity.screenshot.src);
-  assert.strictEqual(primaryImage?.caption, experienceImageAlt(identity.title, testTranslate(language)));
+  assert.strictEqual(primaryImage?.url, projection.screenshot.src);
+  assert.strictEqual(primaryImage?.caption, experienceImageAlt(projection.title, testTranslate(language)));
   assert.strictEqual(metaContent(head, "property", "og:image"), experienceSocialImage(sampleEmployment.imageName).src);
-  assert.strictEqual(metaContent(head, "property", "og:image:alt"), experienceImageAlt(identity.title, testTranslate(language)));
+  assert.strictEqual(metaContent(head, "property", "og:image:alt"), experienceImageAlt(projection.title, testTranslate(language)));
   assert.strictEqual(metaContent(head, "name", "twitter:image"), experienceSocialImage(sampleEmployment.imageName).src);
-  assert.strictEqual(metaContent(head, "name", "twitter:image:alt"), experienceImageAlt(identity.title, testTranslate(language)));
+  assert.strictEqual(metaContent(head, "name", "twitter:image:alt"), experienceImageAlt(projection.title, testTranslate(language)));
   assert.include(twin, `image: ${JSON.stringify(source.screenshot.src)}`);
   assert.include(twin, `image_alt: ${JSON.stringify(experienceImageAlt(source.title, SOURCE_LOCALIZER.translate))}`);
   assert.include(twin, `repository: "https://github.com/example/repo"`);
   assert.include(JSON.stringify(webPage?.relatedLink), "https://github.com/example/repo");
   const sitemapEntry = buildSitemapXml([sampleEmployment]).split(`<loc>${address.canonical}</loc>`)[1]?.split("</url>")[0] ?? "";
   assert.notStrictEqual(sitemapEntry, "");
-  assert.include(sitemapEntry, `<image:loc>${identity.screenshot.src}</image:loc>`);
+  assert.include(sitemapEntry, `<image:loc>${projection.screenshot.src}</image:loc>`);
   const index = buildAiIndex([sampleEmployment]);
   assert.include(index, `](${address.twinUrl})`);
   assert.include(index, `[HTML](${address.canonical})`);

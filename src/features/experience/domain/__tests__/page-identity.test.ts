@@ -8,21 +8,21 @@ import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 await initializeTranslations();
 
 it("derives canonical, path, twinPath, twinUrl, title and description from one experience", () => {
-  const identity = experiencePageProjection(sampleExperience, testLocalizer("en"));
+  const projection = experiencePageProjection(sampleExperience, testLocalizer("en"));
   const reference = experiencePageReference(sampleExperience, testLocalizer("en"));
   const address = experiencePageAddress(sampleExperience.slug);
 
-  assert.strictEqual(identity.path, "/sample-role");
-  assert.strictEqual(identity.canonical, "https://www.remiforge.dev/sample-role");
-  assert.strictEqual(identity.twinPath, "/sample-role.md");
-  assert.strictEqual(identity.twinUrl, "https://www.remiforge.dev/sample-role.md");
-  assert.strictEqual(identity.twinUrl, address.twinUrl);
+  assert.strictEqual(projection.path, "/sample-role");
+  assert.strictEqual(projection.canonical, "https://www.remiforge.dev/sample-role");
+  assert.strictEqual(projection.twinPath, "/sample-role.md");
+  assert.strictEqual(projection.twinUrl, "https://www.remiforge.dev/sample-role.md");
+  assert.strictEqual(projection.twinUrl, address.twinUrl);
   assert.deepStrictEqual({ path: reference.path, canonical: reference.canonical, twinPath: reference.twinPath, twinUrl: reference.twinUrl }, address);
   assert.strictEqual(experienceListing(sampleExperience, testLocalizer("en")).twinUrl, address.twinUrl);
-  assert.strictEqual(identity.title, "Portfolio project: Full-Stack Developer");
-  assert.strictEqual(identity.description, "Built things with care.");
-  assert.strictEqual(identity.language, "en");
-  assert.deepStrictEqual(identity.experience, sampleExperience);
+  assert.strictEqual(projection.title, "Portfolio project: Full-Stack Developer");
+  assert.strictEqual(projection.description, "Built things with care.");
+  assert.strictEqual(projection.language, "en");
+  assert.deepStrictEqual(projection.experience, sampleExperience);
 });
 
 it("keeps address facts language-invariant while the reference follows the Localizer", () => {
@@ -39,7 +39,7 @@ it("keeps address facts language-invariant while the reference follows the Local
 });
 
 it("normalizes authored layout whitespace before publishing snippet metadata", () => {
-  const identity = experiencePageProjection(
+  const projection = experiencePageProjection(
     {
       ...sampleExperience,
       role: "  Full-Stack\nDeveloper  ",
@@ -50,8 +50,8 @@ it("normalizes authored layout whitespace before publishing snippet metadata", (
     testLocalizer("en")
   );
 
-  assert.strictEqual(identity.title, "Full-Stack Developer at Sample Co");
-  assert.strictEqual(identity.description, "Built things with care.");
+  assert.strictEqual(projection.title, "Full-Stack Developer at Sample Co");
+  assert.strictEqual(projection.description, "Built things with care.");
 });
 
 it("image projections share one encoded path segment and their published dimensions", () => {

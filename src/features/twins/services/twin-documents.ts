@@ -74,8 +74,8 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
         return Option.none();
       }
 
-      const identity = experiencePageProjection(item.value, SOURCE_LOCALIZER);
-      return Option.some(buildExperienceTwin(identity));
+      const projection = experiencePageProjection(item.value, SOURCE_LOCALIZER);
+      return Option.some(buildExperienceTwin(projection));
     });
 
     const experience = (request: Request): Effect.Effect<Response> =>
