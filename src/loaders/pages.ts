@@ -13,16 +13,13 @@ import { experienceFromList } from "@/features/experience/domain/helpers";
 
 // types
 import type { RpcClientError } from "effect/rpc";
+import type { PageReads } from "@/features/data/domain/models";
 import type { PageHighlights } from "@/features/data/domain/page-highlights";
-import type { ExperienceList } from "@/features/experience/domain/models";
-import type { EducationList } from "@/features/education/domain/models";
 import type { PageContent } from "@/features/document-head/domain/models";
 
-// The localized datasets every page loader reads; RPC errors replace the server errors
+// The deferred form of PageReads; RPC errors replace the server errors
 export type PageData<E = never> = {
-  readonly randomPageHighlights: Effect.Effect<Option.Option<PageHighlights>, E>;
-  readonly experienceList: Effect.Effect<Option.Option<ExperienceList>, E>;
-  readonly educationList: Effect.Effect<Option.Option<EducationList>, E>;
+  readonly [K in keyof PageReads]: Effect.Effect<Option.Option<PageReads[K]>, E>;
 };
 
 type WithHighlights<T> = T & { readonly randomPageHighlights: PageHighlights };

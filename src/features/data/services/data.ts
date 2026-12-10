@@ -15,13 +15,19 @@ import educationPl from "@/assets/data/pl/education.json";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
+import type { PageReads } from "@/features/data/domain/models";
+
+// The reader shape Data must implement for every dataset PageReads names
+type PageReaders = {
+  readonly [K in keyof PageReads]: (language: SiteLanguage) => Effect.Effect<Option.Option<PageReads[K]>>;
+};
 
 const decodePageHighlightsList = Schema.decodeUnknownOption(PageHighlightsList);
 const decodeExperienceList = Schema.decodeUnknownOption(ExperienceList);
 const decodeEducationList = Schema.decodeUnknownOption(EducationList);
 
 export class Data extends Context.Service<Data>()("my-cv-v4-tan/features/data/services/Data", {
-  make: Effect.sync(() => {
+  make: Effect.sync((): PageReaders => {
     const pageHighlightsAsset = { en: decodePageHighlightsList(pageHighlightsEn), pl: decodePageHighlightsList(pageHighlightsPl) };
     const experienceAsset = localizedExperienceAsset(decodeExperienceList(experienceEn), decodeExperienceList(experiencePl));
     const educationAsset = { en: decodeEducationList(educationEn), pl: decodeEducationList(educationPl) };
@@ -36,7 +42,7 @@ export class Data extends Context.Service<Data>()("my-cv-v4-tan/features/data/se
     const experienceList = (language: SiteLanguage) => Effect.succeed(experienceAsset[language]);
     const educationList = (language: SiteLanguage) => Effect.succeed(educationAsset[language]);
 
-    return { randomPageHighlights, experienceList, educationList } as const;
+    return { randomPageHighlights, experienceList, educationList };
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make);
