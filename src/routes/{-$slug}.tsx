@@ -6,7 +6,7 @@ import { Option } from "effect";
 import { useGT, useMessages } from "gt-tanstack-start";
 import { loaderIndex } from "@/loaders/pages";
 import { runRouteHead } from "@/features/document-head/run-head";
-import { pageHead } from "@/features/document-head/domain/page-head";
+import { pageHeadFor } from "@/features/document-head/domain/page-head";
 import { experiencePageAddress } from "@/features/experience/domain/page-projection";
 import { experienceHeadline, partitionExperiences } from "@/features/experience/domain/helpers";
 import { staticPageAddress } from "@/domain/pages";
@@ -37,8 +37,7 @@ export const Route = createFileRoute("/{-$slug}")({
       page: loaderData,
       matches,
       address,
-      build: (page, localizer, address) =>
-        pageHead(page.type === "overview" ? { ...page, address: homeAddress, ...localizer } : { ...page, address, ...localizer }),
+      build: (page, localizer, address) => (page.type === "overview" ? pageHeadFor(page, localizer, homeAddress) : pageHeadFor(page, localizer, address)),
     });
   },
   component: IndexRoutePage,

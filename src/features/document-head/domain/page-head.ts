@@ -10,7 +10,7 @@ import { siteNodes, structuredDataGraph } from "./structured-data";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
-import type { ImageFacts, Localized, PageIdentity, StaticPageType } from "@/domain/models";
+import type { ImageFacts, Localized, Localizer, PageIdentity, StaticPageType } from "@/domain/models";
 import type { PageAddress } from "@/domain/page-addresses";
 import type { StaticPagePath } from "@/domain/pages";
 import type { PageContent } from "./models";
@@ -112,3 +112,12 @@ export const pageHead = (input: PageHeadInput): PageHead => {
   if (input.type === "experience") return experiencePageHead(input);
   return staticPageHead(input);
 };
+
+// The route head supplies the page, localizer, and route-owned address positionally. The overloads tie the address
+// type to the page arm at every call site; the implementation casts because the generic body cannot prove that
+// pairing, which the route's address construction guarantees.
+export function pageHeadFor(page: StaticPageContent, localizer: Localizer, address: PageAddress<StaticPagePath>): PageHead;
+export function pageHeadFor(page: ExperiencePageContent, localizer: Localizer, address: PageAddress<string>): PageHead;
+export function pageHeadFor(page: PageContent, localizer: Localizer, address: PageAddress<string>): PageHead {
+  return pageHead({ ...page, ...localizer, address } as PageHeadInput);
+}
