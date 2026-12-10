@@ -10,21 +10,15 @@ import { siteNodes, structuredDataGraph } from "./structured-data";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
-import type { ImageFacts, Localized, PageContentByType, PageIdentity, StaticPageType } from "@/domain/models";
+import type { ImageFacts, Localized, PageIdentity, StaticPageType } from "@/domain/models";
 import type { PageAddress } from "@/domain/page-addresses";
 import type { StaticPagePath } from "@/domain/pages";
-import type { EducationList } from "@/features/education/domain/models";
-import type { Experience, ExperienceList } from "@/features/experience/domain/models";
-import type { PageGraphContent } from "./page-graphs";
+import type { Experience } from "@/features/experience/domain/models";
+import type { PageContent } from "./page-graphs";
 import type { MetaTag, PageHead } from "./route-head";
 
 interface SocialImage extends ImageFacts {
   readonly alt: string;
-}
-
-interface SocialCard extends Omit<PageIdentity, "canonical"> {
-  readonly image: SocialImage;
-  readonly openGraphType: "website" | "article";
 }
 
 interface PageHeadInput {
@@ -32,7 +26,7 @@ interface PageHeadInput {
   readonly identity: Localized<PageIdentity>;
   readonly image: SocialImage;
   readonly openGraphType: "website" | "article";
-  readonly content: PageGraphContent;
+  readonly content: PageContent;
 }
 
 // constants
@@ -44,21 +38,21 @@ import { BRANDED_TITLE, GLOBAL_SOCIAL_IMAGE, SITE_NAME } from "@/domain/site";
 const OPEN_GRAPH_LOCALES = { en: "en_US", pl: "pl_PL" } as const satisfies Record<SiteLanguage, string>;
 const GLOBAL_SOCIAL_IMAGE_ALT = msg("Portfolio collage showing web development skills and project screenshots");
 
-const socialCardMeta = (canonical: string, { title, description, image, language, openGraphType }: SocialCard): ReadonlyArray<MetaTag> => [
-  { property: "og:title", content: title },
-  { property: "og:description", content: description },
+const socialCardMeta = ({ address, identity, image, openGraphType }: Omit<PageHeadInput, "content">): ReadonlyArray<MetaTag> => [
+  { property: "og:title", content: identity.title },
+  { property: "og:description", content: identity.description },
   { property: "og:image", content: image.src },
   { property: "og:image:alt", content: image.alt },
   { property: "og:image:type", content: image.mime },
   { property: "og:image:width", content: `${image.width}` },
   { property: "og:image:height", content: `${image.height}` },
   { property: "og:type", content: openGraphType },
-  { property: "og:url", content: canonical },
+  { property: "og:url", content: address.canonical },
   { property: "og:site_name", content: SITE_NAME },
-  { property: "og:locale", content: OPEN_GRAPH_LOCALES[language] },
+  { property: "og:locale", content: OPEN_GRAPH_LOCALES[identity.language] },
   ...pipe(
     SITE_LANGUAGES,
-    Array.filter((candidate) => candidate !== language),
+    Array.filter((candidate) => candidate !== identity.language),
     Array.map((candidate) => ({ property: "og:locale:alternate", content: OPEN_GRAPH_LOCALES[candidate] }))
   ),
   // X reads the Open Graph title and description; only card-specific fields need separate tags
@@ -72,20 +66,13 @@ const buildPageHead = ({ address, identity, image, openGraphType, content }: Pag
     { title: BRANDED_TITLE(identity.title) },
     { name: "description", content: identity.description },
     { name: "robots", content: INDEXABLE_ROBOTS },
-    ...socialCardMeta(address.canonical, { ...identity, image, openGraphType }),
+    ...socialCardMeta({ address, identity, image, openGraphType }),
     { "script:ld+json": structuredDataGraph([...siteNodes(identity.translate), ...pageGraph({ identity, content })]) },
   ],
   links: [canonicalLink(address.canonical), twinLink(address.twinUrl)],
 });
 
-type PageHeadContent = PageContentByType<{
-  readonly overview: { readonly experienceList: ExperienceList };
-  readonly education: { readonly educationList: EducationList };
-  readonly contact: Record<never, never>;
-  readonly experience: { readonly experience: Experience };
-}>;
-
-type StaticPageHeadContent = Extract<PageHeadContent, { readonly type: StaticPageType }>;
+type StaticPageContent = Extract<PageContent, { readonly type: StaticPageType }>;
 
 const experiencePageHead = (input: Localized<{ readonly experience: Experience }>): PageHead => {
   const projection = experiencePageProjection(input.experience, input);
@@ -96,13 +83,13 @@ const experiencePageHead = (input: Localized<{ readonly experience: Experience }
     identity: { ...projection, translate: input.translate },
     image: { ...experienceSocialImage(experience.imageName), alt: experienceImageAlt(projection.title, input.translate) },
     openGraphType: "article",
-    content: { type: "experience", experience, screenshot: projection.screenshot },
+    content: { type: "experience", experience },
   });
 };
 
 const PAGE_PATH_BY_TYPE = { overview: HOME_PATH, education: EDUCATION_PATH, contact: CONTACT_PATH } as const satisfies Record<StaticPageType, StaticPagePath>;
 
-const staticPageHead = (input: Localized<StaticPageHeadContent>): PageHead => {
+const staticPageHead = (input: Localized<StaticPageContent>): PageHead => {
   const path = PAGE_PATH_BY_TYPE[input.type];
   const address = staticPageAddress(path);
   const identity = staticPageIdentity(address, input);
@@ -116,7 +103,7 @@ const staticPageHead = (input: Localized<StaticPageHeadContent>): PageHead => {
   });
 };
 
-export const pageHead = (input: Localized<PageHeadContent>): PageHead => {
+export const pageHead = (input: Localized<PageContent>): PageHead => {
   if (input.type === "experience") return experiencePageHead(input);
   return staticPageHead(input);
 };

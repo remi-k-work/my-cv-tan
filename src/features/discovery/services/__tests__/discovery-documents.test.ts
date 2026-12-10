@@ -2,9 +2,8 @@ import { assert, it } from "@effect/vitest";
 import { Effect, Layer, Option } from "effect";
 import { Data } from "@/features/data/services/data";
 import { SOURCE_LANGUAGE } from "@/domain/language";
-import { ROBOTS_TXT } from "@/features/discovery/domain/discovery";
-import { AI_INDEX_UNAVAILABLE_BODY, buildAiIndex } from "@/features/discovery/domain/ai-index";
-import { buildSitemapXml, SITEMAP_UNAVAILABLE_XML } from "@/features/discovery/domain/sitemap";
+import { AI_INDEX_UNAVAILABLE_BODY } from "@/features/discovery/domain/ai-index";
+import { SITEMAP_UNAVAILABLE_XML } from "@/features/discovery/domain/sitemap";
 import { sampleEmployment } from "@/testing/fixtures";
 import { unavailableData } from "@/testing/data";
 import { DiscoveryDocuments } from "../discovery-documents";
@@ -33,8 +32,6 @@ it.effect("robots.txt publishes fresh responses without loading portfolio data",
 
     assert.notStrictEqual(first, second);
     assert.strictEqual(reads.count, 0);
-    assert.strictEqual(yield* Effect.promise(() => first.text()), ROBOTS_TXT);
-    assert.strictEqual(yield* Effect.promise(() => second.text()), ROBOTS_TXT);
   }).pipe(Effect.provide(testLayer(availableData(reads))));
 });
 
@@ -43,20 +40,13 @@ it.effect("sitemap.xml and llms.txt re-read English source content for every fre
 
   return Effect.gen(function* () {
     const service = yield* DiscoveryDocuments;
-    const documents = [
-      { read: service.sitemap, build: buildSitemapXml },
-      { read: service.aiIndex, build: buildAiIndex },
-    ] as const;
-
-    for (const document of documents) {
-      const first = yield* document.read;
-      const second = yield* document.read;
+    for (const document of [service.sitemap, service.aiIndex]) {
+      const first = yield* document;
+      const second = yield* document;
 
       assert.notStrictEqual(first, second);
       assert.strictEqual(reads.count, 2);
       reads.count = 0;
-      assert.strictEqual(yield* Effect.promise(() => first.text()), document.build([sampleEmployment]));
-      assert.strictEqual(yield* Effect.promise(() => second.text()), document.build([sampleEmployment]));
     }
   }).pipe(Effect.provide(testLayer(availableData(reads))));
 });

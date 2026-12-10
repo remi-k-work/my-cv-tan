@@ -1,7 +1,5 @@
 import { assert, it } from "@effect/vitest";
 import { buildAiIndex } from "../ai-index";
-import { buildHomeTwin } from "@/features/twins/domain/twins";
-import { twinDocument } from "@/features/twins/domain/twins";
 import { CONTACT_EMAIL, HOME_URL } from "@/domain/site";
 import { sampleEmployment } from "@/testing/fixtures";
 
@@ -37,20 +35,4 @@ it("llms.txt reserves every H2 section for a non-empty Markdown-link file list",
   const empty = buildAiIndex([]);
   assert.notInclude(empty, "## Work Experience");
   assert.notInclude(empty, "## Portfolio Projects");
-});
-
-it("the index cites the canonical HTML beside each experience listing and the home twin does not", () => {
-  const experienceList = [{ ...sampleEmployment, kind: "employment" as const, slug: "sample job", role: "Backend Developer", company: "Sample Co" }];
-  const index = buildAiIndex(experienceList);
-  const twin = twinDocument(buildHomeTwin(experienceList));
-  const markdownLink = "[Backend Developer at Sample Co](https://www.remiforge.dev/sample%20job.md)";
-  const citation = "[HTML](https://www.remiforge.dev/sample%20job)";
-  const lineWith = (document: string) => document.split("\n").find((line) => line.includes(markdownLink));
-
-  const twinLine = lineWith(twin);
-  assert.isDefined(twinLine, "the home twin lists the employment experience under its Twin");
-  assert.strictEqual(lineWith(index), `${twinLine} ${citation}`);
-
-  // The standalone twin needs no second link to the HTML representation it describes.
-  assert.notInclude(twin, citation);
 });

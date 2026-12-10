@@ -1,7 +1,4 @@
-// tanstack
 import { createServerEntry, getResponseHeader, setCookie } from "@tanstack/react-start/server";
-
-// services, features, and other libraries
 import { assert, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { machineDocumentHandlers } from "../http/machine-document-route.server";
@@ -36,6 +33,29 @@ it("HEAD preserves GET metadata without transferring the body", async () => {
   assert.deepStrictEqual(Object.fromEntries(headResponse.headers), Object.fromEntries(getResponse.headers));
   assert.strictEqual(await headResponse.text(), "");
   assert.strictEqual(await getResponse.text(), "document");
+});
+
+it("cacheable documents emit strong ETags and answer conditional requests without a body", async () => {
+  const handlers = machineDocumentHandlers(() =>
+    Effect.sync(() => new Response("document", { headers: { "Cache-Control": "public, max-age=3600", "Content-Language": "en" } }))
+  );
+  const initial = await handlers.GET({ request: new Request("https://www.remiforge.dev/robots.txt") });
+  const etag = initial.headers.get("ETag");
+
+  if (etag === null) throw new Error("A cacheable document must publish an ETag");
+  assert.match(etag, /^"[a-f0-9]{64}"$/);
+
+  const revalidated = await handlers.GET({
+    request: new Request("https://www.remiforge.dev/robots.txt", { headers: { "If-None-Match": `"outdated", W/${etag}` } }),
+  });
+  assert.strictEqual(revalidated.status, 304);
+  assert.strictEqual(revalidated.headers.get("ETag"), etag);
+  assert.strictEqual(revalidated.headers.get("Cache-Control"), initial.headers.get("Cache-Control"));
+  assert.strictEqual(await revalidated.text(), "");
+
+  const changed = await handlers.GET({ request: new Request("https://www.remiforge.dev/robots.txt", { headers: { "If-None-Match": '"outdated"' } }) });
+  assert.strictEqual(changed.status, 200);
+  assert.strictEqual(changed.headers.get("ETag"), etag);
 });
 
 it("a document removes middleware cookie state inside the Effect runtime", async () => {

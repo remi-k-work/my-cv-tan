@@ -44,6 +44,7 @@ it("the home twin's two experience listings are one split: every experience exac
     listed,
     experienceList.map(({ slug }) => `https://www.remiforge.dev/${slug}.md`)
   );
+  assert.notInclude(md, "[HTML](");
 });
 
 it("the education twin nests each school one level below its own section", () => {

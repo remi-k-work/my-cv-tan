@@ -7,29 +7,23 @@ import { BRANDED_TITLE, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, UNAVAILABL
 
 await initializeTranslations();
 
-it("rootHead defaults to noindex and replaces its identity for not-found matches", () => {
-  const siteHead = rootHead([], testLocalizer("en"));
-  assert.isFalse(siteHead.meta.some((tag) => "script:ld+json" in tag));
+it("rootHead publishes localized conservative metadata and replaces its identity for not-found matches", () => {
+  const translate = testTranslate("pl");
+  const siteHead = rootHead([], testLocalizer("pl"));
+
+  assert.strictEqual(headTitle(siteHead), BRANDED_TITLE(translate(HOME_TITLE)));
+  assert.strictEqual(metaContent(siteHead, "name", "description"), translate(SITE_DESCRIPTION));
   assert.strictEqual(metaContent(siteHead, "name", "robots"), NOINDEX_FOLLOW);
-  assert.strictEqual(metaContent(siteHead, "name", "description"), SITE_DESCRIPTION);
+  assert.isFalse(siteHead.meta.some((tag) => "script:ld+json" in tag));
 
   for (const marker of [{ status: "notFound" }, { _notFound: true }] as const) {
     const fallback = rootHead([{ loaderData: { language: "pl" }, status: "success" }, marker], testLocalizer("pl"));
-    const translate = testTranslate("pl");
+
     assert.strictEqual(headTitle(fallback), BRANDED_TITLE(translate(NOT_FOUND_COPY.title)));
     assert.strictEqual(metaContent(fallback, "name", "description"), translate(NOT_FOUND_COPY.description));
     assert.strictEqual(metaContent(fallback, "name", "robots"), NOINDEX_FOLLOW);
     assert.isFalse(fallback.links.some(({ rel }) => rel === "canonical"));
   }
-});
-
-it("rootHead localizes the conservative title and description", () => {
-  const head = rootHead([], testLocalizer("pl"));
-  const translate = testTranslate("pl");
-
-  assert.strictEqual(headTitle(head), BRANDED_TITLE(translate(HOME_TITLE)));
-  assert.strictEqual(metaContent(head, "name", "description"), translate(SITE_DESCRIPTION));
-  assert.strictEqual(metaContent(head, "name", "robots"), NOINDEX_FOLLOW);
 });
 
 it("routeHead fails closed on unresolved/error chains and delegates 404s to root", () => {

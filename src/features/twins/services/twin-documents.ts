@@ -59,13 +59,8 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     const contact = staticTwin(CONTACT_PATH, Effect.succeed(buildContactTwin()));
 
     // experienceFromList matches an exact slug, so the request address and the identity address agree
-    const experienceTwin = Effect.fnUntraced(function* (slug: string) {
-      const experiences = yield* sourceExperiences;
-      const item = experienceFromList(experiences, slug);
-      if (Option.isNone(item)) return Option.none();
-
-      return Option.some(buildExperienceTwin(item.value));
-    });
+    const experienceTwin = (slug: string) =>
+      Effect.map(sourceExperiences, (experiences) => Option.map(experienceFromList(experiences, slug), buildExperienceTwin));
 
     const experience = (request: Request): Effect.Effect<Response> =>
       pipe(

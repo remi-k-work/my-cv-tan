@@ -3,12 +3,12 @@ import { Array, Option, Predicate, Result, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { experienceKeywords, experienceLinks, partitionExperiences } from "@/features/experience/domain/helpers";
 import { experiencePageReference } from "@/features/experience/domain/page-projection";
-import { experienceImageAlt } from "@/features/experience/domain/images";
+import { experienceImageAlt, experienceScreenshot } from "@/features/experience/domain/images";
 import { inlineText } from "@/domain/helpers";
 import { imageObject } from "./structured-data";
 
 // types
-import type { ImageFacts, Localized, PageContentByType, PageIdentity, Localizer, Translate } from "@/domain/models";
+import type { Localized, PageIdentity, Localizer, Translate } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 import type { JsonLdNode, JsonLdNodes } from "./structured-data";
@@ -25,12 +25,11 @@ interface PageNodeInput extends PageGraphIdentity {
   readonly relatedLinks?: ReadonlyArray<string>;
 }
 
-export type PageGraphContent = PageContentByType<{
-  readonly overview: { readonly experienceList: ExperienceList };
-  readonly education: { readonly educationList: EducationList };
-  readonly contact: Record<never, never>;
-  readonly experience: { readonly experience: Experience; readonly screenshot: ImageFacts };
-}>;
+export type PageContent =
+  | { readonly type: "overview"; readonly experienceList: ExperienceList }
+  | { readonly type: "education"; readonly educationList: EducationList }
+  | { readonly type: "contact" }
+  | { readonly type: "experience"; readonly experience: Experience };
 
 // constants
 import { CONTACT_EMAIL, EXPERIENCE_LIST_ID, HOME_URL, PERSON_ID, PORTFOLIO_LIST_ID, WEBSITE_ID } from "@/domain/site";
@@ -176,12 +175,12 @@ const contactGraph = (identity: PageGraphIdentity): JsonLdNodes => {
   ];
 };
 
-const experienceGraph = (identity: PageGraphIdentity, experience: Experience, screenshot: ImageFacts): JsonLdNodes => {
+const experienceGraph = (identity: PageGraphIdentity, experience: Experience): JsonLdNodes => {
   const { canonical, description } = identity;
   const { role, company } = experience;
   const employment = experience.kind === "employment";
   const subjectId = `${canonical}#${employment ? "organization-role" : "project"}`;
-  const image = { ...imageObject(screenshot), caption: experienceImageAlt(identity.title, identity.translate) };
+  const image = { ...imageObject(experienceScreenshot(experience.imageName, "a")), caption: experienceImageAlt(identity.title, identity.translate) };
 
   const links = experienceLinks(experience);
   const repository = Option.getOrUndefined(links.repository);
@@ -231,7 +230,7 @@ const experienceGraph = (identity: PageGraphIdentity, experience: Experience, sc
   ];
 };
 
-export const pageGraph = ({ identity, content }: { readonly identity: Localized<PageIdentity>; readonly content: PageGraphContent }): JsonLdNodes => {
+export const pageGraph = ({ identity, content }: { readonly identity: Localized<PageIdentity>; readonly content: PageContent }): JsonLdNodes => {
   switch (content.type) {
     case "overview":
       return overviewGraph(identity, content.experienceList);
@@ -240,6 +239,6 @@ export const pageGraph = ({ identity, content }: { readonly identity: Localized<
     case "contact":
       return contactGraph(identity);
     case "experience":
-      return experienceGraph(identity, content.experience, content.screenshot);
+      return experienceGraph(identity, content.experience);
   }
 };

@@ -26,10 +26,3 @@ export interface PageIdentity extends Pick<PageAddress<string>, "canonical"> {
 }
 
 export type StaticPageType = "overview" | "education" | "contact";
-
-export type PageType = StaticPageType | "experience";
-
-// One union variant per Page type, so both dispatch points derive from the same taxonomy
-export type PageContentByType<ByType extends Record<PageType, object>> = {
-  readonly [K in PageType]: { readonly type: K } & ByType[K];
-}[PageType];

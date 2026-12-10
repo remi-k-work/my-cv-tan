@@ -20,16 +20,13 @@ import { SITE_LANGUAGES } from "@/domain/language";
 import { siteNodes } from "../structured-data";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
-import { experienceScreenshots } from "@/features/experience/domain/images";
 import type { Localized, PageIdentity } from "@/domain/models";
 import type { Experience } from "@/features/experience/domain/models";
-import type { PageGraphContent } from "../page-graphs";
+import type { PageContent } from "../page-graphs";
 
 await initializeTranslations();
 
 const nodeOf = (graph: ReadonlyArray<Record<string, unknown>>, type: string) => graph.find((node) => node["@type"] === type);
-
-const screenshot = experienceScreenshots(sampleExperience.imageName)[0]!;
 
 const pageIdentity = (overrides: Partial<Localized<PageIdentity>> = {}): Localized<PageIdentity> => ({
   title: "Full-Stack Developer",
@@ -39,9 +36,9 @@ const pageIdentity = (overrides: Partial<Localized<PageIdentity>> = {}): Localiz
   ...overrides,
 });
 
-const graphFor = (content: PageGraphContent, overrides: Partial<Localized<PageIdentity>> = {}) => pageGraph({ identity: pageIdentity(overrides), content });
+const graphFor = (content: PageContent, overrides: Partial<Localized<PageIdentity>> = {}) => pageGraph({ identity: pageIdentity(overrides), content });
 
-const experienceGraphFor = (experience: Experience) => graphFor({ type: "experience", experience, screenshot });
+const experienceGraphFor = (experience: Experience) => graphFor({ type: "experience", experience });
 
 const staticIdentity = (overrides: Partial<Localized<PageIdentity>> = {}) =>
   pageIdentity({ title: "Home", description: "A home page.", canonical: HOME_URL, ...overrides });
@@ -51,7 +48,7 @@ it("pageGraph selects exactly one page node type for every Page type", () => {
     [{ type: "overview", experienceList: [] }, "ProfilePage"],
     [{ type: "education", educationList: [] }, "CollectionPage"],
     [{ type: "contact" }, "ContactPage"],
-    [{ type: "experience", experience: sampleExperience, screenshot }, "WebPage"],
+    [{ type: "experience", experience: sampleExperience }, "WebPage"],
   ] as const;
   const pageNodeTypes = new Set(["ProfilePage", "CollectionPage", "ContactPage", "WebPage"]);
 

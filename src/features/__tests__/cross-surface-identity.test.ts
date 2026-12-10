@@ -150,6 +150,7 @@ it("every advertised download is published by the sitemap, the AI index and the 
   for (const document of DOWNLOADABLE_DOCUMENTS) {
     const url = absoluteUrl(document.path);
 
+    assert.isTrue(existsSync(new URL(`../../../public${document.path}`, import.meta.url)), `${document.path} must be published`);
     assert.include(sitemap, `<loc>${url}</loc>`);
     // The AI index renders it as a Markdown link under "Optional", the shared download list
     assert.include(index, `](${url})`);

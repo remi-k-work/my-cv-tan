@@ -17,10 +17,11 @@ type TanStackHead = { readonly meta?: AnyRouteMatch["meta"]; readonly links?: An
 
 // TanStack Start's head() type still exposes rendered meta props, although Router renders native script:ld+json entries
 const asTanStackHead = (head: PageHead) => head as unknown as TanStackHead;
+const selectHead = (select: SelectDocumentHead) => Effect.flatMap(DocumentHead, select).pipe(Effect.map(asTanStackHead));
 
 const runHead = createIsomorphicFn()
-  .server((select: SelectDocumentHead): Promise<TanStackHead> => RuntimeServer.runPromise(DocumentHead.use(select).pipe(Effect.map(asTanStackHead))))
-  .client((select: SelectDocumentHead): Promise<TanStackHead> => RuntimeClient.runPromise(DocumentHead.use(select).pipe(Effect.map(asTanStackHead))));
+  .server((select: SelectDocumentHead): Promise<TanStackHead> => RuntimeServer.runPromise(selectHead(select)))
+  .client((select: SelectDocumentHead): Promise<TanStackHead> => RuntimeClient.runPromise(selectHead(select)));
 
 export const runRootHead = (matches: MatchChain): Promise<TanStackHead> => runHead((head) => head.root(matches));
 export const runRouteHead = <TData>(spec: RouteHeadSpec<TData>): Promise<TanStackHead> => runHead((head) => head.page(spec));
