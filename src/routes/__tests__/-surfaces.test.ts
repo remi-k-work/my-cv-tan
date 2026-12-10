@@ -17,6 +17,7 @@ import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { pageHighlights, sampleEducation, sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { pageHead } from "@/features/document-head/domain/page-head";
+import { experiencePageAddress } from "@/features/experience/domain/page-projection";
 import { headTitle, metaContent } from "@/testing/head";
 import { AtomRegistryProvider } from "@/ui/atom-registry-provider";
 import type { MatchChain, PageHead, RouteStatus } from "@/features/document-head/domain/route-head";
@@ -137,7 +138,13 @@ it("TanStack safely renders native JSON-LD entries without losing structured con
   const detail = createRoute({
     getParentRoute: () => root,
     path: "/sample-role",
-    head: () => pageHead({ type: "experience", experience: { ...sampleEmployment, txt: maliciousText }, ...testLocalizer("en") }) as never,
+    head: () =>
+      pageHead({
+        type: "experience",
+        experience: { ...sampleEmployment, txt: maliciousText },
+        address: experiencePageAddress(sampleEmployment.slug),
+        ...testLocalizer("en"),
+      }) as never,
   });
   const router = createRouter({ routeTree: root.addChildren([detail]), history: createMemoryHistory({ initialEntries: ["/sample-role"] }) });
 
@@ -206,6 +213,41 @@ it("every HTML route fails closed with its own canonical and no stale content", 
       canonical
     );
     assert.notInclude(JSON.stringify(head), samplePortfolio.role, canonical);
+  }
+});
+
+it("every HTML route's success head cites the same canonical as its Unavailable fallback", async () => {
+  const homeData = { type: "list", randomPageHighlights: pageHighlights, experienceList: [samplePortfolio] } as const;
+  const cases = [
+    { label: "home", route: IndexRoute, input: { loaderData: homeData, params: {} }, canonical: HOME_URL },
+    {
+      label: "experience",
+      route: IndexRoute,
+      input: { loaderData: { type: "experience", experience: samplePortfolio }, params: { slug: samplePortfolio.slug } },
+      canonical: absoluteUrl(experiencePath(samplePortfolio.slug)),
+    },
+    {
+      label: "education",
+      route: EducationRoute,
+      input: { loaderData: { randomPageHighlights: pageHighlights, educationList: sampleEducation }, params: {} },
+      canonical: absoluteUrl("/education"),
+    },
+    {
+      label: "contact",
+      route: ContactRoute,
+      input: { loaderData: { randomPageHighlights: pageHighlights }, params: {} },
+      canonical: absoluteUrl("/contact"),
+    },
+  ] as const;
+
+  for (const { label, route, input, canonical } of cases) {
+    const success = await headOf(route, input);
+    const fallback = await headOf(route, { ...input, matchStatus: "error" });
+    const successCanonical = success.links.find(({ rel }) => rel === "canonical")?.href;
+    const fallbackCanonical = fallback.links.find(({ rel }) => rel === "canonical")?.href;
+
+    assert.strictEqual(successCanonical, canonical, `${label} success canonical`);
+    assert.strictEqual(fallbackCanonical, successCanonical, `${label} fallback agrees with success`);
   }
 });
 

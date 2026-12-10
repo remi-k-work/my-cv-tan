@@ -20,13 +20,16 @@ import { EDUCATION_PATH, STATIC_PAGES } from "@/domain/pages";
 
 export const Route = createFileRoute("/education")({
   loader: ({ abortController }) => loaderEducation(abortController.signal),
-  head: ({ loaderData, matches }) =>
-    runRouteHead({
+  head: ({ loaderData, matches }) => {
+    const address = staticPageAddress(EDUCATION_PATH);
+
+    return runRouteHead({
       loaderData,
       matches,
-      canonical: staticPageAddress(EDUCATION_PATH).canonical,
-      build: (data, localizer) => pageHead({ type: "education", educationList: data.educationList, ...localizer }),
-    }),
+      address,
+      build: (data, localizer) => pageHead({ type: "education", educationList: data.educationList, address, ...localizer }),
+    });
+  },
   component: EducationPage,
 });
 

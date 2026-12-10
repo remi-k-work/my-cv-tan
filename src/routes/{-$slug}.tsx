@@ -29,16 +29,20 @@ import { HOME_PATH, STATIC_PAGES } from "@/domain/pages";
 export const Route = createFileRoute("/{-$slug}")({
   notFoundComponent: NotFoundPage,
   loader: ({ params, abortController }) => loaderIndex(Option.fromNullishOr(params.slug), abortController.signal),
-  head: ({ loaderData, matches, params }) =>
-    runRouteHead({
+  head: ({ loaderData, matches, params }) => {
+    const homeAddress = staticPageAddress(HOME_PATH);
+    const address = params.slug === undefined ? homeAddress : experiencePageAddress(params.slug);
+
+    return runRouteHead({
       loaderData,
       matches,
-      canonical: params.slug ? experiencePageAddress(params.slug).canonical : staticPageAddress(HOME_PATH).canonical,
+      address,
       build: (data, localizer) => {
-        if (data.type === "experience") return pageHead({ type: "experience", experience: data.experience, ...localizer });
-        return pageHead({ type: "overview", experienceList: data.experienceList, ...localizer });
+        if (data.type === "experience") return pageHead({ type: "experience", experience: data.experience, address, ...localizer });
+        return pageHead({ type: "overview", experienceList: data.experienceList, address: homeAddress, ...localizer });
       },
-    }),
+    });
+  },
   component: IndexRoutePage,
 });
 

@@ -10,6 +10,7 @@ import { DocumentHead } from "./services/document-head";
 
 // types
 import type { AnyRouteMatch } from "@tanstack/react-router";
+import type { PageAddress } from "@/domain/page-addresses";
 import type { MatchChain, PageHead, RouteHeadSpec } from "./domain/route-head";
 
 type SelectDocumentHead = (head: DocumentHead["Service"]) => Effect.Effect<PageHead>;
@@ -24,4 +25,5 @@ const runHead = createIsomorphicFn()
   .client((select: SelectDocumentHead): Promise<TanStackHead> => RuntimeClient.runPromise(selectHead(select)));
 
 export const runRootHead = (matches: MatchChain): Promise<TanStackHead> => runHead((head) => head.root(matches));
-export const runRouteHead = <TData>(spec: RouteHeadSpec<TData>): Promise<TanStackHead> => runHead((head) => head.page(spec));
+export const runRouteHead = <TData, TAddress extends PageAddress<string> = PageAddress<string>>(spec: RouteHeadSpec<TData, TAddress>): Promise<TanStackHead> =>
+  runHead((head) => head.page(spec));

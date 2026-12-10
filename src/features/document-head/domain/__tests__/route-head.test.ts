@@ -1,11 +1,14 @@
 import { assert, it } from "@effect/vitest";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
+import { pageAddress } from "@/domain/page-addresses";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { headTitle, metaContent } from "@/testing/head";
 import { headLanguage, headRobots, rootHead, routeHead } from "../route-head";
 import { BRANDED_TITLE, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, UNAVAILABLE_COPY } from "@/domain/site";
 
 await initializeTranslations();
+
+const addressOf = (path: string) => pageAddress(path, `${path}.md`);
 
 it("rootHead publishes localized conservative metadata and replaces its identity for not-found matches", () => {
   const translate = testTranslate("pl");
@@ -28,28 +31,28 @@ it("rootHead publishes localized conservative metadata and replaces its identity
 
 it("routeHead fails closed on unresolved/error chains and delegates 404s to root", () => {
   const failingChains = [
-    { loaderData: undefined, matches: [] as const, canonical: "https://www.remiforge.dev/contact", language: "en" as const },
+    { loaderData: undefined, matches: [] as const, address: addressOf("/contact"), language: "en" as const },
     {
       loaderData: null,
       matches: [{ loaderData: { language: "pl" }, status: "success" }] as const,
-      canonical: "https://www.remiforge.dev/missing",
+      address: addressOf("/missing"),
       language: "pl" as const,
     },
     {
       loaderData: { stale: "data" },
       matches: [{ loaderData: { language: "pl" }, status: "success" }, { status: "pending" }] as const,
-      canonical: "https://www.remiforge.dev/contact",
+      address: addressOf("/contact"),
       language: "pl" as const,
     },
   ];
 
-  for (const { loaderData, matches, canonical, language } of failingChains) {
+  for (const { loaderData, matches, address, language } of failingChains) {
     let builderCalled = false;
     const head = routeHead(
       {
         loaderData,
         matches,
-        canonical,
+        address,
         build: () => {
           builderCalled = true;
           return { meta: [], links: [] };
@@ -63,7 +66,7 @@ it("routeHead fails closed on unresolved/error chains and delegates 404s to root
     assert.strictEqual(metaContent(head, "name", "description"), translate(UNAVAILABLE_COPY.description));
     assert.strictEqual(metaContent(head, "name", "robots"), NOINDEX_FOLLOW);
     assert.strictEqual(headRobots(matches), metaContent(head, "name", "robots"));
-    assert.deepStrictEqual(head.links, [{ rel: "canonical", href: canonical }]);
+    assert.deepStrictEqual(head.links, [{ rel: "canonical", href: address.canonical }]);
     assert.isFalse(head.meta.some((tag) => "script:ld+json" in tag));
   }
 
@@ -71,7 +74,7 @@ it("routeHead fails closed on unresolved/error chains and delegates 404s to root
     {
       loaderData: { stale: "data" },
       matches: [{ loaderData: { language: "pl" }, status: "success" }, { status: "notFound" }],
-      canonical: "https://www.remiforge.dev/missing",
+      address: addressOf("/missing"),
       build: () => ({ meta: [], links: [] }),
     },
     testLocalizer("pl")
@@ -81,16 +84,22 @@ it("routeHead fails closed on unresolved/error chains and delegates 404s to root
 
 it("successful leaf data publishes the same indexable directive in HTML and HTTP, including through loader-less layouts", () => {
   const matches = [{ loaderData: { language: "en" }, status: "success" }, { status: "success" }, { loaderData: { ready: true }, status: "success" }] as const;
+  const address = addressOf("/contact");
+  let builtAddress: typeof address | undefined;
   const head = routeHead(
     {
       loaderData: { ready: true },
       matches,
-      canonical: "https://www.remiforge.dev/contact",
-      build: () => ({ meta: [{ name: "robots", content: INDEXABLE_ROBOTS }], links: [] }),
+      address,
+      build: (_data, _localizer, receivedAddress) => {
+        builtAddress = receivedAddress;
+        return { meta: [{ name: "robots", content: INDEXABLE_ROBOTS }], links: [] };
+      },
     },
     testLocalizer("en")
   );
 
+  assert.strictEqual(builtAddress, address);
   assert.strictEqual(headRobots(matches), INDEXABLE_ROBOTS);
   assert.strictEqual(metaContent(head, "name", "robots"), headRobots(matches));
 });

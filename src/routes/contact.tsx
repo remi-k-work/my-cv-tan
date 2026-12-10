@@ -20,13 +20,16 @@ import { CONTACT_PATH, STATIC_PAGES } from "@/domain/pages";
 
 export const Route = createFileRoute("/contact")({
   loader: ({ abortController }) => loaderContact(abortController.signal),
-  head: ({ loaderData, matches }) =>
-    runRouteHead({
+  head: ({ loaderData, matches }) => {
+    const address = staticPageAddress(CONTACT_PATH);
+
+    return runRouteHead({
       loaderData,
       matches,
-      canonical: staticPageAddress(CONTACT_PATH).canonical,
-      build: (_data, localizer) => pageHead({ type: "contact", ...localizer }),
-    }),
+      address,
+      build: (_data, localizer) => pageHead({ type: "contact", address, ...localizer }),
+    });
+  },
   component: ContactPage,
 });
 

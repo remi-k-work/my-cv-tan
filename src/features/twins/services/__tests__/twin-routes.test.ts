@@ -1,5 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { absoluteUrl, experiencePath, experienceTwinPath } from "@/domain/urls";
+import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH, staticPageAddress } from "@/domain/pages";
 import { Route as ContactMdRoute } from "@/routes/contact[.]md";
 import { Route as EducationMdRoute } from "@/routes/education[.]md";
 import { Route as ExperienceMdRoute } from "@/routes/{$slug}[.]md";
@@ -38,9 +39,9 @@ const headerCanonical = (header: string | null) =>
 it("each HTML head's Twin link serves the same canonical identity it advertises", async () => {
   const localizer = testLocalizer("pl");
   const pages = [
-    [homeHandler, pageHead({ type: "overview", experienceList: [], ...localizer })],
-    [educationHandler, pageHead({ type: "education", educationList: [], ...localizer })],
-    [contactHandler, pageHead({ type: "contact", ...localizer })],
+    [homeHandler, pageHead({ type: "overview", experienceList: [], address: staticPageAddress(HOME_PATH), ...localizer })],
+    [educationHandler, pageHead({ type: "education", educationList: [], address: staticPageAddress(EDUCATION_PATH), ...localizer })],
+    [contactHandler, pageHead({ type: "contact", address: staticPageAddress(CONTACT_PATH), ...localizer })],
   ] as const;
 
   for (const [handler, head] of pages) {

@@ -6,6 +6,7 @@ import { SiteLanguage } from "@/domain/language";
 // types
 import type { LinkTag } from "@/domain/links";
 import type { Localizer } from "@/domain/models";
+import type { PageAddress } from "@/domain/page-addresses";
 import type { JsonLdObject } from "./structured-data";
 
 export type MetaTag =
@@ -26,11 +27,11 @@ export type RouteStatus = "pending" | "success" | "error" | "notFound";
 // SSR can expose the router-private flag before the public status reaches the render boundary
 export type MatchChain = ReadonlyArray<{ readonly loaderData?: unknown; readonly status?: RouteStatus; readonly _notFound?: boolean }>;
 
-export interface RouteHeadSpec<TData> {
+export interface RouteHeadSpec<TData, TAddress extends PageAddress<string> = PageAddress<string>> {
   readonly loaderData: TData;
   readonly matches: MatchChain;
-  readonly canonical: string;
-  readonly build: (loaderData: NonNullable<TData>, localizer: Localizer) => PageHead;
+  readonly address: TAddress;
+  readonly build: (loaderData: NonNullable<TData>, localizer: Localizer, address: TAddress) => PageHead;
 }
 
 // constants
@@ -95,9 +96,12 @@ const unavailableHead = (canonical: string, { translate }: Localizer): PageHead 
   links: [canonicalLink(canonical)],
 });
 
-export const routeHead = <TData>({ loaderData, matches, canonical, build }: RouteHeadSpec<TData>, localizer: Localizer): PageHead => {
+export const routeHead = <TData, TAddress extends PageAddress<string> = PageAddress<string>>(
+  { loaderData, matches, address, build }: RouteHeadSpec<TData, TAddress>,
+  localizer: Localizer
+): PageHead => {
   if (hasNotFoundMatch(matches)) return { meta: [], links: [] };
-  if (!isIndexableMatchChain(matches) || loaderData === null || loaderData === undefined) return unavailableHead(canonical, localizer);
+  if (!isIndexableMatchChain(matches) || loaderData === null || loaderData === undefined) return unavailableHead(address.canonical, localizer);
 
-  return build(loaderData, localizer);
+  return build(loaderData, localizer, address);
 };

@@ -26,6 +26,8 @@ import { experiencePageAddress, experiencePageProjection } from "@/features/expe
 import { experienceImageAlt, experienceScreenshots, experienceSocialImage } from "@/features/experience/domain/images";
 import { ExperienceList } from "@/features/experience/domain/models";
 import type { Localizer } from "@/domain/models";
+import type { PageAddress } from "@/domain/page-addresses";
+import type { StaticPagePath } from "@/domain/pages";
 import experienceEn from "@/assets/data/en/experience.json";
 
 await initializeTranslations();
@@ -35,8 +37,8 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   const projection = experiencePageProjection(sampleEmployment, testLocalizer(language));
   const source = experiencePageProjection(sampleEmployment, SOURCE_LOCALIZER);
   const address = experiencePageAddress(sampleEmployment.slug);
-  const head = pageHead({ type: "experience", experience: sampleEmployment, ...testLocalizer(language) });
-  const sourceHead = pageHead({ type: "experience", experience: sampleEmployment, ...SOURCE_LOCALIZER });
+  const head = pageHead({ type: "experience", experience: sampleEmployment, address, ...testLocalizer(language) });
+  const sourceHead = pageHead({ type: "experience", experience: sampleEmployment, address, ...SOURCE_LOCALIZER });
   const graph = graphOf(head);
   const webPage = graph.find((node) => node["@type"] === "WebPage");
   const twin = twinDocument(buildExperienceTwin(sampleEmployment));
@@ -83,9 +85,21 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
 it("each Static page's head, Structured-data graph and English Twin publish one canonical, description and language", () => {
   const language = "pl";
   const pages = [
-    { path: "/", page: (localizer: Localizer) => pageHead({ type: "overview", experienceList: [], ...localizer }), twin: buildHomeTwin },
-    { path: "/education", page: (localizer: Localizer) => pageHead({ type: "education", educationList: [], ...localizer }), twin: buildEducationTwin },
-    { path: "/contact", page: (localizer: Localizer) => pageHead({ type: "contact", ...localizer }), twin: buildContactTwin },
+    {
+      path: "/",
+      page: (localizer: Localizer, address: PageAddress<StaticPagePath>) => pageHead({ type: "overview", experienceList: [], address, ...localizer }),
+      twin: buildHomeTwin,
+    },
+    {
+      path: "/education",
+      page: (localizer: Localizer, address: PageAddress<StaticPagePath>) => pageHead({ type: "education", educationList: [], address, ...localizer }),
+      twin: buildEducationTwin,
+    },
+    {
+      path: "/contact",
+      page: (localizer: Localizer, address: PageAddress<StaticPagePath>) => pageHead({ type: "contact", address, ...localizer }),
+      twin: buildContactTwin,
+    },
   ] as const;
   const sitemap = buildSitemapXml([]);
   const index = buildAiIndex([]);
@@ -97,8 +111,8 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     const copy = staticPage(path, testLocalizer(language));
     const source = staticPage(path, SOURCE_LOCALIZER);
     const address = staticPageAddress(path);
-    const head = page(testLocalizer(language));
-    const sourceHead = page(testLocalizer(SOURCE_LANGUAGE));
+    const head = page(testLocalizer(language), address);
+    const sourceHead = page(testLocalizer(SOURCE_LANGUAGE), address);
     const twin = twinDocument(buildTwin([]));
     const graph = graphOf(head);
     const socialTitle = metaContent(head, "property", "og:title");

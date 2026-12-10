@@ -1,6 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import { BRANDED_TITLE, GLOBAL_SOCIAL_IMAGE, HOME_TITLE, HOME_URL, SITE_DESCRIPTION, SITE_NAME } from "@/domain/site";
 import { INDEXABLE_ROBOTS } from "@/domain/indexing";
+import { HOME_PATH, staticPageAddress } from "@/domain/pages";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 import { headTitle } from "@/testing/head";
 import { pageHead } from "../page-head";
@@ -8,7 +9,7 @@ import { pageHead } from "../page-head";
 const GLOBAL_IMAGE_ALT = "Portfolio collage showing web development skills and project screenshots";
 
 it("a static page publishes its complete social card and machine-readable links", () => {
-  const head = pageHead({ type: "overview", experienceList: [], ...SOURCE_LOCALIZER });
+  const head = pageHead({ type: "overview", experienceList: [], address: staticPageAddress(HOME_PATH), ...SOURCE_LOCALIZER });
   const meta = Object.fromEntries(
     head.meta.flatMap((tag) => {
       if ("name" in tag) return [[tag.name, tag.content]];
