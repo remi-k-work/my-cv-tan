@@ -12,7 +12,7 @@ import { siteNodes, structuredDataGraph } from "./structured-data";
 import type { SiteLanguage } from "@/domain/language";
 import type { ImageFacts, Localized, Localizer, PageIdentity } from "@/domain/models";
 import type { PageAddress } from "@/domain/page-addresses";
-import type { StaticPagePath, StaticPageTypeOfPath } from "@/domain/pages";
+import type { StaticPagePath } from "@/domain/pages";
 import type { PageContent } from "./models";
 import type { MetaTag, PageHead } from "./route-head";
 
@@ -70,52 +70,23 @@ const buildPageHead = ({ address, identity, image, openGraphType, content }: Pag
   links: [canonicalLink(address.canonical), twinLink(address.twinUrl)],
 });
 
-type StaticPageContentFor<Path extends StaticPagePath> = Extract<PageContent, { readonly type: StaticPageTypeOfPath<Path> }>;
-type ExperiencePageContent = Extract<PageContent, { readonly type: "experience" }>;
-
-// Each literal path is paired with the one Page content type STATIC_PAGES maps it to, so the identity (from the path)
-// and the graph node (from the type) cannot describe different pages
-type StaticPageHeadInput = {
-  readonly [Path in StaticPagePath]: Localized<StaticPageContentFor<Path>> & { readonly address: PageAddress<Path> };
-}[StaticPagePath];
-type ExperiencePageHeadInput = Localized<ExperiencePageContent> & { readonly address: PageAddress<string> };
-type PageHeadInput = StaticPageHeadInput | ExperiencePageHeadInput;
-
-const experiencePageHead = (input: ExperiencePageHeadInput): PageHead => {
-  const { experience } = input;
-  const identity = experiencePageIdentity(input.address, experience, input);
+export const pageHead = (content: PageContent, localizer: Localizer, address: PageAddress<string>): PageHead => {
+  // Static routes construct their address through staticPageAddress; the Experience arm owns every other path.
+  const pageIdentity =
+    content.type === "experience"
+      ? experiencePageIdentity(address, content.experience, localizer)
+      : staticPageIdentity(address as PageAddress<StaticPagePath>, localizer);
+  const identity = { ...pageIdentity, translate: localizer.translate };
+  const image: SocialImage =
+    content.type === "experience"
+      ? { ...experienceSocialImage(content.experience.imageName), alt: experienceImageAlt(identity.title, localizer.translate) }
+      : { ...GLOBAL_SOCIAL_IMAGE, alt: localizer.translate(GLOBAL_SOCIAL_IMAGE_ALT) };
 
   return buildPageHead({
-    address: input.address,
-    identity: { ...identity, translate: input.translate },
-    image: { ...experienceSocialImage(experience.imageName), alt: experienceImageAlt(identity.title, input.translate) },
-    openGraphType: "article",
-    content: { type: "experience", experience },
+    address,
+    identity,
+    image,
+    openGraphType: content.type === "experience" ? "article" : "website",
+    content,
   });
 };
-
-const staticPageHead = (input: StaticPageHeadInput): PageHead => {
-  const identity = staticPageIdentity(input.address, input);
-
-  return buildPageHead({
-    address: input.address,
-    identity: { ...identity, translate: input.translate },
-    image: { ...GLOBAL_SOCIAL_IMAGE, alt: input.translate(GLOBAL_SOCIAL_IMAGE_ALT) },
-    openGraphType: "website",
-    content: input,
-  });
-};
-
-export const pageHead = (input: PageHeadInput): PageHead => {
-  if (input.type === "experience") return experiencePageHead(input);
-  return staticPageHead(input);
-};
-
-// The route head supplies the page, localizer, and route-owned address positionally. The overloads tie the address
-// type to the page arm at every call site; the implementation casts because the generic body cannot prove that
-// pairing, which the route's address construction guarantees.
-export function pageHeadFor<Path extends StaticPagePath>(page: StaticPageContentFor<Path>, localizer: Localizer, address: PageAddress<Path>): PageHead;
-export function pageHeadFor(page: ExperiencePageContent, localizer: Localizer, address: PageAddress<string>): PageHead;
-export function pageHeadFor(page: PageContent, localizer: Localizer, address: PageAddress<string>): PageHead {
-  return pageHead({ ...page, ...localizer, address } as PageHeadInput);
-}

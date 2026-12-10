@@ -1,12 +1,13 @@
 import { assert, it } from "@effect/vitest";
-import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "../twins";
-import { buildExperienceTwin, twinDocument } from "../twins";
+import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "../static-twins";
+import { buildExperienceTwin } from "../experience-twin";
+import { twinDocument } from "../twin-document";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH, STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { CONTACT_EMAIL } from "@/domain/site";
 import { sampleEmployment } from "@/testing/fixtures";
 import type { ExperienceList } from "@/features/experience/domain/models";
 import type { StaticPagePath } from "@/domain/pages";
-import type { Twin } from "../twins";
+import type { Twin } from "../twin-document";
 
 const staticTwins: ReadonlyArray<{
   readonly path: StaticPagePath;

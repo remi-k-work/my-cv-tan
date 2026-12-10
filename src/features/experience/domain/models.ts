@@ -16,7 +16,6 @@ export interface ExperiencePageReference extends PageAddress<string> {
 
 export interface ExperiencePageProjection extends ExperiencePageReference {
   readonly description: string;
-  readonly experience: Experience;
   readonly screenshot: ImageFacts;
 }
 

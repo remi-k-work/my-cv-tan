@@ -5,7 +5,9 @@ import { Data } from "@/features/data/services/data";
 import { requireData } from "@/features/data/domain/required";
 import { experienceFromList } from "@/features/experience/domain/helpers";
 import { experiencePageAddress } from "@/domain/experience-address";
-import { buildContactTwin, buildEducationTwin, buildExperienceTwin, buildHomeTwin, twinDocument } from "@/features/twins/domain/twins";
+import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "@/features/twins/domain/static-twins";
+import { buildExperienceTwin } from "@/features/twins/domain/experience-twin";
+import { twinDocument } from "@/features/twins/domain/twin-document";
 import { machineDocumentResponse, recoverUnavailableDocument } from "@/lib/http/machine-documents";
 import { staticPageAddress } from "@/domain/pages";
 
@@ -13,12 +15,12 @@ import { staticPageAddress } from "@/domain/pages";
 import type { PageAddress } from "@/domain/page-addresses";
 import type { StaticPagePath } from "@/domain/pages";
 import type { RequiredDataError } from "@/domain/errors";
-import type { Twin } from "@/features/twins/domain/twins";
+import type { Twin } from "@/features/twins/domain/twin-document";
 
 // constants
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/pages";
 import { SOURCE_LANGUAGE } from "@/domain/language";
-import { NOT_FOUND_TWIN_BODY, UNAVAILABLE_TWIN_BODY } from "@/features/twins/domain/twins";
+import { NOT_FOUND_TWIN_BODY, UNAVAILABLE_TWIN_BODY } from "@/features/twins/domain/twin-document";
 
 const notFoundResponse = (contentLocation?: string) =>
   machineDocumentResponse({

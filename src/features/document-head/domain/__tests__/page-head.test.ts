@@ -9,7 +9,7 @@ import { pageHead } from "../page-head";
 const GLOBAL_IMAGE_ALT = "Portfolio collage showing web development skills and project screenshots";
 
 it("a static page publishes its complete social card and machine-readable links", () => {
-  const head = pageHead({ type: "overview", experienceList: [], address: staticPageAddress(HOME_PATH), ...SOURCE_LOCALIZER });
+  const head = pageHead({ type: "overview", experienceList: [] }, SOURCE_LOCALIZER, staticPageAddress(HOME_PATH));
   const meta = Object.fromEntries(
     head.meta.flatMap((tag) => {
       if ("name" in tag) return [[tag.name, tag.content]];

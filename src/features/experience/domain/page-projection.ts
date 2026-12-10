@@ -12,25 +12,27 @@ import type { Experience, ExperiencePageProjection, ExperiencePageReference } fr
 // constants
 const META_DESCRIPTION_LENGTH = 160;
 
+const experiencePageTitle = (experience: Experience, localizer: Localizer) => inlineText(experienceHeadline(experience, localizer.translate));
+
 export const experiencePageReference = (experience: Experience, localizer: Localizer): ExperiencePageReference => ({
   ...experiencePageAddress(experience.slug),
   language: localizer.language,
-  title: inlineText(experienceHeadline(experience, localizer.translate)),
+  title: experiencePageTitle(experience, localizer),
 });
 
 // One truncation policy for every surface that describes the experience in prose
 export const experienceDescription = (experience: Pick<Experience, "txt">) => excerpt(inlineText(experience.txt), META_DESCRIPTION_LENGTH);
 
-// The Experience family's four Page identity facts, sourced through the same reference the other surfaces read
-export const experiencePageIdentity = (address: PageAddress<string>, experience: Experience, localizer: Localizer): PageIdentity => {
-  const { title, language } = experiencePageReference(experience, localizer);
-
-  return { canonical: address.canonical, title, description: experienceDescription(experience), language };
-};
+// The Experience family's four Page identity facts; the route-owned address supplies the canonical URL
+export const experiencePageIdentity = (address: PageAddress<string>, experience: Experience, localizer: Localizer): PageIdentity => ({
+  canonical: address.canonical,
+  title: experiencePageTitle(experience, localizer),
+  description: experienceDescription(experience),
+  language: localizer.language,
+});
 
 export const experiencePageProjection = (experience: Experience, localizer: Localizer): ExperiencePageProjection => ({
   ...experiencePageReference(experience, localizer),
-  experience,
   description: experienceDescription(experience),
   screenshot: experienceScreenshot(experience.imageName, "a"),
 });

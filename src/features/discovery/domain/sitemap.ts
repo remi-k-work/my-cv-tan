@@ -1,6 +1,6 @@
 // services, features, and other libraries
 import { Array, Record, pipe } from "effect";
-import { isCrawlablePath } from "./discovery";
+import { isCrawlablePath } from "./crawl-policy";
 import { experienceScreenshots } from "@/features/experience/domain/images";
 import { experiencePageAddress } from "@/domain/experience-address";
 
@@ -14,7 +14,7 @@ interface SitemapEntry {
 }
 
 // constants
-import { DISCOVERY_ENTRIES } from "./discovery";
+import { DISCOVERY_ENTRIES } from "./entries";
 
 const XML_ENTITIES: Record.ReadonlyRecord<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" };
 

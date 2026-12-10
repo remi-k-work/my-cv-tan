@@ -5,7 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMessages } from "gt-tanstack-start";
 import { loaderEducation } from "@/loaders/pages";
 import { runRouteHead } from "@/features/document-head/run-head";
-import { pageHeadFor } from "@/features/document-head/domain/page-head";
+import { pageHead } from "@/features/document-head/domain/page-head";
 import { staticPageAddress } from "@/domain/pages";
 
 // components
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/education")({
       page: loaderData,
       matches,
       address,
-      build: pageHeadFor,
+      build: pageHead,
     });
   },
   component: EducationPage,

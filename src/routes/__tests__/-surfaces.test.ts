@@ -71,30 +71,6 @@ const renderRoute = async (route: ComponentRoute, loaderData: unknown, locale: "
   }
 };
 
-it("the index route builds home and detail heads from their respective loader payloads", async () => {
-  const home = await headOf(IndexRoute, {
-    loaderData: {
-      type: "overview",
-      randomPageHighlights: pageHighlights,
-      experienceList: [samplePortfolio],
-    },
-  });
-
-  assert.strictEqual(metaContent(home, "property", "og:locale"), "pl_PL");
-  assert.strictEqual(metaContent(home, "name", "robots"), INDEXABLE_ROBOTS);
-  assert.strictEqual(home.links.find(({ rel }) => rel === "canonical")?.href, HOME_URL);
-  assert.strictEqual(headTitle(home), BRANDED_TITLE(testTranslate("pl")(STATIC_PAGES[HOME_PATH].title)));
-
-  const detail = await headOf(IndexRoute, {
-    loaderData: { type: "experience", experience: samplePortfolio },
-    params: { slug: samplePortfolio.slug },
-  });
-
-  assert.strictEqual(metaContent(detail, "property", "og:type"), "article");
-  assert.strictEqual(metaContent(detail, "property", "og:locale"), "pl_PL");
-  assert.strictEqual(detail.links.find(({ rel }) => rel === "canonical")?.href, absoluteUrl(experiencePath(samplePortfolio.slug)));
-});
-
 it("the index loader's Page state publishes home and Experience heads through the route", async () => {
   const source: PageData = {
     randomPageHighlights: Effect.succeedSome(pageHighlights),
@@ -162,12 +138,11 @@ it("TanStack safely renders native JSON-LD entries without losing structured con
     getParentRoute: () => root,
     path: "/sample-role",
     head: () =>
-      pageHead({
-        type: "experience",
-        experience: { ...sampleEmployment, txt: maliciousText },
-        address: experiencePageAddress(sampleEmployment.slug),
-        ...testLocalizer("en"),
-      }) as never,
+      pageHead(
+        { type: "experience", experience: { ...sampleEmployment, txt: maliciousText } },
+        testLocalizer("en"),
+        experiencePageAddress(sampleEmployment.slug)
+      ) as never,
   });
   const router = createRouter({ routeTree: root.addChildren([detail]), history: createMemoryHistory({ initialEntries: ["/sample-role"] }) });
 

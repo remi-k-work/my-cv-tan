@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { buildSitemapXml } from "../sitemap";
-import { isCrawlablePath } from "../discovery";
+import { isCrawlablePath } from "../crawl-policy";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 import { absoluteUrl, experiencePath } from "@/domain/urls";
 

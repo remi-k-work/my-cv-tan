@@ -20,7 +20,8 @@ import {
   SOCIAL_PROFILES,
 } from "@/domain/site";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
-import { CONTENT_SIGNAL, DISCOVERY_ENTRIES } from "./discovery";
+import { CONTENT_SIGNAL } from "./crawl-policy";
+import { DISCOVERY_ENTRIES } from "./entries";
 
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 
