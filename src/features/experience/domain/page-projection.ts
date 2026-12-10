@@ -5,7 +5,8 @@ import { excerpt, experienceHeadline } from "./helpers";
 import { experienceScreenshot } from "./images";
 
 // types
-import type { Localizer } from "@/domain/models";
+import type { Localizer, PageIdentity } from "@/domain/models";
+import type { PageAddress } from "@/domain/page-addresses";
 import type { Experience, ExperiencePageProjection, ExperiencePageReference } from "./models";
 
 // constants
@@ -19,6 +20,13 @@ export const experiencePageReference = (experience: Experience, localizer: Local
 
 // One truncation policy for every surface that describes the experience in prose
 export const experienceDescription = (experience: Pick<Experience, "txt">) => excerpt(inlineText(experience.txt), META_DESCRIPTION_LENGTH);
+
+// The Experience family's four Page identity facts, sourced through the same reference the other surfaces read
+export const experiencePageIdentity = (address: PageAddress<string>, experience: Experience, localizer: Localizer): PageIdentity => {
+  const { title, language } = experiencePageReference(experience, localizer);
+
+  return { canonical: address.canonical, title, description: experienceDescription(experience), language };
+};
 
 export const experiencePageProjection = (experience: Experience, localizer: Localizer): ExperiencePageProjection => ({
   ...experiencePageReference(experience, localizer),

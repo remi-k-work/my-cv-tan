@@ -3,7 +3,7 @@ import { Array, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { canonicalLink, twinLink } from "@/domain/links";
 import { staticPageIdentity } from "@/domain/pages";
-import { experiencePageProjection } from "@/features/experience/domain/page-projection";
+import { experiencePageIdentity } from "@/features/experience/domain/page-projection";
 import { experienceImageAlt, experienceSocialImage } from "@/features/experience/domain/images";
 import { pageGraph } from "./page-graphs";
 import { siteNodes, structuredDataGraph } from "./structured-data";
@@ -78,19 +78,13 @@ type ExperiencePageHeadInput = Localized<ExperiencePageContent> & { readonly add
 type PageHeadInput = StaticPageHeadInput | ExperiencePageHeadInput;
 
 const experiencePageHead = (input: ExperiencePageHeadInput): PageHead => {
-  const projection = experiencePageProjection(input.experience, input);
-  const { experience } = projection;
+  const { experience } = input;
+  const identity = experiencePageIdentity(input.address, experience, input);
 
   return buildPageHead({
     address: input.address,
-    identity: {
-      canonical: input.address.canonical,
-      title: projection.title,
-      description: projection.description,
-      language: projection.language,
-      translate: input.translate,
-    },
-    image: { ...experienceSocialImage(experience.imageName), alt: experienceImageAlt(projection.title, input.translate) },
+    identity: { ...identity, translate: input.translate },
+    image: { ...experienceSocialImage(experience.imageName), alt: experienceImageAlt(identity.title, input.translate) },
     openGraphType: "article",
     content: { type: "experience", experience },
   });
