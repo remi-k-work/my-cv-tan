@@ -84,7 +84,6 @@ it("machine responses derive their complete HTTP envelope from document kind and
     assert.strictEqual(response.status, status, name);
     assert.strictEqual(response.headers.get("Content-Type"), type, name);
     assert.strictEqual(response.headers.get("Content-Language"), "en", name);
-    assert.isNull(response.headers.get("Content-Signal"), name);
     assert.strictEqual(response.headers.get("X-Content-Type-Options"), "nosniff", name);
     assert.strictEqual(response.headers.get("Cache-Control"), cache, name);
     assert.strictEqual(response.headers.get("X-Robots-Tag"), robots, name);

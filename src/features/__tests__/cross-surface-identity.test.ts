@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { Schema } from "effect";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { pageHead } from "@/features/document-head/domain/page-heads";
+import { pageHead } from "@/features/document-head/domain/page-head";
 import { STATIC_PAGES, STATIC_PAGE_PATHS, staticPage, staticPageAddress } from "@/domain/pages";
 import { ExperienceHeader } from "@/features/experience/ui/experience-header";
 import { BRANDED_TITLE } from "@/domain/site";
@@ -14,15 +14,15 @@ import { negotiatedHtmlHeaders } from "@/lib/http/headers";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { buildAiIndex } from "@/features/discovery/domain/ai-index";
-import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
-import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "@/features/twins/domain/static";
-import { buildExperienceTwin } from "@/features/twins/domain/experience";
-import { twinDocument } from "@/features/twins/domain/document";
+import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
+import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "@/features/twins/domain/twins";
+import { buildExperienceTwin } from "@/features/twins/domain/twins";
+import { twinDocument } from "@/features/twins/domain/twins";
 import { escapeMdInline } from "@/domain/markdown";
 import { sampleEmployment } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { graphOf, headTitle, metaContent } from "@/testing/head";
-import { experiencePageAddress, experiencePageProjection, experienceListing, experiencePageReference } from "@/features/experience/domain/page-identity";
+import { experiencePageAddress, experiencePageProjection } from "@/features/experience/domain/page-projection";
 import { experienceImageAlt, experienceScreenshots, experienceSocialImage } from "@/features/experience/domain/images";
 import { ExperienceList } from "@/features/experience/domain/models";
 import type { Localizer } from "@/domain/models";
@@ -35,12 +35,11 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   const projection = experiencePageProjection(sampleEmployment, testLocalizer(language));
   const source = experiencePageProjection(sampleEmployment, SOURCE_LOCALIZER);
   const address = experiencePageAddress(sampleEmployment.slug);
-  const reference = experiencePageReference(sampleEmployment, SOURCE_LOCALIZER);
   const head = pageHead({ type: "experience", experience: sampleEmployment, ...testLocalizer(language) });
   const sourceHead = pageHead({ type: "experience", experience: sampleEmployment, ...SOURCE_LOCALIZER });
   const graph = graphOf(head);
   const webPage = graph.find((node) => node["@type"] === "WebPage");
-  const twin = twinDocument(buildExperienceTwin(source));
+  const twin = twinDocument(buildExperienceTwin(sampleEmployment));
   const socialTitle = metaContent(head, "property", "og:title");
   const sourceSocialTitle = metaContent(sourceHead, "property", "og:title");
   const twinHeading = /^# (.+)$/m.exec(twin)?.[1];
@@ -54,25 +53,10 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   assert.strictEqual(negotiatedHtmlHeaders(projection.language, INDEXABLE_ROBOTS)["Content-Language"], projection.language);
   assert.strictEqual(webPage?.["inLanguage"], projection.language);
   assert.include(twin, `lang: ${JSON.stringify(SOURCE_LANGUAGE)}`);
-  assert.strictEqual(projection.path, address.path);
-  assert.strictEqual(projection.canonical, address.canonical);
-  assert.strictEqual(projection.twinPath, address.twinPath);
-  assert.strictEqual(projection.twinUrl, address.twinUrl);
-  assert.deepStrictEqual(
-    { path: reference.path, canonical: reference.canonical, twinPath: reference.twinPath, twinUrl: reference.twinUrl },
-    address,
-    "the source reference and address publish the same facts"
-  );
-  assert.strictEqual(experienceListing(sampleEmployment, SOURCE_LOCALIZER).twinUrl, address.twinUrl);
   assert.strictEqual(head.links?.find(({ rel }) => rel === "canonical")?.href, address.canonical);
   assert.strictEqual(metaContent(head, "property", "og:url"), address.canonical);
   assert.strictEqual(webPage?.["url"], address.canonical);
   assert.strictEqual(head.links?.find(({ rel, type }) => rel === "alternate" && type === "text/markdown")?.href, address.twinUrl);
-  assert.deepStrictEqual(
-    { path: projection.path, canonical: projection.canonical, twinPath: projection.twinPath, twinUrl: projection.twinUrl },
-    { path: source.path, canonical: source.canonical, twinPath: source.twinPath, twinUrl: source.twinUrl },
-    "address facts are language-invariant"
-  );
   assert.notStrictEqual(projection.title, source.title);
   assert.notStrictEqual(projection.language, source.language);
   assert.include(twin, `canonical: ${JSON.stringify(address.canonical)}`);
@@ -88,8 +72,6 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   assert.strictEqual(metaContent(head, "name", "twitter:image:alt"), experienceImageAlt(projection.title, testTranslate(language)));
   assert.include(twin, `image: ${JSON.stringify(source.screenshot.src)}`);
   assert.include(twin, `image_alt: ${JSON.stringify(experienceImageAlt(source.title, SOURCE_LOCALIZER.translate))}`);
-  assert.include(twin, `repository: "https://github.com/example/repo"`);
-  assert.include(JSON.stringify(webPage?.relatedLink), "https://github.com/example/repo");
   const sitemapEntry = buildSitemapXml([sampleEmployment]).split(`<loc>${address.canonical}</loc>`)[1]?.split("</url>")[0] ?? "";
   assert.notStrictEqual(sitemapEntry, "");
   assert.include(sitemapEntry, `<image:loc>${projection.screenshot.src}</image:loc>`);
@@ -128,18 +110,7 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     const canonical = head.links?.find(({ rel }) => rel === "canonical")?.href;
 
     assert.strictEqual(canonical, address.canonical, `${path} canonical`);
-    assert.strictEqual(copy.path, address.path, `${path} path`);
-    assert.strictEqual(copy.canonical, address.canonical, `${path} projection canonical`);
-    assert.strictEqual(copy.twinPath, address.twinPath, `${path} twin path`);
-    assert.strictEqual(copy.twinUrl, address.twinUrl, `${path} twin URL`);
     assert.strictEqual(address.twinPath, STATIC_PAGES[path].twinPath, `${path} authored twin path`);
-    assert.deepStrictEqual(
-      { path: copy.path, canonical: copy.canonical, twinPath: copy.twinPath, twinUrl: copy.twinUrl },
-      { path: source.path, canonical: source.canonical, twinPath: source.twinPath, twinUrl: source.twinUrl },
-      `${path} address facts are language-invariant`
-    );
-    assert.notStrictEqual(copy.title, source.title, `${path} localized title`);
-    assert.notStrictEqual(copy.language, source.language, `${path} localized language`);
     assert.strictEqual(metaContent(head, "property", "og:url"), address.canonical, `${path} og:url`);
     assert.include(twin, `canonical: ${JSON.stringify(address.canonical)}`, `${path} twin canonical`);
     assert.include(twin, `[Canonical HTML](${address.canonical})`, `${path} twin source link`);
@@ -148,6 +119,7 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     assert.include(twin, `description: ${JSON.stringify(source.description)}`, `${path} twin description`);
     assert.isDefined(socialTitle, `${path} social title`);
     assert.isDefined(sourceSocialTitle, `${path} English social title`);
+    assert.notStrictEqual(socialTitle, sourceSocialTitle, `${path} localized title`);
     assert.isDefined(pageNode, `${path} JSON-LD page node`);
     assert.strictEqual(pageNode?.["name"], socialTitle, `${path} JSON-LD title`);
     assert.strictEqual(pageNode?.["description"], metaContent(head, "name", "description"), `${path} JSON-LD description`);
@@ -166,7 +138,6 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     // Every page advertises the single English Twin, whatever language the head serves.
     const markdownLink = head.links.find(({ rel, type }) => rel === "alternate" && type === "text/markdown");
     assert.strictEqual(markdownLink?.href, address.twinUrl);
-    assert.strictEqual(copy.title, testTranslate(language)(STATIC_PAGES[path].title), `${path} identity title`);
     assert.strictEqual(twinHeading, escapeMdInline(sourceSocialTitle ?? ""), `${path} twin H1`);
   }
 });

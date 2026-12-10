@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Cache, Context, Effect, Layer } from "effect";
+import { Cache, Context, Duration, Effect, Exit, Layer } from "effect";
 import { resolveLocalizer } from "@/lib/gt-translations";
 import { headLanguage, rootHead, routeHead } from "@/features/document-head/domain/route-head";
 
@@ -9,15 +9,27 @@ import type { MatchChain, RouteHeadSpec } from "@/features/document-head/domain/
 
 // constants
 import { SITE_LANGUAGES } from "@/domain/language";
+import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 
 // Resolves the negotiated Localizer and composes each Root head or Page head
 export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/features/document-head/services/DocumentHead", {
   make: Effect.gen(function* () {
-    // Keep translator memoization inside its only production consumer; the finite language set
-    // shares concurrent loads without exposing a second service interface
-    const localizers = yield* Cache.make({ capacity: SITE_LANGUAGES.length, lookup: resolveLocalizer });
+    // Memoize successful translators for the finite language set, but retry failed lookups on the next head
+    const localizers = yield* Cache.makeWith(resolveLocalizer, {
+      capacity: SITE_LANGUAGES.length,
+      timeToLive: (exit) => (Exit.isSuccess(exit) ? Duration.infinity : Duration.zero),
+    });
 
-    const buildLocalized = <A>(matches: MatchChain, build: (localizer: Localizer) => A) => Effect.map(Cache.get(localizers, headLanguage(matches)), build);
+    const buildLocalized = <A>(matches: MatchChain, build: (localizer: Localizer) => A) => {
+      const language = headLanguage(matches);
+
+      return Cache.get(localizers, language).pipe(
+        Effect.map(build),
+        Effect.catchTag("LocalizerResolutionError", (error) =>
+          Effect.logWarning(`Failed to resolve translations for "${language}"; falling back to source`, error).pipe(Effect.as(build(SOURCE_LOCALIZER)))
+        )
+      );
+    };
 
     const root = (matches: MatchChain) => buildLocalized(matches, (localizer) => rootHead(matches, localizer));
     const page = <TData>(spec: RouteHeadSpec<TData>) => buildLocalized(spec.matches, (localizer) => routeHead(spec, localizer));

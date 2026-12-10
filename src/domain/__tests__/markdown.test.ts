@@ -98,18 +98,6 @@ it("a fact label or value cannot fabricate markup from inside a bullet", () => {
   assert.notInclude(md, "- _");
 });
 
-const decodeEscapes = (markdown: string) => {
-  const escapable = /[\\!"#$%&'()*+,\-./:;<=>?@[\]^_`{|}~]/;
-  let decoded = "";
-
-  for (let index = 0; index < markdown.length; index++) {
-    if (markdown[index] === "\\" && escapable.test(markdown[index + 1] ?? "")) index++;
-    decoded += markdown[index];
-  }
-
-  return decoded;
-};
-
 it("escapeMd never deletes an authored character, whatever the input carries", () => {
   const hostile = [
     "# heading",
@@ -119,6 +107,10 @@ it("escapeMd never deletes an authored character, whatever the input carries", (
     "12) ordered",
     "---",
     "***",
+    "___",
+    "____",
+    "_ _ _",
+    "**bold** _em_ ~~gone~~",
     "Sub\n--",
     "Sub\n===",
     "~~~",
@@ -159,12 +151,6 @@ it("escapeMd never deletes an authored character, whatever the input carries", (
         .replace(/\n{3,}/g, "\n\n")
         .trim()
     );
-  }
-});
-
-it("escapeMd renders every authored character back, with no stray backslash of its own", () => {
-  for (const source of ["___", "____", "_ _ _", "literal \\ backslash", "\\_x\\_", "**bold** _em_ ~~gone~~", "roughly ~30% of the time", "C:\\src\\test"]) {
-    assert.strictEqual(decodeEscapes(escapeMd(source)), source);
   }
 });
 

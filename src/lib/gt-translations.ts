@@ -1,15 +1,12 @@
 // services, features, and other libraries
 import { Effect, Schema } from "effect";
-import { gtFallback } from "gt-i18n";
 import { getGTInternal } from "gt-i18n/internal";
 import { preferredLanguageFromLocale } from "@/domain/language";
+import { LocalizerResolutionError } from "@/domain/errors";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
-import type { Localizer, Translate } from "@/domain/models";
-
-// constants
-import { SOURCE_LANGUAGE } from "@/domain/language";
+import type { Localizer } from "@/domain/models";
 
 // An explicit map of allowed dictionaries: each import stays statically analyzable, so the
 // bundler knows exactly which locale files exist instead of widening the glob to the folder
@@ -27,19 +24,9 @@ export async function loadTranslations(locale: string) {
   return decodeTranslationDictionary((await TRANSLATION_LOADERS[preferredLanguageFromLocale(locale)]()).default);
 }
 
-// The identity translator the English-only surfaces render with, and the fallback when a dictionary
-// lookup fails; a source with `{placeholders}` still interpolates cleanly
-const sourceTranslate: Translate = (source, variables) => (variables ? gtFallback(source, variables) : source);
-
 // Resolves one negotiated translator without reading GT's ambient request state
-export const resolveLocalizer = (language: SiteLanguage): Effect.Effect<Localizer> =>
-  Effect.tryPromise(() => getGTInternal({ locale: language, enableI18n: true })).pipe(
-    Effect.catch((error) =>
-      Effect.logWarning(`Failed to resolve translations for "${language}"; falling back to source`, error).pipe(Effect.as(sourceTranslate))
-    ),
-    Effect.map((translate) => ({ language, translate }))
-  );
-
-// The English source as one Localizer: every Machine document resolves its source
-// projections through this value, so no surface needs a source-prefixed function family
-export const SOURCE_LOCALIZER: Localizer = { language: SOURCE_LANGUAGE, translate: sourceTranslate };
+export const resolveLocalizer = (language: SiteLanguage): Effect.Effect<Localizer, LocalizerResolutionError> =>
+  Effect.tryPromise({
+    try: () => getGTInternal({ locale: language, enableI18n: true }),
+    catch: (cause) => new LocalizerResolutionError({ cause }),
+  }).pipe(Effect.map((translate) => ({ language, translate })));

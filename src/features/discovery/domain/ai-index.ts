@@ -1,18 +1,12 @@
 // services, features, and other libraries
 import { Array, Record, pipe } from "effect";
-import { partitionExperiences } from "@/features/experience/domain/helpers";
-import { experienceListing } from "@/features/experience/domain/page-identity";
 import { escapeMd, mdBulletList, mdDocument, mdFact, mdHeading, mdLink, mdLinkedEntry, mdProfileLinks, mdQuote, mdTitledSection } from "@/domain/markdown";
-
-// types
-import type { DiscoveryEntry } from "./discovery-entries";
-import type { Experience, ExperienceList } from "@/features/experience/domain/models";
+import { partitionExperiences } from "@/features/experience/domain/helpers";
+import { experienceListing } from "@/features/experience/domain/page-projection";
 
 // constants
-import { CONTENT_SIGNAL } from "./crawl-policy";
-import { DISCOVERY_ENTRIES } from "./discovery-entries";
+import { SITE_LANGUAGE_NAMES } from "@/domain/language";
 import { AI_INDEX } from "@/domain/links";
-import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import {
   CONTACT_EMAIL,
   HOME_COUNTRY,
@@ -25,11 +19,14 @@ import {
   SITE_NAME,
   SOCIAL_PROFILES,
 } from "@/domain/site";
-import { SITE_LANGUAGE_NAMES } from "@/domain/language";
+import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
+import { CONTENT_SIGNAL, DISCOVERY_ENTRIES } from "./discovery";
+
+import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 
 const { translate } = SOURCE_LOCALIZER;
 
-// llms.txt retrieval links lead to Markdown; the canonical HTML URL remains the citation source
+// Retrieval links lead to Markdown; the canonical HTML URL remains the citation source.
 const aiIndexEntry = (label: string, canonical: string, markdownUrl: string, summary: string) =>
   `${mdLinkedEntry(label, markdownUrl, summary)} ${mdLink("HTML", canonical)}`;
 
@@ -41,7 +38,7 @@ const aiIndexListing = (experience: Experience): string => {
 const AI_NOTES = [
   `Reuse is permitted for search, AI input and AI training (\`Content-Signal: ${CONTENT_SIGNAL}\`).`,
   "Every Twin is an English source document; it does not change with the request's language preferences.",
-  "Always cite the clean canonical HTML URL from each document's frontmatter (`canonical:`), not the `.md` URL.",
+  "Always cite the clean canonical HTML URL from each Twin's frontmatter (`canonical:`), not the `.md` URL.",
 ] as const;
 
 const ABOUT_DETAILS = mdBulletList([
@@ -60,8 +57,6 @@ const ABOUT_DETAILS = mdBulletList([
   ),
 ]);
 
-// Background and guidance belong before the first H2 in llms.txt: every H2 in that discovery document is reserved for a file list
-const INDEX_NOTES = mdBulletList(AI_NOTES);
 const SITE_OPENING: ReadonlyArray<string> = [mdHeading(1, translate(SITE_NAME)), mdQuote(translate(HOME_TITLE)), escapeMd(translate(PERSON_DESCRIPTION))];
 const PROFILES_SECTION = mdTitledSection(
   "Profiles",
@@ -74,23 +69,20 @@ const experienceIndexSection = (title: string, experiences: ExperienceList) =>
     onNonEmpty: (entries) => mdTitledSection(title, mdBulletList(Array.map(entries, aiIndexListing))),
   });
 
-const pageEntries = Array.filter(DISCOVERY_ENTRIES, (entry): entry is Extract<DiscoveryEntry, { readonly kind: "page" }> => entry.kind === "page");
-const documentEntries = Array.filter(DISCOVERY_ENTRIES, (entry): entry is Extract<DiscoveryEntry, { readonly kind: "document" }> => entry.kind === "document");
-
 const PAGES_SECTION = mdTitledSection(
   "Pages",
-  mdBulletList(Array.map(pageEntries, ({ label, canonical, twinUrl, summary }) => aiIndexEntry(label, canonical, twinUrl, summary)))
+  mdBulletList(Array.map(DISCOVERY_ENTRIES.pages, ({ label, canonical, twinUrl, summary }) => aiIndexEntry(label, canonical, twinUrl, summary)))
 );
-const OPTIONAL_SECTION = mdTitledSection("Optional", mdBulletList(Array.map(documentEntries, ({ label, canonical }) => mdLink(label, canonical))));
+const OPTIONAL_SECTION = mdTitledSection("Optional", mdBulletList(Array.map(DISCOVERY_ENTRIES.documents, ({ label, canonical }) => mdLink(label, canonical))));
 
-// Builds the concise AI index published at llms.txt
 export const buildAiIndex = (experienceList: ExperienceList) => {
   const [employment, projects] = partitionExperiences(experienceList);
 
+  // Background and guidance precede the H2 file lists required by llms.txt.
   return mdDocument([
     ...SITE_OPENING,
     ABOUT_DETAILS,
-    INDEX_NOTES,
+    mdBulletList(AI_NOTES),
     PAGES_SECTION,
     experienceIndexSection("Work Experience", employment),
     experienceIndexSection("Portfolio Projects", projects),

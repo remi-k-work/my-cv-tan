@@ -12,8 +12,8 @@ import type { ExperienceList } from "@/features/experience/domain/models";
 // constants
 import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
 import { SOURCE_LANGUAGE } from "@/domain/language";
+import { ROBOTS_TXT } from "@/features/discovery/domain/discovery";
 import { AI_INDEX_UNAVAILABLE_BODY } from "@/features/discovery/domain/ai-index";
-import { ROBOTS_TXT } from "@/features/discovery/domain/crawl-policy";
 import { SITEMAP_UNAVAILABLE_XML } from "@/features/discovery/domain/sitemap";
 
 export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("my-cv-v4-tan/features/discovery/services/DiscoveryDocuments", {
@@ -36,7 +36,7 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
     }) =>
       sourceExperiences.pipe(
         Effect.map((experiences) => machineDocumentResponse({ kind, outcome: "ok", body: build(experiences), contentLocation })),
-        recoverUnavailableDocument(contentLocation, () => machineDocumentResponse({ kind, outcome: "unavailable", body: unavailableBody, contentLocation })),
+        recoverUnavailableDocument({ kind, outcome: "unavailable", body: unavailableBody, contentLocation }),
         Effect.withSpan(`DiscoveryDocuments.${kind}`)
       );
 

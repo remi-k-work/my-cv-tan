@@ -11,8 +11,6 @@ import type { PageAddress } from "@/domain/page-addresses";
 import type { Experience, ExperiencePageProjection, ExperiencePageReference } from "./models";
 
 // constants
-import { EXPERIENCE_SCREENSHOT_VARIANTS } from "./images";
-
 const META_DESCRIPTION_LENGTH = 160;
 
 export const experiencePageAddress = (slug: string): PageAddress<string> => pageAddress(experiencePath(slug), experienceTwinPath(slug));
@@ -30,17 +28,12 @@ export const experiencePageProjection = (experience: Experience, localizer: Loca
   ...experiencePageReference(experience, localizer),
   experience,
   description: experienceDescription(experience),
-  screenshot: experienceScreenshot(experience.imageName, EXPERIENCE_SCREENSHOT_VARIANTS[0]),
+  screenshot: experienceScreenshot(experience.imageName, "a"),
 });
 
 // Shared projection of an Experience for list surfaces (Twins and the AI index)
 export const experienceListing = (experience: Experience, localizer: Localizer) => {
-  const reference = experiencePageReference(experience, localizer);
+  const { title, canonical, twinUrl } = experiencePageReference(experience, localizer);
 
-  return {
-    title: reference.title,
-    canonical: reference.canonical,
-    twinUrl: reference.twinUrl,
-    summary: `${experienceDescription(experience)} (${inlineText(experience.year)})`,
-  };
+  return { title, canonical, twinUrl, summary: `${experienceDescription(experience)} (${inlineText(experience.year)})` };
 };

@@ -1,7 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import { buildAiIndex } from "../ai-index";
-import { buildHomeTwin } from "@/features/twins/domain/static";
-import { twinDocument } from "@/features/twins/domain/document";
+import { buildHomeTwin } from "@/features/twins/domain/twins";
+import { twinDocument } from "@/features/twins/domain/twins";
 import { CONTACT_EMAIL, HOME_URL } from "@/domain/site";
 import { sampleEmployment } from "@/testing/fixtures";
 
@@ -12,7 +12,7 @@ it("buildAiIndex publishes site facts and retrieval guidance before its file lis
   assert.include(txt, `- Website: ${HOME_URL}`);
   assert.notInclude(txt, `- Website: ${HOME_URL.slice(0, -1)}\n`);
   assert.include(txt, `- Email: ${CONTACT_EMAIL}`);
-  assert.include(txt, `Always cite the clean canonical HTML URL from each document's frontmatter`);
+  assert.include(txt, `Always cite the clean canonical HTML URL from each Twin's frontmatter`);
   assert.include(txt, "search=yes, ai-input=yes, ai-train=yes");
   assert.include(txt, "- [GitHub](https://github.com/remi-k-work)");
   assert.include(txt, "- [LinkedIn](https://linkedin.com/in/remi-k-work)");

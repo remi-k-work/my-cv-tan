@@ -2,7 +2,7 @@
 import { Array, Option, Predicate, Result, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { experienceKeywords, experienceLinks, partitionExperiences } from "@/features/experience/domain/helpers";
-import { experiencePageReference } from "@/features/experience/domain/page-identity";
+import { experiencePageReference } from "@/features/experience/domain/page-projection";
 import { experienceImageAlt } from "@/features/experience/domain/images";
 import { inlineText } from "@/domain/helpers";
 import { imageObject } from "./structured-data";

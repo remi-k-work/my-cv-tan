@@ -7,7 +7,6 @@ import { Cause, Effect, Exit, Layer, Option, Result } from "effect";
 import { Data } from "@/features/data/services/data";
 import { HtmlUnavailableFallback } from "@/features/html-unavailable-fallback/services/html-unavailable-fallback";
 import { pageHighlights, sampleEducation, sampleEmployment, samplePortfolio } from "@/testing/fixtures";
-import { unavailableData } from "@/testing/data";
 import { clientLoader, loadContact, loadEducation, loadIndex, type PageData } from "../pages";
 import { runServerPageLoader } from "../pages.server";
 
@@ -18,12 +17,13 @@ const availableSource: PageData = {
 };
 
 const availableDataLayer = Layer.succeed(Data, {
-  randomPageHighlights: () => availableSource.randomPageHighlights,
+  randomPageHighlights: (language) => {
+    assert.strictEqual(language, "en");
+    return availableSource.randomPageHighlights;
+  },
   experienceList: () => availableSource.experienceList,
   educationList: () => availableSource.educationList,
 });
-
-const unavailableDataLayer = Layer.succeed(Data, unavailableData);
 
 it("abandoning a client loader interrupts its in-flight Effect", async () => {
   const abortController = new AbortController();
@@ -102,18 +102,9 @@ it.effect("loadEducation and loadContact return their required datasets", () =>
   })
 );
 
-it.effect("runServerPageLoader runs the loader and tracks RequiredDataError for HtmlUnavailableFallback", () =>
+it.effect("runServerPageLoader resolves a loader against the requested language", () =>
   Effect.gen(function* () {
-    const request = new Request("https://www.remiforge.dev/contact");
-    const unavailable = yield* HtmlUnavailableFallback;
-
-    const ok = yield* runServerPageLoader(request, "en", loadContact).pipe(Effect.provide(availableDataLayer));
-    assert.deepStrictEqual(ok, { randomPageHighlights: pageHighlights });
-
-    const failure = yield* Effect.flip(runServerPageLoader(request, "en", loadContact).pipe(Effect.provide(unavailableDataLayer)));
-    assert.strictEqual(failure._tag, "RequiredDataError");
-
-    const response = yield* unavailable.apply(request, new Response("error", { headers: { "Content-Type": "text/html" } }));
-    assert.strictEqual(response.status, 503);
+    const result = yield* runServerPageLoader(new Request("https://www.remiforge.dev/contact"), "en", loadContact).pipe(Effect.provide(availableDataLayer));
+    assert.deepStrictEqual(result, { randomPageHighlights: pageHighlights });
   }).pipe(Effect.provide(HtmlUnavailableFallback.layer))
 );

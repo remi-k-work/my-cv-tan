@@ -5,7 +5,7 @@ import { Route as EducationMdRoute } from "@/routes/education[.]md";
 import { Route as ExperienceMdRoute } from "@/routes/{$slug}[.]md";
 import { Route as HomeMdRoute } from "@/routes/index[.]md";
 import { machineDocumentRouteHandler } from "@/testing/machine-document-route";
-import { pageHead } from "@/features/document-head/domain/page-heads";
+import { pageHead } from "@/features/document-head/domain/page-head";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import experienceEn from "@/assets/data/en/experience.json";
 
@@ -73,11 +73,19 @@ it("an unknown slug is a noindex 404 that still names the queried twin", async (
 
   assert.strictEqual(response.status, 404);
   assert.strictEqual(response.headers.get("Content-Location"), "https://www.remiforge.dev/no-such-page.md");
+  assert.strictEqual(response.headers.get("Content-Language"), "en");
+  assert.strictEqual(response.headers.get("Cache-Control"), "no-store");
+  assert.strictEqual(response.headers.get("X-Robots-Tag"), "noindex, follow");
 
   const body = await response.text();
   assert.include(body, "# Not Found");
   assert.include(body, "No page for this address.");
+  assert.include(body, 'lang: "en"');
+  assert.notInclude(body, "canonical:");
   assert.include(body, "https://www.remiforge.dev/llms.txt");
+
+  const facts = body.split("---")[1]?.trim().split("\n") ?? [];
+  assert.deepStrictEqual(facts.map((fact) => fact.split(":")[0]).sort(), ["author", "description", "lang", "title"]);
 });
 
 it("paths the twin route cannot represent are 404s without a fabricated location", async () => {

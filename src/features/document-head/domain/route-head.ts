@@ -6,7 +6,7 @@ import { SiteLanguage } from "@/domain/language";
 // types
 import type { LinkTag } from "@/domain/links";
 import type { Localizer } from "@/domain/models";
-import type { JsonLdObject } from "@/features/jsonld/domain/structured-data";
+import type { JsonLdObject } from "./structured-data";
 
 export type MetaTag =
   | { readonly charSet: "utf-8" }

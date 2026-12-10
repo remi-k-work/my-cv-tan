@@ -6,8 +6,8 @@ import { Option } from "effect";
 import { useGT, useMessages } from "gt-tanstack-start";
 import { loaderIndex } from "@/loaders/pages";
 import { runRouteHead } from "@/features/document-head/run-head";
-import { pageHead } from "@/features/document-head/domain/page-heads";
-import { experiencePageAddress } from "@/features/experience/domain/page-identity";
+import { pageHead } from "@/features/document-head/domain/page-head";
+import { experiencePageAddress } from "@/features/experience/domain/page-projection";
 import { experienceHeadline, partitionExperiences } from "@/features/experience/domain/helpers";
 import { staticPageAddress } from "@/domain/pages";
 

@@ -1,6 +1,6 @@
 // services, features, and other libraries
 import { Array, Option, Predicate, String, flow, pipe } from "effect";
-import { absoluteUrl, encodeDestination, httpUrlOption } from "./urls";
+import { encodeDestination, httpUrlOption } from "./urls";
 
 const TEXT_RULES: ReadonlyArray<readonly [RegExp, string]> = [
   [/\\/g, "\\\\"],
@@ -81,9 +81,6 @@ export const mdLink = (label: string, href: string) =>
 
 // The linked lead of a file-list entry: the link, the separator, and the escaped summary
 export const mdLinkedEntry = (label: string, markdownUrl: string, summary: string) => `${mdLink(label, markdownUrl)}: ${escapeMdInline(summary)}`;
-
-export const mdDownloadLinks = (documents: ReadonlyArray<{ readonly label: string; readonly path: string }>) =>
-  mdBulletList(Array.map(documents, ({ label, path }) => mdLink(label, absoluteUrl(path))));
 
 export const mdProfileLinks = (profiles: ReadonlyArray<{ readonly name: string; readonly href: string }>) =>
   Array.map(profiles, ({ name, href }) => mdLink(name, href));

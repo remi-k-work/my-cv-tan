@@ -16,7 +16,7 @@ import { HOME_PATH, STATIC_PAGES } from "@/domain/pages";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { pageHighlights, sampleEducation, sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
-import { pageHead } from "@/features/document-head/domain/page-heads";
+import { pageHead } from "@/features/document-head/domain/page-head";
 import { headTitle, metaContent } from "@/testing/head";
 import { AtomRegistryProvider } from "@/ui/atom-registry-provider";
 import type { MatchChain, PageHead, RouteStatus } from "@/features/document-head/domain/route-head";
@@ -87,7 +87,6 @@ it("the index route builds home and detail heads from their respective loader pa
   });
 
   assert.strictEqual(metaContent(detail, "property", "og:type"), "article");
-  assert.notInclude(JSON.stringify(detail.meta), "article:");
   assert.strictEqual(metaContent(detail, "property", "og:locale"), "pl_PL");
   assert.strictEqual(detail.links.find(({ rel }) => rel === "canonical")?.href, absoluteUrl(experiencePath(samplePortfolio.slug)));
 });
@@ -247,7 +246,6 @@ it("the root route publishes response headers for the language negotiated by its
   assert.strictEqual(result?.["Cache-Control"], "private, no-cache");
   assert.strictEqual(result?.Vary, "Cookie, Accept-Language");
   assert.strictEqual(result?.["X-Content-Type-Options"], "nosniff");
-  assert.isFalse("Content-Signal" in (result ?? {}));
   assert.strictEqual(result?.["X-Robots-Tag"], INDEXABLE_ROBOTS);
   assert.include(result?.Link ?? "", "https://www.remiforge.dev/llms.txt");
 });

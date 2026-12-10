@@ -1,21 +1,20 @@
 // services, features, and other libraries
 import { Array, pipe } from "effect";
-import { isCrawlablePath } from "./crawl-policy";
+import { isCrawlablePath } from "./discovery";
 import { experienceScreenshots } from "@/features/experience/domain/images";
-import { experiencePageAddress } from "@/features/experience/domain/page-identity";
+import { experiencePageAddress } from "@/features/experience/domain/page-projection";
 
 // types
-import type { PageAddress } from "@/domain/page-addresses";
 import type { ExperienceList } from "@/features/experience/domain/models";
 
 interface SitemapEntry {
   readonly path: string;
-  readonly loc: string;
+  readonly canonical: string;
   readonly images: ReadonlyArray<string>;
 }
 
 // constants
-import { DISCOVERY_ENTRIES } from "./discovery-entries";
+import { DISCOVERY_ENTRIES } from "./discovery";
 
 const XML_ENTITIES: Readonly<Record<string, string>> = {
   "&": "&amp;",
@@ -31,22 +30,26 @@ const escapeXml = (value: string) => value.replace(/[&<>"']/g, (character) => XM
 // Google supports image:loc; image:title and the other descriptive tags are deprecated
 const imageElements = (src: string) => ["  <image:image>", `    <image:loc>${escapeXml(src)}</image:loc>`, "  </image:image>"];
 
-const sitemapEntry = ({ path, canonical }: Pick<PageAddress<string>, "path" | "canonical">, images: ReadonlyArray<string> = []): SitemapEntry => ({
-  path,
-  loc: canonical,
-  images,
-});
-// Fixed entries come from the Discovery entry projection; experience entries carry their own screenshots
-const FIXED_SITEMAP_ENTRIES = Array.map(DISCOVERY_ENTRIES, ({ path, canonical }) => sitemapEntry({ path, canonical }));
+// Fixed entries come from the Discovery entry projections; experience entries carry their own screenshots
+const FIXED_SITEMAP_ENTRIES: ReadonlyArray<SitemapEntry> = pipe(
+  DISCOVERY_ENTRIES.pages,
+  Array.appendAll(DISCOVERY_ENTRIES.documents),
+  Array.map(({ path, canonical }) => ({ path, canonical, images: [] }))
+);
+
+const urlElement = ({ canonical, images }: SitemapEntry) => [
+  "<url>",
+  `  <loc>${escapeXml(canonical)}</loc>`,
+  ...Array.flatMap(images, imageElements),
+  "</url>",
+];
 
 // Shares the path codec and Image facts with HTML and Twins without translating unused titles
 export const buildSitemapXml = (experiences: ExperienceList) => {
-  const experienceEntries = Array.map(experiences, (experience) =>
-    sitemapEntry(
-      experiencePageAddress(experience.slug),
-      experienceScreenshots(experience.imageName).map(({ src }) => src)
-    )
-  );
+  const experienceEntries: ReadonlyArray<SitemapEntry> = Array.map(experiences, (experience) => {
+    const { path, canonical } = experiencePageAddress(experience.slug);
+    return { path, canonical, images: Array.map(experienceScreenshots(experience.imageName), ({ src }) => src) };
+  });
 
   // Static entries win collisions, and disallowed paths are excluded using the same policy as robots.txt
   const entries = pipe(
@@ -55,8 +58,6 @@ export const buildSitemapXml = (experiences: ExperienceList) => {
     Array.filter(({ path }) => isCrawlablePath(path)),
     Array.dedupeWith((left, right) => left.path === right.path)
   );
-
-  const urlElement = ({ loc, images }: SitemapEntry) => ["<url>", `  <loc>${escapeXml(loc)}</loc>`, ...Array.flatMap(images, imageElements), "</url>"];
 
   return Array.join(
     [

@@ -73,6 +73,10 @@ export const machineDocumentResponse = (document: MachineDocument) =>
 
 // Response construction stays lazy so concurrent requests never share a Response body
 export const recoverUnavailableDocument =
-  (contentLocation: string, fallback: () => Response) =>
+  (fallback: MachineDocument & { readonly outcome: "unavailable"; readonly contentLocation: string }) =>
   <R>(document: Effect.Effect<Response, RequiredDataError, R>): Effect.Effect<Response, never, R> =>
-    document.pipe(Effect.catchTag("RequiredDataError", (error) => Effect.logError(`[${contentLocation}]: ${error.message}`).pipe(Effect.as(fallback()))));
+    document.pipe(
+      Effect.catchTag("RequiredDataError", (error) =>
+        Effect.logError(`[${fallback.contentLocation}]: ${error.message}`).pipe(Effect.as(machineDocumentResponse(fallback)))
+      )
+    );

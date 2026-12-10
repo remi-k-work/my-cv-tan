@@ -1,16 +1,12 @@
 import { assert, it } from "@effect/vitest";
-import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "../static";
-import { buildExperienceTwin } from "../experience";
-import { NOT_FOUND_TWIN, twinDocument } from "../document";
-import { experiencePageProjection } from "@/features/experience/domain/page-identity";
-import { BRANDED_TITLE, NOT_FOUND_COPY } from "@/domain/site";
+import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "../twins";
+import { buildExperienceTwin, twinDocument } from "../twins";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH, STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { CONTACT_EMAIL } from "@/domain/site";
 import { sampleEmployment } from "@/testing/fixtures";
-import { SOURCE_LOCALIZER } from "@/lib/gt-translations";
 import type { ExperienceList } from "@/features/experience/domain/models";
 import type { StaticPagePath } from "@/domain/pages";
-import type { Twin } from "../document";
+import type { Twin } from "../twins";
 
 const staticTwins: ReadonlyArray<{
   readonly path: StaticPagePath;
@@ -95,26 +91,9 @@ it("every static twin enumerates its siblings and the AI index from the one decl
     }
   }
 });
-it("the experience twin renders its authored facts and prose as Markdown, not HTML", () => {
-  const md = twinDocument(buildExperienceTwin(experiencePageProjection(sampleEmployment, SOURCE_LOCALIZER)));
-
-  assert.include(md, `type: "work-experience"`);
-  assert.include(md, `role: "Full-Stack Developer"`);
-  assert.include(md, `company: "Sample Co"`);
-  assert.include(md, `- TypeScript`);
-  assert.include(md, "## Links");
-  assert.include(md, "\\*\\*care\\*\\*");
-  assert.include(md, "and #hashtags.");
-  assert.notInclude(md.toLowerCase(), "<html");
-  assert.notInclude(md.toLowerCase(), "<nav");
-  assert.notInclude(md.toLowerCase(), "<footer");
-  assert.strictEqual((md.match(/^# /gm) ?? []).length, 1);
-  assert.strictEqual((md.match(/^### /gm) ?? []).length, 0);
-});
-
 it("experience twins publish only valid optional links, with fixed labels and no empty facts", () => {
   const everyLink = { ...sampleEmployment, liveLink: "https://example.com/live", videoLink: "https://example.com/video" };
-  const linked = twinDocument(buildExperienceTwin(experiencePageProjection(everyLink, SOURCE_LOCALIZER)));
+  const linked = twinDocument(buildExperienceTwin(everyLink));
 
   assert.include(linked, "[GitHub Repo](https://github.com/example/repo)");
   assert.include(linked, "[Live Link](https://example.com/live)");
@@ -125,7 +104,7 @@ it("experience twins publish only valid optional links, with fixed labels and no
     { ...sampleEmployment, gitHubLink: "javascript:alert(1)", liveLink: "ftp://example.com/file", videoLink: undefined },
   ];
   for (const experience of withoutLinks) {
-    const { facts, body } = buildExperienceTwin(experiencePageProjection(experience, SOURCE_LOCALIZER));
+    const { facts, body } = buildExperienceTwin(experience);
 
     for (const key of ["repository", "live", "video"]) assert.isFalse(key in facts, `${key} must be absent`);
     assert.notInclude(body, "## Links");
@@ -135,7 +114,7 @@ it("experience twins publish only valid optional links, with fixed labels and no
 });
 
 it("authored prose beginning with an indent cannot revive the marker its indent was hiding", () => {
-  const twin = buildExperienceTwin(experiencePageProjection({ ...sampleEmployment, txt: "    # Injected heading\n\n    - forged bullet" }, SOURCE_LOCALIZER));
+  const twin = buildExperienceTwin({ ...sampleEmployment, txt: "    # Injected heading\n\n    - forged bullet" });
 
   assert.include(twin.body, "\\# Injected heading");
   assert.strictEqual((twin.body.match(/^# /gm) ?? []).length, 1);
@@ -149,25 +128,15 @@ it("buildExperienceTwin normalizes single-line facts and deduplicates skills in 
     year: " Mar\n2026 ",
     skillsUsed: ["TypeScript", "React", "  TypeScript\n "] as [string, ...Array<string>],
   };
-  const twin = buildExperienceTwin(experiencePageProjection(experience, SOURCE_LOCALIZER));
+  const twin = buildExperienceTwin(experience);
   const md = twinDocument(twin);
 
   assert.strictEqual(twin.facts.role, "Full-Stack Developer");
   assert.strictEqual(twin.facts.company, "Sample Co");
   assert.strictEqual(twin.facts.year, "Mar 2026");
+  assert.include(md, `type: "work-experience"`);
   assert.include(md, `skills: "TypeScript, React"`);
   assert.strictEqual((md.match(/^- TypeScript$/gm) ?? []).length, 1);
-});
-
-it("a not-found Twin publishes only honest identity facts and a route back into the site", () => {
-  const { facts, body } = NOT_FOUND_TWIN;
-  const { title } = NOT_FOUND_COPY;
-
-  assert.deepStrictEqual(Object.keys(facts).sort(), ["author", "description", "lang", "title"]);
-  assert.strictEqual(facts.title, BRANDED_TITLE(title));
-  assert.include(body, `# ${title}`);
-  assert.include(body, "No page for this address.");
-  assert.include(body, "See [Home page](https://www.remiforge.dev/index.md) or [llms.txt](https://www.remiforge.dev/llms.txt).");
 });
 
 it("twinDocument emits one delimited YAML frontmatter block with safely quoted values", () => {

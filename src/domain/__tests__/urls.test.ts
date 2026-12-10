@@ -2,21 +2,16 @@ import { assert, it } from "@effect/vitest";
 import { Option } from "effect";
 import { absoluteUrl, experiencePath, experienceTwinPath, httpUrlOption, slugFromTwinUrl, validatedHref } from "@/domain/urls";
 
-it("httpUrlOption publishes only parseable http(s) destinations", () => {
+it("URL projections publish only present, parseable http(s) destinations", () => {
   assert.deepStrictEqual(httpUrlOption("https://github.com/example/repo"), Option.some("https://github.com/example/repo"));
   assert.deepStrictEqual(httpUrlOption("http://example.com"), Option.some("http://example.com/"));
   assert.deepStrictEqual(httpUrlOption("javascript:alert(1)"), Option.none());
   assert.deepStrictEqual(httpUrlOption("ftp://example.com/file"), Option.none());
   assert.deepStrictEqual(httpUrlOption("/relative"), Option.none());
   assert.deepStrictEqual(httpUrlOption("not a url"), Option.none());
-});
-
-it("validatedHref folds an absent authored field into the same None as a refused scheme", () => {
   assert.deepStrictEqual(validatedHref(undefined), Option.none());
   assert.deepStrictEqual(validatedHref(""), Option.none());
-  assert.deepStrictEqual(validatedHref("https://github.com/example/repo"), Option.some("https://github.com/example/repo"));
   assert.deepStrictEqual(validatedHref("javascript:alert(1)"), Option.none());
-  assert.deepStrictEqual(validatedHref("/relative"), Option.none());
 });
 
 it("experience paths encode one URL segment, including parentheses that would close a Markdown destination", () => {

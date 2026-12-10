@@ -7,6 +7,10 @@ export class RequiredDataError extends Schema.TaggedError<RequiredDataError, { r
   message: Schema.String,
 }) {}
 
+export class LocalizerResolutionError extends Schema.TaggedError<LocalizerResolutionError, { readonly brand: unique symbol }>()("LocalizerResolutionError", {
+  cause: Schema.Defect(),
+}) {}
+
 export class SendError extends Schema.TaggedError<SendError, { readonly brand: unique symbol }>()("SendError", {
   cause: Schema.Defect(),
   status: Schema.optionalKey(Schema.Int),

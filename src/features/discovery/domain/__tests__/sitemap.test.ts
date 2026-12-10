@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { buildSitemapXml } from "../sitemap";
-import { isCrawlablePath } from "../crawl-policy";
+import { isCrawlablePath } from "../discovery";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 import { absoluteUrl, experiencePath } from "@/domain/urls";
 
@@ -39,13 +39,9 @@ it("sitemap shares canonical path encoding and never leaks raw XML syntax", () =
 
 it("sitemap dedupes locations against itself and the static pages, preserving caller order", () => {
   const translatedOnly = { ...sampleExperience, slug: "translated-only" };
-  const ordered = buildSitemapXml([sampleExperience, translatedOnly]);
+  const xml = buildSitemapXml([sampleExperience, translatedOnly, sampleExperience, { ...sampleExperience, slug: "education" }]);
 
-  assert.strictEqual((ordered.match(/<loc>https:\/\/www\.remiforge\.dev\/sample-role<\/loc>/g) ?? []).length, 1);
-  assert.isTrue(ordered.indexOf("<loc>https://www.remiforge.dev/translated-only</loc>") > ordered.indexOf("<loc>https://www.remiforge.dev/sample-role</loc>"));
-
-  const colliding = buildSitemapXml([sampleExperience, sampleExperience, { ...sampleExperience, slug: "education" }]);
-
-  assert.strictEqual((colliding.match(/<loc>https:\/\/www\.remiforge\.dev\/sample-role<\/loc>/g) ?? []).length, 1);
-  assert.strictEqual((colliding.match(/<loc>https:\/\/www\.remiforge\.dev\/education<\/loc>/g) ?? []).length, 1);
+  assert.strictEqual((xml.match(/<loc>https:\/\/www\.remiforge\.dev\/sample-role<\/loc>/g) ?? []).length, 1);
+  assert.isTrue(xml.indexOf("<loc>https://www.remiforge.dev/translated-only</loc>") > xml.indexOf("<loc>https://www.remiforge.dev/sample-role</loc>"));
+  assert.strictEqual((xml.match(/<loc>https:\/\/www\.remiforge\.dev\/education<\/loc>/g) ?? []).length, 1);
 });
