@@ -19,7 +19,7 @@ import { pageHighlights, sampleEducation, sampleEmployment, samplePortfolio } fr
 import { loadIndex, type PageData, type PageState } from "@/loaders/pages";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { pageHead } from "@/features/document-head/domain/page-head";
-import { experiencePageAddress } from "@/features/experience/domain/page-projection";
+import { experiencePageAddress, experiencePageProjection } from "@/features/experience/domain/page-projection";
 import { headTitle, metaContent } from "@/testing/head";
 import { AtomRegistryProvider } from "@/ui/atom-registry-provider";
 import type { MatchChain, PageHead, RouteStatus } from "@/features/document-head/domain/route-head";
@@ -101,15 +101,17 @@ it("the index loader's Page state publishes home and Experience heads through th
     educationList: Effect.succeedSome(sampleEducation),
   };
   const homeState: PageState = await Effect.runPromise(loadIndex(source, Option.none()));
-  const detailState: PageState = await Effect.runPromise(loadIndex(source, Option.some(samplePortfolio.slug)));
+  const detailState: PageState = await Effect.runPromise(loadIndex(source, Option.some(sampleEmployment.slug)));
 
   const home = await headOf(IndexRoute, { loaderData: homeState });
-  const detail = await headOf(IndexRoute, { loaderData: detailState, params: { slug: samplePortfolio.slug } });
+  const detail = await headOf(IndexRoute, { loaderData: detailState, params: { slug: sampleEmployment.slug } });
 
   assert.strictEqual(headTitle(home), BRANDED_TITLE(testTranslate("pl")(STATIC_PAGES[HOME_PATH].title)));
+  assert.strictEqual(metaContent(home, "property", "og:type"), "website");
   assert.strictEqual(home.links.find(({ rel }) => rel === "canonical")?.href, HOME_URL);
+  assert.strictEqual(headTitle(detail), BRANDED_TITLE(experiencePageProjection(sampleEmployment, testLocalizer("pl")).title));
   assert.strictEqual(metaContent(detail, "property", "og:type"), "article");
-  assert.strictEqual(detail.links.find(({ rel }) => rel === "canonical")?.href, absoluteUrl(experiencePath(samplePortfolio.slug)));
+  assert.strictEqual(detail.links.find(({ rel }) => rel === "canonical")?.href, absoluteUrl(experiencePath(sampleEmployment.slug)));
 });
 
 it("the education route binds its loader data to the localized page head", async () => {
