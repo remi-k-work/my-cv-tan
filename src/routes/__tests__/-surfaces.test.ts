@@ -1,5 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, HeadContent, isRedirect, RouterContextProvider } from "@tanstack/react-router";
+import { Effect, Option } from "effect";
 import { getTranslationsSnapshot, GTProvider } from "gt-tanstack-start";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -15,6 +16,7 @@ import { BRANDED_TITLE, HOME_URL } from "@/domain/site";
 import { HOME_PATH, STATIC_PAGES } from "@/domain/pages";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { pageHighlights, sampleEducation, sampleEmployment, samplePortfolio } from "@/testing/fixtures";
+import { loadIndex, type PageData, type PageState } from "@/loaders/pages";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { pageHead } from "@/features/document-head/domain/page-head";
 import { experiencePageAddress } from "@/features/experience/domain/page-projection";
@@ -71,7 +73,7 @@ const renderRoute = async (route: ComponentRoute, loaderData: unknown, locale: "
 it("the index route builds home and detail heads from their respective loader payloads", async () => {
   const home = await headOf(IndexRoute, {
     loaderData: {
-      type: "list",
+      type: "overview",
       randomPageHighlights: pageHighlights,
       experienceList: [samplePortfolio],
     },
@@ -92,9 +94,27 @@ it("the index route builds home and detail heads from their respective loader pa
   assert.strictEqual(detail.links.find(({ rel }) => rel === "canonical")?.href, absoluteUrl(experiencePath(samplePortfolio.slug)));
 });
 
+it("the index loader's Page state publishes home and Experience heads through the route", async () => {
+  const source: PageData = {
+    randomPageHighlights: Effect.succeedSome(pageHighlights),
+    experienceList: Effect.succeedSome([sampleEmployment, samplePortfolio]),
+    educationList: Effect.succeedSome(sampleEducation),
+  };
+  const homeState: PageState = await Effect.runPromise(loadIndex(source, Option.none()));
+  const detailState: PageState = await Effect.runPromise(loadIndex(source, Option.some(samplePortfolio.slug)));
+
+  const home = await headOf(IndexRoute, { loaderData: homeState });
+  const detail = await headOf(IndexRoute, { loaderData: detailState, params: { slug: samplePortfolio.slug } });
+
+  assert.strictEqual(headTitle(home), BRANDED_TITLE(testTranslate("pl")(STATIC_PAGES[HOME_PATH].title)));
+  assert.strictEqual(home.links.find(({ rel }) => rel === "canonical")?.href, HOME_URL);
+  assert.strictEqual(metaContent(detail, "property", "og:type"), "article");
+  assert.strictEqual(detail.links.find(({ rel }) => rel === "canonical")?.href, absoluteUrl(experiencePath(samplePortfolio.slug)));
+});
+
 it("the education route binds its loader data to the localized page head", async () => {
   const head = await headOf(EducationRoute, {
-    loaderData: { randomPageHighlights: pageHighlights, educationList: sampleEducation },
+    loaderData: { type: "education", randomPageHighlights: pageHighlights, educationList: sampleEducation },
   });
 
   assert.strictEqual(metaContent(head, "property", "og:locale"), "pl_PL");
@@ -110,7 +130,7 @@ it("TanStack's merged document head lets the page replace conservative root meta
   const contact = createRoute({
     getParentRoute: () => root,
     path: "/contact",
-    loader: () => ({ randomPageHighlights: pageHighlights }),
+    loader: () => ({ type: "contact", randomPageHighlights: pageHighlights }),
     head: (context) => ContactRoute.options.head!(context as never),
   });
   const router = createRouter({
@@ -161,17 +181,17 @@ it("static routes render the localized H1 published by their page head", async (
   const cases = [
     {
       route: IndexRoute,
-      input: { loaderData: { type: "list", randomPageHighlights: pageHighlights, experienceList: [] } },
+      input: { loaderData: { type: "overview", randomPageHighlights: pageHighlights, experienceList: [] } },
       eyebrow: pageHighlights[HOME_PATH].eyebrow,
     },
     {
       route: EducationRoute,
-      input: { loaderData: { randomPageHighlights: pageHighlights, educationList: sampleEducation } },
+      input: { loaderData: { type: "education", randomPageHighlights: pageHighlights, educationList: sampleEducation } },
       eyebrow: pageHighlights["/education"].eyebrow,
     },
     {
       route: ContactRoute,
-      input: { loaderData: { randomPageHighlights: pageHighlights } },
+      input: { loaderData: { type: "contact", randomPageHighlights: pageHighlights } },
       eyebrow: pageHighlights["/contact"].eyebrow,
     },
   ] as const;
@@ -190,17 +210,17 @@ it("static routes render the localized H1 published by their page head", async (
 
 it("every HTML route fails closed with its own canonical and no stale content", async () => {
   const slug = "role (senior) & more";
-  const homeData = { type: "list", randomPageHighlights: pageHighlights, experienceList: [samplePortfolio] } as const;
+  const homeData = { type: "overview", randomPageHighlights: pageHighlights, experienceList: [samplePortfolio] } as const;
   const cases = [
     { route: IndexRoute, loaderData: homeData, params: {}, canonical: HOME_URL },
     { route: IndexRoute, loaderData: homeData, params: { slug }, canonical: absoluteUrl(experiencePath(slug)) },
     {
       route: EducationRoute,
-      loaderData: { randomPageHighlights: pageHighlights, educationList: sampleEducation },
+      loaderData: { type: "education", randomPageHighlights: pageHighlights, educationList: sampleEducation },
       params: {},
       canonical: absoluteUrl("/education"),
     },
-    { route: ContactRoute, loaderData: { randomPageHighlights: pageHighlights }, params: {}, canonical: absoluteUrl("/contact") },
+    { route: ContactRoute, loaderData: { type: "contact", randomPageHighlights: pageHighlights }, params: {}, canonical: absoluteUrl("/contact") },
   ] as const;
 
   for (const { route, loaderData, params, canonical } of cases) {
@@ -217,7 +237,7 @@ it("every HTML route fails closed with its own canonical and no stale content", 
 });
 
 it("every HTML route's success head cites the same canonical as its Unavailable fallback", async () => {
-  const homeData = { type: "list", randomPageHighlights: pageHighlights, experienceList: [samplePortfolio] } as const;
+  const homeData = { type: "overview", randomPageHighlights: pageHighlights, experienceList: [samplePortfolio] } as const;
   // The loaded Experience and the requested slug differ on purpose: the route address must win for both heads.
   const requestedSlug = "requested-role";
   const cases = [
@@ -231,13 +251,13 @@ it("every HTML route's success head cites the same canonical as its Unavailable 
     {
       label: "education",
       route: EducationRoute,
-      input: { loaderData: { randomPageHighlights: pageHighlights, educationList: sampleEducation }, params: {} },
+      input: { loaderData: { type: "education", randomPageHighlights: pageHighlights, educationList: sampleEducation }, params: {} },
       canonical: absoluteUrl("/education"),
     },
     {
       label: "contact",
       route: ContactRoute,
-      input: { loaderData: { randomPageHighlights: pageHighlights }, params: {} },
+      input: { loaderData: { type: "contact", randomPageHighlights: pageHighlights }, params: {} },
       canonical: absoluteUrl("/contact"),
     },
   ] as const;

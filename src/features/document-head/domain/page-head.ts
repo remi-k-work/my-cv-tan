@@ -13,7 +13,7 @@ import type { SiteLanguage } from "@/domain/language";
 import type { ImageFacts, Localized, PageIdentity, StaticPageType } from "@/domain/models";
 import type { PageAddress } from "@/domain/page-addresses";
 import type { StaticPagePath } from "@/domain/pages";
-import type { PageContent } from "./page-graphs";
+import type { PageContent } from "./models";
 import type { MetaTag, PageHead } from "./route-head";
 
 interface SocialImage extends ImageFacts {

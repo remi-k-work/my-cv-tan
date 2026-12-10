@@ -33,7 +33,7 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
     };
 
     const root = (matches: MatchChain) => buildLocalized(matches, (localizer) => rootHead(matches, localizer));
-    const page = <TData, TAddress extends PageAddress<string> = PageAddress<string>>(spec: RouteHeadSpec<TData, TAddress>) =>
+    const page = <TPage, TAddress extends PageAddress<string> = PageAddress<string>>(spec: RouteHeadSpec<TPage, TAddress>) =>
       buildLocalized(spec.matches, (localizer) => routeHead(spec, localizer));
 
     return { root, page } as const;

@@ -31,26 +31,26 @@ it("rootHead publishes localized conservative metadata and replaces its identity
 
 it("routeHead fails closed on unresolved/error chains and delegates 404s to root", () => {
   const failingChains = [
-    { loaderData: undefined, matches: [] as const, address: addressOf("/contact"), language: "en" as const },
+    { page: undefined, matches: [] as const, address: addressOf("/contact"), language: "en" as const },
     {
-      loaderData: null,
+      page: null,
       matches: [{ loaderData: { language: "pl" }, status: "success" }] as const,
       address: addressOf("/missing"),
       language: "pl" as const,
     },
     {
-      loaderData: { stale: "data" },
+      page: { stale: "data" },
       matches: [{ loaderData: { language: "pl" }, status: "success" }, { status: "pending" }] as const,
       address: addressOf("/contact"),
       language: "pl" as const,
     },
   ];
 
-  for (const { loaderData, matches, address, language } of failingChains) {
+  for (const { page, matches, address, language } of failingChains) {
     let builderCalled = false;
     const head = routeHead(
       {
-        loaderData,
+        page,
         matches,
         address,
         build: () => {
@@ -72,7 +72,7 @@ it("routeHead fails closed on unresolved/error chains and delegates 404s to root
 
   const notFound = routeHead(
     {
-      loaderData: { stale: "data" },
+      page: { stale: "data" },
       matches: [{ loaderData: { language: "pl" }, status: "success" }, { status: "notFound" }],
       address: addressOf("/missing"),
       build: () => ({ meta: [], links: [] }),
@@ -88,10 +88,10 @@ it("successful leaf data publishes the same indexable directive in HTML and HTTP
   let builtAddress: typeof address | undefined;
   const head = routeHead(
     {
-      loaderData: { ready: true },
+      page: { ready: true },
       matches,
       address,
-      build: (_data, _localizer, receivedAddress) => {
+      build: (_page, _localizer, receivedAddress) => {
         builtAddress = receivedAddress;
         return { meta: [{ name: "robots", content: INDEXABLE_ROBOTS }], links: [] };
       },

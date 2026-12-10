@@ -24,10 +24,10 @@ export const Route = createFileRoute("/education")({
     const address = staticPageAddress(EDUCATION_PATH);
 
     return runRouteHead({
-      loaderData,
+      page: loaderData,
       matches,
       address,
-      build: (data, localizer) => pageHead({ type: "education", educationList: data.educationList, address, ...localizer }),
+      build: (page, localizer, address) => pageHead({ ...page, address, ...localizer }),
     });
   },
   component: EducationPage,

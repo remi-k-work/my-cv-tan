@@ -16,6 +16,7 @@ import type { RpcClientError } from "effect/rpc";
 import type { PageHighlights } from "@/features/data/domain/page-highlights";
 import type { ExperienceList } from "@/features/experience/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
+import type { PageContent } from "@/features/document-head/domain/models";
 
 // The localized datasets every page loader reads; RPC errors replace the server errors
 export type PageData<E = never> = {
@@ -23,6 +24,15 @@ export type PageData<E = never> = {
   readonly experienceList: Effect.Effect<Option.Option<ExperienceList>, E>;
   readonly educationList: Effect.Effect<Option.Option<EducationList>, E>;
 };
+
+type WithHighlights<T> = T & { readonly randomPageHighlights: PageHighlights };
+
+// Every page loader returns one Page state keyed by Page type; the Page head consumes it directly
+export type PageState =
+  | WithHighlights<Extract<PageContent, { readonly type: "overview" }>>
+  | WithHighlights<Extract<PageContent, { readonly type: "education" }>>
+  | WithHighlights<Extract<PageContent, { readonly type: "contact" }>>
+  | Extract<PageContent, { readonly type: "experience" }>;
 
 export const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, slug: Option.Option<string>) {
   if (Option.isSome(slug)) {
@@ -40,17 +50,23 @@ export const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, sl
     experienceList: requireData(source.experienceList, "experience list"),
   });
 
-  return { type: "list" as const, randomPageHighlights, experienceList };
+  return { type: "overview" as const, randomPageHighlights, experienceList };
 });
 
 export const loadEducation = <E>(source: PageData<E>) =>
-  Effect.all({
-    randomPageHighlights: requireData(source.randomPageHighlights, "random page highlights"),
-    educationList: requireData(source.educationList, "education list"),
-  });
+  Effect.map(
+    Effect.all({
+      randomPageHighlights: requireData(source.randomPageHighlights, "random page highlights"),
+      educationList: requireData(source.educationList, "education list"),
+    }),
+    ({ randomPageHighlights, educationList }) => ({ type: "education" as const, randomPageHighlights, educationList })
+  );
 
 export const loadContact = <E>(source: PageData<E>) =>
-  Effect.map(requireData(source.randomPageHighlights, "random page highlights"), (randomPageHighlights) => ({ randomPageHighlights }));
+  Effect.map(requireData(source.randomPageHighlights, "random page highlights"), (randomPageHighlights) => ({
+    type: "contact" as const,
+    randomPageHighlights,
+  }));
 
 // Runs a client loader against the data RPC client, logging failures before rejecting
 export const clientLoader = <A, E>(use: (source: PageData<RpcClientError.RpcClientError>) => Effect.Effect<A, E>, signal?: AbortSignal) =>

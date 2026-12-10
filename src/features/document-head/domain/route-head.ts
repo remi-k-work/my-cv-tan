@@ -27,11 +27,11 @@ export type RouteStatus = "pending" | "success" | "error" | "notFound";
 // SSR can expose the router-private flag before the public status reaches the render boundary
 export type MatchChain = ReadonlyArray<{ readonly loaderData?: unknown; readonly status?: RouteStatus; readonly _notFound?: boolean }>;
 
-export interface RouteHeadSpec<TData, TAddress extends PageAddress<string> = PageAddress<string>> {
-  readonly loaderData: TData;
+export interface RouteHeadSpec<TPage, TAddress extends PageAddress<string> = PageAddress<string>> {
+  readonly page: TPage;
   readonly matches: MatchChain;
   readonly address: TAddress;
-  readonly build: (loaderData: NonNullable<TData>, localizer: Localizer, address: TAddress) => PageHead;
+  readonly build: (page: NonNullable<TPage>, localizer: Localizer, address: TAddress) => PageHead;
 }
 
 // constants
@@ -96,12 +96,12 @@ const unavailableHead = (canonical: string, { translate }: Localizer): PageHead 
   links: [canonicalLink(canonical)],
 });
 
-export const routeHead = <TData, TAddress extends PageAddress<string> = PageAddress<string>>(
-  { loaderData, matches, address, build }: RouteHeadSpec<TData, TAddress>,
+export const routeHead = <TPage, TAddress extends PageAddress<string> = PageAddress<string>>(
+  { page, matches, address, build }: RouteHeadSpec<TPage, TAddress>,
   localizer: Localizer
 ): PageHead => {
   if (hasNotFoundMatch(matches)) return { meta: [], links: [] };
-  if (!isIndexableMatchChain(matches) || loaderData === null || loaderData === undefined) return unavailableHead(address.canonical, localizer);
+  if (!isIndexableMatchChain(matches) || page === null || page === undefined) return unavailableHead(address.canonical, localizer);
 
-  return build(loaderData, localizer, address);
+  return build(page, localizer, address);
 };

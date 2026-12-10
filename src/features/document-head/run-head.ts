@@ -25,5 +25,5 @@ const runHead = createIsomorphicFn()
   .client((select: SelectDocumentHead): Promise<TanStackHead> => RuntimeClient.runPromise(selectHead(select)));
 
 export const runRootHead = (matches: MatchChain): Promise<TanStackHead> => runHead((head) => head.root(matches));
-export const runRouteHead = <TData, TAddress extends PageAddress<string> = PageAddress<string>>(spec: RouteHeadSpec<TData, TAddress>): Promise<TanStackHead> =>
+export const runRouteHead = <TPage, TAddress extends PageAddress<string> = PageAddress<string>>(spec: RouteHeadSpec<TPage, TAddress>): Promise<TanStackHead> =>
   runHead((head) => head.page(spec));

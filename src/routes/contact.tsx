@@ -24,10 +24,10 @@ export const Route = createFileRoute("/contact")({
     const address = staticPageAddress(CONTACT_PATH);
 
     return runRouteHead({
-      loaderData,
+      page: loaderData,
       matches,
       address,
-      build: (_data, localizer) => pageHead({ type: "contact", address, ...localizer }),
+      build: (page, localizer, address) => pageHead({ ...page, address, ...localizer }),
     });
   },
   component: ContactPage,

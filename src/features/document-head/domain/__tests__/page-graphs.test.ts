@@ -22,7 +22,7 @@ import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 import type { Localized, PageIdentity } from "@/domain/models";
 import type { Experience } from "@/features/experience/domain/models";
-import type { PageContent } from "../page-graphs";
+import type { PageContent } from "../models";
 
 await initializeTranslations();
 

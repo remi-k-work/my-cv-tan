@@ -57,12 +57,12 @@ it("abandoning a client loader interrupts its in-flight Effect", async () => {
   assert.isTrue(finalized);
 });
 
-it.effect("loadIndex returns list payloads when no slug is provided", () =>
+it.effect("loadIndex returns an overview payload when no slug is provided", () =>
   Effect.gen(function* () {
     const result = yield* loadIndex(availableSource, Option.none());
 
-    assert.strictEqual(result.type, "list");
-    if (result.type === "list") {
+    assert.strictEqual(result.type, "overview");
+    if (result.type === "overview") {
       assert.deepStrictEqual(result.randomPageHighlights, pageHighlights);
       assert.deepStrictEqual(result.experienceList, [sampleEmployment, samplePortfolio]);
     }
@@ -97,14 +97,14 @@ it.effect("loadEducation and loadContact return their required datasets", () =>
     const education = yield* loadEducation(availableSource);
     const contact = yield* loadContact(availableSource);
 
-    assert.deepStrictEqual(education, { randomPageHighlights: pageHighlights, educationList: sampleEducation });
-    assert.deepStrictEqual(contact, { randomPageHighlights: pageHighlights });
+    assert.deepStrictEqual(education, { type: "education", randomPageHighlights: pageHighlights, educationList: sampleEducation });
+    assert.deepStrictEqual(contact, { type: "contact", randomPageHighlights: pageHighlights });
   })
 );
 
 it.effect("runServerPageLoader resolves a loader against the requested language", () =>
   Effect.gen(function* () {
     const result = yield* runServerPageLoader(new Request("https://www.remiforge.dev/contact"), "en", loadContact).pipe(Effect.provide(availableDataLayer));
-    assert.deepStrictEqual(result, { randomPageHighlights: pageHighlights });
+    assert.deepStrictEqual(result, { type: "contact", randomPageHighlights: pageHighlights });
   }).pipe(Effect.provide(HtmlUnavailableFallback.layer))
 );

@@ -11,6 +11,7 @@ import { imageObject } from "./structured-data";
 import type { Localized, PageIdentity, Localizer, Translate } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
+import type { PageContent } from "./models";
 import type { JsonLdNode, JsonLdNodes } from "./structured-data";
 
 type PageNodeType = "WebPage" | "ContactPage" | "CollectionPage" | "ProfilePage";
@@ -24,12 +25,6 @@ interface PageNodeInput extends PageGraphIdentity {
   readonly hasPart?: JsonLdNodes;
   readonly relatedLinks?: ReadonlyArray<string>;
 }
-
-export type PageContent =
-  | { readonly type: "overview"; readonly experienceList: ExperienceList }
-  | { readonly type: "education"; readonly educationList: EducationList }
-  | { readonly type: "contact" }
-  | { readonly type: "experience"; readonly experience: Experience };
 
 // constants
 import { CONTACT_EMAIL, EXPERIENCE_LIST_ID, HOME_URL, PERSON_ID, PORTFOLIO_LIST_ID, WEBSITE_ID } from "@/domain/site";

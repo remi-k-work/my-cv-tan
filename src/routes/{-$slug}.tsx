@@ -34,13 +34,11 @@ export const Route = createFileRoute("/{-$slug}")({
     const address = params.slug === undefined ? homeAddress : experiencePageAddress(params.slug);
 
     return runRouteHead({
-      loaderData,
+      page: loaderData,
       matches,
       address,
-      build: (data, localizer) => {
-        if (data.type === "experience") return pageHead({ type: "experience", experience: data.experience, address, ...localizer });
-        return pageHead({ type: "overview", experienceList: data.experienceList, address: homeAddress, ...localizer });
-      },
+      build: (page, localizer, address) =>
+        pageHead(page.type === "overview" ? { ...page, address: homeAddress, ...localizer } : { ...page, address, ...localizer }),
     });
   },
   component: IndexRoutePage,
@@ -49,7 +47,7 @@ export const Route = createFileRoute("/{-$slug}")({
 function IndexRoutePage() {
   const loaderData = Route.useLoaderData();
 
-  if (loaderData.type === "list") return <HomeListPage pageHighlights={loaderData.randomPageHighlights} experienceList={loaderData.experienceList} />;
+  if (loaderData.type === "overview") return <HomeListPage pageHighlights={loaderData.randomPageHighlights} experienceList={loaderData.experienceList} />;
   return <ExperienceDetailPage experience={loaderData.experience} />;
 }
 
