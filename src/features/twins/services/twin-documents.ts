@@ -4,7 +4,7 @@ import { slugFromTwinUrl } from "@/domain/urls";
 import { Data } from "@/features/data/services/data";
 import { requireData } from "@/features/data/domain/required";
 import { experienceFromList } from "@/features/experience/domain/helpers";
-import { experiencePageAddress } from "@/features/experience/domain/page-projection";
+import { experiencePageAddress } from "@/domain/experience-address";
 import { buildContactTwin, buildEducationTwin, buildExperienceTwin, buildHomeTwin, twinDocument } from "@/features/twins/domain/twins";
 import { machineDocumentResponse, recoverUnavailableDocument } from "@/lib/http/machine-documents";
 import { staticPageAddress } from "@/domain/pages";

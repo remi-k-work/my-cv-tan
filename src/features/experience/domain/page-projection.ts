@@ -1,19 +1,15 @@
 // services, features, and other libraries
 import { inlineText } from "@/domain/helpers";
-import { pageAddress } from "@/domain/page-addresses";
-import { experiencePath, experienceTwinPath } from "@/domain/urls";
+import { experiencePageAddress } from "@/domain/experience-address";
 import { excerpt, experienceHeadline } from "./helpers";
 import { experienceScreenshot } from "./images";
 
 // types
 import type { Localizer } from "@/domain/models";
-import type { PageAddress } from "@/domain/page-addresses";
 import type { Experience, ExperiencePageProjection, ExperiencePageReference } from "./models";
 
 // constants
 const META_DESCRIPTION_LENGTH = 160;
-
-export const experiencePageAddress = (slug: string): PageAddress<string> => pageAddress(experiencePath(slug), experienceTwinPath(slug));
 
 export const experiencePageReference = (experience: Experience, localizer: Localizer): ExperiencePageReference => ({
   ...experiencePageAddress(experience.slug),

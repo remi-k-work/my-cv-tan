@@ -19,7 +19,8 @@ import { pageHighlights, sampleEducation, sampleEmployment, samplePortfolio } fr
 import { loadIndex, type PageData, type PageState } from "@/loaders/pages";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { pageHead } from "@/features/document-head/domain/page-head";
-import { experiencePageAddress, experiencePageProjection } from "@/features/experience/domain/page-projection";
+import { experiencePageAddress } from "@/domain/experience-address";
+import { experiencePageProjection } from "@/features/experience/domain/page-projection";
 import { headTitle, metaContent } from "@/testing/head";
 import { AtomRegistryProvider } from "@/ui/atom-registry-provider";
 import type { MatchChain, PageHead, RouteStatus } from "@/features/document-head/domain/route-head";

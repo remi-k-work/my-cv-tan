@@ -7,7 +7,7 @@ import { useGT, useMessages } from "gt-tanstack-start";
 import { loaderIndex } from "@/loaders/pages";
 import { runRouteHead } from "@/features/document-head/run-head";
 import { pageHeadFor } from "@/features/document-head/domain/page-head";
-import { experiencePageAddress } from "@/features/experience/domain/page-projection";
+import { experiencePageAddress } from "@/domain/experience-address";
 import { experienceHeadline, partitionExperiences } from "@/features/experience/domain/helpers";
 import { staticPageAddress } from "@/domain/pages";
 

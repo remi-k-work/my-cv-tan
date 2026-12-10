@@ -2,7 +2,7 @@
 import { Array, Record, pipe } from "effect";
 import { isCrawlablePath } from "./discovery";
 import { experienceScreenshots } from "@/features/experience/domain/images";
-import { experiencePageAddress } from "@/features/experience/domain/page-projection";
+import { experiencePageAddress } from "@/domain/experience-address";
 
 // types
 import type { ExperienceList } from "@/features/experience/domain/models";
