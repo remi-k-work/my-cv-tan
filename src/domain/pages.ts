@@ -64,7 +64,10 @@ export const STATIC_PAGES = {
 
 export const STATIC_PAGE_PATHS: ReadonlyArray<StaticPagePath> = Record.keys(STATIC_PAGES);
 
-export const staticPageAddress = (pagePath: StaticPagePath): PageAddress<StaticPagePath> => pageAddress(pagePath, STATIC_PAGES[pagePath].twinPath);
+// The Page type STATIC_PAGES maps each path to, so a path and its Page type cannot disagree
+export type StaticPageTypeOfPath<Path extends StaticPagePath> = (typeof STATIC_PAGES)[Path]["type"];
+
+export const staticPageAddress = <Path extends StaticPagePath>(pagePath: Path): PageAddress<Path> => pageAddress(pagePath, STATIC_PAGES[pagePath].twinPath);
 
 // The four identity facts a Page head publishes, without the Twin-only copy it never renders
 export const staticPageIdentity = (address: PageAddress<StaticPagePath>, localizer: Localizer): PageIdentity => {

@@ -27,8 +27,6 @@ import { experiencePageProjection } from "@/features/experience/domain/page-proj
 import { experienceImageAlt, experienceScreenshots, experienceSocialImage } from "@/features/experience/domain/images";
 import { ExperienceList } from "@/features/experience/domain/models";
 import type { Localizer } from "@/domain/models";
-import type { PageAddress } from "@/domain/page-addresses";
-import type { StaticPagePath } from "@/domain/pages";
 import experienceEn from "@/assets/data/en/experience.json";
 
 await initializeTranslations();
@@ -88,17 +86,17 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
   const pages = [
     {
       path: "/",
-      page: (localizer: Localizer, address: PageAddress<StaticPagePath>) => pageHead({ type: "overview", experienceList: [], address, ...localizer }),
+      page: (localizer: Localizer) => pageHead({ type: "overview", experienceList: [], address: staticPageAddress("/"), ...localizer }),
       twin: buildHomeTwin,
     },
     {
       path: "/education",
-      page: (localizer: Localizer, address: PageAddress<StaticPagePath>) => pageHead({ type: "education", educationList: [], address, ...localizer }),
+      page: (localizer: Localizer) => pageHead({ type: "education", educationList: [], address: staticPageAddress("/education"), ...localizer }),
       twin: buildEducationTwin,
     },
     {
       path: "/contact",
-      page: (localizer: Localizer, address: PageAddress<StaticPagePath>) => pageHead({ type: "contact", address, ...localizer }),
+      page: (localizer: Localizer) => pageHead({ type: "contact", address: staticPageAddress("/contact"), ...localizer }),
       twin: buildContactTwin,
     },
   ] as const;
@@ -112,8 +110,8 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     const copy = staticPage(path, testLocalizer(language));
     const source = staticPage(path, SOURCE_LOCALIZER);
     const address = staticPageAddress(path);
-    const head = page(testLocalizer(language), address);
-    const sourceHead = page(testLocalizer(SOURCE_LANGUAGE), address);
+    const head = page(testLocalizer(language));
+    const sourceHead = page(testLocalizer(SOURCE_LANGUAGE));
     const twin = twinDocument(buildTwin([]));
     const graph = graphOf(head);
     const socialTitle = metaContent(head, "property", "og:title");

@@ -10,9 +10,9 @@ import { siteNodes, structuredDataGraph } from "./structured-data";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
-import type { ImageFacts, Localized, Localizer, PageIdentity, StaticPageType } from "@/domain/models";
+import type { ImageFacts, Localized, Localizer, PageIdentity } from "@/domain/models";
 import type { PageAddress } from "@/domain/page-addresses";
-import type { StaticPagePath } from "@/domain/pages";
+import type { StaticPagePath, StaticPageTypeOfPath } from "@/domain/pages";
 import type { PageContent } from "./models";
 import type { MetaTag, PageHead } from "./route-head";
 
@@ -70,10 +70,14 @@ const buildPageHead = ({ address, identity, image, openGraphType, content }: Pag
   links: [canonicalLink(address.canonical), twinLink(address.twinUrl)],
 });
 
-type StaticPageContent = Extract<PageContent, { readonly type: StaticPageType }>;
+type StaticPageContentFor<Path extends StaticPagePath> = Extract<PageContent, { readonly type: StaticPageTypeOfPath<Path> }>;
 type ExperiencePageContent = Extract<PageContent, { readonly type: "experience" }>;
 
-type StaticPageHeadInput = Localized<StaticPageContent> & { readonly address: PageAddress<StaticPagePath> };
+// Each literal path is paired with the one Page content type STATIC_PAGES maps it to, so the identity (from the path)
+// and the graph node (from the type) cannot describe different pages
+type StaticPageHeadInput = {
+  readonly [Path in StaticPagePath]: Localized<StaticPageContentFor<Path>> & { readonly address: PageAddress<Path> };
+}[StaticPagePath];
 type ExperiencePageHeadInput = Localized<ExperiencePageContent> & { readonly address: PageAddress<string> };
 type PageHeadInput = StaticPageHeadInput | ExperiencePageHeadInput;
 
@@ -110,7 +114,7 @@ export const pageHead = (input: PageHeadInput): PageHead => {
 // The route head supplies the page, localizer, and route-owned address positionally. The overloads tie the address
 // type to the page arm at every call site; the implementation casts because the generic body cannot prove that
 // pairing, which the route's address construction guarantees.
-export function pageHeadFor(page: StaticPageContent, localizer: Localizer, address: PageAddress<StaticPagePath>): PageHead;
+export function pageHeadFor<Path extends StaticPagePath>(page: StaticPageContentFor<Path>, localizer: Localizer, address: PageAddress<Path>): PageHead;
 export function pageHeadFor(page: ExperiencePageContent, localizer: Localizer, address: PageAddress<string>): PageHead;
 export function pageHeadFor(page: PageContent, localizer: Localizer, address: PageAddress<string>): PageHead {
   return pageHead({ ...page, ...localizer, address } as PageHeadInput);
