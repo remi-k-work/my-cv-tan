@@ -218,13 +218,15 @@ it("every HTML route fails closed with its own canonical and no stale content", 
 
 it("every HTML route's success head cites the same canonical as its Unavailable fallback", async () => {
   const homeData = { type: "list", randomPageHighlights: pageHighlights, experienceList: [samplePortfolio] } as const;
+  // The loaded Experience and the requested slug differ on purpose: the route address must win for both heads.
+  const requestedSlug = "requested-role";
   const cases = [
     { label: "home", route: IndexRoute, input: { loaderData: homeData, params: {} }, canonical: HOME_URL },
     {
       label: "experience",
       route: IndexRoute,
-      input: { loaderData: { type: "experience", experience: samplePortfolio }, params: { slug: samplePortfolio.slug } },
-      canonical: absoluteUrl(experiencePath(samplePortfolio.slug)),
+      input: { loaderData: { type: "experience", experience: samplePortfolio }, params: { slug: requestedSlug } },
+      canonical: absoluteUrl(experiencePath(requestedSlug)),
     },
     {
       label: "education",
