@@ -1,7 +1,8 @@
 import { assert, it } from "@effect/vitest";
 import { SOCIAL_IMAGE_SIZE } from "@/domain/site";
+import { excerpt } from "../helpers";
 import { experienceImagePath, experienceSocialImage, SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "../images";
-import { experiencePageProjection } from "../page-projection";
+import { experienceListing, experiencePageProjection } from "../page-projection";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 
@@ -41,4 +42,31 @@ it("image projections share one encoded path segment and their published dimensi
     mime: "image/jpeg",
     ...SOCIAL_IMAGE_SIZE,
   });
+});
+
+it("experience listings summarize with the whole first sentence, not the SERP snippet", () => {
+  const experience = {
+    ...sampleExperience,
+    year: "2026",
+    txt: "Built the platform end to end with care. A second sentence long enough that the one-hundred-and-sixty character snippet budget would otherwise continue past the first sentence.",
+  };
+  const { summary } = experienceListing(experience, testLocalizer("en"));
+
+  assert.strictEqual(summary, "Built the platform end to end with care. (2026)");
+  // The snippet still describes more of the copy; the list summary deliberately stops sooner
+  assert.notStrictEqual(experiencePageProjection(experience, testLocalizer("en")).description, summary.replace(" (2026)", ""));
+});
+
+it("experience listings never split a sentence at a product name or version", () => {
+  const experience = { ...sampleExperience, year: "2008", txt: "Engineered an ASP.NET 2.0 portal. Later details stay out." };
+
+  assert.strictEqual(experienceListing(experience, testLocalizer("en")).summary, "Engineered an ASP.NET 2.0 portal. (2008)");
+});
+
+it("experience listings word-bound an over-long or unpunctuated first sentence", () => {
+  const text = `Built ${"the ".repeat(100)}end without any terminator`;
+  const { summary } = experienceListing({ ...sampleExperience, year: "2026", txt: text }, testLocalizer("en"));
+
+  assert.strictEqual(summary, `${excerpt(text, 320)} (2026)`);
+  assert.match(summary, /… \(2026\)$/);
 });
