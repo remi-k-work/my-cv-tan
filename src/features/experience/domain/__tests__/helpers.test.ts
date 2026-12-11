@@ -1,7 +1,7 @@
 // services, features, and other libraries
 import { assert, describe, it } from "@effect/vitest";
 import { Option } from "effect";
-import { experienceFromList, experienceKeywords, experienceLinks, excerpt, haveSameExperienceSlugs } from "../helpers";
+import { experienceFromList, experienceKeywords, experienceLinks, excerpt } from "../helpers";
 
 describe("excerpt", () => {
   it("returns text that already fits untouched", () => {
@@ -33,21 +33,6 @@ describe("excerpt", () => {
     assert.strictEqual(excerpt("e\u0301e\u0301e\u0301", 2), "e\u0301…");
     assert.strictEqual(excerpt("👩‍💻👩‍💻👩‍💻", 2), "👩‍💻…");
     assert.strictEqual(excerpt("Some text", 0), "");
-  });
-});
-
-describe("haveSameExperienceSlugs", () => {
-  it("accepts the same unique route identities regardless of localized display order", () => {
-    assert.isTrue(haveSameExperienceSlugs([{ slug: "role-a" }, { slug: "project-b" }], [{ slug: "project-b" }, { slug: "role-a" }]));
-  });
-
-  it("rejects missing, extra, or duplicated route identities", () => {
-    const english = [{ slug: "role-a" }, { slug: "project-b" }];
-
-    assert.isFalse(haveSameExperienceSlugs(english, [{ slug: "role-a" }]));
-    assert.isFalse(haveSameExperienceSlugs(english, [...english, { slug: "project-c" }]));
-    assert.isFalse(haveSameExperienceSlugs(english, [{ slug: "role-a" }, { slug: "role-a" }]));
-    assert.isFalse(haveSameExperienceSlugs([{ slug: "role-a" }, { slug: "role-a" }], english));
   });
 });
 

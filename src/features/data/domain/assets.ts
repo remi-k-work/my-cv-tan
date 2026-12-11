@@ -1,6 +1,5 @@
 // services, features, and other libraries
-import { Option, pipe } from "effect";
-import { hasUniqueSlugs, haveSameExperienceSlugs } from "@/features/experience/domain/helpers";
+import { Array, HashSet, Option, pipe } from "effect";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
@@ -9,6 +8,23 @@ import type { Experience } from "@/features/experience/domain/models";
 // A decoded JSON asset in both supported languages; keeping the variants in one value means a
 // call site selects the bundle, never an (en, pl) pair, so the two languages can't be swapped
 export type LocalizedAsset<A> = Record<SiteLanguage, Option.Option<A>>;
+
+// Localized records share canonical URLs, so every language must publish the same unique slugs
+const slugSet = (experiences: ReadonlyArray<Pick<Experience, "slug">>) => HashSet.fromIterable(Array.map(experiences, ({ slug }) => slug));
+
+const hasUniqueSlugs = (experiences: ReadonlyArray<Pick<Experience, "slug">>) => HashSet.size(slugSet(experiences)) === experiences.length;
+
+const haveSameExperienceSlugs = (left: ReadonlyArray<Pick<Experience, "slug">>, right: ReadonlyArray<Pick<Experience, "slug">>) => {
+  const leftSlugs = slugSet(left);
+  const rightSlugs = slugSet(right);
+
+  return (
+    HashSet.size(leftSlugs) === left.length &&
+    HashSet.size(rightSlugs) === right.length &&
+    left.length === right.length &&
+    HashSet.isSubset(rightSlugs, leftSlugs)
+  );
+};
 
 // Canonical routes are shared across locales, so a pair that decodes but names different paths
 // cannot be served safely: neither locale is published, because one language would 404 on a route

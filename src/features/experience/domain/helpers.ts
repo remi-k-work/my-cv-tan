@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, HashSet, Number, Option, pipe, Result, String } from "effect";
+import { Array, Number, Option, pipe, Result, String } from "effect";
 import { msg } from "gt-i18n";
 import { inlineText } from "@/domain/helpers";
 import { validatedHref } from "@/domain/urls";
@@ -20,23 +20,6 @@ const EXCERPT_SUFFIX_LENGTH = graphemes(EXCERPT_SUFFIX).length;
 // Locate one experience by slug inside a decoded list (None = clean 404 candidate);
 // shared by route loaders and Twins so the lookup can never drift
 export const experienceFromList = (experienceList: ExperienceList, slug: string) => Array.findFirst(experienceList, (experience) => experience.slug === slug);
-
-// Localized records share canonical URLs, so every language must publish the same unique slugs
-const slugSet = (experiences: ReadonlyArray<Pick<Experience, "slug">>) => HashSet.fromIterable(Array.map(experiences, ({ slug }) => slug));
-
-export const hasUniqueSlugs = (experiences: ReadonlyArray<Pick<Experience, "slug">>) => HashSet.size(slugSet(experiences)) === experiences.length;
-
-export const haveSameExperienceSlugs = (left: ReadonlyArray<Pick<Experience, "slug">>, right: ReadonlyArray<Pick<Experience, "slug">>) => {
-  const leftSlugs = slugSet(left);
-  const rightSlugs = slugSet(right);
-
-  return (
-    HashSet.size(leftSlugs) === left.length &&
-    HashSet.size(rightSlugs) === right.length &&
-    left.length === right.length &&
-    HashSet.isSubset(rightSlugs, leftSlugs)
-  );
-};
 
 // One-pass split of the mixed list into employment and portfolio projects
 export const partitionExperiences = (experienceList: ExperienceList) =>

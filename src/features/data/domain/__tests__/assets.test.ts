@@ -20,6 +20,14 @@ describe("localizedExperienceAsset", () => {
     assert.deepStrictEqual(localizedExperienceAsset(english, Option.some([{ slug: "alpha" }, { slug: "alpha" }])), unpublished);
   });
 
+  it("drops both locales when the English bundle repeats a route and Polish is valid", () => {
+    assert.deepStrictEqual(localizedExperienceAsset(Option.some([{ slug: "alpha" }, { slug: "alpha" }]), polish), unpublished);
+  });
+
+  it("drops both locales when Polish adds a route the English bundle never names", () => {
+    assert.deepStrictEqual(localizedExperienceAsset(english, Option.some([{ slug: "alpha" }, { slug: "beta" }, { slug: "gamma" }])), unpublished);
+  });
+
   it("keeps a valid locale that decoded when the other bundle is missing", () => {
     assert.deepStrictEqual(localizedExperienceAsset(english, Option.none()), { en: english, pl: Option.none() });
     assert.deepStrictEqual(localizedExperienceAsset(Option.none(), polish), { en: Option.none(), pl: polish });

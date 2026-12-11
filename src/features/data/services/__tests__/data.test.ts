@@ -1,12 +1,20 @@
 import { assert, it } from "@effect/vitest";
 import { Effect, Option } from "effect";
 import { Data } from "../data";
-import { haveSameExperienceSlugs } from "@/features/experience/domain/helpers";
 
 import pageHighlightsEn from "@/assets/data/en/page-highlights.json";
 import pageHighlightsPl from "@/assets/data/pl/page-highlights.json";
 import experiencePl from "@/assets/data/pl/experience.json";
 import educationPl from "@/assets/data/pl/education.json";
+
+// Independent oracle: it must not import the production publication rule, so a bug there cannot
+// vouch for the shipped output it produced
+const sortedUniqueSlugs = (experiences: ReadonlyArray<{ readonly slug: string }>) => {
+  const slugs = experiences.map(({ slug }) => slug);
+
+  assert.strictEqual(new Set(slugs).size, slugs.length, "the published bundle keeps unique canonical routes");
+  return [...slugs].sort();
+};
 
 it.effect("localized experience assets keep the same unique canonical route identities", () =>
   Effect.gen(function* () {
@@ -14,7 +22,8 @@ it.effect("localized experience assets keep the same unique canonical route iden
     const english = yield* data.experienceList("en");
     const polish = yield* data.experienceList("pl");
 
-    assert.isTrue(Option.isSome(english) && Option.isSome(polish) && haveSameExperienceSlugs(english.value, polish.value));
+    assert.isTrue(Option.isSome(english) && Option.isSome(polish));
+    assert.deepStrictEqual(sortedUniqueSlugs(Option.getOrThrow(english)), sortedUniqueSlugs(Option.getOrThrow(polish)));
   }).pipe(Effect.provide(Data.layer))
 );
 
