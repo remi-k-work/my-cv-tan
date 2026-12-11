@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Effect } from "effect";
+import { Duration, Effect, Exit } from "effect";
 import { canonicalLink } from "@/domain/links";
 import { joinLinkHeader } from "./link-header";
 
@@ -89,6 +89,10 @@ export const machineDocumentResponse = (document: MachineDocument) =>
       ...(document.contentLocation ? { "Content-Location": document.contentLocation } : {}),
     },
   });
+
+// Machine document bytes are request-invariant (ADR-0002), so build them once per runtime; a failed build retries.
+export const cacheMachineDocumentBody = <A, E, R>(body: Effect.Effect<A, E, R>): Effect.Effect<Effect.Effect<A, E, R>> =>
+  Effect.cachedWithTTL(body, (exit) => (Exit.isSuccess(exit) ? Duration.infinity : Duration.zero));
 
 // Response construction stays lazy so concurrent requests never share a Response body
 export const recoverUnavailableDocument =
