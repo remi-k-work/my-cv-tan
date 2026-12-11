@@ -74,16 +74,9 @@ const pageNodes = ({
   ...(trail ? [breadcrumb(translate, canonical, title)] : []),
 ];
 
-const experienceCollections = ({
-  employment,
-  projects,
-  localizer,
-}: {
-  readonly employment: ExperienceList;
-  readonly projects: ExperienceList;
-  readonly localizer: Localizer;
-}): JsonLdNodes => {
+const experienceCollections = (localizer: Localizer, experienceList: ExperienceList): JsonLdNodes => {
   const { translate } = localizer;
+  const [employment, projects] = partitionExperiences(experienceList);
 
   return pipe(
     [
@@ -110,8 +103,7 @@ const experienceCollections = ({
 };
 
 const overviewGraph = (identity: PageGraphIdentity, experienceList: ExperienceList): JsonLdNodes => {
-  const [employment, projects] = partitionExperiences(experienceList);
-  const collections = experienceCollections({ employment, projects, localizer: identity });
+  const collections = experienceCollections(identity, experienceList);
   const collectionRefs = Array.map(collections, ({ "@id": id }) => ({ "@id": id }));
 
   return [

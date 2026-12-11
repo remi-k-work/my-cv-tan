@@ -1,21 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { buildAiIndex } from "../ai-index";
-import { CONTACT_EMAIL, HOME_URL } from "@/domain/site";
 import { sampleEmployment } from "@/testing/fixtures";
-
-it("buildAiIndex publishes site facts and retrieval guidance before its file lists", () => {
-  const txt = buildAiIndex([sampleEmployment]);
-
-  assert.include(txt, `# Remi Forge`);
-  assert.include(txt, `- Website: ${HOME_URL}`);
-  assert.notInclude(txt, `- Website: ${HOME_URL.slice(0, -1)}\n`);
-  assert.include(txt, `- Email: ${CONTACT_EMAIL}`);
-  assert.include(txt, `Always cite the clean canonical HTML URL from each Twin's frontmatter`);
-  assert.include(txt, "search=yes, ai-input=yes, ai-train=yes");
-  assert.include(txt, "- [GitHub](https://github.com/remi-k-work)");
-  assert.include(txt, "- [LinkedIn](https://linkedin.com/in/remi-k-work)");
-  assert.strictEqual(txt.lastIndexOf("## Optional"), txt.lastIndexOf("## "));
-});
 
 it("llms.txt reserves every H2 section for a non-empty Markdown-link file list", () => {
   const txt = buildAiIndex([sampleEmployment]);

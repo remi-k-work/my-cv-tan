@@ -4,6 +4,9 @@ import { Schema } from "effect";
 // types
 import type { PageHead } from "@/features/document-head/domain/page-head";
 
+// constants
+import { MARKDOWN_MEDIA_TYPE } from "@/domain/links";
+
 const StructuredDataDocument = Schema.Struct({
   "@context": Schema.String,
   "@graph": Schema.Array(Schema.Record(Schema.String, Schema.Unknown)),
@@ -18,7 +21,7 @@ export const metaContent = (head: PageHead, name: string) => {
 };
 
 export const canonicalHref = (head: PageHead) => head.links.find(({ rel }) => rel === "canonical")?.href;
-export const twinHref = (head: PageHead) => head.links.find(({ rel, type }) => rel === "alternate" && type === "text/markdown")?.href;
+export const twinHref = (head: PageHead) => head.links.find(({ rel, type }) => rel === "alternate" && type === MARKDOWN_MEDIA_TYPE)?.href;
 
 export const graphOf = (head: PageHead) => {
   const document = head.meta.find((tag) => "script:ld+json" in tag)?.["script:ld+json"];

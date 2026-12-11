@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { pageHead } from "@/features/document-head/domain/page-head";
 import { STATIC_PAGES, staticPage, staticPageAddress } from "@/domain/pages";
 import { ExperienceHeader } from "@/features/experience/ui/experience-header";
-import { BRANDED_TITLE } from "@/domain/site";
+import { BRANDED_TITLE, GLOBAL_SOCIAL_IMAGE } from "@/domain/site";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { buildAiIndex } from "@/features/discovery/domain/ai-index";
@@ -117,6 +117,13 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     assert.strictEqual(canonical, address.canonical, `${path} canonical`);
     assert.strictEqual(address.twinPath, STATIC_PAGES[path].twinPath, `${path} authored twin path`);
     assert.strictEqual(metaContent(head, "og:url"), address.canonical, `${path} og:url`);
+    assert.strictEqual(metaContent(head, "og:image"), GLOBAL_SOCIAL_IMAGE.src, `${path} Open Graph image`);
+    assert.strictEqual(metaContent(head, "og:image:type"), GLOBAL_SOCIAL_IMAGE.mime, `${path} Open Graph image type`);
+    assert.strictEqual(metaContent(head, "og:image:width"), `${GLOBAL_SOCIAL_IMAGE.width}`, `${path} Open Graph image width`);
+    assert.strictEqual(metaContent(head, "og:image:height"), `${GLOBAL_SOCIAL_IMAGE.height}`, `${path} Open Graph image height`);
+    assert.strictEqual(metaContent(head, "twitter:image"), GLOBAL_SOCIAL_IMAGE.src, `${path} Twitter image`);
+    assert.isNotEmpty(metaContent(head, "og:image:alt"), `${path} social image alt`);
+    assert.strictEqual(metaContent(head, "twitter:image:alt"), metaContent(head, "og:image:alt"), `${path} social image alt`);
     assert.include(twin, `canonical: ${JSON.stringify(address.canonical)}`, `${path} twin canonical`);
     assert.include(twin, `[Canonical HTML](${address.canonical})`, `${path} twin source link`);
 

@@ -21,7 +21,7 @@ export const experiencePageReference = (experience: Experience, localizer: Local
 });
 
 // One truncation policy for every surface that describes the experience in prose
-export const experienceDescription = (experience: Pick<Experience, "txt">) => excerpt(inlineText(experience.txt), META_DESCRIPTION_LENGTH);
+const experienceDescription = (experience: Pick<Experience, "txt">) => excerpt(inlineText(experience.txt), META_DESCRIPTION_LENGTH);
 
 // The Experience family's four Page identity facts; the route-owned address supplies the canonical URL
 export const experiencePageIdentity = (address: PageAddress, experience: Experience, localizer: Localizer): PageIdentity => ({

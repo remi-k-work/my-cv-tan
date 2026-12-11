@@ -1,4 +1,6 @@
 // types
+import type { PageAddress } from "@/domain/page-addresses";
+import type { StaticPagePath, StaticPageTypeOfPath } from "@/domain/pages";
 import type { EducationList } from "@/features/education/domain/models";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 
@@ -8,3 +10,10 @@ export type PageContent =
   | { readonly type: "education"; readonly educationList: EducationList }
   | { readonly type: "contact" }
   | { readonly type: "experience"; readonly experience: Experience };
+
+// Static content and its route-owned address share one path literal; Experience content accepts any dynamic page address
+export type PageAddressFor<Content extends PageContent> = Content extends { readonly type: "experience" }
+  ? PageAddress
+  : {
+      [Path in StaticPagePath]: Content extends { readonly type: StaticPageTypeOfPath<Path> } ? PageAddress<Path> : never;
+    }[StaticPagePath];

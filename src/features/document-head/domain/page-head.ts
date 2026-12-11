@@ -13,8 +13,8 @@ import type { LinkTag } from "@/domain/links";
 import type { SiteLanguage } from "@/domain/language";
 import type { ImageFacts, Localizer, PageIdentity } from "@/domain/models";
 import type { PageAddress } from "@/domain/page-addresses";
-import type { StaticPagePath, StaticPageTypeOfPath } from "@/domain/pages";
-import type { PageContent } from "./page-content";
+import type { StaticPagePath } from "@/domain/pages";
+import type { PageAddressFor, PageContent } from "./page-content";
 import type { JsonLdObject } from "./structured-data";
 
 export type MetaTag =
@@ -26,8 +26,8 @@ export type MetaTag =
 
 // Flat head elements consumed by TanStack Router route head() functions
 export interface PageHead {
-  readonly meta: Array<MetaTag>;
-  readonly links: Array<LinkTag>;
+  readonly meta: ReadonlyArray<MetaTag>;
+  readonly links: ReadonlyArray<LinkTag>;
 }
 
 interface SocialImage extends ImageFacts {
@@ -64,13 +64,6 @@ const socialCardMeta = (identity: PageIdentity, image: SocialImage, openGraphTyp
   { name: "twitter:image", content: image.src },
   { name: "twitter:image:alt", content: image.alt },
 ];
-
-// Static content and its route-owned address share one path literal; Experience content keeps the route's address
-export type PageAddressFor<Content extends PageContent> = Content extends { readonly type: "experience" }
-  ? PageAddress
-  : {
-      [Path in StaticPagePath]: Content extends { readonly type: StaticPageTypeOfPath<Path> } ? PageAddress<Path> : never;
-    }[StaticPagePath];
 
 export const pageHead = <Content extends PageContent>(content: Content, localizer: Localizer, address: PageAddressFor<Content>): PageHead => {
   // The generic pairs static content with its address at every caller; the index route's Experience arm owns every other path

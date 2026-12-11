@@ -6,22 +6,28 @@
   },
   "plugins": [],
   "agents": {
-    "title": {
+    "plan": {
       "model": {
         "providerID": "nvidia",
-        "model": "nvidia/nemotron-3-ultra-550b-a55b"
-      }
-    },
-    "explore": {
-      "model": {
-        "providerID": "nvidia",
-        "model": "nvidia/nemotron-3-ultra-550b-a55b"
+        "model": "thinkingmachines/inkling-2-small"
       }
     },
     "general": {
       "model": {
         "providerID": "nvidia",
-        "model": "stepfun-ai/step-5-preview"
+        "model": "thinkingmachines/inkling-2-small"
+      }
+    },
+    "explore": {
+      "model": {
+        "providerID": "nvidia",
+        "model": "thinkingmachines/inkling-2-mini"
+      }
+    },
+    "title": {
+      "model": {
+        "providerID": "nvidia",
+        "model": "thinkingmachines/inkling-2-mini"
       }
     }
   },
@@ -54,12 +60,17 @@
     },
     "nvidia": {
       "settings": {
-        "timeout": 180000,
-        "chunkTimeout": 60000
+        "timeout": 300000,
+        "chunkTimeout": 90000
       },
       "models": {
-        "mistralai/mistral-large-4-1t-a52b": {
-          "name": "mistralai/mistral-large-4-1t-a52b"
+        "thinkingmachines/inkling-2-small": {
+          "name": "thinkingmachines/inkling-2-small",
+          "settings": { "reasoningEffort": "medium" }
+        },
+        "thinkingmachines/inkling-2-mini": {
+          "name": "thinkingmachines/inkling-2-mini",
+          "settings": { "reasoningEffort": "low" }
         },
         "moonshotai/kimi-k3.1-pro": {
           "name": "moonshotai/kimi-k3.1-pro"

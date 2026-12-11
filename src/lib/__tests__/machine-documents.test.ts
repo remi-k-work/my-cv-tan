@@ -40,14 +40,14 @@ const cases: ReadonlyArray<{
   {
     document: { kind: "aiIndex", outcome: "ok", body: "index", contentLocation: AI_INDEX.url },
     status: 200,
-    type: "text/plain; charset=utf-8",
+    type: "text/markdown; charset=utf-8",
     cache: CACHEABLE,
     robots: NOINDEX_FOLLOW,
   },
   {
     document: { kind: "aiIndex", outcome: "unavailable", body: "unavailable", contentLocation: AI_INDEX.url },
     status: 503,
-    type: "text/plain; charset=utf-8",
+    type: "text/markdown; charset=utf-8",
     cache: "no-store",
     robots: NOINDEX_FOLLOW,
     retryAfter: "300",

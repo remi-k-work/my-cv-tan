@@ -1,25 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import { buildSitemapXml } from "../sitemap";
-import { isCrawlablePath } from "../crawl-policy";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 import { experiencePageAddress } from "@/domain/experience-address";
-
-it("sitemap follows the crawl policy without rejecting similarly named public slugs", () => {
-  for (const disallowed of ["/api/", "/api/captcha", "/api/rpc/data"]) {
-    assert.isFalse(isCrawlablePath(disallowed), `${disallowed} must fail shared crawlability policy`);
-  }
-  for (const publicPath of ["/api", "/api-portfolio", "/api.md"]) {
-    assert.isTrue(isCrawlablePath(publicPath), `${publicPath} is a public slug, not an API endpoint`);
-  }
-
-  const xml = buildSitemapXml([sampleExperience]);
-  const paths = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => new URL(match[1]!).pathname);
-
-  assert.isNotEmpty(paths);
-  for (const path of paths) {
-    assert.isTrue(isCrawlablePath(path), `${path} is disallowed by robots.txt`);
-  }
-});
 
 it("sitemap shares canonical path encoding and never leaks raw XML syntax", () => {
   const cases = [

@@ -13,10 +13,9 @@ export const DISCOVERY_ENTRIES = {
     const { canonical, twinUrl } = staticPageAddress(path);
     const { label, indexSummary } = STATIC_PAGES[path];
 
-    return { path, canonical, twinUrl, label: SOURCE_LOCALIZER.translate(label), summary: indexSummary };
+    return { canonical, twinUrl, label: SOURCE_LOCALIZER.translate(label), summary: indexSummary };
   }),
   documents: Array.map(DOWNLOADABLE_DOCUMENTS, ({ label, path }) => ({
-    path,
     canonical: absoluteUrl(path),
     label: SOURCE_LOCALIZER.translate(label),
   })),

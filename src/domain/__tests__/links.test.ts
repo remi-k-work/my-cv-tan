@@ -9,7 +9,7 @@ it("a link serializes as a URI-reference with its parameters in a fixed order", 
     joinLinkHeader([{ rel: "alternate", type: "text/markdown", href: "https://www.remiforge.dev/index.md" }]),
     '<https://www.remiforge.dev/index.md>; rel="alternate"; type="text/markdown"'
   );
-  assert.strictEqual(AI_INDEX_LINK_HEADER, '<https://www.remiforge.dev/llms.txt>; rel="describedby"; type="text/plain"; title="llms.txt"');
+  assert.strictEqual(AI_INDEX_LINK_HEADER, '<https://www.remiforge.dev/llms.txt>; rel="describedby"; type="text/markdown"; title="llms.txt"');
 });
 
 it("quoted Link parameters cannot escape their values", () => {

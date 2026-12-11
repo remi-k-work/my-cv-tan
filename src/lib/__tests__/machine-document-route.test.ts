@@ -25,7 +25,9 @@ const cookieStateAfter = async (
 };
 
 it("HEAD preserves GET metadata without transferring the body", async () => {
-  const handlers = machineDocumentHandlers(() => Effect.sync(() => new Response("document", { status: 200, headers: { "Content-Language": "en" } })));
+  const handlers = machineDocumentHandlers(() =>
+    Effect.sync(() => new Response("document", { status: 200, headers: { "Cache-Control": "public, max-age=3600", "Content-Language": "en" } }))
+  );
   const getResponse = await handlers.GET({ request: new Request("https://www.remiforge.dev/robots.txt") });
   const headResponse = await handlers.HEAD({ request: new Request("https://www.remiforge.dev/robots.txt", { method: "HEAD" }) });
 

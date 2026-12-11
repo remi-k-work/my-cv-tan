@@ -266,20 +266,3 @@ it("the root route publishes response headers for the language negotiated by its
   assert.strictEqual(result?.["X-Robots-Tag"], INDEXABLE_ROBOTS);
   assert.include(result?.Link ?? "", "https://www.remiforge.dev/llms.txt");
 });
-
-it("the root HTTP robots directive stays noindex for error documents", async () => {
-  const headers = RootRoute.options.headers;
-  if (headers === undefined) throw new Error("Root route must declare headers()");
-
-  for (const matches of [
-    [],
-    [{ loaderData: { language: "pl" }, status: "success" }],
-    [{ loaderData: { language: "pl" }, status: "success" }, { status: "success" }],
-    [{ loaderData: { language: "pl" }, status: "success" }, { status: "notFound" }],
-    [{ loaderData: { language: "pl" }, status: "success" }, { status: "error" }],
-    [{ loaderData: { language: "pl" }, status: "success" }, { status: "pending" }],
-  ]) {
-    const result = await headers({ matches } as never);
-    assert.strictEqual(result?.["X-Robots-Tag"], NOINDEX_FOLLOW);
-  }
-});

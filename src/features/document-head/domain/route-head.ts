@@ -7,8 +7,8 @@ import { pageHead } from "./page-head";
 // types
 import type { LinkTag } from "@/domain/links";
 import type { Localizer } from "@/domain/models";
-import type { MetaTag, PageAddressFor, PageHead } from "./page-head";
-import type { PageContent } from "./page-content";
+import type { MetaTag, PageHead } from "./page-head";
+import type { PageAddressFor, PageContent } from "./page-content";
 
 type RouteStatus = "pending" | "success" | "error" | "notFound";
 

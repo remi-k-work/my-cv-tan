@@ -21,18 +21,12 @@ const removeSetCookieHeader = () => {
   }
 };
 
-// HEAD returns the GET representation's metadata without transferring its body
-const headResponse = (request: Request, response: Response) =>
-  request.method === "HEAD" ? new Response(null, { status: response.status, statusText: response.statusText, headers: response.headers }) : response;
-
-// Cacheable machine documents get a strong representation validator and conditional GET/HEAD handling
-const conditionalDocumentResponse = Effect.fnUntraced(function* (request: Request, response: Response) {
-  if (
-    response.status !== 200 ||
-    (request.method !== "GET" && request.method !== "HEAD") ||
-    response.headers.get("Cache-Control")?.startsWith("public,") !== true
-  )
-    return response;
+// Applies strong ETags, conditional requests and HEAD semantics in one response pass
+const documentResponse = Effect.fnUntraced(function* (request: Request, response: Response) {
+  const head = request.method === "HEAD";
+  if (response.status !== 200 || response.headers.get("Cache-Control")?.startsWith("public,") !== true) {
+    return head ? new Response(null, { status: response.status, statusText: response.statusText, headers: response.headers }) : response;
+  }
 
   const digest = yield* Digest.Digest;
   const bytes = yield* Effect.promise(async () => new Uint8Array(await response.arrayBuffer()));
@@ -46,7 +40,7 @@ const conditionalDocumentResponse = Effect.fnUntraced(function* (request: Reques
       ?.split(",")
       .some((candidate) => candidate.trim() === "*" || candidate.trim().replace(/^W\//, "") === etag) === true;
 
-  return new Response(notModified ? null : bytes, { status: notModified ? 304 : response.status, statusText: response.statusText, headers });
+  return new Response(head || notModified ? null : bytes, { status: notModified ? 304 : response.status, statusText: response.statusText, headers });
 });
 
 // One Machine document binds both verbs; the finalizer also strips middleware cookie state on failure or interruption
@@ -54,8 +48,7 @@ export const machineDocumentHandlers = (document: (request: Request) => Effect.E
   const handler = ({ request }: { readonly request: Request }): Promise<Response> =>
     RuntimeServer.runPromise(
       document(request).pipe(
-        Effect.flatMap((response) => conditionalDocumentResponse(request, response)),
-        Effect.map((response) => headResponse(request, response)),
+        Effect.flatMap((response) => documentResponse(request, response)),
         Effect.ensuring(Effect.sync(removeSetCookieHeader))
       ),
       { signal: request.signal }

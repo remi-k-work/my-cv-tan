@@ -14,6 +14,7 @@ export interface LinkTag {
 import { SOCIAL_LINKS } from "./site";
 
 // One published link inventory feeds HTML links, HTTP headers, discovery documents, and Twin navigation
+export const MARKDOWN_MEDIA_TYPE = "text/markdown";
 export const AI_INDEX = { name: "llms.txt", url: absoluteUrl("/llms.txt") } as const;
 export const ROBOTS_URL = absoluteUrl("/robots.txt");
 export const SITEMAP_URL = absoluteUrl("/sitemap.xml");
@@ -36,14 +37,10 @@ export const canonicalLink = (href: string): LinkTag => ({ rel: "canonical", hre
 
 // Every HTML page advertises the single English Twin, whatever language the page serves
 // hreflang belongs on distinct localized HTML URLs, not on this alternate media type
-export const twinLink = (href: string): LinkTag => ({
-  rel: "alternate",
-  type: "text/markdown",
-  href,
-});
+export const twinLink = (href: string): LinkTag => ({ rel: "alternate", type: MARKDOWN_MEDIA_TYPE, href });
 
 // One declaration feeds HTML links, HTTP headers and Twin navigation
-export const AI_INDEX_LINK: LinkTag = { rel: "describedby", type: "text/plain", title: AI_INDEX.name, href: AI_INDEX.url };
+export const AI_INDEX_LINK: LinkTag = { rel: "describedby", type: MARKDOWN_MEDIA_TYPE, title: AI_INDEX.name, href: AI_INDEX.url };
 export const AI_INDEX_LINK_HEADER = joinLinkHeader([AI_INDEX_LINK]);
 
 export const ME_LINKS: ReadonlyArray<LinkTag> = Array.map(SOCIAL_LINKS, (href) => ({ rel: "me", href }));

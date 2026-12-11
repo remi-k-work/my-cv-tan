@@ -1,6 +1,5 @@
 // services, features, and other libraries
 import { Array, Record, pipe } from "effect";
-import { isCrawlablePath } from "./crawl-policy";
 import { experienceScreenshots } from "@/features/experience/domain/images";
 import { experiencePageAddress } from "@/domain/experience-address";
 
@@ -8,7 +7,6 @@ import { experiencePageAddress } from "@/domain/experience-address";
 import type { ExperienceList } from "@/features/experience/domain/models";
 
 interface SitemapEntry {
-  readonly path: string;
   readonly canonical: string;
   readonly images: ReadonlyArray<string>;
 }
@@ -28,24 +26,23 @@ const imageElements = (src: string) => ["<image:image>", `<image:loc>${escapeXml
 const FIXED_SITEMAP_ENTRIES: ReadonlyArray<SitemapEntry> = pipe(
   DISCOVERY_ENTRIES.pages,
   Array.appendAll(DISCOVERY_ENTRIES.documents),
-  Array.map(({ path, canonical }) => ({ path, canonical, images: [] }))
+  Array.map(({ canonical }) => ({ canonical, images: [] }))
 );
 
 const urlElement = ({ canonical, images }: SitemapEntry) => ["<url>", `<loc>${escapeXml(canonical)}</loc>`, ...Array.flatMap(images, imageElements), "</url>"];
 
 // Shares the path codec and Image facts with HTML and Twins without translating unused titles
 export const buildSitemapXml = (experiences: ExperienceList) => {
-  const experienceEntries: ReadonlyArray<SitemapEntry> = Array.map(experiences, (experience) => {
-    const { path, canonical } = experiencePageAddress(experience.slug);
-    return { path, canonical, images: Array.map(experienceScreenshots(experience.imageName), ({ src }) => src) };
-  });
+  const experienceEntries: ReadonlyArray<SitemapEntry> = Array.map(experiences, (experience) => ({
+    canonical: experiencePageAddress(experience.slug).canonical,
+    images: Array.map(experienceScreenshots(experience.imageName), ({ src }) => src),
+  }));
 
-  // Static entries win collisions, and disallowed paths are excluded using the same policy as robots.txt
+  // Every source entry is public; static entries win canonical collisions
   const entries = pipe(
     FIXED_SITEMAP_ENTRIES,
     Array.appendAll(experienceEntries),
-    Array.filter(({ path }) => isCrawlablePath(path)),
-    Array.dedupeWith((left, right) => left.path === right.path)
+    Array.dedupeWith((left, right) => left.canonical === right.canonical)
   );
 
   return Array.join(

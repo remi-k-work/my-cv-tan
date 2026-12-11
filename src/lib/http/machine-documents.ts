@@ -30,14 +30,14 @@ export type MachineDocument =
 // constants
 import { INDEXABLE_ROBOTS } from "@/domain/indexing";
 import { SOURCE_LANGUAGE } from "@/domain/language";
-import { AI_INDEX_LINK, AI_INDEX_LINK_HEADER } from "@/domain/links";
+import { AI_INDEX_LINK, AI_INDEX_LINK_HEADER, MARKDOWN_MEDIA_TYPE } from "@/domain/links";
 import { BASE_HEADERS, CACHEABLE_HEADERS, NOINDEX_HEADERS, UNAVAILABLE_HEADERS } from "./headers";
 
 const NOT_FOUND_HEADERS = { "Cache-Control": "no-store", ...NOINDEX_HEADERS } as const;
 
 const CONTENT_TYPES = {
-  twin: "text/markdown; charset=utf-8",
-  aiIndex: "text/plain; charset=utf-8",
+  twin: `${MARKDOWN_MEDIA_TYPE}; charset=utf-8`,
+  aiIndex: `${MARKDOWN_MEDIA_TYPE}; charset=utf-8`,
   robots: "text/plain; charset=utf-8",
   sitemap: "application/xml; charset=utf-8",
 } as const;

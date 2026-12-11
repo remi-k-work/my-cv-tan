@@ -13,7 +13,7 @@ two services duplicate their lifecycle.
 That premise had already weakened. Every document shares one response
 constructor (`machineDocumentResponse`), every failing pipeline shares one recovery
 helper (`recoverUnavailableDocument`), and each family already has one lifecycle
-helper: `serveTwin` for the Twins and `discoveryDocument` for the
+composition: `serveTwin` for the Twins and the `DOCUMENTS` record for the
 discovery documents. What remains is the navigation question — which service
 owns this document — and the per-document service member.
 
@@ -54,7 +54,7 @@ the service.
   own two families. Call sites already name the document — `twins.home`,
   `documents.aiIndex` — so the registry adds a lookup without removing a decision.
 - **Keep both services and extract a shared lifecycle runner**: rejected. The
-  family lifecycles already live in `serveTwin` and `discoveryDocument`, and
+  family lifecycles already live in `serveTwin` and the `DOCUMENTS` record, and
   they differ in their success shape (a rendered Twin versus a dataset-built
   body) and in where their content location comes from (the request versus a
   constant). A shared runner would take the union of those configs: a wider
