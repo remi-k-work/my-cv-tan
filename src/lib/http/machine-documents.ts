@@ -1,6 +1,7 @@
 // services, features, and other libraries
 import { Effect } from "effect";
-import { canonicalLink, joinLinkHeader } from "@/domain/links";
+import { canonicalLink } from "@/domain/links";
+import { joinLinkHeader } from "./link-header";
 
 // types
 import type { RequiredDataError } from "@/domain/errors";
@@ -43,8 +44,8 @@ export type MachineDocument = ServedTwin | ServedDiscoveryDocument | Unavailable
 // constants
 import { INDEXABLE_ROBOTS } from "@/domain/indexing";
 import { SOURCE_LANGUAGE } from "@/domain/language";
-import { AI_INDEX_LINK, AI_INDEX_LINK_HEADER, MARKDOWN_MEDIA_TYPE } from "@/domain/links";
-import { BASE_HEADERS, CACHEABLE_HEADERS, NOINDEX_HEADERS, UNAVAILABLE_HEADERS } from "./headers";
+import { AI_INDEX_LINK, MARKDOWN_MEDIA_TYPE } from "@/domain/links";
+import { AI_INDEX_LINK_HEADER, BASE_HEADERS, CACHEABLE_HEADERS, NOINDEX_HEADERS, UNAVAILABLE_HEADERS } from "./headers";
 
 const NOT_FOUND_HEADERS = { "Cache-Control": "no-store", ...NOINDEX_HEADERS } as const;
 

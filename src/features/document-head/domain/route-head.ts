@@ -22,8 +22,8 @@ export type RouteHeadSpec =
   | { readonly page: null | undefined; readonly matches: MatchChain; readonly address: PageAddress };
 
 // constants
-import { AI_INDEX_LINK, ME_LINKS, SITEMAP_URL } from "@/domain/links";
-import { AVATAR, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, SITE_NAME, UNAVAILABLE_COPY } from "@/domain/site";
+import { AI_INDEX_LINK, SITEMAP_URL } from "@/domain/links";
+import { AVATAR, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, SITE_NAME, SOCIAL_LINKS, UNAVAILABLE_COPY } from "@/domain/site";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { FALLBACK_LANGUAGE } from "@/domain/language";
 
@@ -57,7 +57,7 @@ const ROOT_LINKS: ReadonlyArray<LinkTag> = [
   { rel: "icon", href: "/icon.svg", type: "image/svg+xml" },
   { rel: "apple-touch-icon", href: AVATAR.src },
   { rel: "sitemap", href: SITEMAP_URL },
-  ...ME_LINKS,
+  ...SOCIAL_LINKS.map((href): LinkTag => ({ rel: "me", href })),
   AI_INDEX_LINK,
 ];
 
