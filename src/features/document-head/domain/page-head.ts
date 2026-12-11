@@ -33,8 +33,16 @@ interface SocialImage extends ImageFacts {
 
 // constants
 import { INDEXABLE_ROBOTS } from "@/domain/indexing";
+import type { RobotsDirective } from "@/domain/indexing";
 import { SITE_LANGUAGES } from "@/domain/language";
 import { BRANDED_TITLE, GLOBAL_SOCIAL_IMAGE, SITE_NAME } from "@/domain/site";
+
+// The three identity tags every head publishes; only the robots directive differs between the root, fallback and indexable heads
+export const identityMeta = (title: string, description: string, robots: RobotsDirective): ReadonlyArray<MetaTag> => [
+  { title: BRANDED_TITLE(title) },
+  { name: "description", content: description },
+  { name: "robots", content: robots },
+];
 
 const OPEN_GRAPH_LOCALES = { en: "en_US", pl: "pl_PL" } as const satisfies Record<SiteLanguage, string>;
 const GLOBAL_SOCIAL_IMAGE_ALT = msg("Portfolio collage showing web development skills and project screenshots");
@@ -73,9 +81,7 @@ export const pageHead = (input: PageHeadInput, localizer: Localizer): PageHead =
 
   return {
     meta: [
-      { title: BRANDED_TITLE(identity.title) },
-      { name: "description", content: identity.description },
-      { name: "robots", content: INDEXABLE_ROBOTS },
+      ...identityMeta(identity.title, identity.description, INDEXABLE_ROBOTS),
       ...socialCardMeta(identity, image, input.type === "experience" ? "article" : "website"),
       {
         "script:ld+json": pageGraph({ ...localizer, ...identity }, input),

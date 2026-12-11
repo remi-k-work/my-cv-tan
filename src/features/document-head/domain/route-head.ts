@@ -2,7 +2,7 @@
 import { Option, Schema } from "effect";
 import { canonicalLink } from "@/domain/links";
 import { SiteLanguage } from "@/domain/language";
-import { pageHead } from "./page-head";
+import { identityMeta, pageHead } from "./page-head";
 
 // types
 import type { LinkTag } from "@/domain/links";
@@ -23,7 +23,7 @@ export type RouteHeadSpec =
 
 // constants
 import { AI_INDEX_LINK, ME_LINKS, SITEMAP_URL } from "@/domain/links";
-import { AVATAR, BRANDED_TITLE, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, SITE_NAME, UNAVAILABLE_COPY } from "@/domain/site";
+import { AVATAR, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, SITE_NAME, UNAVAILABLE_COPY } from "@/domain/site";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { FALLBACK_LANGUAGE } from "@/domain/language";
 
@@ -61,25 +61,19 @@ const ROOT_LINKS: ReadonlyArray<LinkTag> = [
   AI_INDEX_LINK,
 ];
 
-// A leaf must explicitly replace this conservative directive before its page can be indexed
-const identityMeta = (title: string, description: string): Array<MetaTag> => [
-  { title: BRANDED_TITLE(title) },
-  { name: "description", content: description },
-  { name: "robots", content: NOINDEX_FOLLOW },
-];
-
+// The root head publishes the conservative directive; a leaf must explicitly replace it before its page can be indexed
 export const rootHead = (matches: MatchChain, { translate }: Localizer): PageHead => {
   const copy = hasNotFoundMatch(matches) ? NOT_FOUND_COPY : { title: HOME_TITLE, description: SITE_DESCRIPTION };
 
   return {
-    meta: [...SHELL_META, ...identityMeta(translate(copy.title), translate(copy.description))],
+    meta: [...SHELL_META, ...identityMeta(translate(copy.title), translate(copy.description), NOINDEX_FOLLOW)],
     links: [...ROOT_LINKS],
   };
 };
 
 // An unavailable page retains its canonical; a not-found address has none to publish
 const unavailableHead = (canonical: string, { translate }: Localizer): PageHead => ({
-  meta: identityMeta(translate(UNAVAILABLE_COPY.title), translate(UNAVAILABLE_COPY.description)),
+  meta: identityMeta(translate(UNAVAILABLE_COPY.title), translate(UNAVAILABLE_COPY.description), NOINDEX_FOLLOW),
   links: [canonicalLink(canonical)],
 });
 
