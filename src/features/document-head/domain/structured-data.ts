@@ -73,7 +73,7 @@ export const imageObject = ({ src, width, height }: Pick<ImageFacts, "src" | "wi
   ({ "@type": "ImageObject", url: src, width, height }) as const;
 
 // The site-wide root entities every Structured-data graph merges into
-export const siteNodes = (translate: Translate): JsonLdNodes => [
+const siteNodes = (translate: Translate): JsonLdNodes => [
   {
     "@type": "WebSite",
     "@id": WEBSITE_ID,
@@ -103,3 +103,6 @@ export const siteNodes = (translate: Translate): JsonLdNodes => [
 ];
 
 export const structuredDataGraph = (nodes: ReadonlyArray<JsonLdNode>): JsonLdObject => ({ "@context": "https://schema.org", "@graph": mergeNodes(nodes) });
+
+export const completeStructuredDataGraph = (translate: Translate, pageNodes: JsonLdNodes): JsonLdObject =>
+  structuredDataGraph([...siteNodes(translate), ...pageNodes]);

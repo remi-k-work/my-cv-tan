@@ -6,7 +6,6 @@ import { staticPageIdentity } from "@/domain/pages";
 import { experiencePageIdentity } from "@/features/experience/domain/page-projection";
 import { experienceImageAlt, experienceSocialImage } from "@/features/experience/domain/images";
 import { pageGraph } from "./page-graphs";
-import { siteNodes, structuredDataGraph } from "./structured-data";
 
 // types
 import type { LinkTag } from "@/domain/links";
@@ -83,7 +82,7 @@ export const pageHead = <Content extends PageContent>(content: Content, localize
       { name: "robots", content: INDEXABLE_ROBOTS },
       ...socialCardMeta(identity, image, content.type === "experience" ? "article" : "website"),
       {
-        "script:ld+json": structuredDataGraph([...siteNodes(localizer.translate), ...pageGraph({ ...localizer, ...identity }, content)]),
+        "script:ld+json": pageGraph({ ...localizer, ...identity }, content),
       },
     ],
     links: [canonicalLink(address.canonical), twinLink(address.twinUrl)],

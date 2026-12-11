@@ -1,8 +1,8 @@
 import { assert, it } from "@effect/vitest";
 import { pageGraph } from "../page-graphs";
-import { HOME_URL, PERSON_ID } from "@/domain/site";
+import { HOME_URL, PERSON_DESCRIPTION, PERSON_ID, WEBSITE_ID } from "@/domain/site";
 import { graphOf } from "@/testing/head";
-import { siteNodes, structuredDataGraph } from "../structured-data";
+import { structuredDataGraph } from "../structured-data";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 import type { PageIdentity } from "@/domain/models";
@@ -21,9 +21,33 @@ const pageIdentity = (overrides: Partial<PageIdentity> = {}) => ({
   ...overrides,
 });
 
-const graphFor = (content: PageContent, overrides: Partial<PageIdentity> = {}) => pageGraph({ ...testLocalizer("en"), ...pageIdentity(overrides) }, content);
+const graphFor = (content: PageContent, overrides: Partial<PageIdentity> = {}) => {
+  const document = pageGraph({ ...testLocalizer("en"), ...pageIdentity(overrides) }, content);
+  return graphOf({ meta: [{ "script:ld+json": document }], links: [] });
+};
 
 const experienceGraphFor = (experience: Experience) => graphFor({ type: "experience", experience });
+
+it("the complete contact graph keeps site entities first and merges the contact relationship into the site person", () => {
+  const document = pageGraph(
+    { ...testLocalizer("en"), ...pageIdentity({ canonical: "https://www.remiforge.dev/contact", title: "Contact" }) },
+    { type: "contact" }
+  );
+  const graph = graphOf({ meta: [{ "script:ld+json": document }], links: [] });
+  const person = graph[1];
+  const contactPoint = nodeOf(graph, "ContactPoint");
+
+  assert.deepStrictEqual(
+    graph.slice(0, 2).map((node) => node["@type"]),
+    ["WebSite", "Person"]
+  );
+  assert.strictEqual(graph[0]?.["@id"], WEBSITE_ID);
+  assert.strictEqual(person?.["@id"], PERSON_ID);
+  assert.strictEqual(person?.["name"], "Remi Forge");
+  assert.strictEqual(person?.["description"], testLocalizer("en").translate(PERSON_DESCRIPTION));
+  assert.deepStrictEqual(person?.["contactPoint"], { "@id": contactPoint?.["@id"] });
+  assert.strictEqual(graph.filter((node) => node["@id"] === PERSON_ID).length, 1);
+});
 
 it("the experience page graph publishes SoftwareSourceCode only for a valid repository", () => {
   for (const gitHubLink of ["javascript:alert(1)", undefined]) {
@@ -68,15 +92,15 @@ it("empty collections leave no empty JSON-LD arrays or collection nodes", () => 
   );
   assert.deepStrictEqual(
     education.map((node) => node["@type"]),
-    ["CollectionPage", "BreadcrumbList"]
+    ["WebSite", "Person", "CollectionPage", "BreadcrumbList"]
   );
   assert.deepStrictEqual(nodeOf(education, "CollectionPage")?.mainEntity, { "@id": PERSON_ID });
 });
 
 it("uses the authored person as publisher and keeps real employer organizations", () => {
-  const site = siteNodes(testLocalizer("en").translate);
-  assert.deepStrictEqual(nodeOf(site, "WebSite")?.publisher, { "@id": PERSON_ID });
-  assert.isUndefined(nodeOf(site, "Organization"));
+  const home = graphFor({ type: "overview", experienceList: [] });
+  assert.deepStrictEqual(nodeOf(home, "WebSite")?.publisher, { "@id": PERSON_ID });
+  assert.isUndefined(nodeOf(home, "Organization"));
 
   const project = experienceGraphFor(sampleExperience);
   assert.deepStrictEqual(nodeOf(project, "SoftwareSourceCode")?.publisher, { "@id": PERSON_ID });
@@ -106,8 +130,10 @@ it("the education page graph preserves full school descriptions with normalized 
   );
 
   const school = nodeOf(nodes, "EducationalOrganization");
+  const person = nodeOf(nodes, "Person");
   assert.strictEqual(school?.description, `${"A".repeat(170)} studied Computer Science.`);
-  assert.deepStrictEqual(nodeOf(nodes, "Person"), { "@type": "Person", "@id": PERSON_ID, alumniOf: [{ "@id": school?.["@id"] }] });
+  assert.strictEqual(person?.["@id"], PERSON_ID);
+  assert.deepStrictEqual(person?.["alumniOf"], [{ "@id": school?.["@id"] }]);
 });
 
 it("structuredDataGraph merges nodes by @id, keeps anonymous nodes separate, and preserves first-occurrence order", () => {

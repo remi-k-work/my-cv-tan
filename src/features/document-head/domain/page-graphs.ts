@@ -5,14 +5,14 @@ import { experienceKeywords, experienceLinks, partitionExperiences } from "@/fea
 import { experiencePageReference } from "@/features/experience/domain/page-projection";
 import { experienceImageAlt, experienceScreenshot } from "@/features/experience/domain/images";
 import { inlineText } from "@/domain/helpers";
-import { imageObject } from "./structured-data";
+import { completeStructuredDataGraph, imageObject } from "./structured-data";
 
 // types
 import type { PageIdentity, Localizer, Translate } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 import type { PageContent } from "./page-content";
-import type { JsonLdNode, JsonLdNodes } from "./structured-data";
+import type { JsonLdNode, JsonLdNodes, JsonLdObject } from "./structured-data";
 
 type PageNodeType = "WebPage" | "ContactPage" | "CollectionPage" | "ProfilePage";
 type PageGraphIdentity = PageIdentity & Localizer;
@@ -217,7 +217,7 @@ const experienceGraph = (identity: PageGraphIdentity, experience: Experience): J
   ];
 };
 
-export const pageGraph = (identity: PageGraphIdentity, content: PageContent): JsonLdNodes => {
+const pageContentNodes = (identity: PageGraphIdentity, content: PageContent): JsonLdNodes => {
   switch (content.type) {
     case "overview":
       return overviewGraph(identity, content.experienceList);
@@ -229,3 +229,6 @@ export const pageGraph = (identity: PageGraphIdentity, content: PageContent): Js
       return experienceGraph(identity, content.experience);
   }
 };
+
+export const pageGraph = (identity: PageGraphIdentity, content: PageContent): JsonLdObject =>
+  completeStructuredDataGraph(identity.translate, pageContentNodes(identity, content));
