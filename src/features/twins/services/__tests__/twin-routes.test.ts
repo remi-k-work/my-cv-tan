@@ -41,9 +41,9 @@ const headerCanonical = (header: string | null) =>
 it("each HTML head's Twin link serves the same canonical identity it advertises", async () => {
   const localizer = testLocalizer("pl");
   const pages = [
-    [homeHandler, pageHead({ type: "overview", experienceList: [] }, localizer, staticPageAddress(HOME_PATH))],
-    [educationHandler, pageHead({ type: "education", educationList: [] }, localizer, staticPageAddress(EDUCATION_PATH))],
-    [contactHandler, pageHead({ type: "contact" }, localizer, staticPageAddress(CONTACT_PATH))],
+    [homeHandler, pageHead({ type: "overview", experienceList: [], address: staticPageAddress(HOME_PATH) }, localizer)],
+    [educationHandler, pageHead({ type: "education", educationList: [], address: staticPageAddress(EDUCATION_PATH) }, localizer)],
+    [contactHandler, pageHead({ type: "contact", address: staticPageAddress(CONTACT_PATH) }, localizer)],
   ] as const;
 
   for (const [handler, head] of pages) {

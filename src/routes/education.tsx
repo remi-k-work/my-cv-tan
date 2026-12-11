@@ -19,7 +19,13 @@ import { EDUCATION_PATH, STATIC_PAGES } from "@/domain/pages";
 
 export const Route = createFileRoute("/education")({
   loader: ({ abortController }) => loaderEducation(abortController.signal),
-  head: ({ loaderData, matches }) => runRouteHead({ page: loaderData, matches, address: staticPageAddress(EDUCATION_PATH) }),
+  head: ({ loaderData, matches }) => {
+    const address = staticPageAddress(EDUCATION_PATH);
+
+    return loaderData === null || loaderData === undefined
+      ? runRouteHead({ page: loaderData, matches, address })
+      : runRouteHead({ page: { ...loaderData, address }, matches });
+  },
   component: EducationPage,
 });
 

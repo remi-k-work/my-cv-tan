@@ -28,8 +28,8 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   const projection = experiencePageProjection(sampleEmployment, testLocalizer(language));
   const source = experiencePageProjection(sampleEmployment, SOURCE_LOCALIZER);
   const address = experiencePageAddress(sampleEmployment.slug);
-  const head = pageHead({ type: "experience", experience: sampleEmployment }, testLocalizer(language), address);
-  const sourceHead = pageHead({ type: "experience", experience: sampleEmployment }, SOURCE_LOCALIZER, address);
+  const head = pageHead({ type: "experience", experience: sampleEmployment, address }, testLocalizer(language));
+  const sourceHead = pageHead({ type: "experience", experience: sampleEmployment, address }, SOURCE_LOCALIZER);
   const graph = graphOf(head);
   const webPage = graph.find((node) => node["@type"] === "WebPage");
   const twin = twinDocument(buildExperienceTwin(sampleEmployment));
@@ -78,19 +78,19 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     {
       path: "/",
       nodeType: "ProfilePage",
-      page: (localizer: Localizer) => pageHead({ type: "overview", experienceList: [] }, localizer, staticPageAddress("/")),
+      page: (localizer: Localizer) => pageHead({ type: "overview", experienceList: [], address: staticPageAddress("/") }, localizer),
       twin: buildHomeTwin,
     },
     {
       path: "/education",
       nodeType: "CollectionPage",
-      page: (localizer: Localizer) => pageHead({ type: "education", educationList: [] }, localizer, staticPageAddress("/education")),
+      page: (localizer: Localizer) => pageHead({ type: "education", educationList: [], address: staticPageAddress("/education") }, localizer),
       twin: buildEducationTwin,
     },
     {
       path: "/contact",
       nodeType: "ContactPage",
-      page: (localizer: Localizer) => pageHead({ type: "contact" }, localizer, staticPageAddress("/contact")),
+      page: (localizer: Localizer) => pageHead({ type: "contact", address: staticPageAddress("/contact") }, localizer),
       twin: buildContactTwin,
     },
   ] as const;

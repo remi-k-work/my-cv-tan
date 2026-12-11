@@ -7,19 +7,19 @@ import { pageHead } from "./page-head";
 // types
 import type { LinkTag } from "@/domain/links";
 import type { Localizer } from "@/domain/models";
+import type { PageAddress } from "@/domain/page-addresses";
 import type { MetaTag, PageHead } from "./page-head";
-import type { PageAddressFor, PageContent } from "./page-content";
+import type { PageHeadInput } from "./page-content";
 
 type RouteStatus = "pending" | "success" | "error" | "notFound";
 
 // SSR can expose the router-private flag before the public status reaches the render boundary
 export type MatchChain = ReadonlyArray<{ readonly loaderData?: unknown; readonly status?: RouteStatus; readonly _notFound?: boolean }>;
 
-export interface RouteHeadSpec<Content extends PageContent> {
-  readonly page: Content | null | undefined;
-  readonly matches: MatchChain;
-  readonly address: PageAddressFor<Content>;
-}
+// A known Page carries the address its own Page content owns; only an unavailable Page needs a route-supplied address
+export type RouteHeadSpec =
+  | { readonly page: PageHeadInput; readonly matches: MatchChain }
+  | { readonly page: null | undefined; readonly matches: MatchChain; readonly address: PageAddress };
 
 // constants
 import { AI_INDEX_LINK, ME_LINKS, SITEMAP_URL } from "@/domain/links";
@@ -83,9 +83,10 @@ const unavailableHead = (canonical: string, { translate }: Localizer): PageHead 
   links: [canonicalLink(canonical)],
 });
 
-export const routeHead = <Content extends PageContent>({ page, matches, address }: RouteHeadSpec<Content>, localizer: Localizer): PageHead => {
-  if (hasNotFoundMatch(matches)) return { meta: [], links: [] };
-  if (!isIndexableMatchChain(matches) || page === null || page === undefined) return unavailableHead(address.canonical, localizer);
+export const routeHead = (spec: RouteHeadSpec, localizer: Localizer): PageHead => {
+  if (hasNotFoundMatch(spec.matches)) return { meta: [], links: [] };
+  if (spec.page === null || spec.page === undefined) return unavailableHead(spec.address.canonical, localizer);
+  if (!isIndexableMatchChain(spec.matches)) return unavailableHead(spec.page.address.canonical, localizer);
 
-  return pageHead(page, localizer, address);
+  return pageHead(spec.page, localizer);
 };

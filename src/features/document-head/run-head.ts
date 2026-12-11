@@ -11,7 +11,6 @@ import { DocumentHead } from "./services/document-head";
 // types
 import type { AnyRouteMatch } from "@tanstack/react-router";
 import type { MatchChain, RouteHeadSpec } from "./domain/route-head";
-import type { PageContent } from "./domain/page-content";
 import type { PageHead } from "./domain/page-head";
 
 type TanStackHead = { readonly meta?: AnyRouteMatch["meta"]; readonly links?: AnyRouteMatch["links"] };
@@ -25,5 +24,4 @@ const runHead = createIsomorphicFn()
   .client((effect: HeadEffect): Promise<TanStackHead> => RuntimeClient.runPromise(effect.pipe(asTanStackHead)));
 
 export const runRootHead = (matches: MatchChain): Promise<TanStackHead> => runHead(Effect.flatMap(DocumentHead, (head) => head.root(matches)));
-export const runRouteHead = <Content extends PageContent>(spec: RouteHeadSpec<Content>): Promise<TanStackHead> =>
-  runHead(Effect.flatMap(DocumentHead, (head) => head.page(spec)));
+export const runRouteHead = (spec: RouteHeadSpec): Promise<TanStackHead> => runHead(Effect.flatMap(DocumentHead, (head) => head.page(spec)));

@@ -11,9 +11,7 @@ import { pageGraph } from "./page-graphs";
 import type { LinkTag } from "@/domain/links";
 import type { SiteLanguage } from "@/domain/language";
 import type { ImageFacts, Localizer, PageIdentity } from "@/domain/models";
-import type { PageAddress } from "@/domain/page-addresses";
-import type { StaticPagePath } from "@/domain/pages";
-import type { PageAddressFor, PageContent } from "./page-content";
+import type { PageHeadInput } from "./page-content";
 import type { JsonLdObject } from "./structured-data";
 
 export type MetaTag =
@@ -64,15 +62,13 @@ const socialCardMeta = (identity: PageIdentity, image: SocialImage, openGraphTyp
   { name: "twitter:image:alt", content: image.alt },
 ];
 
-export const pageHead = <Content extends PageContent>(content: Content, localizer: Localizer, address: PageAddressFor<Content>): PageHead => {
-  // The generic pairs static content with its address at every caller; the index route's Experience arm owns every other path
+export const pageHead = (input: PageHeadInput, localizer: Localizer): PageHead => {
+  // The pair narrows the Page content and the Page address together, so the static arm reads its own path literal
   const identity =
-    content.type === "experience"
-      ? experiencePageIdentity(address, content.experience, localizer)
-      : staticPageIdentity(address as PageAddress<StaticPagePath>, localizer);
+    input.type === "experience" ? experiencePageIdentity(input.address, input.experience, localizer) : staticPageIdentity(input.address, localizer);
   const image: SocialImage =
-    content.type === "experience"
-      ? { ...experienceSocialImage(content.experience.imageName), alt: experienceImageAlt(identity.title, localizer.translate) }
+    input.type === "experience"
+      ? { ...experienceSocialImage(input.experience.imageName), alt: experienceImageAlt(identity.title, localizer.translate) }
       : { ...GLOBAL_SOCIAL_IMAGE, alt: localizer.translate(GLOBAL_SOCIAL_IMAGE_ALT) };
 
   return {
@@ -80,11 +76,11 @@ export const pageHead = <Content extends PageContent>(content: Content, localize
       { title: BRANDED_TITLE(identity.title) },
       { name: "description", content: identity.description },
       { name: "robots", content: INDEXABLE_ROBOTS },
-      ...socialCardMeta(identity, image, content.type === "experience" ? "article" : "website"),
+      ...socialCardMeta(identity, image, input.type === "experience" ? "article" : "website"),
       {
-        "script:ld+json": pageGraph({ ...localizer, ...identity }, content),
+        "script:ld+json": pageGraph({ ...localizer, ...identity }, input),
       },
     ],
-    links: [canonicalLink(address.canonical), twinLink(address.twinUrl)],
+    links: [canonicalLink(input.address.canonical), twinLink(input.address.twinUrl)],
   };
 };

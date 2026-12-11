@@ -29,9 +29,15 @@ export const Route = createFileRoute("/{-$slug}")({
   notFoundComponent: NotFoundPage,
   loader: ({ params, abortController }) => loaderIndex(Option.fromNullishOr(params.slug), abortController.signal),
   head: ({ loaderData, matches, params }) => {
-    const address = params.slug === undefined ? staticPageAddress(HOME_PATH) : experiencePageAddress(params.slug);
+    if (params.slug === undefined) {
+      const address = staticPageAddress(HOME_PATH);
 
-    return runRouteHead({ page: loaderData, matches, address });
+      return loaderData?.type === "overview" ? runRouteHead({ page: { ...loaderData, address }, matches }) : runRouteHead({ page: null, matches, address });
+    }
+
+    const address = experiencePageAddress(params.slug);
+
+    return loaderData?.type === "experience" ? runRouteHead({ page: { ...loaderData, address }, matches }) : runRouteHead({ page: null, matches, address });
   },
   component: IndexRoutePage,
 });

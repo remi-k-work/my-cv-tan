@@ -6,7 +6,6 @@ import { headLanguage, rootHead, routeHead } from "@/features/document-head/doma
 // types
 import type { Localizer } from "@/domain/models";
 import type { MatchChain, RouteHeadSpec } from "@/features/document-head/domain/route-head";
-import type { PageContent } from "@/features/document-head/domain/page-content";
 
 // constants
 import { SITE_LANGUAGES } from "@/domain/language";
@@ -33,7 +32,7 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
     };
 
     const root = (matches: MatchChain) => buildLocalized(matches, (localizer) => rootHead(matches, localizer));
-    const page = <Content extends PageContent>(spec: RouteHeadSpec<Content>) => buildLocalized(spec.matches, (localizer) => routeHead(spec, localizer));
+    const page = (spec: RouteHeadSpec) => buildLocalized(spec.matches, (localizer) => routeHead(spec, localizer));
 
     return { root, page } as const;
   }),
