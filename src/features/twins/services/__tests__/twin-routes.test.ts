@@ -1,5 +1,6 @@
 import { assert, it } from "@effect/vitest";
-import { absoluteUrl, experiencePath, experienceTwinPath } from "@/domain/urls";
+import { absoluteUrl } from "@/domain/urls";
+import { experiencePageAddress } from "@/domain/experience-address";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH, staticPageAddress } from "@/domain/pages";
 import { Route as ContactMdRoute } from "@/routes/contact[.]md";
 import { Route as EducationMdRoute } from "@/routes/education[.]md";
@@ -7,6 +8,7 @@ import { Route as ExperienceMdRoute } from "@/routes/{$slug}[.]md";
 import { Route as HomeMdRoute } from "@/routes/index[.]md";
 import { machineDocumentRouteHandler } from "@/testing/machine-document-route";
 import { pageHead } from "@/features/document-head/domain/page-head";
+import { canonicalHref, twinHref } from "@/testing/head";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import experienceEn from "@/assets/data/en/experience.json";
 
@@ -45,8 +47,8 @@ it("each HTML head's Twin link serves the same canonical identity it advertises"
   ] as const;
 
   for (const [handler, head] of pages) {
-    const twinUrl = head.links.find(({ type }) => type === "text/markdown")?.href;
-    const canonical = head.links.find(({ rel }) => rel === "canonical")?.href;
+    const twinUrl = twinHref(head);
+    const canonical = canonicalHref(head);
     if (twinUrl === undefined || canonical === undefined) throw new Error("Page head must advertise its canonical and Twin");
 
     const response = await handler({ request: new Request(twinUrl) });
@@ -62,10 +64,11 @@ it("each HTML head's Twin link serves the same canonical identity it advertises"
     assert.include(await response.text(), `canonical: ${JSON.stringify(canonical)}`);
   }
 
-  const detail = await experienceHandler({ request: new Request(absoluteUrl(experienceTwinPath(firstSlug))) });
+  const detailAddress = experiencePageAddress(firstSlug);
+  const detail = await experienceHandler({ request: new Request(detailAddress.twinUrl) });
   const detailCanonical = headerCanonical(detail.headers.get("Link"));
 
-  assert.strictEqual(detailCanonical, absoluteUrl(experiencePath(firstSlug)));
+  assert.strictEqual(detailCanonical, detailAddress.canonical);
   assert.include(await detail.text(), `canonical: ${JSON.stringify(detailCanonical)}`);
 });
 

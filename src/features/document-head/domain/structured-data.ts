@@ -73,14 +73,14 @@ export const imageObject = ({ src, width, height }: Pick<ImageFacts, "src" | "wi
   ({ "@type": "ImageObject", url: src, width, height }) as const;
 
 // The site-wide root entities every Structured-data graph merges into
-export const siteNodes = (translate: Translate): ReadonlyArray<JsonLdNode> => [
+export const siteNodes = (translate: Translate): JsonLdNodes => [
   {
     "@type": "WebSite",
     "@id": WEBSITE_ID,
     name: translate(SITE_NAME),
     description: translate(SITE_DESCRIPTION),
     url: HOME_URL,
-    inLanguage: [...SITE_LANGUAGES],
+    inLanguage: SITE_LANGUAGES,
     mainEntity: { "@id": PERSON_ID },
     author: { "@id": PERSON_ID },
     publisher: { "@id": PERSON_ID },
@@ -95,10 +95,10 @@ export const siteNodes = (translate: Translate): ReadonlyArray<JsonLdNode> => [
     email: CONTACT_EMAIL,
     jobTitle: translate(JOB_TITLE),
     knowsAbout: Array.map(KNOWS_ABOUT, (topic) => translate(topic)),
-    knowsLanguage: [...SITE_LANGUAGES],
+    knowsLanguage: SITE_LANGUAGES,
     address: POSTAL_ADDRESS,
     homeLocation: { "@type": "Place", name: translate(HOME_LOCATION), address: POSTAL_ADDRESS },
-    sameAs: [...SOCIAL_LINKS],
+    sameAs: SOCIAL_LINKS,
   },
 ];
 

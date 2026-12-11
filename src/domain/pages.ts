@@ -4,9 +4,12 @@ import { msg } from "gt-i18n";
 import { pageAddress } from "./page-addresses";
 
 // types
-import type { Localizer, PageIdentity, StaticPageType } from "./models";
+import type { Localizer, PageIdentity } from "./models";
 import type { PageAddress } from "./page-addresses";
+
+type StaticPageType = "overview" | "education" | "contact";
 export type StaticPagePath = typeof StaticPagePath.Type;
+export type StaticPageTypeOfPath<Path extends StaticPagePath> = (typeof STATIC_PAGES)[Path]["type"];
 
 export interface StaticPageProjection extends PageIdentity, PageAddress<StaticPagePath> {
   readonly type: StaticPageType;
@@ -63,7 +66,6 @@ export const STATIC_PAGES = {
 } as const satisfies Record<StaticPagePath, StaticPageSettings>;
 
 export const STATIC_PAGE_PATHS: ReadonlyArray<StaticPagePath> = Record.keys(STATIC_PAGES);
-
 export const staticPageAddress = <Path extends StaticPagePath>(pagePath: Path): PageAddress<Path> => pageAddress(pagePath, STATIC_PAGES[pagePath].twinPath);
 
 // The four identity facts a Page head publishes, without the Twin-only copy it never renders

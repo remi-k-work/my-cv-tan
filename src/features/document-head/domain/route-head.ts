@@ -2,40 +2,27 @@
 import { Option, Schema } from "effect";
 import { canonicalLink } from "@/domain/links";
 import { SiteLanguage } from "@/domain/language";
+import { pageHead } from "./page-head";
 
 // types
 import type { LinkTag } from "@/domain/links";
 import type { Localizer } from "@/domain/models";
-import type { PageAddress } from "@/domain/page-addresses";
-import type { JsonLdObject } from "./structured-data";
+import type { MetaTag, PageAddressFor, PageHead } from "./page-head";
+import type { PageContent } from "./page-content";
 
-export type MetaTag =
-  | { readonly charSet: "utf-8" }
-  | { readonly title: string }
-  | { readonly name: string; readonly content: string }
-  | { readonly property: string; readonly content: string }
-  | { readonly "script:ld+json": JsonLdObject };
-
-// Flat head elements consumed by TanStack Router route head() functions
-export interface PageHead {
-  readonly meta: Array<MetaTag>;
-  readonly links: Array<LinkTag>;
-}
-
-export type RouteStatus = "pending" | "success" | "error" | "notFound";
+type RouteStatus = "pending" | "success" | "error" | "notFound";
 
 // SSR can expose the router-private flag before the public status reaches the render boundary
 export type MatchChain = ReadonlyArray<{ readonly loaderData?: unknown; readonly status?: RouteStatus; readonly _notFound?: boolean }>;
 
-export interface RouteHeadSpec<TPage> {
-  readonly page: TPage;
+export interface RouteHeadSpec<Content extends PageContent> {
+  readonly page: Content | null | undefined;
   readonly matches: MatchChain;
-  readonly address: PageAddress<string>;
-  readonly build: (page: NonNullable<TPage>, localizer: Localizer, address: PageAddress<string>) => PageHead;
+  readonly address: PageAddressFor<Content>;
 }
 
 // constants
-import { AI_INDEX_LINK, ME_LINKS, SITEMAP_LINK } from "@/domain/links";
+import { AI_INDEX_LINK, ME_LINKS, SITEMAP_URL } from "@/domain/links";
 import { AVATAR, BRANDED_TITLE, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, SITE_NAME, UNAVAILABLE_COPY } from "@/domain/site";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { FALLBACK_LANGUAGE } from "@/domain/language";
@@ -69,7 +56,7 @@ const ROOT_LINKS: ReadonlyArray<LinkTag> = [
   { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
   { rel: "icon", href: "/icon.svg", type: "image/svg+xml" },
   { rel: "apple-touch-icon", href: AVATAR.src },
-  SITEMAP_LINK,
+  { rel: "sitemap", href: SITEMAP_URL },
   ...ME_LINKS,
   AI_INDEX_LINK,
 ];
@@ -96,9 +83,9 @@ const unavailableHead = (canonical: string, { translate }: Localizer): PageHead 
   links: [canonicalLink(canonical)],
 });
 
-export const routeHead = <TPage>({ page, matches, address, build }: RouteHeadSpec<TPage>, localizer: Localizer): PageHead => {
+export const routeHead = <Content extends PageContent>({ page, matches, address }: RouteHeadSpec<Content>, localizer: Localizer): PageHead => {
   if (hasNotFoundMatch(matches)) return { meta: [], links: [] };
   if (!isIndexableMatchChain(matches) || page === null || page === undefined) return unavailableHead(address.canonical, localizer);
 
-  return build(page, localizer, address);
+  return pageHead(page, localizer, address);
 };

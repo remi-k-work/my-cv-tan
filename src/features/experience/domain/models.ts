@@ -9,7 +9,7 @@ import type { PageAddress } from "@/domain/page-addresses";
 export type Experience = typeof Experience.Type;
 export type ExperienceList = typeof ExperienceList.Type;
 
-export interface ExperiencePageReference extends PageAddress<string> {
+export interface ExperiencePageReference extends PageAddress {
   readonly title: string;
   readonly language: SiteLanguage;
 }

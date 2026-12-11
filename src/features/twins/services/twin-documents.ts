@@ -1,10 +1,9 @@
 // services, features, and other libraries
 import { Context, Effect, Layer, Option, pipe } from "effect";
-import { slugFromTwinUrl } from "@/domain/urls";
 import { Data } from "@/features/data/services/data";
 import { requireData } from "@/features/data/domain/required";
 import { experienceFromList } from "@/features/experience/domain/helpers";
-import { experiencePageAddress } from "@/domain/experience-address";
+import { experiencePageAddress, slugFromTwinUrl } from "@/domain/experience-address";
 import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "@/features/twins/domain/static-twins";
 import { buildExperienceTwin } from "@/features/twins/domain/experience-twin";
 import { twinDocument } from "@/features/twins/domain/twin-document";
@@ -31,7 +30,7 @@ const notFoundResponse = (contentLocation?: string) =>
   });
 
 // The one Twin lifecycle: Some publishes the document, None is a 404, RequiredDataError is a 503
-const serveTwin = (address: PageAddress<string>, document: Effect.Effect<Option.Option<Twin>, RequiredDataError>): Effect.Effect<Response> => {
+const serveTwin = (address: PageAddress, document: Effect.Effect<Option.Option<Twin>, RequiredDataError>): Effect.Effect<Response> => {
   const contentLocation = address.twinUrl;
 
   return document.pipe(
@@ -60,16 +59,17 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     const education = staticTwin(EDUCATION_PATH, Effect.map(sourceEducation, buildEducationTwin));
     const contact = staticTwin(CONTACT_PATH, Effect.succeed(buildContactTwin()));
 
-    // experienceFromList matches an exact slug, so the request address and the identity address agree
-    const experienceTwin = (slug: string) =>
-      Effect.map(sourceExperiences, (experiences) => Option.map(experienceFromList(experiences, slug), buildExperienceTwin));
-
     const experience = (request: Request): Effect.Effect<Response> =>
       pipe(
         slugFromTwinUrl(request.url),
         Option.match({
           onNone: () => Effect.succeed(notFoundResponse()),
-          onSome: (slug) => serveTwin(experiencePageAddress(slug), experienceTwin(slug)),
+          // experienceFromList matches an exact slug, so the request and identity addresses agree
+          onSome: (slug) =>
+            serveTwin(
+              experiencePageAddress(slug),
+              Effect.map(sourceExperiences, (experiences) => Option.map(experienceFromList(experiences, slug), buildExperienceTwin))
+            ),
         }),
         Effect.withSpan("TwinDocuments.experience")
       );

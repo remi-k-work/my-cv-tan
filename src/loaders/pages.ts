@@ -14,22 +14,11 @@ import { experienceFromList } from "@/features/experience/domain/helpers";
 // types
 import type { RpcClientError } from "effect/rpc";
 import type { PageReads } from "@/features/data/domain/models";
-import type { PageHighlights } from "@/features/data/domain/page-highlights";
-import type { PageContent } from "@/features/document-head/domain/models";
 
 // The deferred form of PageReads; RPC errors replace the server errors
 export type PageData<E = never> = {
   readonly [K in keyof PageReads]: Effect.Effect<Option.Option<PageReads[K]>, E>;
 };
-
-type WithHighlights<T> = T & { readonly randomPageHighlights: PageHighlights };
-
-// Every page loader returns one Page state keyed by Page type; the Page head consumes it directly
-export type PageState =
-  | WithHighlights<Extract<PageContent, { readonly type: "overview" }>>
-  | WithHighlights<Extract<PageContent, { readonly type: "education" }>>
-  | WithHighlights<Extract<PageContent, { readonly type: "contact" }>>
-  | Extract<PageContent, { readonly type: "experience" }>;
 
 export const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, slug: Option.Option<string>) {
   if (Option.isSome(slug)) {

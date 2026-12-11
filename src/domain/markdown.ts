@@ -1,6 +1,6 @@
 // services, features, and other libraries
 import { Array, Option, Predicate, String, flow, pipe } from "effect";
-import { encodeDestination, httpUrlOption } from "./urls";
+import { httpUrlOption } from "./urls";
 
 const TEXT_RULES: ReadonlyArray<readonly [RegExp, string]> = [
   [/\\/g, "\\\\"],
@@ -67,6 +67,9 @@ export const mdDocument = (blocks: ReadonlyArray<string>) => {
   const body = mdBody(blocks);
   return String.isEmpty(body) ? "" : `${body}\n`;
 };
+
+// Percent-encodes characters that would close or split a Markdown link destination
+const encodeDestination = (value: string) => pipe(value, String.replaceAll("(", "%28"), String.replaceAll(")", "%29"), String.replaceAll(/\s/g, "%20"));
 
 export const mdLink = (label: string, href: string) =>
   pipe(

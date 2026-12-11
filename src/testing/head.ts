@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 
 // types
-import type { PageHead } from "@/features/document-head/domain/route-head";
+import type { PageHead } from "@/features/document-head/domain/page-head";
 
 const StructuredDataDocument = Schema.Struct({
   "@context": Schema.String,
@@ -12,13 +12,13 @@ const decodeStructuredDataDocument = Schema.decodeUnknownSync(StructuredDataDocu
 
 export const headTitle = (head: PageHead) => head.meta.find((tag) => "title" in tag)?.title;
 
-export const metaContent = (head: PageHead, key: "property" | "name", value: string) => {
-  const tag = head.meta.find(
-    (candidate) =>
-      (key === "name" && "name" in candidate && candidate.name === value) || (key === "property" && "property" in candidate && candidate.property === value)
-  );
+export const metaContent = (head: PageHead, name: string) => {
+  const tag = head.meta.find((candidate) => ("name" in candidate && candidate.name === name) || ("property" in candidate && candidate.property === name));
   return tag !== undefined && "content" in tag ? tag.content : undefined;
 };
+
+export const canonicalHref = (head: PageHead) => head.links.find(({ rel }) => rel === "canonical")?.href;
+export const twinHref = (head: PageHead) => head.links.find(({ rel, type }) => rel === "alternate" && type === "text/markdown")?.href;
 
 export const graphOf = (head: PageHead) => {
   const document = head.meta.find((tag) => "script:ld+json" in tag)?.["script:ld+json"];

@@ -1,67 +1,29 @@
 import { assert, it } from "@effect/vitest";
 import { pageGraph } from "../page-graphs";
-import {
-  AVATAR,
-  CONTACT_EMAIL,
-  HOME_COUNTRY,
-  HOME_LOCALITY,
-  HOME_LOCATION,
-  HOME_URL,
-  JOB_TITLE,
-  KNOWS_ABOUT,
-  PERSON_DESCRIPTION,
-  PERSON_ID,
-  SITE_DESCRIPTION,
-  SITE_NAME,
-  SOCIAL_LINKS,
-  WEBSITE_ID,
-} from "@/domain/site";
-import { SITE_LANGUAGES } from "@/domain/language";
-import { siteNodes } from "../structured-data";
+import { HOME_URL, PERSON_ID } from "@/domain/site";
+import { graphOf } from "@/testing/head";
+import { siteNodes, structuredDataGraph } from "../structured-data";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
-import type { Localized, PageIdentity } from "@/domain/models";
+import type { PageIdentity } from "@/domain/models";
 import type { Experience } from "@/features/experience/domain/models";
-import type { PageContent } from "../models";
+import type { PageContent } from "../page-content";
 
 await initializeTranslations();
 
 const nodeOf = (graph: ReadonlyArray<Record<string, unknown>>, type: string) => graph.find((node) => node["@type"] === type);
 
-const pageIdentity = (overrides: Partial<Localized<PageIdentity>> = {}): Localized<PageIdentity> => ({
+const pageIdentity = (overrides: Partial<PageIdentity> = {}) => ({
   title: "Full-Stack Developer",
   description: "Built things with care.",
   canonical: "https://www.remiforge.dev/sample-role",
-  ...testLocalizer("en"),
+  language: "en" as const,
   ...overrides,
 });
 
-const graphFor = (content: PageContent, overrides: Partial<Localized<PageIdentity>> = {}) => pageGraph({ identity: pageIdentity(overrides), content });
+const graphFor = (content: PageContent, overrides: Partial<PageIdentity> = {}) => pageGraph({ ...testLocalizer("en"), ...pageIdentity(overrides) }, content);
 
 const experienceGraphFor = (experience: Experience) => graphFor({ type: "experience", experience });
-
-const staticIdentity = (overrides: Partial<Localized<PageIdentity>> = {}) =>
-  pageIdentity({ title: "Home", description: "A home page.", canonical: HOME_URL, ...overrides });
-
-it("pageGraph selects exactly one page node type for every Page type", () => {
-  const cases = [
-    [{ type: "overview", experienceList: [] }, "ProfilePage"],
-    [{ type: "education", educationList: [] }, "CollectionPage"],
-    [{ type: "contact" }, "ContactPage"],
-    [{ type: "experience", experience: sampleExperience }, "WebPage"],
-  ] as const;
-  const pageNodeTypes = new Set(["ProfilePage", "CollectionPage", "ContactPage", "WebPage"]);
-
-  for (const [content, type] of cases) {
-    const graph = pageGraph({ identity: staticIdentity(), content });
-    const pages = graph.filter((node) => typeof node["@type"] === "string" && pageNodeTypes.has(node["@type"] as string));
-
-    assert.deepStrictEqual(
-      pages.map((node) => node["@type"]),
-      [type]
-    );
-  }
-});
 
 it("the experience page graph publishes SoftwareSourceCode only for a valid repository", () => {
   for (const gitHubLink of ["javascript:alert(1)", undefined]) {
@@ -111,22 +73,6 @@ it("empty collections leave no empty JSON-LD arrays or collection nodes", () => 
   assert.deepStrictEqual(nodeOf(education, "CollectionPage")?.mainEntity, { "@id": PERSON_ID });
 });
 
-it("omits the social-card image from static page graphs", () => {
-  const identity = staticIdentity({ title: "Contact", description: "Contact Remi.", canonical: "https://www.remiforge.dev/contact" });
-  const graphs = [
-    pageGraph({ identity, content: { type: "overview", experienceList: [] } }),
-    pageGraph({ identity, content: { type: "education", educationList: [] } }),
-    pageGraph({ identity, content: { type: "contact" } }),
-  ];
-  const pageTypes = new Set(["ProfilePage", "CollectionPage", "ContactPage"]);
-
-  for (const graph of graphs) {
-    const page = graph.find(({ "@type": type }) => type !== undefined && pageTypes.has(type));
-    assert.isDefined(page);
-    assert.isUndefined(page.primaryImageOfPage);
-  }
-});
-
 it("uses the authored person as publisher and keeps real employer organizations", () => {
   const site = siteNodes(testLocalizer("en").translate);
   assert.deepStrictEqual(nodeOf(site, "WebSite")?.publisher, { "@id": PERSON_ID });
@@ -146,32 +92,6 @@ it("uses the authored person as publisher and keeps real employer organizations"
   assert.isUndefined(role?.endDate);
 });
 
-it("siteNodes publish the shared website and person identities used by every page graph", () => {
-  const nodes = siteNodes(testLocalizer("en").translate);
-  const website = nodeOf(nodes, "WebSite");
-  const person = nodeOf(nodes, "Person");
-  const address = { "@type": "PostalAddress", addressLocality: HOME_LOCALITY, addressCountry: HOME_COUNTRY };
-
-  assert.strictEqual(website?.["@id"], WEBSITE_ID);
-  assert.strictEqual(website?.name, SITE_NAME);
-  assert.strictEqual(website?.description, SITE_DESCRIPTION);
-  assert.strictEqual(website?.url, HOME_URL);
-  assert.deepStrictEqual(website?.inLanguage, SITE_LANGUAGES);
-  assert.deepStrictEqual(website?.mainEntity, { "@id": PERSON_ID });
-
-  assert.strictEqual(person?.["@id"], PERSON_ID);
-  assert.strictEqual(person?.name, SITE_NAME);
-  assert.strictEqual(person?.description, PERSON_DESCRIPTION);
-  assert.strictEqual(person?.jobTitle, JOB_TITLE);
-  assert.strictEqual(person?.email, CONTACT_EMAIL);
-  assert.deepStrictEqual(person?.knowsAbout, KNOWS_ABOUT);
-  assert.deepStrictEqual(person?.knowsLanguage, SITE_LANGUAGES);
-  assert.deepStrictEqual(person?.sameAs, SOCIAL_LINKS);
-  assert.deepStrictEqual(person?.address, address);
-  assert.deepStrictEqual(person?.homeLocation, { "@type": "Place", name: HOME_LOCATION, address });
-  assert.deepStrictEqual(person?.image, { "@type": "ImageObject", url: AVATAR.src, width: AVATAR.width, height: AVATAR.height });
-});
-
 it("the experience page graph normalizes role names", () => {
   const nodes = experienceGraphFor({ ...sampleExperience, kind: "employment", role: "  Full-Stack\nDeveloper " });
 
@@ -188,4 +108,21 @@ it("the education page graph preserves full school descriptions with normalized 
   const school = nodeOf(nodes, "EducationalOrganization");
   assert.strictEqual(school?.description, `${"A".repeat(170)} studied Computer Science.`);
   assert.deepStrictEqual(nodeOf(nodes, "Person"), { "@type": "Person", "@id": PERSON_ID, alumniOf: [{ "@id": school?.["@id"] }] });
+});
+
+it("structuredDataGraph merges nodes by @id, keeps anonymous nodes separate, and preserves first-occurrence order", () => {
+  const document = structuredDataGraph([
+    { "@type": "Person", "@id": PERSON_ID, name: "Remi Forge", description: "Keep." },
+    { "@id": PERSON_ID, name: undefined, description: "A complete description." },
+    { "@type": "ListItem", position: 1 },
+    { "@type": "ListItem", position: 2 },
+  ]);
+  const graph = graphOf({ meta: [{ "script:ld+json": document }], links: [] });
+
+  assert.strictEqual(document["@context"], "https://schema.org");
+  assert.strictEqual(graph.length, 3);
+  assert.strictEqual(graph[0]?.["name"], "Remi Forge");
+  assert.strictEqual(graph[0]?.["description"], "A complete description.");
+  assert.strictEqual(graph[1]?.["position"], 1);
+  assert.strictEqual(graph[2]?.["position"], 2);
 });

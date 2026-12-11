@@ -24,7 +24,7 @@ export const experiencePageReference = (experience: Experience, localizer: Local
 export const experienceDescription = (experience: Pick<Experience, "txt">) => excerpt(inlineText(experience.txt), META_DESCRIPTION_LENGTH);
 
 // The Experience family's four Page identity facts; the route-owned address supplies the canonical URL
-export const experiencePageIdentity = (address: PageAddress<string>, experience: Experience, localizer: Localizer): PageIdentity => ({
+export const experiencePageIdentity = (address: PageAddress, experience: Experience, localizer: Localizer): PageIdentity => ({
   canonical: address.canonical,
   title: experiencePageTitle(experience, localizer),
   description: experienceDescription(experience),

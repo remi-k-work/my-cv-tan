@@ -42,8 +42,6 @@ export const twinLink = (href: string): LinkTag => ({
   href,
 });
 
-export const SITEMAP_LINK = { rel: "sitemap", href: SITEMAP_URL } as const;
-
 // One declaration feeds HTML links, HTTP headers and Twin navigation
 export const AI_INDEX_LINK: LinkTag = { rel: "describedby", type: "text/plain", title: AI_INDEX.name, href: AI_INDEX.url };
 export const AI_INDEX_LINK_HEADER = joinLinkHeader([AI_INDEX_LINK]);

@@ -2,7 +2,7 @@ import { assert, it } from "@effect/vitest";
 import { buildSitemapXml } from "../sitemap";
 import { isCrawlablePath } from "../crawl-policy";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
-import { absoluteUrl, experiencePath } from "@/domain/urls";
+import { experiencePageAddress } from "@/domain/experience-address";
 
 it("sitemap follows the crawl policy without rejecting similarly named public slugs", () => {
   for (const disallowed of ["/api/", "/api/captcha", "/api/rpc/data"]) {
@@ -29,7 +29,7 @@ it("sitemap shares canonical path encoding and never leaks raw XML syntax", () =
 
   for (const { slug, raw } of cases) {
     const xml = buildSitemapXml([{ ...sampleExperience, slug }]);
-    const canonical = absoluteUrl(experiencePath(slug));
+    const { canonical } = experiencePageAddress(slug);
 
     const escaped = canonical.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
     assert.include(xml, `<loc>${escaped}</loc>`, slug);

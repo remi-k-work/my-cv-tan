@@ -1,7 +1,6 @@
 // types
 import type { GTFunctionType } from "gt-i18n/types";
 import type { SiteLanguage } from "./language";
-import type { PageAddress } from "./page-addresses";
 
 export type Translate = GTFunctionType;
 
@@ -10,8 +9,6 @@ export interface Localizer {
   readonly translate: Translate;
 }
 
-export type Localized<A> = A & Localizer;
-
 export interface ImageFacts {
   readonly src: string;
   readonly mime: "image/jpeg" | "image/webp";
@@ -19,10 +16,9 @@ export interface ImageFacts {
   readonly height: number;
 }
 
-export interface PageIdentity extends Pick<PageAddress<string>, "canonical"> {
+export interface PageIdentity {
+  readonly canonical: string;
   readonly title: string;
   readonly description: string;
   readonly language: SiteLanguage;
 }
-
-export type StaticPageType = "overview" | "education" | "contact";

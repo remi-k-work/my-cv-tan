@@ -5,7 +5,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMessages } from "gt-tanstack-start";
 import { loaderContact } from "@/loaders/pages";
 import { runRouteHead } from "@/features/document-head/run-head";
-import { pageHead } from "@/features/document-head/domain/page-head";
 import { staticPageAddress } from "@/domain/pages";
 
 // components
@@ -20,16 +19,7 @@ import { CONTACT_PATH, STATIC_PAGES } from "@/domain/pages";
 
 export const Route = createFileRoute("/contact")({
   loader: ({ abortController }) => loaderContact(abortController.signal),
-  head: ({ loaderData, matches }) => {
-    const address = staticPageAddress(CONTACT_PATH);
-
-    return runRouteHead({
-      page: loaderData,
-      matches,
-      address,
-      build: pageHead,
-    });
-  },
+  head: ({ loaderData, matches }) => runRouteHead({ page: loaderData, matches, address: staticPageAddress(CONTACT_PATH) }),
   component: ContactPage,
 });
 

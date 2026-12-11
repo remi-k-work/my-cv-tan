@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Option, Predicate, Result, pipe } from "effect";
+import { Array, Option, Result, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { experienceKeywords, experienceLinks, partitionExperiences } from "@/features/experience/domain/helpers";
 import { experiencePageReference } from "@/features/experience/domain/page-projection";
@@ -8,14 +8,14 @@ import { inlineText } from "@/domain/helpers";
 import { imageObject } from "./structured-data";
 
 // types
-import type { Localized, PageIdentity, Localizer, Translate } from "@/domain/models";
+import type { PageIdentity, Localizer, Translate } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
-import type { PageContent } from "./models";
+import type { PageContent } from "./page-content";
 import type { JsonLdNode, JsonLdNodes } from "./structured-data";
 
 type PageNodeType = "WebPage" | "ContactPage" | "CollectionPage" | "ProfilePage";
-type PageGraphIdentity = Localized<Pick<PageIdentity, "title" | "description" | "canonical">>;
+type PageGraphIdentity = PageIdentity & Localizer;
 
 interface PageNodeInput extends PageGraphIdentity {
   readonly nodeType: PageNodeType;
@@ -165,7 +165,7 @@ const contactGraph = (identity: PageGraphIdentity): JsonLdNodes => {
       contactType: "author",
       url: identity.canonical,
       email: CONTACT_EMAIL,
-      availableLanguage: [...SITE_LANGUAGES],
+      availableLanguage: SITE_LANGUAGES,
     },
   ];
 };
@@ -194,7 +194,7 @@ const experienceGraph = (identity: PageGraphIdentity, experience: Experience): J
         mainEntityOfPage: { "@id": canonical },
       }
     : {
-        "@type": Predicate.isUndefined(repository) ? "CreativeWork" : "SoftwareSourceCode",
+        "@type": repository === undefined ? "CreativeWork" : "SoftwareSourceCode",
         "@id": subjectId,
         name: inlineText(role),
         description,
@@ -225,7 +225,7 @@ const experienceGraph = (identity: PageGraphIdentity, experience: Experience): J
   ];
 };
 
-export const pageGraph = ({ identity, content }: { readonly identity: Localized<PageIdentity>; readonly content: PageContent }): JsonLdNodes => {
+export const pageGraph = (identity: PageGraphIdentity, content: PageContent): JsonLdNodes => {
   switch (content.type) {
     case "overview":
       return overviewGraph(identity, content.experienceList);

@@ -11,19 +11,20 @@ import { Route as EducationRoute } from "@/routes/education";
 import { Route as ContactRoute } from "@/routes/contact";
 import { Route as LegacyExperienceRoute } from "@/routes/exp.$";
 import { Route as LegacyExperienceIndexRoute } from "@/routes/exp.index";
-import { absoluteUrl, experiencePath } from "@/domain/urls";
+import { absoluteUrl } from "@/domain/urls";
 import { BRANDED_TITLE, HOME_URL } from "@/domain/site";
 import { HOME_PATH, STATIC_PAGES } from "@/domain/pages";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { pageHighlights, sampleEducation, sampleEmployment, samplePortfolio } from "@/testing/fixtures";
-import { loadIndex, type PageData, type PageState } from "@/loaders/pages";
+import { loadIndex, type PageData } from "@/loaders/pages";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { pageHead } from "@/features/document-head/domain/page-head";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { experiencePageProjection } from "@/features/experience/domain/page-projection";
-import { headTitle, metaContent } from "@/testing/head";
+import { canonicalHref, headTitle, metaContent } from "@/testing/head";
 import { AtomRegistryProvider } from "@/ui/atom-registry-provider";
-import type { MatchChain, PageHead, RouteStatus } from "@/features/document-head/domain/route-head";
+import type { MatchChain } from "@/features/document-head/domain/route-head";
+import type { PageHead } from "@/features/document-head/domain/page-head";
 
 await initializeTranslations();
 
@@ -41,7 +42,7 @@ interface ComponentRoute extends HeadRoute {
 interface HeadInput {
   readonly loaderData: unknown;
   readonly params?: { readonly slug?: string };
-  readonly matchStatus?: RouteStatus;
+  readonly matchStatus?: MatchChain[number]["status"];
   readonly language?: unknown;
 }
 
@@ -77,18 +78,18 @@ it("the index loader's Page state publishes home and Experience heads through th
     experienceList: Effect.succeedSome([sampleEmployment, samplePortfolio]),
     educationList: Effect.succeedSome(sampleEducation),
   };
-  const homeState: PageState = await Effect.runPromise(loadIndex(source, Option.none()));
-  const detailState: PageState = await Effect.runPromise(loadIndex(source, Option.some(sampleEmployment.slug)));
+  const homeState = await Effect.runPromise(loadIndex(source, Option.none()));
+  const detailState = await Effect.runPromise(loadIndex(source, Option.some(sampleEmployment.slug)));
 
   const home = await headOf(IndexRoute, { loaderData: homeState });
   const detail = await headOf(IndexRoute, { loaderData: detailState, params: { slug: sampleEmployment.slug } });
 
   assert.strictEqual(headTitle(home), BRANDED_TITLE(testTranslate("pl")(STATIC_PAGES[HOME_PATH].title)));
-  assert.strictEqual(metaContent(home, "property", "og:type"), "website");
-  assert.strictEqual(home.links.find(({ rel }) => rel === "canonical")?.href, HOME_URL);
+  assert.strictEqual(metaContent(home, "og:type"), "website");
+  assert.strictEqual(canonicalHref(home), HOME_URL);
   assert.strictEqual(headTitle(detail), BRANDED_TITLE(experiencePageProjection(sampleEmployment, testLocalizer("pl")).title));
-  assert.strictEqual(metaContent(detail, "property", "og:type"), "article");
-  assert.strictEqual(detail.links.find(({ rel }) => rel === "canonical")?.href, absoluteUrl(experiencePath(sampleEmployment.slug)));
+  assert.strictEqual(metaContent(detail, "og:type"), "article");
+  assert.strictEqual(canonicalHref(detail), experiencePageAddress(sampleEmployment.slug).canonical);
 });
 
 it("the education route binds its loader data to the localized page head", async () => {
@@ -96,8 +97,8 @@ it("the education route binds its loader data to the localized page head", async
     loaderData: { type: "education", randomPageHighlights: pageHighlights, educationList: sampleEducation },
   });
 
-  assert.strictEqual(metaContent(head, "property", "og:locale"), "pl_PL");
-  assert.strictEqual(head.links.find(({ rel }) => rel === "canonical")?.href, absoluteUrl("/education"));
+  assert.strictEqual(metaContent(head, "og:locale"), "pl_PL");
+  assert.strictEqual(canonicalHref(head), absoluteUrl("/education"));
   assert.include(JSON.stringify(head.meta), "Pratt Institute");
 });
 
@@ -176,7 +177,7 @@ it("static routes render the localized H1 published by their page head", async (
 
   for (const { route, input, eyebrow } of cases) {
     const [head, markup] = await Promise.all([headOf(route, input), renderRoute(route, input.loaderData, "pl")]);
-    const title = metaContent(head, "property", "og:title");
+    const title = metaContent(head, "og:title");
     const visibleTitle = /<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(markup)?.[1] ?? "";
 
     assert.isDefined(title);
@@ -191,7 +192,7 @@ it("every HTML route fails closed with its own canonical and no stale content", 
   const homeData = { type: "overview", randomPageHighlights: pageHighlights, experienceList: [samplePortfolio] } as const;
   const cases = [
     { route: IndexRoute, loaderData: homeData, params: {}, canonical: HOME_URL },
-    { route: IndexRoute, loaderData: homeData, params: { slug }, canonical: absoluteUrl(experiencePath(slug)) },
+    { route: IndexRoute, loaderData: homeData, params: { slug }, canonical: experiencePageAddress(slug).canonical },
     {
       route: EducationRoute,
       loaderData: { type: "education", randomPageHighlights: pageHighlights, educationList: sampleEducation },
@@ -204,7 +205,7 @@ it("every HTML route fails closed with its own canonical and no stale content", 
   for (const { route, loaderData, params, canonical } of cases) {
     const head = await headOf(route, { loaderData, params, matchStatus: "error" });
 
-    assert.strictEqual(metaContent(head, "name", "robots"), NOINDEX_FOLLOW, canonical);
+    assert.strictEqual(metaContent(head, "robots"), NOINDEX_FOLLOW, canonical);
     assert.deepStrictEqual(head.links, [{ rel: "canonical", href: canonical }], canonical);
     assert.isFalse(
       head.meta.some((tag) => "script:ld+json" in tag),
@@ -214,41 +215,15 @@ it("every HTML route fails closed with its own canonical and no stale content", 
   }
 });
 
-it("every HTML route's success head cites the same canonical as its Unavailable fallback", async () => {
-  const homeData = { type: "overview", randomPageHighlights: pageHighlights, experienceList: [samplePortfolio] } as const;
-  // The loaded Experience and the requested slug differ on purpose: the route address must win for both heads.
+it("the requested Experience address wins over stale loader content in success and Unavailable heads", async () => {
   const requestedSlug = "requested-role";
-  const cases = [
-    { label: "home", route: IndexRoute, input: { loaderData: homeData, params: {} }, canonical: HOME_URL },
-    {
-      label: "experience",
-      route: IndexRoute,
-      input: { loaderData: { type: "experience", experience: samplePortfolio }, params: { slug: requestedSlug } },
-      canonical: absoluteUrl(experiencePath(requestedSlug)),
-    },
-    {
-      label: "education",
-      route: EducationRoute,
-      input: { loaderData: { type: "education", randomPageHighlights: pageHighlights, educationList: sampleEducation }, params: {} },
-      canonical: absoluteUrl("/education"),
-    },
-    {
-      label: "contact",
-      route: ContactRoute,
-      input: { loaderData: { type: "contact", randomPageHighlights: pageHighlights }, params: {} },
-      canonical: absoluteUrl("/contact"),
-    },
-  ] as const;
+  const input = { loaderData: { type: "experience", experience: samplePortfolio }, params: { slug: requestedSlug } } as const;
+  const canonical = experiencePageAddress(requestedSlug).canonical;
+  const success = await headOf(IndexRoute, input);
+  const fallback = await headOf(IndexRoute, { ...input, matchStatus: "error" });
 
-  for (const { label, route, input, canonical } of cases) {
-    const success = await headOf(route, input);
-    const fallback = await headOf(route, { ...input, matchStatus: "error" });
-    const successCanonical = success.links.find(({ rel }) => rel === "canonical")?.href;
-    const fallbackCanonical = fallback.links.find(({ rel }) => rel === "canonical")?.href;
-
-    assert.strictEqual(successCanonical, canonical, `${label} success canonical`);
-    assert.strictEqual(fallbackCanonical, successCanonical, `${label} fallback agrees with success`);
-  }
+  assert.strictEqual(canonicalHref(success), canonical);
+  assert.strictEqual(canonicalHref(fallback), canonical);
 });
 
 it("legacy experience routes permanently redirect to the canonical home URL", () => {

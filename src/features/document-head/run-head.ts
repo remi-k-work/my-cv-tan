@@ -10,18 +10,20 @@ import { DocumentHead } from "./services/document-head";
 
 // types
 import type { AnyRouteMatch } from "@tanstack/react-router";
-import type { MatchChain, PageHead, RouteHeadSpec } from "./domain/route-head";
+import type { MatchChain, RouteHeadSpec } from "./domain/route-head";
+import type { PageContent } from "./domain/page-content";
+import type { PageHead } from "./domain/page-head";
 
-type SelectDocumentHead = (head: DocumentHead["Service"]) => Effect.Effect<PageHead>;
 type TanStackHead = { readonly meta?: AnyRouteMatch["meta"]; readonly links?: AnyRouteMatch["links"] };
+type HeadEffect = Effect.Effect<PageHead, never, DocumentHead>;
 
 // TanStack Start's head() type still exposes rendered meta props, although Router renders native script:ld+json entries
-const asTanStackHead = (head: PageHead) => head as unknown as TanStackHead;
-const selectHead = (select: SelectDocumentHead) => Effect.flatMap(DocumentHead, select).pipe(Effect.map(asTanStackHead));
+const asTanStackHead = Effect.map((head: PageHead) => head as unknown as TanStackHead);
 
 const runHead = createIsomorphicFn()
-  .server((select: SelectDocumentHead): Promise<TanStackHead> => RuntimeServer.runPromise(selectHead(select)))
-  .client((select: SelectDocumentHead): Promise<TanStackHead> => RuntimeClient.runPromise(selectHead(select)));
+  .server((effect: HeadEffect): Promise<TanStackHead> => RuntimeServer.runPromise(effect.pipe(asTanStackHead)))
+  .client((effect: HeadEffect): Promise<TanStackHead> => RuntimeClient.runPromise(effect.pipe(asTanStackHead)));
 
-export const runRootHead = (matches: MatchChain): Promise<TanStackHead> => runHead((head) => head.root(matches));
-export const runRouteHead = <TPage>(spec: RouteHeadSpec<TPage>): Promise<TanStackHead> => runHead((head) => head.page(spec));
+export const runRootHead = (matches: MatchChain): Promise<TanStackHead> => runHead(Effect.flatMap(DocumentHead, (head) => head.root(matches)));
+export const runRouteHead = <Content extends PageContent>(spec: RouteHeadSpec<Content>): Promise<TanStackHead> =>
+  runHead(Effect.flatMap(DocumentHead, (head) => head.page(spec)));
