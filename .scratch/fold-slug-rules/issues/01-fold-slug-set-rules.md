@@ -14,8 +14,10 @@
 - [x] `src/features/data/domain/__tests__/assets.test.ts` keeps its five existing cases and adds a duplicate-on-the-English-side case and an extra-slug-only-in-Polish case, both asserted through `localizedExperienceAsset`.
 - [x] `src/features/data/services/__tests__/data.test.ts` no longer imports `haveSameExperienceSlugs`; it asserts both shipped bundles publish with the same unique slug identities using a test-local `Set` and sorted-array comparison.
 - [x] No new module, adapter, service, Layer, registry, branded type, keyed map, ADR, or glossary term.
-- [ ] `npm run type-check`, `npm test -- --run`, `npm run lint`, `npm run build`, `npm run gt:validate`, `npm run gt:check`, and `git diff --check` pass.
+- [x] `npm run type-check`, `npm test -- --run`, `npm run lint`, `npm run build`, `npm run gt:validate`, `npm run gt:check`, and `git diff --check` pass.
 
 ## Comments
 
 - Design settled by grilling on 2026-12-11: publication policy is a Data invariant; scope is only the two slug-set rules; interface and failure matrix are frozen; tests move to the asset seam; `data.test.ts` gets an independent oracle.
+- Verification on 2026-12-11: `type-check` clean; `test -- --run` 43 files / 162 tests passed; `lint` clean; `build` succeeded (client + server); `gt:validate` 103 entries; `gt:check` left `src/_gt` unchanged; `git diff --check` clean.
+- Code review on 2026-12-11 (fixed point `811a7f9`): Standards axis clean; Spec axis faithful to the frozen contract, with this checklist as the only gap.
