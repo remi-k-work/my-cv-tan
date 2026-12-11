@@ -30,7 +30,7 @@ const cases: ReadonlyArray<{
     robots: NOINDEX_FOLLOW,
   },
   {
-    document: { kind: "twin", outcome: "unavailable", body: "unavailable" },
+    document: { kind: "twin", outcome: "unavailable", body: "unavailable", contentLocation: "https://www.remiforge.dev/missing.md" },
     status: 503,
     type: "text/markdown; charset=utf-8",
     cache: "no-store",

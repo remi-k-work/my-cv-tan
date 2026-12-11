@@ -5,27 +5,40 @@ import { canonicalLink, joinLinkHeader } from "@/domain/links";
 // types
 import type { RequiredDataError } from "@/domain/errors";
 
-// A successful Twin must name both the page it describes and its own published location.
-export type MachineDocument =
-  | {
-      readonly kind: "twin";
-      readonly outcome: "ok";
-      readonly body: string;
-      readonly canonical: string;
-      readonly contentLocation: string;
-    }
-  | {
-      readonly kind: "twin";
-      readonly outcome: "unavailable" | "notFound";
-      readonly body: string;
-      readonly contentLocation?: string;
-    }
-  | {
-      readonly kind: "aiIndex" | "robots" | "sitemap";
-      readonly outcome: "ok" | "unavailable";
-      readonly body: string;
-      readonly contentLocation: string;
-    };
+// A served Twin names the page it describes (its canonical) and its own published location;
+// every other served document is a Discovery document that only has a location
+interface ServedTwin {
+  readonly kind: "twin";
+  readonly outcome: "ok";
+  readonly body: string;
+  readonly canonical: string;
+  readonly contentLocation: string;
+}
+
+interface ServedDiscoveryDocument {
+  readonly kind: "aiIndex" | "robots" | "sitemap";
+  readonly outcome: "ok";
+  readonly body: string;
+  readonly contentLocation: string;
+}
+
+// A Twin can 404 (an unknown slug); Discovery documents and Twins share the 503 Unavailable fallback
+export interface UnavailableDocument {
+  readonly kind: "twin" | "aiIndex" | "sitemap";
+  readonly outcome: "unavailable";
+  readonly body: string;
+  readonly contentLocation: string;
+}
+
+interface NotFoundDocument {
+  readonly kind: "twin";
+  readonly outcome: "notFound";
+  readonly body: string;
+  readonly contentLocation?: string;
+}
+
+// The one Machine document vocabulary: a kind carries only the outcomes it can actually produce
+export type MachineDocument = ServedTwin | ServedDiscoveryDocument | UnavailableDocument | NotFoundDocument;
 
 // constants
 import { INDEXABLE_ROBOTS } from "@/domain/indexing";
@@ -35,25 +48,30 @@ import { BASE_HEADERS, CACHEABLE_HEADERS, NOINDEX_HEADERS, UNAVAILABLE_HEADERS }
 
 const NOT_FOUND_HEADERS = { "Cache-Control": "no-store", ...NOINDEX_HEADERS } as const;
 
-const CONTENT_TYPES = {
+const CONTENT_TYPES: Readonly<Record<MachineDocument["kind"], string>> = {
   twin: `${MARKDOWN_MEDIA_TYPE}; charset=utf-8`,
   aiIndex: `${MARKDOWN_MEDIA_TYPE}; charset=utf-8`,
   robots: "text/plain; charset=utf-8",
   sitemap: "application/xml; charset=utf-8",
-} as const;
+};
 const STATUSES = { ok: 200, notFound: 404, unavailable: 503 } as const;
 
-// Discovery documents advertise the AI index; the index never advertises itself
+// Discovery documents advertise the AI index; the index never advertises itself. A served Twin
+// names its own canonical page first.
 const machineDocumentLinks = (document: MachineDocument): Readonly<Record<string, string>> => {
   if (document.kind === "aiIndex") return {};
-  if (document.kind !== "twin") return { Link: AI_INDEX_LINK_HEADER };
-  return document.outcome === "ok" ? { Link: joinLinkHeader([canonicalLink(document.canonical), AI_INDEX_LINK]) } : { Link: AI_INDEX_LINK_HEADER };
+
+  const link =
+    document.kind === "twin" && document.outcome === "ok" ? joinLinkHeader([canonicalLink(document.canonical), AI_INDEX_LINK]) : AI_INDEX_LINK_HEADER;
+
+  return { Link: link };
 };
 
-// Only successful Twins are indexable; every fallback is no-store and noindex
+// Only a served Twin is indexable; every fallback is no-store and noindex
 const machineDocumentOutcomeHeaders = ({ kind, outcome }: MachineDocument): Readonly<Record<string, string>> => {
   if (outcome === "unavailable") return UNAVAILABLE_HEADERS;
   if (outcome === "notFound") return NOT_FOUND_HEADERS;
+
   return kind === "twin" ? { "X-Robots-Tag": INDEXABLE_ROBOTS, ...CACHEABLE_HEADERS } : { ...CACHEABLE_HEADERS, ...NOINDEX_HEADERS };
 };
 
@@ -73,7 +91,7 @@ export const machineDocumentResponse = (document: MachineDocument) =>
 
 // Response construction stays lazy so concurrent requests never share a Response body
 export const recoverUnavailableDocument =
-  (fallback: MachineDocument & { readonly outcome: "unavailable"; readonly contentLocation: string }) =>
+  (fallback: UnavailableDocument) =>
   <R>(document: Effect.Effect<Response, RequiredDataError, R>): Effect.Effect<Response, never, R> =>
     document.pipe(
       Effect.catchTag("RequiredDataError", (error) =>
