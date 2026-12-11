@@ -45,11 +45,7 @@ export function ScreenShots({ experience: { role, company, imageName, liveLink, 
           src={experienceImagePath(imageName, suffix)}
           width={SCREENSHOT_WIDTH}
           height={SCREENSHOT_HEIGHT}
-          // The empty alt on the later frames already keeps them out of the accessibility tree; no aria-hidden needed
-          alt={index === 0 ? `${role}, ${company}` : ""}
-          // Only the detail page's first frame is eager (see priorityFirstFrame); everything else defers
-          // to the browser's lazy scheduling — later frames are invisible for seconds, and off-viewport
-          // slides wait until the carousel brings them near the view
+          alt={`${role}, ${company}`}
           loading={index === 0 && priorityFirstFrame ? "eager" : "lazy"}
           decoding="async"
         />
