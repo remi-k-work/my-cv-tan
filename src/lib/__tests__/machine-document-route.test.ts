@@ -60,6 +60,24 @@ it("cacheable documents emit strong ETags and answer conditional requests withou
   assert.strictEqual(changed.headers.get("ETag"), etag);
 });
 
+it("a precomputed document ETag drives conditional requests without rehashing", async () => {
+  const etag = '"precomputed"';
+  const handlers = machineDocumentHandlers(() =>
+    Effect.sync(() => new Response("document", { headers: { "Cache-Control": "public, max-age=3600", ETag: etag } }))
+  );
+
+  const initial = await handlers.GET({ request: new Request("https://www.remiforge.dev/robots.txt") });
+  assert.strictEqual(initial.headers.get("ETag"), etag);
+  assert.strictEqual(await initial.text(), "document");
+
+  const revalidated = await handlers.GET({
+    request: new Request("https://www.remiforge.dev/robots.txt", { headers: { "If-None-Match": etag } }),
+  });
+  assert.strictEqual(revalidated.status, 304);
+  assert.strictEqual(revalidated.headers.get("ETag"), etag);
+  assert.strictEqual(await revalidated.text(), "");
+});
+
 it("a document removes middleware cookie state inside the Effect runtime", async () => {
   const response = await cookieStateAfter();
 

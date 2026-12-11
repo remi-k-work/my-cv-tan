@@ -10,7 +10,10 @@ import { DocumentHead } from "@/features/document-head/services/document-head";
 const LoggerLayer = Logger.layer([Logger.consolePretty()]);
 
 // Decode localized assets once for loaders and both Machine-document families
-const DocumentsLayer = Layer.mergeAll(TwinDocuments.layer, DiscoveryDocuments.layer).pipe(Layer.provideMerge(Data.layer));
-const MainLayer = Layer.mergeAll(LoggerLayer, Digest.layerWebCrypto, DocumentsLayer, HtmlUnavailableFallback.layer, DocumentHead.layer);
+const DocumentsLayer = Layer.mergeAll(TwinDocuments.layer, DiscoveryDocuments.layer).pipe(
+  Layer.provideMerge(Data.layer),
+  Layer.provideMerge(Digest.layerWebCrypto)
+);
+const MainLayer = Layer.mergeAll(LoggerLayer, DocumentsLayer, HtmlUnavailableFallback.layer, DocumentHead.layer);
 
 export const RuntimeServer = ManagedRuntime.make(MainLayer);

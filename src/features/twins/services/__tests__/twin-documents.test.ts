@@ -1,11 +1,13 @@
 import { assert, it } from "@effect/vitest";
 import { Effect, Layer, Option } from "effect";
+import { Digest } from "effect/crypto";
 import { Data } from "@/features/data/services/data";
 import { sampleEducation, sampleEmployment } from "@/testing/fixtures";
 import { unavailableData } from "@/testing/data";
 import { TwinDocuments } from "../twin-documents";
 
-const testLayer = TwinDocuments.layer.pipe(Layer.provide(Layer.succeed(Data, unavailableData)));
+const testLayer = TwinDocuments.layer.pipe(Layer.provide(Layer.merge(Layer.succeed(Data, unavailableData), Digest.layerWebCrypto)));
+const availableLayer = (data: Data["Service"]) => TwinDocuments.layer.pipe(Layer.provide(Layer.merge(Layer.succeed(Data, data), Digest.layerWebCrypto)));
 
 it.effect("static and experience Twins recover required-data failures as 503 responses", () =>
   Effect.gen(function* () {
@@ -41,13 +43,19 @@ it.effect("static and experience Twins read each English dataset once and reuse 
     const twins = yield* TwinDocuments;
     const reads = [twins.home, twins.home, twins.education, twins.education, twins.experience(request), twins.experience(request)];
 
+    const etags: Array<string | null> = [];
     for (const read of reads) {
       const response = yield* read;
       assert.strictEqual(response.status, 200);
+      assert.match(response.headers.get("ETag") ?? "", /^"[a-f0-9]{64}"$/);
+      etags.push(response.headers.get("ETag"));
       yield* Effect.promise(() => response.text());
     }
 
+    assert.strictEqual(etags[0], etags[1], "a cached Twin body carries one strong ETag");
+    assert.strictEqual(etags[2], etags[3], "a cached education body carries one strong ETag");
+    assert.strictEqual(etags[4], etags[5], "a cached Experience body carries one strong ETag");
     assert.strictEqual(experienceReads, 1, "the shared experience read runs once");
     assert.strictEqual(educationReads, 1, "the shared education read runs once");
-  }).pipe(Effect.provide(TwinDocuments.layer.pipe(Layer.provide(Layer.succeed(Data, availableData)))));
+  }).pipe(Effect.provide(availableLayer(availableData)));
 });

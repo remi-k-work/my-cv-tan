@@ -35,7 +35,7 @@ guarantee to this consumer-side derivation, replacing `Data`'s earlier
 ## Consequences
 
 - Machine bytes are identical for every visitor and safe to cache publicly.
-- Each family service builds a successful document body once per runtime and reuses it; a failed build stays retryable.
+- Each family service builds a successful document body and its strong ETag once per runtime and reuses both; a failed build stays retryable.
 - A Polish HTML page and its English twin share one canonical HTML URL and one page
   identity; only the prose language differs.
 - Successful Twins remain indexable for direct machine retrieval; their HTTP

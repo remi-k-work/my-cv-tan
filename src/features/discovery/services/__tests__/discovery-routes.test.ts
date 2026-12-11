@@ -7,22 +7,28 @@ import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
 import { CONTENT_SIGNAL } from "@/features/discovery/domain/crawl-policy";
 import { HOME_URL } from "@/domain/site";
 
-const robotsTxtHandler = machineDocumentRouteHandler(RobotsTxtRoute);
-const sitemapXmlHandler = machineDocumentRouteHandler(SitemapXmlRoute);
 const llmsTxtHandler = machineDocumentRouteHandler(LlmsTxtRoute);
 
-it("discovery routes bind their public addresses to the intended documents", async () => {
-  const routes = [
-    {
-      handler: robotsTxtHandler,
-      url: ROBOTS_URL,
-      markers: ["User-agent: *\nAllow: /\nDisallow: /api/\n", `Content-Signal: ${CONTENT_SIGNAL}`, `# AI index: ${AI_INDEX.url}`, `Sitemap: ${SITEMAP_URL}`],
-    },
-    { handler: sitemapXmlHandler, url: SITEMAP_URL, markers: ["<urlset", `<loc>${HOME_URL}</loc>`] },
-    { handler: llmsTxtHandler, url: AI_INDEX.url, markers: ["# Remi Forge", "index.md", "education.md", "contact.md"] },
-  ] as const;
+const DISCOVERY_ROUTES = [
+  {
+    handler: machineDocumentRouteHandler(RobotsTxtRoute),
+    url: ROBOTS_URL,
+    markers: ["User-agent: *\nAllow: /\nDisallow: /api/\n", `Content-Signal: ${CONTENT_SIGNAL}`, `# AI index: ${AI_INDEX.url}`, `Sitemap: ${SITEMAP_URL}`],
+  },
+  {
+    handler: machineDocumentRouteHandler(SitemapXmlRoute),
+    url: SITEMAP_URL,
+    markers: ["<urlset", `<loc>${HOME_URL}</loc>`],
+  },
+  {
+    handler: llmsTxtHandler,
+    url: AI_INDEX.url,
+    markers: ["# Remi Forge", "index.md", "education.md", "contact.md"],
+  },
+] as const;
 
-  for (const { handler, url, markers } of routes) {
+it("discovery routes bind their public addresses to the intended documents", async () => {
+  for (const { handler, url, markers } of DISCOVERY_ROUTES) {
     const response = await handler({ request: new Request(url) });
     const body = await response.text();
 
@@ -31,6 +37,21 @@ it("discovery routes bind their public addresses to the intended documents", asy
     assert.strictEqual(response.headers.get("Content-Language"), "en", url);
     assert.isNull(response.headers.get("Vary"), url);
     for (const marker of markers) assert.include(body, marker, url);
+  }
+});
+
+it("every Discovery document answers a revalidation with 304 and the same strong ETag", async () => {
+  for (const { handler, url } of DISCOVERY_ROUTES) {
+    const initial = await handler({ request: new Request(url) });
+    const etag = initial.headers.get("ETag");
+
+    if (etag === null) throw new Error(`${url} must publish an ETag`);
+    assert.match(etag, /^"[a-f0-9]{64}"$/, url);
+
+    const revalidated = await handler({ request: new Request(url, { headers: { "If-None-Match": etag } }) });
+    assert.strictEqual(revalidated.status, 304, url);
+    assert.strictEqual(revalidated.headers.get("ETag"), etag, url);
+    assert.strictEqual(await revalidated.text(), "", url);
   }
 });
 
