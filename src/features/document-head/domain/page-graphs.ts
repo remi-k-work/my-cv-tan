@@ -5,7 +5,7 @@ import { experienceKeywords, experienceLinks, partitionExperiences } from "@/fea
 import { experiencePageReference } from "@/features/experience/domain/page-projection";
 import { experienceImageAlt, experienceScreenshot } from "@/features/experience/domain/images";
 import { inlineText } from "@/domain/helpers";
-import { completeStructuredDataGraph, imageObject } from "./structured-data";
+import { completeStructuredDataGraph, imageObject, PERSON_ID, WEBSITE_ID } from "./structured-data";
 
 // types
 import type { PageIdentity, Localizer, Translate } from "@/domain/models";
@@ -27,9 +27,13 @@ interface PageNodeInput extends PageGraphIdentity {
 }
 
 // constants
-import { CONTACT_EMAIL, EXPERIENCE_LIST_ID, HOME_URL, PERSON_ID, PORTFOLIO_LIST_ID, WEBSITE_ID } from "@/domain/site";
+import { CONTACT_EMAIL, HOME_URL } from "@/domain/site";
 import { SITE_LANGUAGES } from "@/domain/language";
 import { HOME_PATH, STATIC_PAGES } from "@/domain/pages";
+
+// The two overview collection fragments, owned beside the collections that name them
+const EXPERIENCE_LIST_ID = `${HOME_URL}#experience-list`;
+const PORTFOLIO_LIST_ID = `${HOME_URL}#portfolio-list`;
 
 const breadcrumb = (translate: Translate, url: string, name: string): JsonLdNode => ({
   "@type": "BreadcrumbList",

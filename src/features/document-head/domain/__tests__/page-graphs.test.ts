@@ -1,8 +1,8 @@
 import { assert, it } from "@effect/vitest";
 import { pageGraph } from "../page-graphs";
-import { HOME_URL, PERSON_DESCRIPTION, PERSON_ID, WEBSITE_ID } from "@/domain/site";
+import { HOME_URL, PERSON_DESCRIPTION } from "@/domain/site";
 import { graphOf } from "@/testing/head";
-import { structuredDataGraph } from "../structured-data";
+import { PERSON_ID, structuredDataGraph, WEBSITE_ID } from "../structured-data";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 import type { PageIdentity } from "@/domain/models";

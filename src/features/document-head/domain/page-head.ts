@@ -35,7 +35,11 @@ interface SocialImage extends ImageFacts {
 import { INDEXABLE_ROBOTS } from "@/domain/indexing";
 import type { RobotsDirective } from "@/domain/indexing";
 import { SITE_LANGUAGES } from "@/domain/language";
-import { BRANDED_TITLE, GLOBAL_SOCIAL_IMAGE, SITE_NAME } from "@/domain/site";
+import { BRANDED_TITLE, SITE_NAME, SOCIAL_IMAGE_SIZE } from "@/domain/site";
+import { absoluteUrl } from "@/domain/urls";
+
+// The default Social card image every Static page publishes; an Experience publishes its own screenshot card
+export const GLOBAL_SOCIAL_IMAGE = { src: absoluteUrl("/opengraph-image.jpg"), mime: "image/jpeg", ...SOCIAL_IMAGE_SIZE } as const;
 
 // The three identity tags every head publishes; only the robots directive differs between the root, fallback and indexable heads
 export const identityMeta = (title: string, description: string, robots: RobotsDirective): ReadonlyArray<MetaTag> => [

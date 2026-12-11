@@ -35,12 +35,14 @@ import {
   JOB_TITLE,
   KNOWS_ABOUT,
   PERSON_DESCRIPTION,
-  PERSON_ID,
   SITE_DESCRIPTION,
   SITE_NAME,
   SOCIAL_LINKS,
-  WEBSITE_ID,
 } from "@/domain/site";
+
+// The two site-wide entity fragments every complete Structured-data graph merges into
+export const WEBSITE_ID = `${HOME_URL}#website`;
+export const PERSON_ID = `${HOME_URL}#person`;
 
 const emptyMergeState: MergeState = { order: [], nodes: HashMap.empty<NodeKey, JsonLdNode>() };
 
