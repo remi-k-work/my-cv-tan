@@ -31,31 +31,34 @@ it("rootHead publishes localized conservative metadata and replaces its identity
 });
 
 it("routeHead fails closed on unresolved/error chains and delegates 404s to root", () => {
-  const failingChains: ReadonlyArray<RouteHeadSpec & { readonly language: "en" | "pl" }> = [
-    { page: undefined, matches: [], address: addressOf("/contact"), language: "en" },
+  const contactAddress = addressOf("/contact");
+  // A distinct canonical proves the known-page fallback reads the pair, not the route or match chain
+  const pairedAddress = { ...contactAddress, canonical: "https://www.remiforge.dev/paired-contact" };
+  const failingChains: ReadonlyArray<{ readonly spec: RouteHeadSpec; readonly language: "en" | "pl"; readonly canonical: string }> = [
+    { spec: { page: undefined, matches: [], address: contactAddress }, language: "en", canonical: contactAddress.canonical },
     {
-      page: null,
-      matches: [{ loaderData: { language: "pl" }, status: "success" }],
-      address: addressOf("/contact"),
+      spec: { page: null, matches: [{ loaderData: { language: "pl" }, status: "success" }], address: contactAddress },
       language: "pl",
+      canonical: contactAddress.canonical,
     },
     {
-      page: { type: "contact", address: addressOf("/contact") },
-      matches: [{ loaderData: { language: "pl" }, status: "success" }, { status: "pending" }],
+      spec: {
+        page: { type: "contact", address: pairedAddress },
+        matches: [{ loaderData: { language: "pl" }, status: "success" }, { status: "pending" }],
+      },
       language: "pl",
+      canonical: pairedAddress.canonical,
     },
   ];
 
-  for (const spec of failingChains) {
-    const { matches, language } = spec;
+  for (const { spec, language, canonical } of failingChains) {
     const head = routeHead(spec, testLocalizer(language));
     const translate = testTranslate(language);
-    const canonical = spec.page === null || spec.page === undefined ? spec.address.canonical : spec.page.address.canonical;
 
     assert.strictEqual(headTitle(head), BRANDED_TITLE(translate(UNAVAILABLE_COPY.title)));
     assert.strictEqual(metaContent(head, "description"), translate(UNAVAILABLE_COPY.description));
     assert.strictEqual(metaContent(head, "robots"), NOINDEX_FOLLOW);
-    assert.strictEqual(headRobots(matches), metaContent(head, "robots"));
+    assert.strictEqual(headRobots(spec.matches), metaContent(head, "robots"));
     assert.deepStrictEqual(head.links, [{ rel: "canonical", href: canonical }]);
     assert.isFalse(head.meta.some((tag) => "script:ld+json" in tag));
   }
