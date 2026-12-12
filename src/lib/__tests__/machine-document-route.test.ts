@@ -3,6 +3,10 @@ import { assert, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { machineDocumentHandlers } from "../http/machine-document-route.server";
 
+const ETAG = `"${"a".repeat(64)}"`;
+const cacheableDocument = () =>
+  Effect.sync(() => new Response("document", { status: 200, headers: { "Cache-Control": "public, max-age=3600", "Content-Language": "en", ETag: ETAG } }));
+
 const cookieStateAfter = async (
   document: Parameters<typeof machineDocumentHandlers>[0] = () => Effect.sync(() => new Response("document")),
   signal?: AbortSignal
@@ -25,9 +29,7 @@ const cookieStateAfter = async (
 };
 
 it("HEAD preserves GET metadata without transferring the body", async () => {
-  const handlers = machineDocumentHandlers(() =>
-    Effect.sync(() => new Response("document", { status: 200, headers: { "Cache-Control": "public, max-age=3600", "Content-Language": "en" } }))
-  );
+  const handlers = machineDocumentHandlers(cacheableDocument);
   const getResponse = await handlers.GET({ request: new Request("https://www.remiforge.dev/robots.txt") });
   const headResponse = await handlers.HEAD({ request: new Request("https://www.remiforge.dev/robots.txt", { method: "HEAD" }) });
 
@@ -37,10 +39,8 @@ it("HEAD preserves GET metadata without transferring the body", async () => {
   assert.strictEqual(await getResponse.text(), "document");
 });
 
-it("cacheable documents emit strong ETags and answer conditional requests without a body", async () => {
-  const handlers = machineDocumentHandlers(() =>
-    Effect.sync(() => new Response("document", { headers: { "Cache-Control": "public, max-age=3600", "Content-Language": "en" } }))
-  );
+it("cached strong ETags answer conditional requests without a body", async () => {
+  const handlers = machineDocumentHandlers(cacheableDocument);
   const initial = await handlers.GET({ request: new Request("https://www.remiforge.dev/robots.txt") });
   const etag = initial.headers.get("ETag");
 
@@ -58,24 +58,6 @@ it("cacheable documents emit strong ETags and answer conditional requests withou
   const changed = await handlers.GET({ request: new Request("https://www.remiforge.dev/robots.txt", { headers: { "If-None-Match": '"outdated"' } }) });
   assert.strictEqual(changed.status, 200);
   assert.strictEqual(changed.headers.get("ETag"), etag);
-});
-
-it("a precomputed document ETag drives conditional requests without rehashing", async () => {
-  const etag = '"precomputed"';
-  const handlers = machineDocumentHandlers(() =>
-    Effect.sync(() => new Response("document", { headers: { "Cache-Control": "public, max-age=3600", ETag: etag } }))
-  );
-
-  const initial = await handlers.GET({ request: new Request("https://www.remiforge.dev/robots.txt") });
-  assert.strictEqual(initial.headers.get("ETag"), etag);
-  assert.strictEqual(await initial.text(), "document");
-
-  const revalidated = await handlers.GET({
-    request: new Request("https://www.remiforge.dev/robots.txt", { headers: { "If-None-Match": etag } }),
-  });
-  assert.strictEqual(revalidated.status, 304);
-  assert.strictEqual(revalidated.headers.get("ETag"), etag);
-  assert.strictEqual(await revalidated.text(), "");
 });
 
 it("a document removes middleware cookie state inside the Effect runtime", async () => {

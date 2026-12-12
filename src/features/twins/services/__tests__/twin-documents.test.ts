@@ -1,13 +1,13 @@
 import { assert, it } from "@effect/vitest";
 import { Effect, Layer, Option } from "effect";
-import { Digest } from "effect/crypto";
 import { Data } from "@/features/data/services/data";
+import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
 import { sampleEducation, sampleEmployment } from "@/testing/fixtures";
 import { unavailableData } from "@/testing/data";
 import { TwinDocuments } from "../twin-documents";
 
-const testLayer = TwinDocuments.layer.pipe(Layer.provide(Layer.merge(Layer.succeed(Data, unavailableData), Digest.layerWebCrypto)));
-const availableLayer = (data: Data["Service"]) => TwinDocuments.layer.pipe(Layer.provide(Layer.merge(Layer.succeed(Data, data), Digest.layerWebCrypto)));
+const testLayer = TwinDocuments.layer.pipe(Layer.provide(Layer.merge(Layer.succeed(Data, unavailableData), MachineDocumentCache.layer)));
+const availableLayer = (data: Data["Service"]) => TwinDocuments.layer.pipe(Layer.provide(Layer.merge(Layer.succeed(Data, data), MachineDocumentCache.layer)));
 
 it.effect("static and experience Twins recover required-data failures as 503 responses", () =>
   Effect.gen(function* () {

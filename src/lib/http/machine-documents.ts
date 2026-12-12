@@ -1,6 +1,5 @@
 // services, features, and other libraries
-import { Duration, Effect, Exit } from "effect";
-import { Digest } from "effect/crypto";
+import { Effect } from "effect";
 import { canonicalLink } from "@/domain/links";
 import { joinLinkHeader } from "./link-header";
 
@@ -9,19 +8,20 @@ import type { RequiredDataError } from "@/domain/errors";
 
 // A served Twin names the page it describes (its canonical) and its own published location;
 // every other served document is a Discovery document that only has a location
-interface ServedTwin {
-  readonly kind: "twin";
+interface ServedDocument {
   readonly outcome: "ok";
   readonly body: string;
-  readonly canonical: string;
+  readonly etag: string;
   readonly contentLocation: string;
 }
 
-interface ServedDiscoveryDocument {
+interface ServedTwin extends ServedDocument {
+  readonly kind: "twin";
+  readonly canonical: string;
+}
+
+interface ServedDiscoveryDocument extends ServedDocument {
   readonly kind: "aiIndex" | "robots" | "sitemap";
-  readonly outcome: "ok";
-  readonly body: string;
-  readonly contentLocation: string;
 }
 
 // A Twin can 404 (an unknown slug); Discovery documents and Twins share the 503 Unavailable fallback
@@ -78,40 +78,19 @@ const machineDocumentOutcomeHeaders = ({ kind, outcome }: MachineDocument): Read
 };
 
 // The one response envelope for Machine documents: the caller names the document, and the envelope follows from its kind and outcome
-export const machineDocumentResponse = (document: MachineDocument, etag?: string) =>
+export const machineDocumentResponse = (document: MachineDocument) =>
   new Response(document.body, {
     status: STATUSES[document.outcome],
     headers: {
       ...BASE_HEADERS,
       "Content-Type": CONTENT_TYPES[document.kind],
       "Content-Language": SOURCE_LANGUAGE,
-      ...(etag === undefined ? {} : { ETag: etag }),
+      ...(document.outcome === "ok" ? { ETag: document.etag } : {}),
       ...machineDocumentLinks(document),
       ...machineDocumentOutcomeHeaders(document),
       ...(document.contentLocation ? { "Content-Location": document.contentLocation } : {}),
     },
   });
-
-// Machine document bytes are request-invariant (ADR-0002), so build them once per runtime; a failed build retries.
-export const cacheMachineDocumentBody = <A, E, R>(body: Effect.Effect<A, E, R>): Effect.Effect<Effect.Effect<A, E, R>> =>
-  Effect.cachedWithTTL(body, (exit) => (Exit.isSuccess(exit) ? Duration.infinity : Duration.zero));
-
-const TEXT_ENCODER = new TextEncoder();
-
-// A request-invariant body carries the strong ETag of its own bytes, so a repeat request never re-reads or re-hashes it
-export interface MachineDocumentText {
-  readonly body: string;
-  readonly etag: string;
-}
-
-export const machineDocumentText = (digest: Digest.Digest["Service"], body: string): Effect.Effect<MachineDocumentText> =>
-  Effect.map(digest.digestHex(Digest.sha256, TEXT_ENCODER.encode(body)), (hash) => ({ body, etag: `"${hash}"` }));
-
-export const cacheMachineDocumentText = <E, R>(
-  digest: Digest.Digest["Service"],
-  body: Effect.Effect<string, E, R>
-): Effect.Effect<Effect.Effect<MachineDocumentText, E, R>> =>
-  cacheMachineDocumentBody(body.pipe(Effect.flatMap((content) => machineDocumentText(digest, content))));
 
 // Response construction stays lazy so concurrent requests never share a Response body
 export const recoverUnavailableDocument =

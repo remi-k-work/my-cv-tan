@@ -1,11 +1,11 @@
 // services, features, and other libraries
 import { Context, Effect, Layer } from "effect";
-import { Digest } from "effect/crypto";
 import { Data } from "@/features/data/services/data";
 import { requireData } from "@/features/data/domain/required";
 import { buildAiIndex } from "@/features/discovery/domain/ai-index";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
-import { cacheMachineDocumentBody, cacheMachineDocumentText, machineDocumentResponse, recoverUnavailableDocument } from "@/lib/http/machine-documents";
+import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
+import { machineDocumentResponse, recoverUnavailableDocument } from "@/lib/http/machine-documents";
 
 // types
 import type { RequiredDataError } from "@/domain/errors";
@@ -25,17 +25,17 @@ const DOCUMENTS = {
 export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("my-cv-v4-tan/features/discovery/services/DiscoveryDocuments", {
   make: Effect.gen(function* () {
     const data = yield* Data;
-    const digest = yield* Digest.Digest;
+    const cache = yield* MachineDocumentCache;
 
     // Discovery documents are English-only; derive the required source read once so Data keeps one read family
-    const experiences = yield* cacheMachineDocumentBody(requireData(data.experienceList(SOURCE_LANGUAGE), "experience list"));
+    const experiences = yield* cache.cache(requireData(data.experienceList(SOURCE_LANGUAGE), "experience list"));
 
     const document = (kind: keyof typeof DOCUMENTS, body: Effect.Effect<string, RequiredDataError>) => {
       const { contentLocation, unavailableBody } = DOCUMENTS[kind];
 
-      return Effect.map(cacheMachineDocumentText(digest, body), (text) =>
+      return Effect.map(cache.cacheText(body), (text) =>
         text.pipe(
-          Effect.map(({ body, etag }) => machineDocumentResponse({ kind, outcome: "ok", body, contentLocation }, etag)),
+          Effect.map((document) => machineDocumentResponse({ ...document, kind, outcome: "ok", contentLocation })),
           recoverUnavailableDocument({ kind, outcome: "unavailable", body: unavailableBody, contentLocation }),
           Effect.withSpan(`DiscoveryDocuments.${kind}`)
         )
@@ -45,9 +45,9 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
     const sitemap = yield* document("sitemap", experiences.pipe(Effect.map(buildSitemapXml)));
     const aiIndex = yield* document("aiIndex", experiences.pipe(Effect.map(buildAiIndex)));
 
-    const robotsBody = yield* cacheMachineDocumentText(digest, Effect.succeed(ROBOTS_TXT));
+    const robotsBody = yield* cache.cacheText(Effect.succeed(ROBOTS_TXT));
     const robots = robotsBody.pipe(
-      Effect.map(({ body, etag }) => machineDocumentResponse({ kind: "robots", outcome: "ok", body, contentLocation: ROBOTS_URL }, etag)),
+      Effect.map((document) => machineDocumentResponse({ ...document, kind: "robots", outcome: "ok", contentLocation: ROBOTS_URL })),
       Effect.withSpan("DiscoveryDocuments.robots")
     );
 

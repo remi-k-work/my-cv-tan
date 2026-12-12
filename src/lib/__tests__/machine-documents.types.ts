@@ -8,6 +8,7 @@ export const servedTwin: MachineDocument = {
   kind: "twin",
   outcome: "ok",
   body: "",
+  etag: '"cached"',
   canonical: "https://www.remiforge.dev/",
   contentLocation: "https://www.remiforge.dev/index.md",
 };
@@ -19,4 +20,13 @@ export const unavailableRobots: MachineDocument = { kind: "robots", outcome: "un
 export const missingAiIndex: MachineDocument = { kind: "aiIndex", outcome: "notFound", body: "", contentLocation: AI_INDEX.url };
 
 // @ts-expect-error a served Twin must name its canonical page, not only its own location
-export const servedTwinWithoutCanonical: MachineDocument = { kind: "twin", outcome: "ok", body: "", contentLocation: AI_INDEX.url };
+export const servedTwinWithoutCanonical: MachineDocument = { kind: "twin", outcome: "ok", body: "", etag: '"cached"', contentLocation: AI_INDEX.url };
+
+// @ts-expect-error every cacheable document must carry the strong ETag of its cached body
+export const servedTwinWithoutEtag: MachineDocument = {
+  kind: "twin",
+  outcome: "ok",
+  body: "",
+  canonical: "https://www.remiforge.dev/",
+  contentLocation: "https://www.remiforge.dev/index.md",
+};

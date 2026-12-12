@@ -7,6 +7,7 @@ import { machineDocumentResponse } from "../http/machine-documents";
 import type { MachineDocument } from "../http/machine-documents";
 
 const CACHEABLE = "public, max-age=3600, stale-while-revalidate=86400";
+const ETAG = '"test-etag"';
 const cases: ReadonlyArray<{
   readonly document: MachineDocument;
   readonly status: number;
@@ -16,7 +17,7 @@ const cases: ReadonlyArray<{
   readonly retryAfter?: string;
 }> = [
   {
-    document: { kind: "twin", outcome: "ok", body: "home", canonical: HOME_URL, contentLocation: "https://www.remiforge.dev/index.md" },
+    document: { kind: "twin", outcome: "ok", body: "home", etag: ETAG, canonical: HOME_URL, contentLocation: "https://www.remiforge.dev/index.md" },
     status: 200,
     type: "text/markdown; charset=utf-8",
     cache: CACHEABLE,
@@ -38,7 +39,7 @@ const cases: ReadonlyArray<{
     retryAfter: "300",
   },
   {
-    document: { kind: "aiIndex", outcome: "ok", body: "index", contentLocation: AI_INDEX.url },
+    document: { kind: "aiIndex", outcome: "ok", body: "index", etag: ETAG, contentLocation: AI_INDEX.url },
     status: 200,
     type: "text/markdown; charset=utf-8",
     cache: CACHEABLE,
@@ -53,14 +54,14 @@ const cases: ReadonlyArray<{
     retryAfter: "300",
   },
   {
-    document: { kind: "robots", outcome: "ok", body: "robots", contentLocation: ROBOTS_URL },
+    document: { kind: "robots", outcome: "ok", body: "robots", etag: ETAG, contentLocation: ROBOTS_URL },
     status: 200,
     type: "text/plain; charset=utf-8",
     cache: CACHEABLE,
     robots: NOINDEX_FOLLOW,
   },
   {
-    document: { kind: "sitemap", outcome: "ok", body: "sitemap", contentLocation: SITEMAP_URL },
+    document: { kind: "sitemap", outcome: "ok", body: "sitemap", etag: ETAG, contentLocation: SITEMAP_URL },
     status: 200,
     type: "application/xml; charset=utf-8",
     cache: CACHEABLE,
@@ -89,6 +90,7 @@ it("machine responses derive their complete HTTP envelope from document kind and
     assert.strictEqual(response.headers.get("X-Robots-Tag"), robots, name);
     assert.strictEqual(response.headers.get("Retry-After"), retryAfter ?? null, name);
     assert.strictEqual(response.headers.get("Content-Location"), document.contentLocation ?? null, name);
+    assert.strictEqual(response.headers.get("ETag"), document.outcome === "ok" ? document.etag : null, name);
     assert.isNull(response.headers.get("Vary"), name);
     assert.strictEqual(await response.text(), document.body, name);
 
