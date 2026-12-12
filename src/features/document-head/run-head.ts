@@ -10,7 +10,8 @@ import { DocumentHead } from "./services/document-head";
 
 // types
 import type { AnyRouteMatch } from "@tanstack/react-router";
-import type { MatchChain, RouteHeadSpec } from "./domain/route-head";
+import type { RouteHeadSpec } from "./domain/route-head";
+import type { MatchChain } from "./domain/route-matches";
 import type { PageAddressFor, PageContent, PageHeadInput } from "./domain/page-content";
 import type { PageHead } from "./domain/page-head";
 

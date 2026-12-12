@@ -23,7 +23,7 @@ import { experiencePageAddress } from "@/domain/experience-address";
 import { experiencePageProjection } from "@/features/experience/domain/page-projection";
 import { canonicalHref, headTitle, metaContent } from "@/testing/head";
 import { AtomRegistryProvider } from "@/ui/atom-registry-provider";
-import type { MatchChain } from "@/features/document-head/domain/route-head";
+import type { MatchChain } from "@/features/document-head/domain/route-matches";
 import type { PageHead } from "@/features/document-head/domain/page-head";
 
 await initializeTranslations();
@@ -192,6 +192,12 @@ it("every HTML route fails closed with its own canonical and no stale content", 
   const cases = [
     { route: IndexRoute, loaderData: homeData, params: {}, canonical: HOME_URL },
     { route: IndexRoute, loaderData: homeData, params: { slug }, canonical: experiencePageAddress(slug).canonical },
+    {
+      route: IndexRoute,
+      loaderData: homeData,
+      params: { slug: "bad-\uD800-slug" },
+      canonical: experiencePageAddress("bad-\uD800-slug").canonical,
+    },
     {
       route: EducationRoute,
       loaderData: { type: "education", randomPageHighlights: pageHighlights, educationList: sampleEducation },

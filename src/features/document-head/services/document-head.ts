@@ -1,11 +1,13 @@
 // services, features, and other libraries
 import { Cache, Context, Duration, Effect, Exit, Layer } from "effect";
 import { resolveLocalizer } from "@/lib/gt-translations";
-import { headLanguage, rootHead, routeHead } from "@/features/document-head/domain/route-head";
+import { rootHead, routeHead } from "@/features/document-head/domain/route-head";
+import { headLanguage } from "@/features/document-head/domain/route-matches";
 
 // types
 import type { Localizer } from "@/domain/models";
-import type { MatchChain, RouteHeadSpec } from "@/features/document-head/domain/route-head";
+import type { RouteHeadSpec } from "@/features/document-head/domain/route-head";
+import type { MatchChain } from "@/features/document-head/domain/route-matches";
 
 // constants
 import { SITE_LANGUAGES } from "@/domain/language";

@@ -9,7 +9,7 @@ const decodeUrlOption = Schema.decodeOption(Schema.URLFromString);
 
 // encodeURIComponent leaves parentheses raw, which can otherwise terminate a Markdown link destination
 const experiencePath = (slug: string) =>
-  pipe(encodeURIComponent(slug), String.replaceAll("(", "%28"), String.replaceAll(")", "%29"), (segment) => `/${segment}`);
+  pipe(encodeURIComponent(slug.toWellFormed()), String.replaceAll("(", "%28"), String.replaceAll(")", "%29"), (segment) => `/${segment}`);
 
 // The Experience family's address seam: every Surface shares this path codec and URL pairing
 export const experiencePageAddress = (slug: string): PageAddress => {

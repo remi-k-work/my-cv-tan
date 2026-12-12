@@ -5,7 +5,8 @@ import { experiencePageAddress } from "@/domain/experience-address";
 import { sampleEmployment } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { canonicalHref, headTitle, metaContent } from "@/testing/head";
-import { headLanguage, headRobots, rootHead, routeHead } from "../route-head";
+import { rootHead, routeHead } from "../route-head";
+import { headLanguage, headRobots } from "../route-matches";
 import type { RouteHeadSpec } from "../route-head";
 import { BRANDED_TITLE, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, UNAVAILABLE_COPY } from "@/domain/site";
 
@@ -109,6 +110,21 @@ it("Experience heads reject missing or malformed request identities in HTML and 
   ] as const;
   assert.strictEqual(headRobots(matches), INDEXABLE_ROBOTS);
   assert.strictEqual(metaContent(routeHead({ page, matches }, testLocalizer("en")), "robots"), INDEXABLE_ROBOTS);
+
+  const malformedIdentities = [
+    { params: { slug: "\uD800" }, loaderData },
+    { params: { slug: sampleEmployment.slug }, loaderData: { type: "experience", experience: { slug: "\uD800" } } },
+  ] as const;
+
+  for (const identity of malformedIdentities) {
+    const malformedMatches = [
+      { loaderData: { language: "en" }, status: "success" },
+      { ...identity, status: "success" },
+    ] as const;
+
+    assert.strictEqual(headRobots(malformedMatches), NOINDEX_FOLLOW);
+    assert.strictEqual(metaContent(routeHead({ page, matches: malformedMatches }, testLocalizer("en")), "robots"), NOINDEX_FOLLOW);
+  }
 });
 
 it("headLanguage resolves only the root loader locale", () => {
