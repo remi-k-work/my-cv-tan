@@ -1,10 +1,5 @@
-import { defineConfig } from "cf/config";
+import { bindings, defineConfig } from "cf/config";
 import * as entrypoint from "@tanstack/react-start/server-entry" with { type: "cf-worker" };
-
-/**
- * Secret-like files were detected but not read or migrated: .env, .env.example, dist\server\.dev.vars. Only `secrets.required` entries are migrated.
- * @see https://developers.cloudflare.com/workers/configuration/secrets/
- */
 
 export default defineConfig({
   worker: {
@@ -14,6 +9,11 @@ export default defineConfig({
     entrypoint,
     workersDev: false,
     previewUrls: true,
+    env: {
+      EMAILJS_PUB_KEY: bindings.secret(),
+      EMAILJS_PRI_KEY: bindings.secret(),
+      SESSION_SECRET: bindings.secret(),
+    },
     observability: {
       logs: {
         enabled: true,
