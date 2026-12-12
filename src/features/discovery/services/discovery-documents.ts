@@ -1,6 +1,7 @@
 // services, features, and other libraries
 import { Context, Effect, Layer } from "effect";
 import { SourceData } from "@/features/data/services/source-data";
+import { discoveryCatalog } from "@/features/discovery/domain/catalog";
 import { buildAiIndex } from "@/features/discovery/domain/ai-index";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
@@ -21,10 +22,11 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
   make: Effect.gen(function* () {
     const source = yield* SourceData;
     const cache = yield* MachineDocumentCache;
+    const catalog = yield* cache.cache(Effect.map(source.experienceList, discoveryCatalog));
 
     const dataDocument = Effect.fnUntraced(function* (kind: keyof typeof DOCUMENTS) {
       const { contentLocation, unavailableBody, build } = DOCUMENTS[kind];
-      const text = yield* cache.cacheText(Effect.map(source.experienceList, build));
+      const text = yield* cache.cacheText(Effect.map(catalog, build));
 
       return (request: Request) =>
         text.pipe(

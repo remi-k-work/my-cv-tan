@@ -8,6 +8,7 @@ import { BRANDED_TITLE } from "@/domain/site";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { buildAiIndex } from "@/features/discovery/domain/ai-index";
+import { discoveryCatalog } from "@/features/discovery/domain/catalog";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "@/features/twins/domain/static-twins";
 import { buildExperienceTwin } from "@/features/twins/domain/experience-twin";
@@ -65,10 +66,11 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   assert.strictEqual(metaContent(head, "og:image:alt"), experienceImageAlt(projection.title, testTranslate(language)));
   assert.include(twin, `image: ${JSON.stringify(source.screenshot.src)}`);
   assert.include(twin, `image_alt: ${JSON.stringify(experienceImageAlt(source.title, SOURCE_LOCALIZER.translate))}`);
-  const sitemapEntry = buildSitemapXml([sampleEmployment]).split(`<loc>${address.canonical}</loc>`)[1]?.split("</url>")[0] ?? "";
+  const catalog = discoveryCatalog([sampleEmployment]);
+  const sitemapEntry = buildSitemapXml(catalog).split(`<loc>${address.canonical}</loc>`)[1]?.split("</url>")[0] ?? "";
   assert.notStrictEqual(sitemapEntry, "");
   assert.include(sitemapEntry, `<image:loc>${projection.screenshot.src}</image:loc>`);
-  const index = buildAiIndex([sampleEmployment]);
+  const index = buildAiIndex(catalog);
   assert.include(index, `](${address.twinUrl})`);
   assert.include(index, `[HTML](${address.canonical})`);
 });
@@ -95,8 +97,9 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
       twin: buildContactTwin,
     },
   ] as const;
-  const sitemap = buildSitemapXml([]);
-  const index = buildAiIndex([]);
+  const catalog = discoveryCatalog([]);
+  const sitemap = buildSitemapXml(catalog);
+  const index = buildAiIndex(catalog);
 
   // The home page is the one Static page whose authored Twin is /index.md, not the page path plus .md
   assert.strictEqual(staticPageAddress("/").twinPath, "/index.md");

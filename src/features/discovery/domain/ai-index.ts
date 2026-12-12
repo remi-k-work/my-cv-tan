@@ -1,11 +1,8 @@
 // services, features, and other libraries
 import { Array, Record, pipe } from "effect";
 import { escapeMd, mdBulletList, mdDocument, mdFact, mdHeading, mdLink, mdLinkedEntry, mdProfileLinks, mdQuote, mdTitledSection } from "@/domain/markdown";
-import { discoveryCatalog } from "./catalog";
-
 // types
-import type { ExperienceList } from "@/features/experience/domain/models";
-import type { DiscoveryExperience } from "./catalog";
+import type { DiscoveryCatalog, DiscoveryExperience } from "./catalog";
 
 // constants
 import { SITE_LANGUAGE_NAMES } from "@/domain/language";
@@ -65,9 +62,7 @@ const experienceIndexSection = (title: string, experiences: ReadonlyArray<Discov
     onNonEmpty: (entries) => mdTitledSection(title, mdBulletList(Array.map(entries, aiIndexEntry))),
   });
 
-export const buildAiIndex = (experienceList: ExperienceList) => {
-  const { pages, documents, experiences } = discoveryCatalog(experienceList);
-
+export const buildAiIndex = ({ pages, documents, experiences }: DiscoveryCatalog) => {
   // Background and guidance precede the H2 file lists required by llms.txt
   return mdDocument([
     ...SITE_OPENING,

@@ -11,6 +11,7 @@ import { pageHead } from "@/features/document-head/domain/page-head";
 import { rootHead } from "@/features/document-head/domain/route-head";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { buildAiIndex } from "@/features/discovery/domain/ai-index";
+import { discoveryCatalog } from "@/features/discovery/domain/catalog";
 import { buildEducationTwin, buildHomeTwin } from "@/features/twins/domain/static-twins";
 import { twinDocument } from "@/features/twins/domain/twin-document";
 import { experienceScreenshots, experienceSocialImage } from "@/features/experience/domain/images";
@@ -23,8 +24,9 @@ const HEAD_ASSET = /\.(?:ico|svg|jpe?g|png|webp|avif)$/i;
 const occurrences = (document: string, fragment: string) => document.split(fragment).length - 1;
 
 it("every advertised download is published by the sitemap, the AI index and the education twin alike", () => {
-  const sitemap = buildSitemapXml([]);
-  const index = buildAiIndex([]);
+  const catalog = discoveryCatalog([]);
+  const sitemap = buildSitemapXml(catalog);
+  const index = buildAiIndex(catalog);
   const twin = twinDocument(buildEducationTwin([]));
 
   for (const document of DOWNLOADABLE_DOCUMENTS) {
@@ -39,8 +41,9 @@ it("every advertised download is published by the sitemap, the AI index and the 
 
 it("every authored experience reaches the sitemap, the AI index and the home twin exactly once", () => {
   const experiences = Schema.decodeUnknownSync(ExperienceList)(experienceEn);
-  const sitemap = buildSitemapXml(experiences);
-  const index = buildAiIndex(experiences);
+  const catalog = discoveryCatalog(experiences);
+  const sitemap = buildSitemapXml(catalog);
+  const index = buildAiIndex(catalog);
   const home = twinDocument(buildHomeTwin(experiences));
 
   const expectedCanonicals = new Set(experiences.map((experience) => experiencePageAddress(experience.slug).canonical));

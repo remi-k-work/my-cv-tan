@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array } from "effect";
+import { Array, Result } from "effect";
 import { absoluteUrl } from "@/domain/urls";
 import { experienceScreenshots } from "@/features/experience/domain/images";
 import { experienceListing } from "@/features/experience/domain/page-projection";
@@ -30,6 +30,8 @@ const documents = Array.map(
   })
 );
 
+const FIXED_CANONICALS = new Set(Array.map([...pages, ...documents], ({ canonical }) => canonical));
+
 const discoveryExperience = (experience: Experience) => {
   const { title: label, ...listing } = experienceListing(experience, SOURCE_LOCALIZER);
 
@@ -43,9 +45,18 @@ const discoveryExperience = (experience: Experience) => {
 
 export type DiscoveryExperience = ReturnType<typeof discoveryExperience>;
 
-// One source projection feeds both Discovery formats, including image and canonical identity
-export const discoveryCatalog = (experienceList: ExperienceList) => ({
-  pages,
-  documents,
-  experiences: Array.map(experienceList, discoveryExperience),
-});
+// One collision-free source projection feeds both Discovery formats, including image and canonical identity
+export const discoveryCatalog = (experienceList: ExperienceList) => {
+  const canonicals = new Set(FIXED_CANONICALS);
+  const experiences = Array.filterMap(experienceList, (experience) => {
+    const entry = discoveryExperience(experience);
+    if (canonicals.has(entry.canonical)) return Result.failVoid;
+
+    canonicals.add(entry.canonical);
+    return Result.succeed(entry);
+  });
+
+  return { pages, documents, experiences };
+};
+
+export type DiscoveryCatalog = ReturnType<typeof discoveryCatalog>;

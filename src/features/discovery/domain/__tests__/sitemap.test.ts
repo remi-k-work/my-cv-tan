@@ -1,5 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { buildSitemapXml } from "../sitemap";
+import { discoveryCatalog } from "../catalog";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 import { experiencePageAddress } from "@/domain/experience-address";
 
@@ -10,7 +11,7 @@ it("sitemap shares canonical path encoding and never leaks raw XML syntax", () =
   ] as const;
 
   for (const { slug, raw } of cases) {
-    const xml = buildSitemapXml([{ ...sampleExperience, slug }]);
+    const xml = buildSitemapXml(discoveryCatalog([{ ...sampleExperience, slug }]));
     const { canonical } = experiencePageAddress(slug);
 
     const escaped = canonical.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
@@ -22,7 +23,7 @@ it("sitemap shares canonical path encoding and never leaks raw XML syntax", () =
 it("sitemap dedupes locations against itself and the static pages, preserving caller order", () => {
   const translatedOnly = { ...sampleExperience, slug: "translated-only" };
   const duplicateWithOtherImages = { ...sampleExperience, imageName: "ignored-duplicate" };
-  const xml = buildSitemapXml([sampleExperience, translatedOnly, duplicateWithOtherImages, { ...sampleExperience, slug: "education" }]);
+  const xml = buildSitemapXml(discoveryCatalog([sampleExperience, translatedOnly, duplicateWithOtherImages, { ...sampleExperience, slug: "education" }]));
 
   assert.strictEqual((xml.match(/<loc>https:\/\/www\.remiforge\.dev\/sample-role<\/loc>/g) ?? []).length, 1);
   assert.notInclude(xml, "ignored-duplicate-a.webp", "the first experience wins a canonical collision, including its images");
