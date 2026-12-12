@@ -43,27 +43,26 @@ it.effect("static and experience Twins read each English dataset once and reuse 
 
   return Effect.gen(function* () {
     const twins = yield* TwinDocuments;
-    const reads = [
-      twins.home(request),
-      twins.home(request),
-      twins.education(request),
-      twins.education(request),
-      twins.experience(request),
-      twins.experience(request),
-    ];
+    const documents = [
+      ["home", twins.home],
+      ["education", twins.education],
+      ["contact", twins.contact],
+      ["experience", twins.experience],
+    ] as const;
 
-    const etags: Array<string | null> = [];
-    for (const read of reads) {
-      const response = yield* read;
-      assert.strictEqual(response.status, 200);
-      assert.match(response.headers.get("ETag") ?? "", /^"[a-f0-9]{64}"$/);
-      etags.push(response.headers.get("ETag"));
-      yield* Effect.promise(() => response.text());
+    for (const [name, read] of documents) {
+      const first = yield* read(request);
+      const second = yield* read(request);
+      const etag = first.headers.get("ETag") ?? "";
+
+      assert.match(etag, /^"[a-f0-9]{64}"$/, name);
+      assert.strictEqual(second.headers.get("ETag"), etag, `${name} reuses its strong ETag`);
+      for (const response of [first, second]) {
+        assert.strictEqual(response.status, 200, name);
+        yield* Effect.promise(() => response.text());
+      }
     }
 
-    assert.strictEqual(etags[0], etags[1], "a cached Twin body carries one strong ETag");
-    assert.strictEqual(etags[2], etags[3], "a cached education body carries one strong ETag");
-    assert.strictEqual(etags[4], etags[5], "a cached Experience body carries one strong ETag");
     assert.strictEqual(experienceReads, 1, "the shared experience read runs once");
     assert.strictEqual(educationReads, 1, "the shared education read runs once");
   }).pipe(Effect.provide(testLayer(availableData)));

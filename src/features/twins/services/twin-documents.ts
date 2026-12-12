@@ -54,19 +54,21 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     const source = yield* SourceData;
     const cache = yield* MachineDocumentCache;
 
-    const staticTwin = (path: StaticPagePath, body: Effect.Effect<string, RequiredDataError>) =>
-      Effect.map(
-        cache.cacheText(body),
-        (text) => (request: Request) =>
-          serveTwin(request, staticPageAddress(path), Effect.asSome(text)).pipe(Effect.withSpan("TwinDocuments.staticPage", { attributes: { path } }))
-      );
+    const staticTwin = (path: StaticPagePath, body: Effect.Effect<EncodedMachineDocument, RequiredDataError>) => {
+      const address = staticPageAddress(path);
+      const document = Effect.asSome(body);
 
-    const home = yield* staticTwin(HOME_PATH, source.experienceList.pipe(Effect.map(buildHomeTwin), Effect.map(twinDocument)));
-    const education = yield* staticTwin(EDUCATION_PATH, source.educationList.pipe(Effect.map(buildEducationTwin), Effect.map(twinDocument)));
-    const contact = yield* staticTwin(
-      CONTACT_PATH,
-      Effect.sync(() => twinDocument(buildContactTwin()))
-    );
+      return (request: Request) => serveTwin(request, address, document).pipe(Effect.withSpan("TwinDocuments.staticPage", { attributes: { path } }));
+    };
+
+    const homeBody = yield* cache.cacheText(source.experienceList.pipe(Effect.map(buildHomeTwin), Effect.map(twinDocument)));
+    const educationBody = yield* cache.cacheText(source.educationList.pipe(Effect.map(buildEducationTwin), Effect.map(twinDocument)));
+    // The invariant contact body needs one encoding and hash, not a memoized Effect around an already-succeeding value
+    const contactBody = yield* cache.encodeText(twinDocument(buildContactTwin()));
+
+    const home = staticTwin(HOME_PATH, homeBody);
+    const education = staticTwin(EDUCATION_PATH, educationBody);
+    const contact = staticTwin(CONTACT_PATH, Effect.succeed(contactBody));
 
     // The authored slug set is finite, so build and hash every Experience Twin once and look it up by slug thereafter
     const experienceBodies = yield* cache.cache(
