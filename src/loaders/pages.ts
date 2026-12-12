@@ -13,6 +13,7 @@ import { experienceFromList } from "@/features/experience/domain/helpers";
 
 // types
 import type { RpcClientError } from "effect/rpc";
+import type { RequiredDataError } from "@/domain/errors";
 import type { PageReads } from "@/features/data/domain/models";
 
 // The deferred form of PageReads; RPC errors replace the server errors
@@ -67,14 +68,16 @@ export const clientLoader = <A, E>(use: (source: PageData<RpcClientError.RpcClie
     { signal }
   );
 
-export const loaderIndex = createIsomorphicFn()
-  .server((slug: Option.Option<string>, signal?: AbortSignal) => serverLoader((source) => loadIndex(source, slug), signal))
-  .client((slug: Option.Option<string>, signal?: AbortSignal) => clientLoader((source) => loadIndex(source, slug), signal));
+type PageLoader<Args extends readonly unknown[], A> = <E>(source: PageData<E>, ...args: Args) => Effect.Effect<A, E | RequiredDataError>;
 
-export const loaderEducation = createIsomorphicFn()
-  .server((signal?: AbortSignal) => serverLoader(loadEducation, signal))
-  .client((signal?: AbortSignal) => clientLoader(loadEducation, signal));
+// Selects the server or client branch for a page loader and threads its cancellation signal
+const definePageLoader = <Args extends readonly unknown[], A>(use: PageLoader<Args, A>) =>
+  createIsomorphicFn()
+    .server((signal: AbortSignal | undefined, ...args: Args) => serverLoader((source) => use(source, ...args), signal))
+    .client((signal: AbortSignal | undefined, ...args: Args) => clientLoader((source) => use(source, ...args), signal));
 
-export const loaderContact = createIsomorphicFn()
-  .server((signal?: AbortSignal) => serverLoader(loadContact, signal))
-  .client((signal?: AbortSignal) => clientLoader(loadContact, signal));
+export const loaderIndex = definePageLoader(loadIndex);
+
+export const loaderEducation = definePageLoader(loadEducation);
+
+export const loaderContact = definePageLoader(loadContact);

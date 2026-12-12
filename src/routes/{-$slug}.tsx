@@ -27,7 +27,7 @@ import { HOME_PATH, STATIC_PAGES } from "@/domain/pages";
 
 export const Route = createFileRoute("/{-$slug}")({
   notFoundComponent: NotFoundPage,
-  loader: ({ params, abortController }) => loaderIndex(Option.fromNullishOr(params.slug), abortController.signal),
+  loader: ({ params, abortController }) => loaderIndex(abortController.signal, Option.fromNullishOr(params.slug)),
   head: ({ loaderData, matches, params }) =>
     params.slug === undefined
       ? runRouteHead({
