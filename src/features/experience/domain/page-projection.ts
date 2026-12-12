@@ -27,13 +27,11 @@ export const experiencePageReference = (experience: Experience, localizer: Local
 // The SERP-sized policy shared by the Page head description and the JSON-LD node
 const experienceDescription = (experience: Pick<Experience, "txt">) => excerpt(inlineText(experience.txt), META_DESCRIPTION_LENGTH);
 
-// List surfaces have room for a whole clause; keep the first complete sentence, or fall back to the
-// same word-bounded excerpt when it overruns the budget or the description has no terminator
+// List surfaces keep the first complete sentence; an over-long or unpunctuated sentence receives
+// the same word-bounded excerpt directly, without segmenting the prefix twice
 const experienceSummary = ({ txt }: Pick<Experience, "txt">) => {
   const text = inlineText(txt);
-  const sentence = FIRST_SENTENCE.exec(text)?.[0];
-
-  return sentence !== undefined && excerpt(sentence, LIST_SUMMARY_LENGTH) === sentence ? sentence : excerpt(text, LIST_SUMMARY_LENGTH);
+  return excerpt(FIRST_SENTENCE.exec(text)?.[0] ?? text, LIST_SUMMARY_LENGTH);
 };
 
 // The Experience family's four Page identity facts; the route-owned address supplies the canonical URL

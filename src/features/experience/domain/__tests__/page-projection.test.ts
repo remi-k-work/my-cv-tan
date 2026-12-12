@@ -63,10 +63,13 @@ it("experience listings never split a sentence at a product name or version", ()
   assert.strictEqual(experienceListing(experience, testLocalizer("en")).summary, "Engineered an ASP.NET 2.0 portal. (2008)");
 });
 
-it("experience listings word-bound an over-long or unpunctuated first sentence", () => {
-  const text = `Built ${"the ".repeat(100)}end without any terminator`;
-  const { summary } = experienceListing({ ...sampleExperience, year: "2026", txt: text }, testLocalizer("en"));
+it("experience listings word-bound over-long punctuated and unpunctuated first sentences", () => {
+  const prefix = `Built ${"the ".repeat(100)}end`;
 
-  assert.strictEqual(summary, `${excerpt(text, 320)} (2026)`);
-  assert.match(summary, /… \(2026\)$/);
+  for (const text of [`${prefix}. Later details stay out.`, `${prefix} without any terminator`]) {
+    const { summary } = experienceListing({ ...sampleExperience, year: "2026", txt: text }, testLocalizer("en"));
+
+    assert.strictEqual(summary, `${excerpt(text, 320)} (2026)`);
+    assert.match(summary, /… \(2026\)$/);
+  }
 });

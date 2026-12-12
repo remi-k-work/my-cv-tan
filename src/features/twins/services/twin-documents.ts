@@ -47,23 +47,26 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     const source = yield* SourceData;
     const cache = yield* MachineDocumentCache;
 
-    const staticTwin = (path: StaticPagePath, body: Effect.Effect<MachineDocumentText, RequiredDataError>): Effect.Effect<Response> =>
-      serveTwin(staticPageAddress(path), Effect.asSome(body)).pipe(Effect.withSpan("TwinDocuments.staticPage", { attributes: { path } }));
+    const staticTwin = (path: StaticPagePath, body: Effect.Effect<string, RequiredDataError>) =>
+      Effect.map(cache.cacheText(body), (text) =>
+        serveTwin(staticPageAddress(path), Effect.asSome(text)).pipe(Effect.withSpan("TwinDocuments.staticPage", { attributes: { path } }))
+      );
 
-    const homeBody = yield* cache.cacheText(source.experienceList.pipe(Effect.map(buildHomeTwin), Effect.map(twinDocument)));
-    const educationBody = yield* cache.cacheText(source.educationList.pipe(Effect.map(buildEducationTwin), Effect.map(twinDocument)));
-    const contactBody = yield* cache.cacheText(Effect.sync(() => twinDocument(buildContactTwin())));
-
-    const home = staticTwin(HOME_PATH, homeBody);
-    const education = staticTwin(EDUCATION_PATH, educationBody);
-    const contact = staticTwin(CONTACT_PATH, contactBody);
+    const home = yield* staticTwin(HOME_PATH, source.experienceList.pipe(Effect.map(buildHomeTwin), Effect.map(twinDocument)));
+    const education = yield* staticTwin(EDUCATION_PATH, source.educationList.pipe(Effect.map(buildEducationTwin), Effect.map(twinDocument)));
+    const contact = yield* staticTwin(
+      CONTACT_PATH,
+      Effect.sync(() => twinDocument(buildContactTwin()))
+    );
 
     // The authored slug set is finite, so build and hash every Experience Twin once and look it up by slug thereafter
     const experienceBodies = yield* cache.cache(
       source.experienceList.pipe(
         Effect.flatMap((experiences) =>
-          Effect.forEach(experiences, (experience) =>
-            cache.text(twinDocument(buildExperienceTwin(experience))).pipe(Effect.map((document) => [experience.slug, document] as const))
+          Effect.forEach(
+            experiences,
+            (experience) => cache.text(twinDocument(buildExperienceTwin(experience))).pipe(Effect.map((document) => [experience.slug, document] as const)),
+            { concurrency: "unbounded" }
           )
         ),
         Effect.map((entries) => new Map(entries))
