@@ -2,7 +2,7 @@ import { assert, it } from "@effect/vitest";
 import { pageGraph } from "../page-graphs";
 import { HOME_URL, PERSON_DESCRIPTION } from "@/domain/site";
 import { graphOf } from "@/testing/head";
-import { PERSON_ID, structuredDataGraph, WEBSITE_ID } from "../structured-data";
+import { PERSON_ID, WEBSITE_ID } from "../structured-data";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 import type { PageIdentity } from "@/domain/models";
@@ -130,21 +130,4 @@ it("the education page graph preserves full school descriptions with normalized 
   assert.strictEqual(school?.description, `${"A".repeat(170)} studied Computer Science.`);
   assert.strictEqual(person?.["@id"], PERSON_ID);
   assert.deepStrictEqual(person?.["alumniOf"], [{ "@id": school?.["@id"] }]);
-});
-
-it("structuredDataGraph merges nodes by @id, keeps anonymous nodes separate, and preserves first-occurrence order", () => {
-  const document = structuredDataGraph([
-    { "@type": "Person", "@id": PERSON_ID, name: "Remi Forge", description: "Keep." },
-    { "@id": PERSON_ID, name: undefined, description: "A complete description." },
-    { "@type": "ListItem", position: 1 },
-    { "@type": "ListItem", position: 2 },
-  ]);
-  const graph = graphOf({ meta: [{ "script:ld+json": document }], links: [] });
-
-  assert.strictEqual(document["@context"], "https://schema.org");
-  assert.strictEqual(graph.length, 3);
-  assert.strictEqual(graph[0]?.["name"], "Remi Forge");
-  assert.strictEqual(graph[0]?.["description"], "A complete description.");
-  assert.strictEqual(graph[1]?.["position"], 1);
-  assert.strictEqual(graph[2]?.["position"], 2);
 });

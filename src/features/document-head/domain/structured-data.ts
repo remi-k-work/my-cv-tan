@@ -5,7 +5,6 @@ import { Array, Predicate, Record } from "effect";
 import type { ImageFacts, Translate } from "@/domain/models";
 
 type JsonLdValue = string | number | boolean | null | JsonLdObject | ReadonlyArray<JsonLdValue>;
-type NodeKey = string | number;
 
 export interface JsonLdObject {
   readonly [property: string]: JsonLdValue | undefined;
@@ -16,7 +15,11 @@ export interface JsonLdNode extends JsonLdObject {
   readonly "@id"?: string;
 }
 
-export type JsonLdNodes = ReadonlyArray<JsonLdNode>;
+export interface JsonLdEntity extends JsonLdNode {
+  readonly "@id": string;
+}
+
+export type JsonLdEntities = ReadonlyArray<JsonLdEntity>;
 
 // constants
 import { SITE_LANGUAGES } from "@/domain/language";
@@ -40,15 +43,14 @@ export const WEBSITE_ID = `${HOME_URL}#website`;
 export const PERSON_ID = `${HOME_URL}#person`;
 
 // A request-local Map preserves first-occurrence order while merging shared entities by @id
-const mergeNodes = (nodes: ReadonlyArray<JsonLdNode>): ReadonlyArray<JsonLdNode> => {
-  const merged = Array.reduce(nodes, new Map<NodeKey, JsonLdNode>(), (nodesByKey, node, index) => {
-    const defined = Record.filter(node, Predicate.isNotUndefined);
-    const id = defined["@id"];
-    const key: NodeKey = Predicate.isString(id) ? id : index;
-    const previous = nodesByKey.get(key);
+const mergeEntities = (entities: JsonLdEntities): JsonLdEntities => {
+  const merged = Array.reduce(entities, new Map<string, JsonLdEntity>(), (entitiesById, entity) => {
+    // Filtering cannot remove the required string @id, although Record.filter cannot preserve that in its return type
+    const defined = Record.filter(entity, Predicate.isNotUndefined) as JsonLdEntity;
+    const previous = entitiesById.get(entity["@id"]);
 
-    nodesByKey.set(key, previous === undefined ? defined : { ...previous, ...defined });
-    return nodesByKey;
+    entitiesById.set(entity["@id"], previous === undefined ? defined : { ...previous, ...defined });
+    return entitiesById;
   });
 
   return Array.fromIterable(merged.values());
@@ -61,7 +63,7 @@ export const imageObject = ({ src, width, height }: Pick<ImageFacts, "src" | "wi
   ({ "@type": "ImageObject", url: src, width, height }) as const;
 
 // The site-wide root entities every Structured-data graph merges into
-const siteNodes = (translate: Translate): JsonLdNodes => [
+const siteEntities = (translate: Translate): JsonLdEntities => [
   {
     "@type": "WebSite",
     "@id": WEBSITE_ID,
@@ -90,7 +92,7 @@ const siteNodes = (translate: Translate): JsonLdNodes => [
   },
 ];
 
-export const structuredDataGraph = (nodes: ReadonlyArray<JsonLdNode>): JsonLdObject => ({ "@context": "https://schema.org", "@graph": mergeNodes(nodes) });
-
-export const completeStructuredDataGraph = (translate: Translate, pageNodes: JsonLdNodes): JsonLdObject =>
-  structuredDataGraph([...siteNodes(translate), ...pageNodes]);
+export const structuredDataGraph = (translate: Translate, pageEntities: JsonLdEntities): JsonLdObject => ({
+  "@context": "https://schema.org",
+  "@graph": mergeEntities([...siteEntities(translate), ...pageEntities]),
+});
