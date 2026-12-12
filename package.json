@@ -14,9 +14,9 @@
     "lint": "vp lint",
     "test": "vp test",
     "type-check": "tsc --noEmit",
-    "upload": "npm run build && wrangler versions upload --preview-alias staging",
-    "deploy": "npm run build && wrangler deploy",
-    "cf-typegen": "wrangler types",
+    "upload": "cf workers versions create --preview-alias staging",
+    "deploy": "cf deploy",
+    "cf-typegen": "cf workers types",
     "prepare": "effect-tsgo patch --typescript --oxlint --tsrs && git config --local core.hooksPath .vite-hooks"
   },
   "dependencies": {
@@ -56,8 +56,7 @@
     "tailwindcss": "^4",
     "typescript": "^7",
     "vite-plus": "1.10.0",
-    "vitest": "5.1.2",
-    "wrangler": "^4.173.1"
+    "vitest": "5.1.2"
   },
   "overrides": {
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",

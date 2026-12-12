@@ -1,4 +1,5 @@
 import { defineConfig } from "cf/config";
+import * as entrypoint from "@tanstack/react-start/server-entry" with { type: "cf-worker" };
 
 /**
  * Secret-like files were detected but not read or migrated: .env, .env.example, dist\server\.dev.vars. Only `secrets.required` entries are migrated.
@@ -10,7 +11,7 @@ export default defineConfig({
     name: "my-cv-v4-tan",
     compatibilityDate: "2026-12-07",
     compatibilityFlags: ["nodejs_compat"],
-    entrypoint: "@tanstack/react-start/server-entry",
+    entrypoint,
     workersDev: false,
     previewUrls: true,
     observability: {
