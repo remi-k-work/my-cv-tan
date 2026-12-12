@@ -67,7 +67,7 @@ export const rootHead = (matches: MatchChain, { translate }: Localizer): PageHea
 
   return {
     meta: [...SHELL_META, ...identityMeta(translate(copy.title), translate(copy.description), NOINDEX_FOLLOW)],
-    links: [...ROOT_LINKS],
+    links: ROOT_LINKS,
   };
 };
 

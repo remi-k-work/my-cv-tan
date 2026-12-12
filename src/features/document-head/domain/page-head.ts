@@ -73,10 +73,8 @@ const socialCardMeta = (identity: PageIdentity, image: SocialImage, openGraphTyp
     Array.filter((candidate) => candidate !== identity.language),
     Array.map((candidate) => ({ property: "og:locale:alternate", content: OPEN_GRAPH_LOCALES[candidate] }))
   ),
-  // X reads the Open Graph title and description; only card-specific fields need separate tags
+  // X falls back to the Open Graph identity and image facts; only the card layout needs its own tag
   { name: "twitter:card", content: "summary_large_image" },
-  { name: "twitter:image", content: image.src },
-  { name: "twitter:image:alt", content: image.alt },
 ];
 
 export const pageHead = (input: PageHeadInput, localizer: Localizer): PageHead => {

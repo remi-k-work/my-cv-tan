@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, HashMap, Option, Predicate, Record } from "effect";
+import { Array, Predicate, Record } from "effect";
 
 // types
 import type { ImageFacts, Translate } from "@/domain/models";
@@ -17,11 +17,6 @@ export interface JsonLdNode extends JsonLdObject {
 }
 
 export type JsonLdNodes = ReadonlyArray<JsonLdNode>;
-
-interface MergeState {
-  readonly order: ReadonlyArray<NodeKey>;
-  readonly nodes: HashMap.HashMap<NodeKey, JsonLdNode>;
-}
 
 // constants
 import { SITE_LANGUAGES } from "@/domain/language";
@@ -44,28 +39,19 @@ import {
 export const WEBSITE_ID = `${HOME_URL}#website`;
 export const PERSON_ID = `${HOME_URL}#person`;
 
-const emptyMergeState: MergeState = { order: [], nodes: HashMap.empty<NodeKey, JsonLdNode>() };
-
-// Keeps first-occurrence order and merges shared entities by @id; TanStack owns JSON serialization and safe HTML embedding
+// A request-local Map preserves first-occurrence order while merging shared entities by @id
 const mergeNodes = (nodes: ReadonlyArray<JsonLdNode>): ReadonlyArray<JsonLdNode> => {
-  const { order, nodes: merged } = Array.reduce(nodes, emptyMergeState, (state, node, index) => {
+  const merged = Array.reduce(nodes, new Map<NodeKey, JsonLdNode>(), (nodesByKey, node, index) => {
     const defined = Record.filter(node, Predicate.isNotUndefined);
     const id = defined["@id"];
     const key: NodeKey = Predicate.isString(id) ? id : index;
+    const previous = nodesByKey.get(key);
 
-    return Option.match(HashMap.get(state.nodes, key), {
-      onNone: () => ({
-        order: Array.append(state.order, key),
-        nodes: HashMap.set(state.nodes, key, defined),
-      }),
-      onSome: (previous) => ({
-        order: state.order,
-        nodes: HashMap.set(state.nodes, key, { ...previous, ...defined }),
-      }),
-    });
+    nodesByKey.set(key, previous === undefined ? defined : { ...previous, ...defined });
+    return nodesByKey;
   });
 
-  return Array.getSomes(Array.map(order, (key) => HashMap.get(merged, key)));
+  return Array.fromIterable(merged.values());
 };
 
 // The address is protocol data: locality and country code stay as authored

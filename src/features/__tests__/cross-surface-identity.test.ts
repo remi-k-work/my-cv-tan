@@ -60,8 +60,6 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   assert.strictEqual(primaryImage?.caption, experienceImageAlt(projection.title, testTranslate(language)));
   assert.strictEqual(metaContent(head, "og:image"), experienceSocialImage(sampleEmployment.imageName).src);
   assert.strictEqual(metaContent(head, "og:image:alt"), experienceImageAlt(projection.title, testTranslate(language)));
-  assert.strictEqual(metaContent(head, "twitter:image"), experienceSocialImage(sampleEmployment.imageName).src);
-  assert.strictEqual(metaContent(head, "twitter:image:alt"), experienceImageAlt(projection.title, testTranslate(language)));
   assert.include(twin, `image: ${JSON.stringify(source.screenshot.src)}`);
   assert.include(twin, `image_alt: ${JSON.stringify(experienceImageAlt(source.title, SOURCE_LOCALIZER.translate))}`);
   const sitemapEntry = buildSitemapXml([sampleEmployment]).split(`<loc>${address.canonical}</loc>`)[1]?.split("</url>")[0] ?? "";
@@ -121,9 +119,7 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     assert.strictEqual(metaContent(head, "og:image:type"), GLOBAL_SOCIAL_IMAGE.mime, `${path} Open Graph image type`);
     assert.strictEqual(metaContent(head, "og:image:width"), `${GLOBAL_SOCIAL_IMAGE.width}`, `${path} Open Graph image width`);
     assert.strictEqual(metaContent(head, "og:image:height"), `${GLOBAL_SOCIAL_IMAGE.height}`, `${path} Open Graph image height`);
-    assert.strictEqual(metaContent(head, "twitter:image"), GLOBAL_SOCIAL_IMAGE.src, `${path} Twitter image`);
     assert.isNotEmpty(metaContent(head, "og:image:alt"), `${path} social image alt`);
-    assert.strictEqual(metaContent(head, "twitter:image:alt"), metaContent(head, "og:image:alt"), `${path} social image alt`);
     assert.include(twin, `canonical: ${JSON.stringify(address.canonical)}`, `${path} twin canonical`);
     assert.include(twin, `[Canonical HTML](${address.canonical})`, `${path} twin source link`);
 
