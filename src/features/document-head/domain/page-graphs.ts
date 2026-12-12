@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Option, Result, pipe } from "effect";
+import { Array, Option, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { experienceKeywords, experienceLinks, partitionExperiences } from "@/features/experience/domain/helpers";
 import { experiencePageReference } from "@/features/experience/domain/page-projection";
@@ -20,7 +20,7 @@ type PageGraphIdentity = PageIdentity & Localizer;
 interface PageNodeInput extends PageGraphIdentity {
   readonly nodeType: PageNodeType;
   readonly breadcrumb?: boolean;
-  readonly mainEntity: JsonLdNode;
+  readonly mainEntity?: JsonLdNode | ReadonlyArray<JsonLdNode>;
   readonly primaryImageOfPage?: JsonLdNode;
   readonly hasPart?: ReadonlyArray<JsonLdNode>;
   readonly relatedLinks?: ReadonlyArray<string>;
@@ -43,6 +43,8 @@ const breadcrumb = (translate: Translate, url: string, name: string): JsonLdEnti
     { "@type": "ListItem", position: 2, name, item: url },
   ],
 });
+
+const entityReferences = (entities: JsonLdEntities): ReadonlyArray<JsonLdNode> => Array.map(entities, ({ "@id": id }) => ({ "@id": id }));
 
 // Extends the site Person without allowing edge data to redirect the shared entity's identity
 const personEdge = (fields: JsonLdNode): JsonLdEntity => ({ ...fields, "@type": "Person", "@id": PERSON_ID });
@@ -82,16 +84,16 @@ const experienceCollections = (localizer: Localizer, experienceList: ExperienceL
   const { translate } = localizer;
   const [employment, projects] = partitionExperiences(experienceList);
 
-  return pipe(
+  return Array.flatMap(
     [
       [EXPERIENCE_LIST_ID, translate(msg("Experience")), employment],
       [PORTFOLIO_LIST_ID, translate(msg("Portfolio Projects")), projects],
     ] as const,
-    Array.filterMap(([id, name, experiences]) =>
+    ([id, name, experiences]) =>
       Array.match(experiences, {
-        onEmpty: () => Result.failVoid,
-        onNonEmpty: (entries) =>
-          Result.succeed({
+        onEmpty: () => [],
+        onNonEmpty: (entries) => [
+          {
             "@type": "Collection",
             "@id": id,
             name,
@@ -100,15 +102,14 @@ const experienceCollections = (localizer: Localizer, experienceList: ExperienceL
               const { canonical, title } = experiencePageReference(experience, localizer);
               return { "@type": "WebPage", "@id": canonical, url: canonical, name: title };
             }),
-          }),
+          },
+        ],
       })
-    )
   );
 };
 
 const overviewGraph = (identity: PageGraphIdentity, experienceList: ExperienceList): JsonLdEntities => {
   const collections = experienceCollections(identity, experienceList);
-  const collectionRefs = Array.map(collections, ({ "@id": id }) => ({ "@id": id }));
 
   return [
     ...pageEntities({
@@ -116,34 +117,33 @@ const overviewGraph = (identity: PageGraphIdentity, experienceList: ExperienceLi
       nodeType: "ProfilePage",
       breadcrumb: false,
       mainEntity: { "@id": PERSON_ID },
-      hasPart: collectionRefs,
+      hasPart: entityReferences(collections),
     }),
     ...collections,
   ];
 };
 
-const educationGraph = (identity: PageGraphIdentity, educationList: EducationList): JsonLdEntities => [
-  ...pageEntities({
-    ...identity,
-    nodeType: "CollectionPage",
-    mainEntity: { "@id": PERSON_ID },
-  }),
-  ...Array.match(educationList, {
-    onEmpty: () => [],
-    onNonEmpty: (entries) => {
-      const schoolEntities = Array.map(entries, ({ name, info, location }, index) => ({
-        "@type": "EducationalOrganization",
-        "@id": `${identity.canonical}#school-${index + 1}`,
-        name,
-        description: inlineText(info),
-        address: location,
-        alumni: { "@id": PERSON_ID },
-      }));
+const educationGraph = (identity: PageGraphIdentity, educationList: EducationList): JsonLdEntities => {
+  const schoolEntities: JsonLdEntities = Array.map(educationList, ({ name, info, location }, index) => ({
+    "@type": "EducationalOrganization",
+    "@id": `${identity.canonical}#school-${index + 1}`,
+    name,
+    description: inlineText(info),
+    address: location,
+    alumni: { "@id": PERSON_ID },
+  }));
+  const schoolReferences = entityReferences(schoolEntities);
 
-      return [...schoolEntities, personEdge({ alumniOf: Array.map(schoolEntities, ({ "@id": id }) => ({ "@id": id })) })];
-    },
-  }),
-];
+  return [
+    ...pageEntities({
+      ...identity,
+      nodeType: "CollectionPage",
+      mainEntity: schoolReferences.length === 0 ? undefined : schoolReferences,
+    }),
+    ...schoolEntities,
+    ...(schoolReferences.length === 0 ? [] : [personEdge({ alumniOf: schoolReferences })]),
+  ];
+};
 
 const contactGraph = (identity: PageGraphIdentity): JsonLdEntities => {
   const contactPointId = `${identity.canonical}#contact-point`;

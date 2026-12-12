@@ -1,10 +1,11 @@
 import { assert, it } from "@effect/vitest";
 import { pageGraph } from "../page-graphs";
 import { HOME_URL, PERSON_DESCRIPTION } from "@/domain/site";
+import { experiencePageAddress } from "@/domain/experience-address";
 import { graphOf } from "@/testing/head";
 import { PERSON_ID, WEBSITE_ID } from "../structured-data";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
-import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
+import { sampleEmployment, samplePortfolio as sampleExperience } from "@/testing/fixtures";
 import type { PageIdentity } from "@/domain/models";
 import type { Experience } from "@/features/experience/domain/models";
 import type { PageContent } from "../page-content";
@@ -77,7 +78,34 @@ it("the experience page graph publishes only validated, distinct page resources"
   assert.isUndefined(nodeOf(bare, "WebPage")?.relatedLink);
 });
 
-it("empty collections leave no empty JSON-LD arrays or collection nodes", () => {
+it("the overview graph connects its profile to non-empty experience collections", () => {
+  const graph = graphFor(
+    { type: "overview", experienceList: [sampleEmployment, sampleExperience] },
+    { title: "Home", description: "A home page.", canonical: HOME_URL }
+  );
+  const collections = graph.filter((node) => node["@type"] === "Collection");
+
+  assert.deepStrictEqual(
+    nodeOf(graph, "ProfilePage")?.hasPart,
+    collections.map(({ "@id": id }) => ({ "@id": id }))
+  );
+  assert.deepStrictEqual(
+    collections.map((node) => node["@id"]),
+    [`${HOME_URL}#experience-list`, `${HOME_URL}#portfolio-list`]
+  );
+  const listedPages = collections.flatMap((collection) => collection.hasPart as ReadonlyArray<Record<string, unknown>>);
+  assert.deepStrictEqual(
+    listedPages.map((page) => page["@id"]),
+    [sampleEmployment, sampleExperience].map((experience) => experiencePageAddress(experience.slug).canonical)
+  );
+  for (const page of listedPages) {
+    assert.strictEqual(page["@type"], "WebPage");
+    assert.strictEqual(page.url, page["@id"]);
+    assert.isNotEmpty(page.name);
+  }
+});
+
+it("empty collections leave no empty JSON-LD arrays, collection nodes or misleading main entities", () => {
   const home = graphFor({ type: "overview", experienceList: [] }, { title: "Home", description: "A home page.", canonical: HOME_URL });
   assert.isUndefined(nodeOf(home, "ProfilePage")?.hasPart);
   assert.isUndefined(nodeOf(home, "Collection"));
@@ -90,7 +118,7 @@ it("empty collections leave no empty JSON-LD arrays or collection nodes", () => 
     education.map((node) => node["@type"]),
     ["WebSite", "Person", "CollectionPage", "BreadcrumbList"]
   );
-  assert.deepStrictEqual(nodeOf(education, "CollectionPage")?.mainEntity, { "@id": PERSON_ID });
+  assert.isUndefined(nodeOf(education, "CollectionPage")?.mainEntity);
 });
 
 it("uses the authored person as publisher and keeps real employer organizations", () => {
@@ -125,9 +153,12 @@ it("the education page graph preserves full school descriptions with normalized 
     { title: "Education", description: "Schools and certificates.", canonical: "https://www.remiforge.dev/education" }
   );
 
+  const page = nodeOf(nodes, "CollectionPage");
   const school = nodeOf(nodes, "EducationalOrganization");
   const person = nodeOf(nodes, "Person");
+  const schoolReference = { "@id": school?.["@id"] };
   assert.strictEqual(school?.description, `${"A".repeat(170)} studied Computer Science.`);
+  assert.deepStrictEqual(page?.mainEntity, [schoolReference]);
   assert.strictEqual(person?.["@id"], PERSON_ID);
-  assert.deepStrictEqual(person?.["alumniOf"], [{ "@id": school?.["@id"] }]);
+  assert.deepStrictEqual(person?.["alumniOf"], [schoolReference]);
 });
