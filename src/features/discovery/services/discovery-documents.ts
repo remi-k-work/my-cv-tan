@@ -6,9 +6,6 @@ import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
 import { machineDocumentResponse, recoverUnavailableDocument } from "@/lib/http/machine-documents";
 
-// types
-import type { ExperienceList } from "@/features/experience/domain/models";
-
 // constants
 import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
 import { ROBOTS_TXT } from "@/features/discovery/domain/robots";
@@ -16,8 +13,8 @@ import { AI_INDEX_UNAVAILABLE_BODY } from "@/features/discovery/domain/ai-index"
 import { SITEMAP_UNAVAILABLE_XML } from "@/features/discovery/domain/sitemap";
 
 const DOCUMENTS = {
-  sitemap: { contentLocation: SITEMAP_URL, unavailableBody: SITEMAP_UNAVAILABLE_XML },
-  aiIndex: { contentLocation: AI_INDEX.url, unavailableBody: AI_INDEX_UNAVAILABLE_BODY },
+  sitemap: { contentLocation: SITEMAP_URL, unavailableBody: SITEMAP_UNAVAILABLE_XML, build: buildSitemapXml },
+  aiIndex: { contentLocation: AI_INDEX.url, unavailableBody: AI_INDEX_UNAVAILABLE_BODY, build: buildAiIndex },
 } as const;
 
 export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("my-cv-v4-tan/features/discovery/services/DiscoveryDocuments", {
@@ -25,8 +22,8 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
     const source = yield* SourceData;
     const cache = yield* MachineDocumentCache;
 
-    const dataDocument = Effect.fnUntraced(function* (kind: keyof typeof DOCUMENTS, build: (experiences: ExperienceList) => string) {
-      const { contentLocation, unavailableBody } = DOCUMENTS[kind];
+    const dataDocument = Effect.fnUntraced(function* (kind: keyof typeof DOCUMENTS) {
+      const { contentLocation, unavailableBody, build } = DOCUMENTS[kind];
       const text = yield* cache.cacheText(Effect.map(source.experienceList, build));
 
       return (request: Request) =>
@@ -37,8 +34,8 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
         );
     });
 
-    const sitemap = yield* dataDocument("sitemap", buildSitemapXml);
-    const aiIndex = yield* dataDocument("aiIndex", buildAiIndex);
+    const sitemap = yield* dataDocument("sitemap");
+    const aiIndex = yield* dataDocument("aiIndex");
 
     // The invariant robots body needs one encoding and hash, not a memoized Effect around an already-succeeding value
     const robotsDocument = yield* cache.encodeText(ROBOTS_TXT);

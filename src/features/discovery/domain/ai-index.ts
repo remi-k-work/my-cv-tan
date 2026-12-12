@@ -1,11 +1,11 @@
 // services, features, and other libraries
 import { Array, Record, pipe } from "effect";
 import { escapeMd, mdBulletList, mdDocument, mdFact, mdHeading, mdLink, mdLinkedEntry, mdProfileLinks, mdQuote, mdTitledSection } from "@/domain/markdown";
-import { partitionExperiences } from "@/features/experience/domain/helpers";
-import { experienceListing } from "@/features/experience/domain/page-projection";
+import { discoveryCatalog } from "./catalog";
 
 // types
-import type { Experience, ExperienceList } from "@/features/experience/domain/models";
+import type { ExperienceList } from "@/features/experience/domain/models";
+import type { DiscoveryExperience } from "./catalog";
 
 // constants
 import { SITE_LANGUAGE_NAMES } from "@/domain/language";
@@ -24,18 +24,12 @@ import {
 } from "@/domain/site";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 import { CONTENT_SIGNAL } from "./crawl-policy";
-import { DISCOVERY_ENTRIES } from "./entries";
 
 const { translate } = SOURCE_LOCALIZER;
 
 // Retrieval links lead to Markdown; the canonical HTML URL remains the citation source
-const aiIndexEntry = (label: string, canonical: string, markdownUrl: string, summary: string) =>
-  `${mdLinkedEntry(label, markdownUrl, summary)} ${mdLink("HTML", canonical)}`;
-
-const aiIndexListing = (experience: Experience): string => {
-  const { title, canonical, twinUrl, summary } = experienceListing(experience, SOURCE_LOCALIZER);
-  return aiIndexEntry(title, canonical, twinUrl, summary);
-};
+const aiIndexEntry = ({ label, canonical, twinUrl, summary }: Pick<DiscoveryExperience, "label" | "canonical" | "twinUrl" | "summary">) =>
+  `${mdLinkedEntry(label, twinUrl, summary)} ${mdLink("HTML", canonical)}`;
 
 const AI_NOTES = [
   `Reuse is permitted for search, AI input and AI training (\`Content-Signal: ${CONTENT_SIGNAL}\`).`,
@@ -65,31 +59,31 @@ const PROFILES_SECTION = mdTitledSection(
   mdBulletList(mdProfileLinks(Array.map(SOCIAL_PROFILES, ({ name, href }) => ({ name: translate(name), href }))))
 );
 
-const experienceIndexSection = (title: string, experiences: ExperienceList) =>
+const experienceIndexSection = (title: string, experiences: ReadonlyArray<DiscoveryExperience>) =>
   Array.match(experiences, {
     onEmpty: () => "",
-    onNonEmpty: (entries) => mdTitledSection(title, mdBulletList(Array.map(entries, aiIndexListing))),
+    onNonEmpty: (entries) => mdTitledSection(title, mdBulletList(Array.map(entries, aiIndexEntry))),
   });
 
-const PAGES_SECTION = mdTitledSection(
-  "Pages",
-  mdBulletList(Array.map(DISCOVERY_ENTRIES.pages, ({ label, canonical, twinUrl, summary }) => aiIndexEntry(label, canonical, twinUrl, summary)))
-);
-const OPTIONAL_SECTION = mdTitledSection("Optional", mdBulletList(Array.map(DISCOVERY_ENTRIES.documents, ({ label, canonical }) => mdLink(label, canonical))));
-
 export const buildAiIndex = (experienceList: ExperienceList) => {
-  const [employment, projects] = partitionExperiences(experienceList);
+  const { pages, documents, experiences } = discoveryCatalog(experienceList);
 
   // Background and guidance precede the H2 file lists required by llms.txt
   return mdDocument([
     ...SITE_OPENING,
     ABOUT_DETAILS,
     mdBulletList(AI_NOTES),
-    PAGES_SECTION,
-    experienceIndexSection("Work Experience", employment),
-    experienceIndexSection("Portfolio Projects", projects),
+    mdTitledSection("Pages", mdBulletList(Array.map(pages, aiIndexEntry))),
+    experienceIndexSection(
+      "Work Experience",
+      Array.filter(experiences, ({ kind }) => kind === "employment")
+    ),
+    experienceIndexSection(
+      "Portfolio Projects",
+      Array.filter(experiences, ({ kind }) => kind === "portfolio")
+    ),
     PROFILES_SECTION,
-    OPTIONAL_SECTION,
+    mdTitledSection("Optional", mdBulletList(Array.map(documents, ({ label, canonical }) => mdLink(label, canonical)))),
   ]);
 };
 
