@@ -46,8 +46,9 @@ export type MachineDocument = ServedTwin | ServedDiscoveryDocument | Unavailable
 import { INDEXABLE_ROBOTS } from "@/domain/indexing";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { AI_INDEX_LINK, MARKDOWN_MEDIA_TYPE } from "@/domain/links";
-import { AI_INDEX_LINK_HEADER, BASE_HEADERS, CACHEABLE_HEADERS, NOINDEX_HEADERS, UNAVAILABLE_HEADERS } from "./headers";
+import { AI_INDEX_LINK_HEADER, BASE_HEADERS, NOINDEX_HEADERS, UNAVAILABLE_HEADERS } from "./headers";
 
+const CACHEABLE_HEADERS = { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" } as const;
 const NOT_FOUND_HEADERS = { "Cache-Control": "no-store", ...NOINDEX_HEADERS } as const;
 
 const CONTENT_TYPES: Readonly<Record<MachineDocument["kind"], string>> = {
@@ -57,25 +58,6 @@ const CONTENT_TYPES: Readonly<Record<MachineDocument["kind"], string>> = {
   sitemap: "application/xml; charset=utf-8",
 };
 const STATUSES = { ok: 200, notFound: 404, unavailable: 503 } as const;
-
-// Discovery documents advertise the AI index; the index never advertises itself. A served Twin
-// names its own canonical page first.
-const machineDocumentLinks = (document: MachineDocument): Readonly<Record<string, string>> => {
-  if (document.kind === "aiIndex") return {};
-
-  const link =
-    document.kind === "twin" && document.outcome === "ok" ? joinLinkHeader([canonicalLink(document.canonical), AI_INDEX_LINK]) : AI_INDEX_LINK_HEADER;
-
-  return { Link: link };
-};
-
-// Only a served Twin is indexable; every fallback is no-store and noindex
-const machineDocumentOutcomeHeaders = ({ kind, outcome }: MachineDocument): Readonly<Record<string, string>> => {
-  if (outcome === "unavailable") return UNAVAILABLE_HEADERS;
-  if (outcome === "notFound") return NOT_FOUND_HEADERS;
-
-  return kind === "twin" ? { "X-Robots-Tag": INDEXABLE_ROBOTS, ...CACHEABLE_HEADERS } : { ...CACHEABLE_HEADERS, ...NOINDEX_HEADERS };
-};
 
 const ifNoneMatch = (request: Request, etag: string) =>
   request.headers
@@ -90,8 +72,27 @@ const ifNoneMatch = (request: Request, etag: string) =>
 // Conditional and HEAD responses are selected before the cached body is read or attached to a Response.
 export const machineDocumentResponse = (document: MachineDocument, request: Request) => {
   const head = request.method === "HEAD";
-  const conditional = request.method === "GET" || head;
-  const notModified = conditional && document.outcome === "ok" && ifNoneMatch(request, document.etag);
+  const notModified = (request.method === "GET" || head) && document.outcome === "ok" && ifNoneMatch(request, document.etag);
+
+  // Discovery documents advertise the AI index; the index never advertises itself. A served Twin names its canonical page first.
+  const link =
+    document.kind === "aiIndex"
+      ? undefined
+      : document.kind === "twin" && document.outcome === "ok"
+        ? joinLinkHeader([canonicalLink(document.canonical), AI_INDEX_LINK])
+        : AI_INDEX_LINK_HEADER;
+
+  // Only a served Twin is indexable; every fallback is no-store and noindex.
+  const outcomeHeaders =
+    document.outcome === "unavailable"
+      ? UNAVAILABLE_HEADERS
+      : document.outcome === "notFound"
+        ? NOT_FOUND_HEADERS
+        : {
+            ...CACHEABLE_HEADERS,
+            ETag: document.etag,
+            ...(document.kind === "twin" ? { "X-Robots-Tag": INDEXABLE_ROBOTS } : NOINDEX_HEADERS),
+          };
 
   return new Response(head || notModified ? null : document.body, {
     status: notModified ? 304 : STATUSES[document.outcome],
@@ -99,9 +100,8 @@ export const machineDocumentResponse = (document: MachineDocument, request: Requ
       ...BASE_HEADERS,
       "Content-Type": CONTENT_TYPES[document.kind],
       "Content-Language": SOURCE_LANGUAGE,
-      ...(document.outcome === "ok" ? { ETag: document.etag } : {}),
-      ...machineDocumentLinks(document),
-      ...machineDocumentOutcomeHeaders(document),
+      ...outcomeHeaders,
+      ...(link === undefined ? {} : { Link: link }),
       ...(document.contentLocation ? { "Content-Location": document.contentLocation } : {}),
     },
   });

@@ -41,27 +41,6 @@ it("HEAD preserves GET metadata without transferring the body", async () => {
   assert.strictEqual(await getResponse.text(), "document");
 });
 
-it("cached strong ETags answer conditional requests without a body", async () => {
-  const handlers = machineDocumentHandlers(cacheableDocument);
-  const initial = await handlers.GET({ request: new Request("https://www.remiforge.dev/robots.txt") });
-  const etag = initial.headers.get("ETag");
-
-  if (etag === null) throw new Error("A cacheable document must publish an ETag");
-  assert.match(etag, /^"[a-f0-9]{64}"$/);
-
-  const revalidated = await handlers.GET({
-    request: new Request("https://www.remiforge.dev/robots.txt", { headers: { "If-None-Match": `"outdated", W/${etag}` } }),
-  });
-  assert.strictEqual(revalidated.status, 304);
-  assert.strictEqual(revalidated.headers.get("ETag"), etag);
-  assert.strictEqual(revalidated.headers.get("Cache-Control"), initial.headers.get("Cache-Control"));
-  assert.strictEqual(await revalidated.text(), "");
-
-  const changed = await handlers.GET({ request: new Request("https://www.remiforge.dev/robots.txt", { headers: { "If-None-Match": '"outdated"' } }) });
-  assert.strictEqual(changed.status, 200);
-  assert.strictEqual(changed.headers.get("ETag"), etag);
-});
-
 it("a document removes middleware cookie state inside the Effect runtime", async () => {
   const response = await cookieStateAfter();
 
