@@ -28,12 +28,14 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
     const document = (kind: keyof typeof DOCUMENTS, body: Effect.Effect<string, RequiredDataError>) => {
       const { contentLocation, unavailableBody } = DOCUMENTS[kind];
 
-      return Effect.map(cache.cacheText(body), (text) =>
-        text.pipe(
-          Effect.map((document) => machineDocumentResponse({ ...document, kind, outcome: "ok", contentLocation })),
-          recoverUnavailableDocument({ kind, outcome: "unavailable", body: unavailableBody, contentLocation }),
-          Effect.withSpan(`DiscoveryDocuments.${kind}`)
-        )
+      return Effect.map(
+        cache.cacheText(body),
+        (text) => (request: Request) =>
+          text.pipe(
+            Effect.map((document) => machineDocumentResponse({ ...document, kind, outcome: "ok", contentLocation }, request)),
+            recoverUnavailableDocument({ kind, outcome: "unavailable", body: unavailableBody, contentLocation }, request),
+            Effect.withSpan(`DiscoveryDocuments.${kind}`)
+          )
       );
     };
 
@@ -41,10 +43,11 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
     const aiIndex = yield* document("aiIndex", source.experienceList.pipe(Effect.map(buildAiIndex)));
 
     const robotsBody = yield* cache.cacheText(Effect.succeed(ROBOTS_TXT));
-    const robots = robotsBody.pipe(
-      Effect.map((document) => machineDocumentResponse({ ...document, kind: "robots", outcome: "ok", contentLocation: ROBOTS_URL })),
-      Effect.withSpan("DiscoveryDocuments.robots")
-    );
+    const robots = (request: Request) =>
+      robotsBody.pipe(
+        Effect.map((document) => machineDocumentResponse({ ...document, kind: "robots", outcome: "ok", contentLocation: ROBOTS_URL }, request)),
+        Effect.withSpan("DiscoveryDocuments.robots")
+      );
 
     return { robots, sitemap, aiIndex } as const;
   }),

@@ -7,6 +7,6 @@ import { DiscoveryDocuments } from "@/features/discovery/services/discovery-docu
 
 export const Route = createFileRoute("/robots.txt")({
   server: {
-    handlers: machineDocumentHandlers(() => DiscoveryDocuments.use((documents) => documents.robots)),
+    handlers: machineDocumentHandlers((request) => DiscoveryDocuments.use((documents) => documents.robots(request))),
   },
 });

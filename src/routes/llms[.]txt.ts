@@ -7,6 +7,6 @@ import { DiscoveryDocuments } from "@/features/discovery/services/discovery-docu
 
 export const Route = createFileRoute("/llms.txt")({
   server: {
-    handlers: machineDocumentHandlers(() => DiscoveryDocuments.use((documents) => documents.aiIndex)),
+    handlers: machineDocumentHandlers((request) => DiscoveryDocuments.use((documents) => documents.aiIndex(request))),
   },
 });

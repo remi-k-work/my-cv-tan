@@ -7,6 +7,6 @@ import { DiscoveryDocuments } from "@/features/discovery/services/discovery-docu
 
 export const Route = createFileRoute("/sitemap.xml")({
   server: {
-    handlers: machineDocumentHandlers(() => DiscoveryDocuments.use((documents) => documents.sitemap)),
+    handlers: machineDocumentHandlers((request) => DiscoveryDocuments.use((documents) => documents.sitemap(request))),
   },
 });

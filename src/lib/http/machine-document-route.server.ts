@@ -20,33 +20,11 @@ const removeSetCookieHeader = () => {
   }
 };
 
-const ifNoneMatch = (request: Request, etag: string) =>
-  request.headers
-    .get("If-None-Match")
-    ?.split(",")
-    .some((candidate) => candidate.trim() === "*" || candidate.trim().replace(/^W\//, "") === etag) === true;
-
-// Successful Machine documents already carry their cached strong ETag; revalidation never reads their bodies
-const documentResponse = (request: Request, response: Response): Response => {
-  const etag = response.headers.get("ETag");
-  const cacheable = response.status === 200 && response.headers.get("Cache-Control")?.startsWith("public,") === true;
-  const notModified = cacheable && etag !== null && ifNoneMatch(request, etag);
-
-  if (request.method !== "HEAD" && !notModified) return response;
-
-  return new Response(null, { status: notModified ? 304 : response.status, statusText: response.statusText, headers: response.headers });
-};
-
-// One Machine document binds both verbs; the finalizer also strips middleware cookie state on failure or interruption
+// One Machine document binds both verbs; the response envelope owns conditional and HEAD semantics.
+// The finalizer also strips middleware cookie state on failure or interruption.
 export const machineDocumentHandlers = (document: (request: Request) => Effect.Effect<Response, never, RuntimeServices>) => {
   const handler = ({ request }: { readonly request: Request }): Promise<Response> =>
-    RuntimeServer.runPromise(
-      document(request).pipe(
-        Effect.map((response) => documentResponse(request, response)),
-        Effect.ensuring(Effect.sync(removeSetCookieHeader))
-      ),
-      { signal: request.signal }
-    );
+    RuntimeServer.runPromise(document(request).pipe(Effect.ensuring(Effect.sync(removeSetCookieHeader))), { signal: request.signal });
 
   return { GET: handler, HEAD: handler };
 };

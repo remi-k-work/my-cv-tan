@@ -31,8 +31,8 @@ it.effect("sitemap.xml and llms.txt retry failed builds and recover independent 
     ] as const;
 
     for (const document of documents) {
-      const first = yield* document.read;
-      const second = yield* document.read;
+      const first = yield* document.read(new Request("https://www.remiforge.dev/discovery"));
+      const second = yield* document.read(new Request("https://www.remiforge.dev/discovery"));
 
       assert.notStrictEqual(first, second);
       for (const response of [first, second]) {
@@ -59,15 +59,16 @@ it.effect("Discovery documents read the English dataset once and reuse their bui
 
   return Effect.gen(function* () {
     const service = yield* DiscoveryDocuments;
-    const robots = yield* service.robots;
+    const request = new Request("https://www.remiforge.dev/discovery");
+    const robots = yield* service.robots(request);
 
     assert.strictEqual(robots.status, 200);
     assert.strictEqual(reads, 0, "robots.txt has no dataset dependency");
 
     for (const read of [service.robots, service.sitemap, service.aiIndex]) {
-      const first = yield* read;
+      const first = yield* read(request);
       const firstBody = yield* Effect.promise(() => first.text());
-      const second = yield* read;
+      const second = yield* read(request);
       const secondBody = yield* Effect.promise(() => second.text());
 
       assert.strictEqual(first.status, 200);

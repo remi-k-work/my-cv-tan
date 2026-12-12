@@ -18,7 +18,7 @@ it.effect("cached text is UTF-8 encoded and hashed once, then reused by response
 
     const first = yield* cached;
     const second = yield* cached;
-    const response = machineDocumentResponse({ ...first, kind: "robots", outcome: "ok", contentLocation: ROBOTS_URL });
+    const response = machineDocumentResponse({ ...first, kind: "robots", outcome: "ok", contentLocation: ROBOTS_URL }, new Request(ROBOTS_URL));
 
     assert.strictEqual(second, first);
     assert.strictEqual(builds, 1);

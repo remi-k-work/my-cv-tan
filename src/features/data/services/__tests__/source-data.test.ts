@@ -33,12 +33,13 @@ it.effect("Machine document families share each required English dataset read", 
   return Effect.gen(function* () {
     const twins = yield* TwinDocuments;
     const discovery = yield* DiscoveryDocuments;
+    const request = new Request("https://www.remiforge.dev/sample-role.md");
     const responses = [
-      yield* twins.home,
-      yield* discovery.sitemap,
-      yield* twins.experience(new Request("https://www.remiforge.dev/sample-role.md")),
-      yield* discovery.aiIndex,
-      yield* twins.education,
+      yield* twins.home(request),
+      yield* discovery.sitemap(request),
+      yield* twins.experience(request),
+      yield* discovery.aiIndex(request),
+      yield* twins.education(request),
     ];
 
     for (const response of responses) assert.strictEqual(response.status, 200);

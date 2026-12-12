@@ -13,7 +13,8 @@ const testLayer = (data: Data["Service"]) =>
 it.effect("static and experience Twins recover required-data failures as 503 responses", () =>
   Effect.gen(function* () {
     const twins = yield* TwinDocuments;
-    const responses = [yield* twins.home, yield* twins.education, yield* twins.experience(new Request("https://www.remiforge.dev/sample-role.md?lang=en"))];
+    const request = new Request("https://www.remiforge.dev/sample-role.md?lang=en");
+    const responses = [yield* twins.home(request), yield* twins.education(request), yield* twins.experience(request)];
 
     for (const response of responses) {
       assert.strictEqual(response.status, 503);
@@ -42,7 +43,14 @@ it.effect("static and experience Twins read each English dataset once and reuse 
 
   return Effect.gen(function* () {
     const twins = yield* TwinDocuments;
-    const reads = [twins.home, twins.home, twins.education, twins.education, twins.experience(request), twins.experience(request)];
+    const reads = [
+      twins.home(request),
+      twins.home(request),
+      twins.education(request),
+      twins.education(request),
+      twins.experience(request),
+      twins.experience(request),
+    ];
 
     const etags: Array<string | null> = [];
     for (const read of reads) {

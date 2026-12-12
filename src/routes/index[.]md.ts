@@ -7,6 +7,6 @@ import { TwinDocuments } from "@/features/twins/services/twin-documents";
 
 export const Route = createFileRoute("/index.md")({
   server: {
-    handlers: machineDocumentHandlers(() => TwinDocuments.use((twins) => twins.home)),
+    handlers: machineDocumentHandlers((request) => TwinDocuments.use((twins) => twins.home(request))),
   },
 });

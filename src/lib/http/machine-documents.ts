@@ -77,10 +77,24 @@ const machineDocumentOutcomeHeaders = ({ kind, outcome }: MachineDocument): Read
   return kind === "twin" ? { "X-Robots-Tag": INDEXABLE_ROBOTS, ...CACHEABLE_HEADERS } : { ...CACHEABLE_HEADERS, ...NOINDEX_HEADERS };
 };
 
-// The one response envelope for Machine documents: the caller names the document, and the envelope follows from its kind and outcome
-export const machineDocumentResponse = (document: MachineDocument) =>
-  new Response(document.body, {
-    status: STATUSES[document.outcome],
+const ifNoneMatch = (request: Request, etag: string) =>
+  request.headers
+    .get("If-None-Match")
+    ?.split(",")
+    .some((candidate) => {
+      const value = candidate.trim();
+      return value === "*" || value.replace(/^W\//, "") === etag;
+    }) === true;
+
+// The one response envelope for Machine documents: the caller names the document, and the envelope follows from its kind and outcome.
+// Conditional and HEAD responses are selected before the cached body is read or attached to a Response.
+export const machineDocumentResponse = (document: MachineDocument, request: Request) => {
+  const head = request.method === "HEAD";
+  const conditional = request.method === "GET" || head;
+  const notModified = conditional && document.outcome === "ok" && ifNoneMatch(request, document.etag);
+
+  return new Response(head || notModified ? null : document.body, {
+    status: notModified ? 304 : STATUSES[document.outcome],
     headers: {
       ...BASE_HEADERS,
       "Content-Type": CONTENT_TYPES[document.kind],
@@ -91,13 +105,14 @@ export const machineDocumentResponse = (document: MachineDocument) =>
       ...(document.contentLocation ? { "Content-Location": document.contentLocation } : {}),
     },
   });
+};
 
 // Response construction stays lazy so concurrent requests never share a Response body
 export const recoverUnavailableDocument =
-  (fallback: UnavailableDocument) =>
+  (fallback: UnavailableDocument, request: Request) =>
   <R>(document: Effect.Effect<Response, RequiredDataError, R>): Effect.Effect<Response, never, R> =>
     document.pipe(
       Effect.catchTag("RequiredDataError", (error) =>
-        Effect.logError(`[${fallback.contentLocation}]: ${error.message}`).pipe(Effect.as(machineDocumentResponse(fallback)))
+        Effect.logError(`[${fallback.contentLocation}]: ${error.message}`).pipe(Effect.as(machineDocumentResponse(fallback, request)))
       )
     );

@@ -79,7 +79,7 @@ const cases: ReadonlyArray<{
 
 it("machine responses derive their complete HTTP envelope from document kind and outcome", async () => {
   for (const { document, status, type, cache, robots, retryAfter } of cases) {
-    const response = machineDocumentResponse(document);
+    const response = machineDocumentResponse(document, new Request(ROBOTS_URL));
     const name = `${document.kind}/${document.outcome}`;
 
     assert.strictEqual(response.status, status, name);
@@ -102,4 +102,36 @@ it("machine responses derive their complete HTTP envelope from document kind and
     }
     if (document.kind === "twin" && document.outcome === "ok") assert.include(links, `<${document.canonical}>; rel="canonical"`);
   }
+});
+
+it("HEAD and matching revalidation preserve response metadata without reading the cached body", async () => {
+  let bodyReads = 0;
+  const document: MachineDocument = {
+    kind: "robots",
+    outcome: "ok",
+    get body() {
+      bodyReads++;
+      return "document";
+    },
+    etag: ETAG,
+    contentLocation: ROBOTS_URL,
+  };
+
+  const head = machineDocumentResponse(document, new Request(ROBOTS_URL, { method: "HEAD" }));
+  assert.strictEqual(head.status, 200);
+  assert.strictEqual(await head.text(), "");
+  assert.strictEqual(head.headers.get("ETag"), ETAG);
+
+  const notModified = machineDocumentResponse(document, new Request(ROBOTS_URL, { headers: { "If-None-Match": `"outdated", W/${ETAG}` } }));
+  assert.strictEqual(notModified.status, 304);
+  assert.strictEqual(await notModified.text(), "");
+  assert.strictEqual(notModified.headers.get("ETag"), ETAG);
+  assert.strictEqual(notModified.headers.get("Content-Location"), ROBOTS_URL);
+  assert.strictEqual(notModified.headers.get("Cache-Control"), CACHEABLE);
+  assert.strictEqual(bodyReads, 0);
+
+  const changed = machineDocumentResponse(document, new Request(ROBOTS_URL, { headers: { "If-None-Match": '"outdated"' } }));
+  assert.strictEqual(changed.status, 200);
+  assert.strictEqual(await changed.text(), "document");
+  assert.strictEqual(bodyReads, 1);
 });

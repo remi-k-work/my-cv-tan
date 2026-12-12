@@ -19,26 +19,33 @@ import type { EncodedMachineDocument } from "@/lib/http/machine-document-cache";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/pages";
 import { NOT_FOUND_TWIN_BODY, UNAVAILABLE_TWIN_BODY } from "@/features/twins/domain/twin-document";
 
-const notFoundResponse = (contentLocation?: string) =>
-  machineDocumentResponse({
-    kind: "twin",
-    outcome: "notFound",
-    body: NOT_FOUND_TWIN_BODY,
-    contentLocation,
-  });
+const notFoundResponse = (request: Request, contentLocation?: string) =>
+  machineDocumentResponse(
+    {
+      kind: "twin",
+      outcome: "notFound",
+      body: NOT_FOUND_TWIN_BODY,
+      contentLocation,
+    },
+    request
+  );
 
 // The one Twin lifecycle: Some publishes the document, None is a 404, RequiredDataError is a 503
-const serveTwin = (address: PageAddress, body: Effect.Effect<Option.Option<EncodedMachineDocument>, RequiredDataError>): Effect.Effect<Response> => {
+const serveTwin = (
+  request: Request,
+  address: PageAddress,
+  body: Effect.Effect<Option.Option<EncodedMachineDocument>, RequiredDataError>
+): Effect.Effect<Response> => {
   const contentLocation = address.twinUrl;
 
   return body.pipe(
     Effect.map(
       Option.match({
-        onNone: () => notFoundResponse(contentLocation),
-        onSome: (document) => machineDocumentResponse({ ...document, kind: "twin", outcome: "ok", canonical: address.canonical, contentLocation }),
+        onNone: () => notFoundResponse(request, contentLocation),
+        onSome: (document) => machineDocumentResponse({ ...document, kind: "twin", outcome: "ok", canonical: address.canonical, contentLocation }, request),
       })
     ),
-    recoverUnavailableDocument({ kind: "twin", outcome: "unavailable", body: UNAVAILABLE_TWIN_BODY, contentLocation })
+    recoverUnavailableDocument({ kind: "twin", outcome: "unavailable", body: UNAVAILABLE_TWIN_BODY, contentLocation }, request)
   );
 };
 
@@ -48,8 +55,10 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     const cache = yield* MachineDocumentCache;
 
     const staticTwin = (path: StaticPagePath, body: Effect.Effect<string, RequiredDataError>) =>
-      Effect.map(cache.cacheText(body), (text) =>
-        serveTwin(staticPageAddress(path), Effect.asSome(text)).pipe(Effect.withSpan("TwinDocuments.staticPage", { attributes: { path } }))
+      Effect.map(
+        cache.cacheText(body),
+        (text) => (request: Request) =>
+          serveTwin(request, staticPageAddress(path), Effect.asSome(text)).pipe(Effect.withSpan("TwinDocuments.staticPage", { attributes: { path } }))
       );
 
     const home = yield* staticTwin(HOME_PATH, source.experienceList.pipe(Effect.map(buildHomeTwin), Effect.map(twinDocument)));
@@ -78,10 +87,11 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
       pipe(
         slugFromTwinUrl(request.url),
         Option.match({
-          onNone: () => Effect.succeed(notFoundResponse()),
+          onNone: () => Effect.succeed(notFoundResponse(request)),
           // The map was built from the authored list, so the request and identity addresses agree
           onSome: (slug) =>
             serveTwin(
+              request,
               experiencePageAddress(slug),
               Effect.map(experienceBodies, (bodies) => Option.fromNullishOr(bodies.get(slug)))
             ),
