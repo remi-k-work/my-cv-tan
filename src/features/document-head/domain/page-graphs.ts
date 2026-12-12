@@ -186,8 +186,6 @@ const experienceGraph = (identity: PageGraphIdentity, experience: Experience): J
 
   const subject: JsonLdEntity = employment
     ? {
-        // Schema.org's Role pattern uses member on both sides to qualify the Organization/Person relationship.
-        // EmployeeRole stays date-free because the dataset has no structured start/end facts.
         "@type": "EmployeeRole",
         "@id": subjectId,
         roleName: inlineText(role),

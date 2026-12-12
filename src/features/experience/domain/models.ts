@@ -22,8 +22,7 @@ export interface ExperiencePageProjection extends ExperiencePageReference {
 // constants
 import { HOME_PATH, STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 
-// The grammar rejects every dotted asset, download, machine document, and the `.md` suffix; only
-// the dotless root names need an explicit reservation
+// The grammar rejects every dotted asset, download, machine document, and the `.md` suffix; only the dotless root names need an explicit reservation
 const RESERVED_ROOT_SLUGS = new Set(
   [
     ...STATIC_PAGE_PATHS.map((path) => path.replace(/^\//, "")),
@@ -32,8 +31,7 @@ const RESERVED_ROOT_SLUGS = new Set(
   ].filter(Boolean)
 );
 
-// Root-level route names cannot be experience slugs; the grammar also rejects the `.md` suffix and
-// every name URL encoding cannot represent
+// Root-level route names cannot be experience slugs; the grammar also rejects the `.md` suffix and every name URL encoding cannot represent
 const ExperienceSlug = Schema.Trim.check(
   Schema.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   Schema.makeFilter((slug: string) => !RESERVED_ROOT_SLUGS.has(slug), { title: "non-reserved experience slug" })

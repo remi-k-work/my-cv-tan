@@ -5,11 +5,10 @@ import { experiencePageAddress } from "@/domain/experience-address";
 
 // types
 import type { ExperienceList } from "@/features/experience/domain/models";
+type SitemapEntry = readonly [canonical: string, images: ReadonlyArray<string>];
 
 // constants
 import { DISCOVERY_ENTRIES } from "./entries";
-
-type SitemapEntry = readonly [canonical: string, images: ReadonlyArray<string>];
 
 const XML_ENTITIES: Record.ReadonlyRecord<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" };
 

@@ -6,6 +6,7 @@ import { staticPageIdentity } from "@/domain/pages";
 import { experiencePageIdentity } from "@/features/experience/domain/page-projection";
 import { experienceImageAlt, experienceSocialImage } from "@/features/experience/domain/images";
 import { pageGraph } from "./page-graphs";
+import { absoluteUrl } from "@/domain/urls";
 
 // types
 import type { LinkTag } from "@/domain/links";
@@ -13,6 +14,7 @@ import type { SiteLanguage } from "@/domain/language";
 import type { ImageFacts, Localizer, PageIdentity } from "@/domain/models";
 import type { PageHeadInput } from "./page-content";
 import type { JsonLdObject } from "./structured-data";
+import type { RobotsDirective } from "@/domain/indexing";
 
 export type MetaTag =
   | { readonly charSet: "utf-8" }
@@ -34,15 +36,13 @@ interface SocialImage extends ImageFacts {
 // constants
 import { MARKDOWN_MEDIA_TYPE } from "@/domain/links";
 import { INDEXABLE_ROBOTS } from "@/domain/indexing";
-import type { RobotsDirective } from "@/domain/indexing";
 import { SITE_LANGUAGES } from "@/domain/language";
 import { BRANDED_TITLE, SITE_NAME, SOCIAL_IMAGE_SIZE } from "@/domain/site";
-import { absoluteUrl } from "@/domain/urls";
 
 // The default Social card image every Static page publishes; an Experience publishes its own screenshot card
 export const GLOBAL_SOCIAL_IMAGE = { src: absoluteUrl("/opengraph-image.jpg"), mime: "image/jpeg", ...SOCIAL_IMAGE_SIZE } as const;
 
-// Every HTML page advertises the single English Twin, whatever language the page serves;
+// Every HTML page advertises the single English Twin, whatever language the page serves
 // hreflang belongs on distinct localized HTML URLs, not on this alternate media type
 const twinLink = (href: string): LinkTag => ({ rel: "alternate", type: MARKDOWN_MEDIA_TYPE, href });
 

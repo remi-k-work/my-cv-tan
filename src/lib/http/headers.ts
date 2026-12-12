@@ -3,11 +3,11 @@ import { joinLinkHeader } from "./link-header";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
+import type { RobotsDirective } from "@/domain/indexing";
 
 // constants
 import { AI_INDEX_LINK } from "@/domain/links";
 import { NOINDEX_FOLLOW } from "@/domain/indexing";
-import type { RobotsDirective } from "@/domain/indexing";
 
 export const BASE_HEADERS = { "X-Content-Type-Options": "nosniff" } as const;
 export const NOINDEX_HEADERS = { "X-Robots-Tag": NOINDEX_FOLLOW } as const;

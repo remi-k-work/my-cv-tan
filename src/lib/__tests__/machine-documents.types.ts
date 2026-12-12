@@ -1,5 +1,3 @@
-// Compile-time fixture: `npm run type-check` fails if a Machine document kind admits an outcome it cannot produce.
-// Vitest does not collect this file; tsconfig does.
 import { AI_INDEX, ROBOTS_URL } from "@/domain/links";
 import type { MachineDocument } from "../http/machine-documents";
 

@@ -1,7 +1,4 @@
-// tanstack
 import { isNotFound } from "@tanstack/react-router";
-
-// services, features, and other libraries
 import { assert, it } from "@effect/vitest";
 import { Cause, Effect, Exit, Layer, Option, Result } from "effect";
 import { Data } from "@/features/data/services/data";

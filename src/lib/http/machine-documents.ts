@@ -6,7 +6,7 @@ import { joinLinkHeader } from "./link-header";
 // types
 import type { RequiredDataError } from "@/domain/errors";
 
-// A served Twin names the page it describes (its canonical) and its own published location;
+// A served Twin names the page it describes (its canonical) and its own published location
 // every other served document is a Discovery document that only has a location
 interface ServedDocument {
   readonly outcome: "ok";
@@ -68,13 +68,13 @@ const ifNoneMatch = (request: Request, etag: string) =>
       return value === "*" || value.replace(/^W\//, "") === etag;
     }) === true;
 
-// The one response envelope for Machine documents: the caller names the document, and the envelope follows from its kind and outcome.
-// Conditional and HEAD responses are selected before the cached body is read or attached to a Response.
+// The one response envelope for Machine documents: the caller names the document, and the envelope follows from its kind and outcome
+// Conditional and HEAD responses are selected before the cached body is read or attached to a Response
 export const machineDocumentResponse = (document: MachineDocument, request: Request) => {
   const head = request.method === "HEAD";
   const notModified = (request.method === "GET" || head) && document.outcome === "ok" && ifNoneMatch(request, document.etag);
 
-  // Discovery documents advertise the AI index; the index never advertises itself. A served Twin names its canonical page first.
+  // Discovery documents advertise the AI index; the index never advertises itself; a served Twin names its canonical page first
   const link =
     document.kind === "aiIndex"
       ? undefined
@@ -82,7 +82,7 @@ export const machineDocumentResponse = (document: MachineDocument, request: Requ
         ? joinLinkHeader([canonicalLink(document.canonical), AI_INDEX_LINK])
         : AI_INDEX_LINK_HEADER;
 
-  // Only a served Twin is indexable; every fallback is no-store and noindex.
+  // Only a served Twin is indexable; every fallback is no-store and noindex
   const outcomeHeaders =
     document.outcome === "unavailable"
       ? UNAVAILABLE_HEADERS

@@ -4,6 +4,9 @@ import { escapeMd, mdBulletList, mdDocument, mdFact, mdHeading, mdLink, mdLinked
 import { partitionExperiences } from "@/features/experience/domain/helpers";
 import { experienceListing } from "@/features/experience/domain/page-projection";
 
+// types
+import type { Experience, ExperienceList } from "@/features/experience/domain/models";
+
 // constants
 import { SITE_LANGUAGE_NAMES } from "@/domain/language";
 import { AI_INDEX } from "@/domain/links";
@@ -23,11 +26,9 @@ import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 import { CONTENT_SIGNAL } from "./crawl-policy";
 import { DISCOVERY_ENTRIES } from "./entries";
 
-import type { Experience, ExperienceList } from "@/features/experience/domain/models";
-
 const { translate } = SOURCE_LOCALIZER;
 
-// Retrieval links lead to Markdown; the canonical HTML URL remains the citation source.
+// Retrieval links lead to Markdown; the canonical HTML URL remains the citation source
 const aiIndexEntry = (label: string, canonical: string, markdownUrl: string, summary: string) =>
   `${mdLinkedEntry(label, markdownUrl, summary)} ${mdLink("HTML", canonical)}`;
 
@@ -79,7 +80,7 @@ const OPTIONAL_SECTION = mdTitledSection("Optional", mdBulletList(Array.map(DISC
 export const buildAiIndex = (experienceList: ExperienceList) => {
   const [employment, projects] = partitionExperiences(experienceList);
 
-  // Background and guidance precede the H2 file lists required by llms.txt.
+  // Background and guidance precede the H2 file lists required by llms.txt
   return mdDocument([
     ...SITE_OPENING,
     ABOUT_DETAILS,

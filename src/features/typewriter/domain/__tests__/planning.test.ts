@@ -1,8 +1,5 @@
-// services, features, and other libraries
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, Random } from "effect";
-
-// domain
 import { planScript, planTypo } from "../actions";
 import { DeleteChars, TypeChars } from "../models";
 
@@ -33,7 +30,6 @@ describe("planTypo", () => {
 
   it.effect("only emits input characters or lowercase letters", () =>
     Effect.gen(function* () {
-      // Seeds covering identity, skips, inserts, and swaps
       for (const seed of ["seed-1", "seed-4", "seed-15", "seed-18", "seed-21", "seed-29", "seed-32", "seed-95"]) {
         const typo = yield* planTypo("hello").pipe(Random.withSeed(seed));
         for (const char of typo) {

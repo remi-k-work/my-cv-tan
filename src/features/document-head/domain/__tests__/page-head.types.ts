@@ -1,5 +1,3 @@
-// Compile-time fixture: `npm run type-check` fails if the head seam stops pinning a Page content arm to its Page address.
-// Vitest does not collect this file; tsconfig does.
 import { runRouteHead } from "../../run-head";
 import { pageHead } from "../page-head";
 import { experiencePageAddress } from "@/domain/experience-address";

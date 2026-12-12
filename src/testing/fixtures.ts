@@ -1,7 +1,9 @@
+// types
 import type { PageHighlights } from "@/features/data/domain/page-highlights";
 import type { EducationList } from "@/features/education/domain/models";
 import type { Experience } from "@/features/experience/domain/models";
 
+// constants
 export const sampleEmployment: Experience = {
   kind: "employment",
   slug: "sample-role",

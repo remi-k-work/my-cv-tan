@@ -1,13 +1,13 @@
 // services, features, and other libraries
 import { Array, Effect, Random, String, pipe } from "effect";
 import { charCount, randomLetter } from "./helpers";
+import { DeleteChars, Pause, TypeChars } from "./models";
 
 // types
 import type { TypewriterOp } from "./models";
 
 // constants
 import { TYPO_PROBABILITY, TYPO_SKIP_SHARE, TYPO_SWAP_SHARE } from "./constants";
-import { DeleteChars, Pause, TypeChars } from "./models";
 
 // Simulates a human typo for a single word; an adjacent-character swap, a skipped character, or an inserted random lowercase letter
 export const planTypo = Effect.fnUntraced(function* (word: string) {

@@ -7,8 +7,6 @@ import pageHighlightsPl from "@/assets/data/pl/page-highlights.json";
 import experiencePl from "@/assets/data/pl/experience.json";
 import educationPl from "@/assets/data/pl/education.json";
 
-// Independent oracle: it must not import the production publication rule, so a bug there cannot
-// vouch for the shipped output it produced
 const sortedUniqueSlugs = (experiences: ReadonlyArray<{ readonly slug: string }>) => {
   const slugs = experiences.map(({ slug }) => slug);
 

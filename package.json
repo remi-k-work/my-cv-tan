@@ -45,7 +45,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.1",
-    "@effect/tsgo": "^0.76.2",
+    "@effect/tsgo": "^0.77.1",
     "@effect/vitest": "^4.2.1",
     "@types/leaflet": "^1.9.23",
     "@types/node": "^26.6.12",
@@ -61,14 +61,14 @@
   "overrides": {
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
     "vitest": "5.1.2",
-    "tsrs": "7.1.0-rc.2",
-    "@tsrs/darwin-arm64": "7.1.0-rc.2",
-    "@tsrs/darwin-x64": "7.1.0-rc.2",
-    "@tsrs/linux-arm64-gnu": "7.1.0-rc.2",
-    "@tsrs/linux-arm64-musl": "7.1.0-rc.2",
-    "@tsrs/linux-x64-gnu": "7.1.0-rc.2",
-    "@tsrs/linux-x64-musl": "7.1.0-rc.2",
-    "@tsrs/win32-arm64": "7.1.0-rc.2",
-    "@tsrs/win32-x64": "7.1.0-rc.2"
+    "tsrs": "7.1.0-rc.3",
+    "@tsrs/darwin-arm64": "7.1.0-rc.3",
+    "@tsrs/darwin-x64": "7.1.0-rc.3",
+    "@tsrs/linux-arm64-gnu": "7.1.0-rc.3",
+    "@tsrs/linux-arm64-musl": "7.1.0-rc.3",
+    "@tsrs/linux-x64-gnu": "7.1.0-rc.3",
+    "@tsrs/linux-x64-musl": "7.1.0-rc.3",
+    "@tsrs/win32-arm64": "7.1.0-rc.3",
+    "@tsrs/win32-x64": "7.1.0-rc.3"
   }
 }

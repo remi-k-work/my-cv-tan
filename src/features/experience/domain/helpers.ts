@@ -17,8 +17,7 @@ const PORTFOLIO_HEADLINE = msg("Portfolio project: {role}");
 const graphemes = (text: string) => Array.map(Array.fromIterable(GRAPHEME_SEGMENTER.segment(text)), ({ segment }) => segment);
 const EXCERPT_SUFFIX_LENGTH = graphemes(EXCERPT_SUFFIX).length;
 
-// Locate one experience by slug inside a decoded list (None = clean 404 candidate);
-// shared by route loaders and Twins so the lookup can never drift
+// Locate one experience by slug inside a decoded list (None = clean 404 candidate); shared by route loaders and Twins so the lookup can never drift
 export const experienceFromList = (experienceList: ExperienceList, slug: string) => Array.findFirst(experienceList, (experience) => experience.slug === slug);
 
 // One-pass split of the mixed list into employment and portfolio projects

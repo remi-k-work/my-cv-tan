@@ -20,8 +20,8 @@ const removeSetCookieHeader = () => {
   }
 };
 
-// One Machine document binds both verbs; the response envelope owns conditional and HEAD semantics.
-// The finalizer also strips middleware cookie state on failure or interruption.
+// One Machine document binds both verbs; the response envelope owns conditional and HEAD semantics
+// The finalizer also strips middleware cookie state on failure or interruption
 export const machineDocumentHandlers = (document: (request: Request) => Effect.Effect<Response, never, RuntimeServices>) => {
   const handler = ({ request }: { readonly request: Request }): Promise<Response> =>
     RuntimeServer.runPromise(document(request).pipe(Effect.ensuring(Effect.sync(removeSetCookieHeader))), { signal: request.signal });

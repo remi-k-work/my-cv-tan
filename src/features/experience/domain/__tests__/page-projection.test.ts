@@ -53,7 +53,6 @@ it("experience listings summarize with the whole first sentence, not the SERP sn
   const { summary } = experienceListing(experience, testLocalizer("en"));
 
   assert.strictEqual(summary, "Built the platform end to end with care. (2026)");
-  // The snippet still describes more of the copy; the list summary deliberately stops sooner
   assert.notStrictEqual(experiencePageProjection(experience, testLocalizer("en")).description, summary.replace(" (2026)", ""));
 });
 

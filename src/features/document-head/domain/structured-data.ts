@@ -3,7 +3,6 @@ import { Array, Predicate, Record } from "effect";
 
 // types
 import type { ImageFacts, Translate } from "@/domain/models";
-
 type JsonLdValue = string | number | boolean | null | JsonLdObject | ReadonlyArray<JsonLdValue>;
 
 export interface JsonLdObject {

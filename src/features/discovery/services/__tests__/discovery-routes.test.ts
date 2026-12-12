@@ -56,7 +56,6 @@ it("every Discovery document answers a revalidation with 304 and the same strong
 });
 
 it("the AI index answers every request with the same English document", async () => {
-  // The discovery index is a unilingual English document and ignores both query overrides and headers.
   const english = await llmsTxtHandler({ request: new Request(AI_INDEX.url) });
   const negotiated = await llmsTxtHandler({ request: new Request(AI_INDEX.url, { headers: { "Accept-Language": "pl" } }) });
   const pinned = await llmsTxtHandler({ request: new Request(`${AI_INDEX.url}?lang=pl`) });
