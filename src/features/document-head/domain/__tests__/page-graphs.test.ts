@@ -56,6 +56,21 @@ it("the experience page graph publishes SoftwareSourceCode only for a valid repo
   }
 });
 
+it("portfolio project pages share one identified primary image between the page and creative work", () => {
+  const graph = experienceGraphFor(sampleExperience);
+  const page = nodeOf(graph, "WebPage");
+  const work = nodeOf(graph, "SoftwareSourceCode");
+  const image = nodeOf(graph, "ImageObject");
+  const reference = { "@id": image?.["@id"] };
+
+  assert.isDefined(image?.["@id"]);
+  assert.isNotEmpty(image?.url);
+  assert.isNotEmpty(image?.caption);
+  assert.deepStrictEqual(page?.primaryImageOfPage, reference);
+  assert.deepStrictEqual(work?.image, reference);
+  assert.strictEqual(graph.filter((node) => node["@type"] === "ImageObject").length, 1);
+});
+
 it("the experience page graph publishes only validated, distinct page resources", () => {
   const project = experienceGraphFor({
     ...sampleExperience,

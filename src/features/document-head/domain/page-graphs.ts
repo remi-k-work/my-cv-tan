@@ -171,7 +171,13 @@ const experienceGraph = (identity: PageGraphIdentity, experience: Experience): J
   const { role, company } = experience;
   const employment = experience.kind === "employment";
   const subjectId = `${canonical}#${employment ? "organization-role" : "project"}`;
-  const image = { ...imageObject(experienceScreenshot(experience.imageName, "a")), caption: experienceImageAlt(identity.title, identity.translate) };
+  const primaryImageId = `${canonical}#primary-image`;
+  const primaryImage: JsonLdEntity = {
+    ...imageObject(experienceScreenshot(experience.imageName, "a")),
+    "@id": primaryImageId,
+    caption: experienceImageAlt(identity.title, identity.translate),
+  };
+  const primaryImageReference = { "@id": primaryImageId } as const;
 
   const links = experienceLinks(experience);
   const repository = Option.getOrUndefined(links.repository);
@@ -194,7 +200,7 @@ const experienceGraph = (identity: PageGraphIdentity, experience: Experience): J
         "@id": subjectId,
         name: inlineText(role),
         description,
-        image,
+        image: primaryImageReference,
         url: canonical,
         mainEntityOfPage: { "@id": canonical },
         inLanguage: identity.language,
@@ -213,9 +219,10 @@ const experienceGraph = (identity: PageGraphIdentity, experience: Experience): J
       ...identity,
       nodeType: "WebPage",
       mainEntity: { "@id": subjectId },
-      primaryImageOfPage: image,
+      primaryImageOfPage: primaryImageReference,
       relatedLinks,
     }),
+    primaryImage,
     ...employerEntities,
     subject,
   ];

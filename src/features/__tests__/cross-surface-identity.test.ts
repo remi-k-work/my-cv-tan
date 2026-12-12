@@ -55,7 +55,10 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   assert.include(twin, `[Canonical HTML](${address.canonical})`);
   const renderedHeader = renderToStaticMarkup(createElement(ExperienceHeader, { experience: sampleEmployment, heading: projection.title, headingLevel: 1 }));
   assert.include(renderedHeader, `<h1 class="text-xl">${socialTitle}</h1>`);
-  const primaryImage = webPage?.["primaryImageOfPage"] as { readonly url?: string; readonly caption?: string } | undefined;
+  const primaryImageId = (webPage?.["primaryImageOfPage"] as { readonly "@id"?: string } | undefined)?.["@id"];
+  const primaryImage = graph.find((node) => node["@id"] === primaryImageId);
+  assert.isDefined(primaryImageId);
+  assert.strictEqual(primaryImage?.["@type"], "ImageObject");
   assert.strictEqual(primaryImage?.url, projection.screenshot.src);
   assert.strictEqual(primaryImage?.caption, experienceImageAlt(projection.title, testTranslate(language)));
   assert.strictEqual(metaContent(head, "og:image"), experienceSocialImage(sampleEmployment.imageName).src);
