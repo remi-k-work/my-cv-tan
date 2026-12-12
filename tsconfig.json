@@ -38,7 +38,8 @@
   "include": [
     "**/*.ts",
     "**/*.tsx",
-    "**/*.mts"
+    "**/*.mts",
+    ".cloudflare/types"
   ],
   "exclude": [
     "node_modules",
