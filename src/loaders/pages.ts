@@ -77,7 +77,5 @@ const definePageLoader = <Args extends readonly unknown[], A>(use: PageLoader<Ar
     .client((signal: AbortSignal | undefined, ...args: Args) => clientLoader((source) => use(source, ...args), signal));
 
 export const loaderIndex = definePageLoader(loadIndex);
-
 export const loaderEducation = definePageLoader(loadEducation);
-
 export const loaderContact = definePageLoader(loadContact);
