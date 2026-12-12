@@ -2,9 +2,9 @@ import { assert, it } from "@effect/vitest";
 import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { HOME_URL } from "@/domain/site";
-import { machineDocumentResponse } from "../http/machine-documents";
+import { machineDocumentResponse } from "../machine-documents";
 
-import type { MachineDocument } from "../http/machine-documents";
+import type { MachineDocument } from "../machine-documents";
 
 const CACHEABLE = "public, max-age=3600, stale-while-revalidate=86400";
 const ETAG = '"test-etag"';

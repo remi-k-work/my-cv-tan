@@ -46,10 +46,9 @@ export type MachineDocument = ServedTwin | ServedDiscoveryDocument | Unavailable
 import { INDEXABLE_ROBOTS } from "@/domain/indexing";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { AI_INDEX_LINK, MARKDOWN_MEDIA_TYPE } from "@/domain/links";
-import { AI_INDEX_LINK_HEADER, BASE_HEADERS, NOINDEX_HEADERS, UNAVAILABLE_HEADERS } from "./headers";
+import { AI_INDEX_LINK_HEADER, BASE_HEADERS, NOINDEX_HEADERS, NO_STORE_HEADERS, UNAVAILABLE_HEADERS } from "./headers";
 
 const CACHEABLE_HEADERS = { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" } as const;
-const NOT_FOUND_HEADERS = { "Cache-Control": "no-store", ...NOINDEX_HEADERS } as const;
 
 const CONTENT_TYPES: Readonly<Record<MachineDocument["kind"], string>> = {
   twin: `${MARKDOWN_MEDIA_TYPE}; charset=utf-8`,
@@ -87,7 +86,7 @@ export const machineDocumentResponse = (document: MachineDocument, request: Requ
     document.outcome === "unavailable"
       ? UNAVAILABLE_HEADERS
       : document.outcome === "notFound"
-        ? NOT_FOUND_HEADERS
+        ? NO_STORE_HEADERS
         : {
             ...CACHEABLE_HEADERS,
             ETag: document.etag,

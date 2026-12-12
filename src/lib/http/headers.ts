@@ -11,7 +11,8 @@ import { NOINDEX_FOLLOW } from "@/domain/indexing";
 
 export const BASE_HEADERS = { "X-Content-Type-Options": "nosniff" } as const;
 export const NOINDEX_HEADERS = { "X-Robots-Tag": NOINDEX_FOLLOW } as const;
-export const UNAVAILABLE_HEADERS = { "Cache-Control": "no-store", "Retry-After": "300", ...NOINDEX_HEADERS } as const;
+export const NO_STORE_HEADERS = { "Cache-Control": "no-store", ...NOINDEX_HEADERS } as const;
+export const UNAVAILABLE_HEADERS = { ...NO_STORE_HEADERS, "Retry-After": "300" } as const;
 
 // One declaration feeds the HTML Link header and every Machine document response
 export const AI_INDEX_LINK_HEADER = joinLinkHeader([AI_INDEX_LINK]);

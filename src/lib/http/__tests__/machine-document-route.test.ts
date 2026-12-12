@@ -1,8 +1,8 @@
 import { createServerEntry, getResponseHeader, setCookie } from "@tanstack/react-start/server";
 import { assert, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { machineDocumentHandlers } from "../http/machine-document-route.server";
-import { machineDocumentResponse } from "../http/machine-documents";
+import { machineDocumentHandlers } from "../machine-document-route.server";
+import { machineDocumentResponse } from "../machine-documents";
 import { ROBOTS_URL } from "@/domain/links";
 
 const ETAG = `"${"a".repeat(64)}"`;

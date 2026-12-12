@@ -1,5 +1,5 @@
 import { AI_INDEX, ROBOTS_URL } from "@/domain/links";
-import type { MachineDocument } from "../http/machine-documents";
+import type { MachineDocument } from "../machine-documents";
 
 // A served Twin names both the page it describes and its own location
 export const servedTwin: MachineDocument = {
