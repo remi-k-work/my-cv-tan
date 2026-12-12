@@ -19,13 +19,7 @@ import { CONTACT_PATH, STATIC_PAGES } from "@/domain/pages";
 
 export const Route = createFileRoute("/contact")({
   loader: ({ abortController }) => loaderContact(abortController.signal),
-  head: ({ loaderData, matches }) => {
-    const address = staticPageAddress(CONTACT_PATH);
-
-    return loaderData === null || loaderData === undefined
-      ? runRouteHead({ page: loaderData, matches, address })
-      : runRouteHead({ page: { ...loaderData, address }, matches });
-  },
+  head: ({ loaderData, matches }) => runRouteHead({ page: loaderData, address: staticPageAddress(CONTACT_PATH), matches }),
   component: ContactPage,
 });
 

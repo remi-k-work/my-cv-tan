@@ -214,22 +214,34 @@ it("every HTML route fails closed with its own canonical and no stale content", 
   }
 });
 
-it("stale Experience content fails closed under the requested canonical in HTML and HTTP", async () => {
+it("successful Experience matches fail closed unless loaded and requested identities agree", async () => {
   const requestedSlug = "requested-role";
-  const input = { loaderData: { type: "experience", experience: samplePortfolio }, params: { slug: requestedSlug } } as const;
+  const params = { slug: requestedSlug } as const;
   const canonical = experiencePageAddress(requestedSlug).canonical;
-  const head = await headOf(IndexRoute, input);
-  const matches: MatchChain = [
-    { loaderData: { language: "pl" }, status: "success" },
-    { loaderData: input.loaderData, params: input.params, status: "success" },
-  ];
-  const headers = await RootRoute.options.headers!({ matches } as never);
+  const cases = [
+    { name: "stale Experience", loaderData: { type: "experience", experience: samplePortfolio } },
+    { name: "missing loader data", loaderData: null },
+    { name: "malformed Experience", loaderData: { type: "experience" } },
+    { name: "wrong Page type", loaderData: { type: "overview", randomPageHighlights: pageHighlights, experienceList: [] } },
+  ] as const;
 
-  assert.strictEqual(canonicalHref(head), canonical);
-  assert.strictEqual(metaContent(head, "robots"), NOINDEX_FOLLOW);
-  assert.strictEqual(headers?.["X-Robots-Tag"], NOINDEX_FOLLOW);
-  assert.isFalse(head.meta.some((tag) => "script:ld+json" in tag));
-  assert.notInclude(JSON.stringify(head), samplePortfolio.role);
+  for (const { name, loaderData } of cases) {
+    const head = await headOf(IndexRoute, { loaderData, params });
+    const matches: MatchChain = [
+      { loaderData: { language: "pl" }, status: "success" },
+      { loaderData, params, status: "success" },
+    ];
+    const headers = await RootRoute.options.headers!({ matches } as never);
+
+    assert.strictEqual(canonicalHref(head), canonical, name);
+    assert.strictEqual(metaContent(head, "robots"), NOINDEX_FOLLOW, name);
+    assert.strictEqual(headers?.["X-Robots-Tag"], NOINDEX_FOLLOW, name);
+    assert.isFalse(
+      head.meta.some((tag) => "script:ld+json" in tag),
+      name
+    );
+    assert.notInclude(JSON.stringify(head), samplePortfolio.role, name);
+  }
 });
 
 it("legacy experience routes permanently redirect to the canonical home URL", () => {

@@ -12,7 +12,7 @@ export type PageContent =
   | { readonly type: "experience"; readonly experience: Experience };
 
 // Static content and its route-owned address share one path literal; Experience content accepts any dynamic page address
-type PageAddressFor<Content extends PageContent> = Content extends { readonly type: "experience" }
+export type PageAddressFor<Content extends PageContent> = Content extends { readonly type: "experience" }
   ? PageAddress
   : {
       [Path in StaticPagePath]: Content extends { readonly type: StaticPageTypeOfPath<Path> } ? PageAddress<Path> : never;

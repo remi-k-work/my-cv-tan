@@ -46,14 +46,16 @@ export const headLanguage = (matches: MatchChain): SiteLanguage =>
 const isNotFoundMatch = (match: MatchChain[number]): boolean => match.status === "notFound" || match._notFound === true;
 const hasNotFoundMatch = (matches: MatchChain): boolean => matches.some(isNotFoundMatch);
 
-// Stale experience content must not become indexable under the requested page's canonical URL
+// A slug identifies an Experience route: both its requested and loaded identities must decode and agree
 const hasMatchingExperienceIdentity = (matches: MatchChain): boolean => {
   const leaf = matches[matches.length - 1];
-  const loaderData = decodeExperienceLoaderData(leaf?.loaderData);
-  if (Option.isNone(loaderData)) return true;
+  const params = decodeExperienceParams(leaf?.params);
+  if (Option.isNone(params)) return true;
 
-  const expectedPath = experiencePageAddress(loaderData.value.experience.slug).path;
-  return Option.map(decodeExperienceParams(leaf?.params), ({ slug }) => experiencePageAddress(slug).path === expectedPath).pipe(Option.getOrElse(() => false));
+  return Option.map(
+    decodeExperienceLoaderData(leaf?.loaderData),
+    ({ experience }) => experiencePageAddress(experience.slug).path === experiencePageAddress(params.value.slug).path
+  ).pipe(Option.getOrElse(() => false));
 };
 
 // One completeness check drives both HTTP and HTML robots directives, so they cannot drift apart

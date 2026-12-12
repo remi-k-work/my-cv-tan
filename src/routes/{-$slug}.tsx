@@ -28,17 +28,18 @@ import { HOME_PATH, STATIC_PAGES } from "@/domain/pages";
 export const Route = createFileRoute("/{-$slug}")({
   notFoundComponent: NotFoundPage,
   loader: ({ params, abortController }) => loaderIndex(Option.fromNullishOr(params.slug), abortController.signal),
-  head: ({ loaderData, matches, params }) => {
-    if (params.slug === undefined) {
-      const address = staticPageAddress(HOME_PATH);
-
-      return loaderData?.type === "overview" ? runRouteHead({ page: { ...loaderData, address }, matches }) : runRouteHead({ page: null, matches, address });
-    }
-
-    const address = experiencePageAddress(params.slug);
-
-    return loaderData?.type === "experience" ? runRouteHead({ page: { ...loaderData, address }, matches }) : runRouteHead({ page: null, matches, address });
-  },
+  head: ({ loaderData, matches, params }) =>
+    params.slug === undefined
+      ? runRouteHead({
+          page: loaderData?.type === "overview" ? loaderData : null,
+          address: staticPageAddress(HOME_PATH),
+          matches,
+        })
+      : runRouteHead({
+          page: loaderData?.type === "experience" ? loaderData : null,
+          address: experiencePageAddress(params.slug),
+          matches,
+        }),
   component: IndexRoutePage,
 });
 

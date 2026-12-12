@@ -11,6 +11,7 @@ import { DocumentHead } from "./services/document-head";
 // types
 import type { AnyRouteMatch } from "@tanstack/react-router";
 import type { MatchChain, RouteHeadSpec } from "./domain/route-head";
+import type { PageAddressFor, PageContent, PageHeadInput } from "./domain/page-content";
 import type { PageHead } from "./domain/page-head";
 
 type TanStackHead = { readonly meta?: AnyRouteMatch["meta"]; readonly links?: AnyRouteMatch["links"] };
@@ -24,4 +25,18 @@ const runHead = createIsomorphicFn()
   .client((effect: HeadEffect): Promise<TanStackHead> => RuntimeClient.runPromise(effect.pipe(asTanStackHead)));
 
 export const runRootHead = (matches: MatchChain): Promise<TanStackHead> => runHead(Effect.flatMap(DocumentHead, (head) => head.root(matches)));
-export const runRouteHead = (spec: RouteHeadSpec): Promise<TanStackHead> => runHead(Effect.flatMap(DocumentHead, (head) => head.page(spec)));
+
+// Routes supply their loaded content and address separately; this seam preserves their type pairing and owns fallback composition
+export const runRouteHead = <Content extends PageContent>({
+  page,
+  address,
+  matches,
+}: {
+  readonly page: Content | null | undefined;
+  readonly address: PageAddressFor<Content>;
+  readonly matches: MatchChain;
+}): Promise<TanStackHead> => {
+  const spec: RouteHeadSpec = page === null || page === undefined ? { page, address, matches } : { page: { ...page, address } as PageHeadInput, matches };
+
+  return runHead(Effect.flatMap(DocumentHead, (head) => head.page(spec)));
+};
