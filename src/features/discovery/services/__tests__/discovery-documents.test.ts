@@ -8,11 +8,20 @@ import { sampleEmployment } from "@/testing/fixtures";
 import { unavailableData } from "@/testing/data";
 import { DiscoveryDocuments } from "../discovery-documents";
 
-const testLayer = DiscoveryDocuments.layer.pipe(Layer.provide(Layer.merge(Layer.succeed(Data, unavailableData), Digest.layerWebCrypto)));
-const availableLayer = (data: Data["Service"]) => DiscoveryDocuments.layer.pipe(Layer.provide(Layer.merge(Layer.succeed(Data, data), Digest.layerWebCrypto)));
+const discoveryLayer = (data: Data["Service"]) => DiscoveryDocuments.layer.pipe(Layer.provide(Layer.merge(Layer.succeed(Data, data), Digest.layerWebCrypto)));
 
-it.effect("sitemap.xml and llms.txt recover dataset failures as independent 503 responses", () =>
-  Effect.gen(function* () {
+it.effect("sitemap.xml and llms.txt retry failed builds and recover independent 503 responses", () => {
+  let reads = 0;
+  const data: Data["Service"] = {
+    ...unavailableData,
+    experienceList: () =>
+      Effect.sync(() => {
+        reads++;
+        return Option.none();
+      }),
+  };
+
+  return Effect.gen(function* () {
     const service = yield* DiscoveryDocuments;
     const documents = [
       { read: service.sitemap, fallback: SITEMAP_UNAVAILABLE_XML },
@@ -29,8 +38,10 @@ it.effect("sitemap.xml and llms.txt recover dataset failures as independent 503 
         assert.strictEqual(yield* Effect.promise(() => response.text()), document.fallback);
       }
     }
-  }).pipe(Effect.provide(testLayer))
-);
+
+    assert.strictEqual(reads, 4, "a failed body is not cached");
+  }).pipe(Effect.provide(discoveryLayer(data)));
+});
 
 it.effect("Discovery documents read the English dataset once and reuse their built bodies", () => {
   let reads = 0;
@@ -46,8 +57,12 @@ it.effect("Discovery documents read the English dataset once and reuse their bui
 
   return Effect.gen(function* () {
     const service = yield* DiscoveryDocuments;
+    const robots = yield* service.robots;
 
-    for (const read of [service.sitemap, service.aiIndex, service.robots]) {
+    assert.strictEqual(robots.status, 200);
+    assert.strictEqual(reads, 0, "robots.txt has no dataset dependency");
+
+    for (const read of [service.robots, service.sitemap, service.aiIndex]) {
       const first = yield* read;
       const firstBody = yield* Effect.promise(() => first.text());
       const second = yield* read;
@@ -61,5 +76,5 @@ it.effect("Discovery documents read the English dataset once and reuse their bui
     }
 
     assert.strictEqual(reads, 1, "the shared English read runs once");
-  }).pipe(Effect.provide(availableLayer(availableData)));
+  }).pipe(Effect.provide(discoveryLayer(availableData)));
 });
