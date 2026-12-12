@@ -1,7 +1,6 @@
 // services, features, and other libraries
 import { Context, Effect, Layer, Option, pipe } from "effect";
-import { Data } from "@/features/data/services/data";
-import { requireData } from "@/features/data/domain/required";
+import { SourceData } from "@/features/data/services/source-data";
 import { experiencePageAddress, slugFromTwinUrl } from "@/domain/experience-address";
 import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "@/features/twins/domain/static-twins";
 import { buildExperienceTwin } from "@/features/twins/domain/experience-twin";
@@ -18,7 +17,6 @@ import type { MachineDocumentText } from "@/lib/http/machine-document-cache";
 
 // constants
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/pages";
-import { SOURCE_LANGUAGE } from "@/domain/language";
 import { NOT_FOUND_TWIN_BODY, UNAVAILABLE_TWIN_BODY } from "@/features/twins/domain/twin-document";
 
 const notFoundResponse = (contentLocation?: string) =>
@@ -46,18 +44,14 @@ const serveTwin = (address: PageAddress, body: Effect.Effect<Option.Option<Machi
 
 export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-tan/features/twins/services/TwinDocuments", {
   make: Effect.gen(function* () {
-    const data = yield* Data;
+    const source = yield* SourceData;
     const cache = yield* MachineDocumentCache;
-
-    // Machine documents are English-only; derive the required source reads here so Data keeps one read family
-    const sourceExperiences = yield* cache.cache(requireData(data.experienceList(SOURCE_LANGUAGE), "experience list"));
-    const sourceEducation = yield* cache.cache(requireData(data.educationList(SOURCE_LANGUAGE), "education list"));
 
     const staticTwin = (path: StaticPagePath, body: Effect.Effect<MachineDocumentText, RequiredDataError>): Effect.Effect<Response> =>
       serveTwin(staticPageAddress(path), Effect.asSome(body)).pipe(Effect.withSpan("TwinDocuments.staticPage", { attributes: { path } }));
 
-    const homeBody = yield* cache.cacheText(sourceExperiences.pipe(Effect.map(buildHomeTwin), Effect.map(twinDocument)));
-    const educationBody = yield* cache.cacheText(sourceEducation.pipe(Effect.map(buildEducationTwin), Effect.map(twinDocument)));
+    const homeBody = yield* cache.cacheText(source.experienceList.pipe(Effect.map(buildHomeTwin), Effect.map(twinDocument)));
+    const educationBody = yield* cache.cacheText(source.educationList.pipe(Effect.map(buildEducationTwin), Effect.map(twinDocument)));
     const contactBody = yield* cache.cacheText(Effect.sync(() => twinDocument(buildContactTwin())));
 
     const home = staticTwin(HOME_PATH, homeBody);
@@ -66,7 +60,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
 
     // The authored slug set is finite, so build and hash every Experience Twin once and look it up by slug thereafter
     const experienceBodies = yield* cache.cache(
-      sourceExperiences.pipe(
+      source.experienceList.pipe(
         Effect.flatMap((experiences) =>
           Effect.forEach(experiences, (experience) =>
             cache.text(twinDocument(buildExperienceTwin(experience))).pipe(Effect.map((document) => [experience.slug, document] as const))

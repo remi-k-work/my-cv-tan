@@ -1,6 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import { Effect, Layer, Option } from "effect";
 import { Data } from "@/features/data/services/data";
+import { SourceData } from "@/features/data/services/source-data";
 import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
 import { AI_INDEX_UNAVAILABLE_BODY } from "@/features/discovery/domain/ai-index";
 import { SITEMAP_UNAVAILABLE_XML } from "@/features/discovery/domain/sitemap";
@@ -9,7 +10,7 @@ import { unavailableData } from "@/testing/data";
 import { DiscoveryDocuments } from "../discovery-documents";
 
 const discoveryLayer = (data: Data["Service"]) =>
-  DiscoveryDocuments.layer.pipe(Layer.provide(Layer.merge(Layer.succeed(Data, data), MachineDocumentCache.layer)));
+  DiscoveryDocuments.layer.pipe(Layer.provide(SourceData.layer), Layer.provide(Layer.merge(Layer.succeed(Data, data), MachineDocumentCache.layer)));
 
 it.effect("sitemap.xml and llms.txt retry failed builds and recover independent 503 responses", () => {
   let reads = 0;

@@ -1,7 +1,6 @@
 // services, features, and other libraries
 import { Context, Effect, Layer } from "effect";
-import { Data } from "@/features/data/services/data";
-import { requireData } from "@/features/data/domain/required";
+import { SourceData } from "@/features/data/services/source-data";
 import { buildAiIndex } from "@/features/discovery/domain/ai-index";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
@@ -12,7 +11,6 @@ import type { RequiredDataError } from "@/domain/errors";
 
 // constants
 import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
-import { SOURCE_LANGUAGE } from "@/domain/language";
 import { ROBOTS_TXT } from "@/features/discovery/domain/robots";
 import { AI_INDEX_UNAVAILABLE_BODY } from "@/features/discovery/domain/ai-index";
 import { SITEMAP_UNAVAILABLE_XML } from "@/features/discovery/domain/sitemap";
@@ -24,11 +22,8 @@ const DOCUMENTS = {
 
 export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("my-cv-v4-tan/features/discovery/services/DiscoveryDocuments", {
   make: Effect.gen(function* () {
-    const data = yield* Data;
+    const source = yield* SourceData;
     const cache = yield* MachineDocumentCache;
-
-    // Discovery documents are English-only; derive the required source read once so Data keeps one read family
-    const experiences = yield* cache.cache(requireData(data.experienceList(SOURCE_LANGUAGE), "experience list"));
 
     const document = (kind: keyof typeof DOCUMENTS, body: Effect.Effect<string, RequiredDataError>) => {
       const { contentLocation, unavailableBody } = DOCUMENTS[kind];
@@ -42,8 +37,8 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
       );
     };
 
-    const sitemap = yield* document("sitemap", experiences.pipe(Effect.map(buildSitemapXml)));
-    const aiIndex = yield* document("aiIndex", experiences.pipe(Effect.map(buildAiIndex)));
+    const sitemap = yield* document("sitemap", source.experienceList.pipe(Effect.map(buildSitemapXml)));
+    const aiIndex = yield* document("aiIndex", source.experienceList.pipe(Effect.map(buildAiIndex)));
 
     const robotsBody = yield* cache.cacheText(Effect.succeed(ROBOTS_TXT));
     const robots = robotsBody.pipe(

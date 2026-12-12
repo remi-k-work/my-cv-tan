@@ -52,8 +52,9 @@ experienceList(language: SiteLanguage): Effect<Option<ExperienceList>>
 educationList(language: SiteLanguage): Effect<Option<EducationList>>
 ```
 
-The `sourceExperienceList` and `sourceEducationList` members are deleted. A
-source projection that needs English required data derives it at the consumer:
+The `sourceExperienceList` and `sourceEducationList` members are deleted from
+`Data`. The shared `SourceData` consumer derives the English required data needed
+by Machine documents:
 
 ```ts
 requireData(data.experienceList(SOURCE_LANGUAGE), "experience list");
@@ -91,9 +92,10 @@ language, no RPC payload field, and no per-request RPC middleware.
 - Data tests pass `"en"` or `"pl"` directly and no longer mock
   `gt-tanstack-start`. A read captures the language it was created with, so the
   old "resolve when executed" test becomes an explicit-language test.
-- `TwinDocuments` and `DiscoveryDocuments` derive their English required reads
-  locally. The 503 recovery path is unchanged because `requireData` produces the
-  same `RequiredDataError`.
+- `TwinDocuments` and `DiscoveryDocuments` share the `SourceData` consumer's
+  cached English required reads. The 503 recovery path is unchanged because
+  `requireData` produces the same `RequiredDataError`; successful reads are reused
+  across both families and failed reads remain retryable.
 - `PageData` keeps its three-effect interface; route loaders and `clientLoader`
   do not change.
 - An SSR page still performs two locale reads — the root loader for GT and the
@@ -101,8 +103,8 @@ language, no RPC payload field, and no per-request RPC middleware.
   RPC handler it invokes, so a page loader that reads two or three datasets
   resolves it that many times. A router invalidation can rerun the root loader
   as well. The invariant is per data entry, not one per HTTP request.
-- ADR-0002's English-only decision is unchanged; its mechanism sentence now names
-  this consumer-side derivation instead of the deleted source-read family.
+- ADR-0002's English-only decision is unchanged; its mechanism is one shared
+  consumer-side `SourceData` derivation instead of `Data`'s deleted source-read family.
 - ADR-0003 is unchanged. `Data` remains an Effect module; this decision removes
   ambient state from its reads rather than adding a new runtime seam.
 
