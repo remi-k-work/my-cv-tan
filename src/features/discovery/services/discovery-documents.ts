@@ -7,7 +7,7 @@ import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
 import { machineDocumentResponse, recoverUnavailableDocument } from "@/lib/http/machine-documents";
 
 // types
-import type { RequiredDataError } from "@/domain/errors";
+import type { ExperienceList } from "@/features/experience/domain/models";
 
 // constants
 import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
@@ -25,11 +25,11 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
     const source = yield* SourceData;
     const cache = yield* MachineDocumentCache;
 
-    const document = (kind: keyof typeof DOCUMENTS, body: Effect.Effect<string, RequiredDataError>) => {
+    const dataDocument = (kind: keyof typeof DOCUMENTS, build: (experiences: ExperienceList) => string) => {
       const { contentLocation, unavailableBody } = DOCUMENTS[kind];
 
       return Effect.map(
-        cache.cacheText(body),
+        cache.cacheText(Effect.map(source.experienceList, build)),
         (text) => (request: Request) =>
           text.pipe(
             Effect.map((document) => machineDocumentResponse({ ...document, kind, outcome: "ok", contentLocation }, request)),
@@ -39,13 +39,13 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
       );
     };
 
-    const sitemap = yield* document("sitemap", source.experienceList.pipe(Effect.map(buildSitemapXml)));
-    const aiIndex = yield* document("aiIndex", source.experienceList.pipe(Effect.map(buildAiIndex)));
+    const sitemap = yield* dataDocument("sitemap", buildSitemapXml);
+    const aiIndex = yield* dataDocument("aiIndex", buildAiIndex);
 
-    const robotsBody = yield* cache.cacheText(Effect.succeed(ROBOTS_TXT));
+    // The invariant robots body needs one encoding and hash, not a memoized Effect around an already-succeeding value
+    const robotsDocument = yield* cache.encodeText(ROBOTS_TXT);
     const robots = (request: Request) =>
-      robotsBody.pipe(
-        Effect.map((document) => machineDocumentResponse({ ...document, kind: "robots", outcome: "ok", contentLocation: ROBOTS_URL }, request)),
+      Effect.sync(() => machineDocumentResponse({ ...robotsDocument, kind: "robots", outcome: "ok", contentLocation: ROBOTS_URL }, request)).pipe(
         Effect.withSpan("DiscoveryDocuments.robots")
       );
 
