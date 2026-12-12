@@ -1,18 +1,15 @@
 // services, features, and other libraries
-import { Array, Record, pipe } from "effect";
+import { Array, Record } from "effect";
 import { experienceScreenshots } from "@/features/experience/domain/images";
 import { experiencePageAddress } from "@/domain/experience-address";
 
 // types
 import type { ExperienceList } from "@/features/experience/domain/models";
 
-interface SitemapEntry {
-  readonly canonical: string;
-  readonly images: ReadonlyArray<string>;
-}
-
 // constants
 import { DISCOVERY_ENTRIES } from "./entries";
+
+type SitemapEntry = readonly [canonical: string, images: ReadonlyArray<string>];
 
 const XML_ENTITIES: Record.ReadonlyRecord<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" };
 
@@ -22,34 +19,33 @@ const escapeXml = (value: string) => value.replace(/[&<>"']/g, (character) => XM
 // Google supports image:loc; image:title and the other descriptive tags are deprecated
 const imageElements = (src: string) => ["<image:image>", `<image:loc>${escapeXml(src)}</image:loc>`, "</image:image>"];
 
-// Fixed entries come from the Discovery entry projections; experience entries carry their own screenshots
-const FIXED_SITEMAP_ENTRIES: ReadonlyArray<SitemapEntry> = pipe(
-  DISCOVERY_ENTRIES.pages,
-  Array.appendAll(DISCOVERY_ENTRIES.documents),
-  Array.map(({ canonical }) => ({ canonical, images: [] }))
-);
+const urlElement = ([canonical, images]: SitemapEntry) => ["<url>", `<loc>${escapeXml(canonical)}</loc>`, ...Array.flatMap(images, imageElements), "</url>"];
 
-const urlElement = ({ canonical, images }: SitemapEntry) => ["<url>", `<loc>${escapeXml(canonical)}</loc>`, ...Array.flatMap(images, imageElements), "</url>"];
+// Fixed entries come from the Discovery entry projections and carry no page-content images
+const FIXED_SITEMAP_ENTRIES: ReadonlyArray<SitemapEntry> = Array.map(Array.appendAll(DISCOVERY_ENTRIES.pages, DISCOVERY_ENTRIES.documents), ({ canonical }) => [
+  canonical,
+  [],
+]);
 
-// Shares the path codec and Image facts with HTML and Twins without translating unused titles
+// The Map keeps publication order, deduplicates in linear time, and lets static entries win canonical collisions
 export const buildSitemapXml = (experiences: ExperienceList) => {
-  const experienceEntries: ReadonlyArray<SitemapEntry> = Array.map(experiences, (experience) => ({
-    canonical: experiencePageAddress(experience.slug).canonical,
-    images: Array.map(experienceScreenshots(experience.imageName), ({ src }) => src),
-  }));
+  const entries = new Map<string, ReadonlyArray<string>>(FIXED_SITEMAP_ENTRIES);
 
-  // Every source entry is public; static entries win canonical collisions
-  const entries = pipe(
-    FIXED_SITEMAP_ENTRIES,
-    Array.appendAll(experienceEntries),
-    Array.dedupeWith((left, right) => left.canonical === right.canonical)
-  );
+  for (const experience of experiences) {
+    const { canonical } = experiencePageAddress(experience.slug);
+    if (!entries.has(canonical)) {
+      entries.set(
+        canonical,
+        Array.map(experienceScreenshots(experience.imageName), ({ src }) => src)
+      );
+    }
+  }
 
   return Array.join(
     [
       '<?xml version="1.0" encoding="UTF-8"?>',
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
-      ...Array.flatMap(entries, urlElement),
+      ...Array.flatMap(Array.fromIterable(entries), urlElement),
       "</urlset>",
     ],
     "\n"

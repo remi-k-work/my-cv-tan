@@ -4,9 +4,9 @@ import { Digest } from "effect/crypto";
 
 const TEXT_ENCODER = new TextEncoder();
 
-// A request-invariant body carries the strong ETag of its own bytes
-export interface MachineDocumentText {
-  readonly body: string;
+// A request-invariant body is encoded and hashed once, then reused without re-encoding it per response
+export interface EncodedMachineDocument {
+  readonly body: Uint8Array<ArrayBuffer>;
   readonly etag: string;
 }
 
@@ -18,13 +18,15 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
     const cache = <A, E, R>(body: Effect.Effect<A, E, R>): Effect.Effect<Effect.Effect<A, E, R>> =>
       Effect.cachedWithTTL(body, (exit) => (Exit.isSuccess(exit) ? Duration.infinity : Duration.zero));
 
-    const text = (body: string): Effect.Effect<MachineDocumentText> =>
-      Effect.map(digest.digestHex(Digest.sha256, TEXT_ENCODER.encode(body)), (hash) => ({ body, etag: `"${hash}"` }));
+    const encodeText = (text: string): Effect.Effect<EncodedMachineDocument> => {
+      const body = TEXT_ENCODER.encode(text);
+      return Effect.map(digest.digestHex(Digest.sha256, body), (hash) => ({ body, etag: `"${hash}"` }));
+    };
 
-    const cacheText = <E, R>(body: Effect.Effect<string, E, R>): Effect.Effect<Effect.Effect<MachineDocumentText, E, R>> =>
-      cache(body.pipe(Effect.flatMap(text)));
+    const cacheText = <E, R>(body: Effect.Effect<string, E, R>): Effect.Effect<Effect.Effect<EncodedMachineDocument, E, R>> =>
+      cache(body.pipe(Effect.flatMap(encodeText)));
 
-    return { cache, cacheText, text } as const;
+    return { cache, cacheText, encodeText } as const;
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(Digest.layerWebCrypto));

@@ -10,7 +10,7 @@ import type { RequiredDataError } from "@/domain/errors";
 // every other served document is a Discovery document that only has a location
 interface ServedDocument {
   readonly outcome: "ok";
-  readonly body: string;
+  readonly body: string | Uint8Array<ArrayBuffer>;
   readonly etag: string;
   readonly contentLocation: string;
 }

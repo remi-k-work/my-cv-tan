@@ -21,9 +21,11 @@ it("sitemap shares canonical path encoding and never leaks raw XML syntax", () =
 
 it("sitemap dedupes locations against itself and the static pages, preserving caller order", () => {
   const translatedOnly = { ...sampleExperience, slug: "translated-only" };
-  const xml = buildSitemapXml([sampleExperience, translatedOnly, sampleExperience, { ...sampleExperience, slug: "education" }]);
+  const duplicateWithOtherImages = { ...sampleExperience, imageName: "ignored-duplicate" };
+  const xml = buildSitemapXml([sampleExperience, translatedOnly, duplicateWithOtherImages, { ...sampleExperience, slug: "education" }]);
 
   assert.strictEqual((xml.match(/<loc>https:\/\/www\.remiforge\.dev\/sample-role<\/loc>/g) ?? []).length, 1);
+  assert.notInclude(xml, "ignored-duplicate-a.webp", "the first experience wins a canonical collision, including its images");
   assert.isTrue(xml.indexOf("<loc>https://www.remiforge.dev/translated-only</loc>") > xml.indexOf("<loc>https://www.remiforge.dev/sample-role</loc>"));
   assert.strictEqual((xml.match(/<loc>https:\/\/www\.remiforge\.dev\/education<\/loc>/g) ?? []).length, 1);
 });
