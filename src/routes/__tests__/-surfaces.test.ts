@@ -52,7 +52,7 @@ const headOf = async (route: HeadRoute, { loaderData, params = {}, matchStatus =
 
   const matches: MatchChain = [
     { loaderData: { language }, status: "success" },
-    { loaderData, status: matchStatus },
+    { loaderData, params, status: matchStatus },
   ];
 
   return (await head({ loaderData, matches, params } as never)) as PageHead;
@@ -214,15 +214,22 @@ it("every HTML route fails closed with its own canonical and no stale content", 
   }
 });
 
-it("the requested Experience address wins over stale loader content in success and Unavailable heads", async () => {
+it("stale Experience content fails closed under the requested canonical in HTML and HTTP", async () => {
   const requestedSlug = "requested-role";
   const input = { loaderData: { type: "experience", experience: samplePortfolio }, params: { slug: requestedSlug } } as const;
   const canonical = experiencePageAddress(requestedSlug).canonical;
-  const success = await headOf(IndexRoute, input);
-  const fallback = await headOf(IndexRoute, { ...input, matchStatus: "error" });
+  const head = await headOf(IndexRoute, input);
+  const matches: MatchChain = [
+    { loaderData: { language: "pl" }, status: "success" },
+    { loaderData: input.loaderData, params: input.params, status: "success" },
+  ];
+  const headers = await RootRoute.options.headers!({ matches } as never);
 
-  assert.strictEqual(canonicalHref(success), canonical);
-  assert.strictEqual(canonicalHref(fallback), canonical);
+  assert.strictEqual(canonicalHref(head), canonical);
+  assert.strictEqual(metaContent(head, "robots"), NOINDEX_FOLLOW);
+  assert.strictEqual(headers?.["X-Robots-Tag"], NOINDEX_FOLLOW);
+  assert.isFalse(head.meta.some((tag) => "script:ld+json" in tag));
+  assert.notInclude(JSON.stringify(head), samplePortfolio.role);
 });
 
 it("legacy experience routes permanently redirect to the canonical home URL", () => {
