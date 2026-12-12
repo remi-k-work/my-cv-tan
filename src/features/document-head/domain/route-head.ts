@@ -9,12 +9,18 @@ import type { Localizer } from "@/domain/models";
 import type { PageAddress } from "@/domain/page-addresses";
 import type { MatchChain } from "./route-matches";
 import type { MetaTag, PageHead } from "./page-head";
-import type { PageHeadInput } from "./page-content";
+import type { PageAddressFor, PageContent, PageHeadInput } from "./page-content";
 
 // A known Page carries the address its own Page content owns; only an unavailable Page needs a route-supplied address
 export type RouteHeadSpec =
   | { readonly page: PageHeadInput; readonly matches: MatchChain }
   | { readonly page: null | undefined; readonly matches: MatchChain; readonly address: PageAddress };
+
+export interface RouteHeadInput<Content extends PageContent> {
+  readonly page: Content | null | undefined;
+  readonly address: PageAddressFor<Content>;
+  readonly matches: MatchChain;
+}
 
 // constants
 import { AI_INDEX_LINK, SITEMAP_URL } from "@/domain/links";

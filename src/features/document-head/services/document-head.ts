@@ -6,8 +6,10 @@ import { headLanguage } from "@/features/document-head/domain/route-matches";
 
 // types
 import type { Localizer } from "@/domain/models";
-import type { RouteHeadSpec } from "@/features/document-head/domain/route-head";
+import type { RouteHeadInput, RouteHeadSpec } from "@/features/document-head/domain/route-head";
 import type { MatchChain } from "@/features/document-head/domain/route-matches";
+import type { PageContent, PageHeadInput } from "@/features/document-head/domain/page-content";
+import type { PageHead } from "@/features/document-head/domain/page-head";
 
 // constants
 import { SITE_LANGUAGES } from "@/domain/language";
@@ -22,7 +24,7 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
       timeToLive: (exit) => (Exit.isSuccess(exit) ? Duration.infinity : Duration.zero),
     });
 
-    const buildLocalized = <A>(matches: MatchChain, build: (localizer: Localizer) => A) => {
+    const buildLocalized = (matches: MatchChain, build: (localizer: Localizer) => PageHead) => {
       const language = headLanguage(matches);
 
       return Cache.get(localizers, language).pipe(
@@ -34,7 +36,10 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
     };
 
     const root = (matches: MatchChain) => buildLocalized(matches, (localizer) => rootHead(matches, localizer));
-    const page = (spec: RouteHeadSpec) => buildLocalized(spec.matches, (localizer) => routeHead(spec, localizer));
+    const page = <Content extends PageContent>({ page, address, matches }: RouteHeadInput<Content>) => {
+      const spec: RouteHeadSpec = page === null || page === undefined ? { page, address, matches } : { page: { ...page, address } as PageHeadInput, matches };
+      return buildLocalized(matches, (localizer) => routeHead(spec, localizer));
+    };
 
     return { root, page } as const;
   }),
