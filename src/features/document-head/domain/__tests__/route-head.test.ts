@@ -1,6 +1,8 @@
 import { assert, it } from "@effect/vitest";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
-import { pageAddress } from "@/domain/page-addresses";
+import { staticPageAddress } from "@/domain/pages";
+import { experiencePageAddress } from "@/domain/experience-address";
+import { sampleEmployment } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { canonicalHref, headTitle, metaContent } from "@/testing/head";
 import { headLanguage, headRobots, rootHead, routeHead } from "../route-head";
@@ -8,8 +10,6 @@ import type { RouteHeadSpec } from "../route-head";
 import { BRANDED_TITLE, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, UNAVAILABLE_COPY } from "@/domain/site";
 
 await initializeTranslations();
-
-const addressOf = <Path extends string>(path: Path) => pageAddress(path, `${path}.md`);
 
 it("rootHead publishes localized conservative metadata and replaces its identity for not-found matches", () => {
   const translate = testTranslate("pl");
@@ -31,7 +31,7 @@ it("rootHead publishes localized conservative metadata and replaces its identity
 });
 
 it("routeHead fails closed on unresolved/error chains and delegates 404s to root", () => {
-  const contactAddress = addressOf("/contact");
+  const contactAddress = staticPageAddress("/contact");
   // A distinct canonical proves the known-page fallback reads the pair, not the route or match chain
   const pairedAddress = { ...contactAddress, canonical: "https://www.remiforge.dev/paired-contact" };
   const failingChains: ReadonlyArray<{ readonly spec: RouteHeadSpec; readonly language: "en" | "pl"; readonly canonical: string }> = [
@@ -66,7 +66,7 @@ it("routeHead fails closed on unresolved/error chains and delegates 404s to root
   const notFound: RouteHeadSpec = {
     page: null,
     matches: [{ loaderData: { language: "pl" }, status: "success" }, { status: "notFound" }],
-    address: addressOf("/missing"),
+    address: experiencePageAddress("missing"),
   };
   assert.deepStrictEqual(routeHead(notFound, testLocalizer("pl")), { meta: [], links: [] });
 });
@@ -77,12 +77,38 @@ it("successful leaf data publishes the same indexable directive in HTML and HTTP
     { status: "success" },
     { loaderData: { type: "contact" }, status: "success" },
   ] as const;
-  const address = addressOf("/contact");
+  const address = staticPageAddress("/contact");
   const head = routeHead({ page: { type: "contact", address }, matches }, testLocalizer("en"));
 
   assert.strictEqual(headRobots(matches), INDEXABLE_ROBOTS);
   assert.strictEqual(metaContent(head, "robots"), headRobots(matches));
   assert.strictEqual(canonicalHref(head), address.canonical);
+});
+
+it("Experience heads reject missing or malformed request identities in HTML and HTTP", () => {
+  const address = experiencePageAddress(sampleEmployment.slug);
+  const page = { type: "experience", experience: sampleEmployment, address } as const;
+  const loaderData = { type: "experience", experience: { slug: sampleEmployment.slug } } as const;
+
+  for (const params of [undefined, {}, { slug: 42 }]) {
+    const matches = [
+      { loaderData: { language: "en" }, status: "success" },
+      { loaderData, params, status: "success" },
+    ] as const;
+    const head = routeHead({ page, matches }, testLocalizer("en"));
+
+    assert.strictEqual(headRobots(matches), NOINDEX_FOLLOW);
+    assert.strictEqual(metaContent(head, "robots"), NOINDEX_FOLLOW);
+    assert.strictEqual(canonicalHref(head), address.canonical);
+    assert.isFalse(head.meta.some((tag) => "script:ld+json" in tag));
+  }
+
+  const matches = [
+    { loaderData: { language: "en" }, status: "success" },
+    { loaderData, params: { slug: sampleEmployment.slug }, status: "success" },
+  ] as const;
+  assert.strictEqual(headRobots(matches), INDEXABLE_ROBOTS);
+  assert.strictEqual(metaContent(routeHead({ page, matches }, testLocalizer("en")), "robots"), INDEXABLE_ROBOTS);
 });
 
 it("headLanguage resolves only the root loader locale", () => {

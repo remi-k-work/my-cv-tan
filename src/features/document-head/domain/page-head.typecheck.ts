@@ -1,5 +1,5 @@
-import { runRouteHead } from "../../run-head";
-import { pageHead } from "../page-head";
+import { runRouteHead } from "../run-head";
+import { pageHead } from "./page-head";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { staticPageAddress } from "@/domain/pages";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
