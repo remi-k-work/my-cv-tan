@@ -14,12 +14,14 @@ const cases: ReadonlyArray<{
   readonly type: string;
   readonly cache: string;
   readonly robots: string;
+  readonly language?: string;
   readonly retryAfter?: string;
 }> = [
   {
     document: { kind: "twin", outcome: "ok", body: "home", etag: ETAG, canonical: HOME_URL, contentLocation: "https://www.remiforge.dev/index.md" },
     status: 200,
     type: "text/markdown; charset=utf-8",
+    language: "en",
     cache: CACHEABLE,
     robots: INDEXABLE_ROBOTS,
   },
@@ -27,6 +29,7 @@ const cases: ReadonlyArray<{
     document: { kind: "twin", outcome: "notFound", body: "missing" },
     status: 404,
     type: "text/markdown; charset=utf-8",
+    language: "en",
     cache: "no-store",
     robots: NOINDEX_FOLLOW,
   },
@@ -34,6 +37,7 @@ const cases: ReadonlyArray<{
     document: { kind: "twin", outcome: "unavailable", body: "unavailable", contentLocation: "https://www.remiforge.dev/missing.md" },
     status: 503,
     type: "text/markdown; charset=utf-8",
+    language: "en",
     cache: "no-store",
     robots: NOINDEX_FOLLOW,
     retryAfter: "300",
@@ -42,6 +46,7 @@ const cases: ReadonlyArray<{
     document: { kind: "aiIndex", outcome: "ok", body: "index", etag: ETAG, contentLocation: AI_INDEX.url },
     status: 200,
     type: "text/markdown; charset=utf-8",
+    language: "en",
     cache: CACHEABLE,
     robots: NOINDEX_FOLLOW,
   },
@@ -49,6 +54,7 @@ const cases: ReadonlyArray<{
     document: { kind: "aiIndex", outcome: "unavailable", body: "unavailable", contentLocation: AI_INDEX.url },
     status: 503,
     type: "text/markdown; charset=utf-8",
+    language: "en",
     cache: "no-store",
     robots: NOINDEX_FOLLOW,
     retryAfter: "300",
@@ -78,13 +84,13 @@ const cases: ReadonlyArray<{
 ];
 
 it("machine responses derive their complete HTTP envelope from document kind and outcome", async () => {
-  for (const { document, status, type, cache, robots, retryAfter } of cases) {
+  for (const { document, status, type, cache, robots, language, retryAfter } of cases) {
     const response = machineDocumentResponse(document, new Request(ROBOTS_URL));
     const name = `${document.kind}/${document.outcome}`;
 
     assert.strictEqual(response.status, status, name);
     assert.strictEqual(response.headers.get("Content-Type"), type, name);
-    assert.strictEqual(response.headers.get("Content-Language"), "en", name);
+    assert.strictEqual(response.headers.get("Content-Language"), language ?? null, name);
     assert.strictEqual(response.headers.get("X-Content-Type-Options"), "nosniff", name);
     assert.strictEqual(response.headers.get("Cache-Control"), cache, name);
     assert.strictEqual(response.headers.get("X-Robots-Tag"), robots, name);

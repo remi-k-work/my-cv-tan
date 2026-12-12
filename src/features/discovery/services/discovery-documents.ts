@@ -25,19 +25,17 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
     const source = yield* SourceData;
     const cache = yield* MachineDocumentCache;
 
-    const dataDocument = (kind: keyof typeof DOCUMENTS, build: (experiences: ExperienceList) => string) => {
+    const dataDocument = Effect.fnUntraced(function* (kind: keyof typeof DOCUMENTS, build: (experiences: ExperienceList) => string) {
       const { contentLocation, unavailableBody } = DOCUMENTS[kind];
+      const text = yield* cache.cacheText(Effect.map(source.experienceList, build));
 
-      return Effect.map(
-        cache.cacheText(Effect.map(source.experienceList, build)),
-        (text) => (request: Request) =>
-          text.pipe(
-            Effect.map((document) => machineDocumentResponse({ ...document, kind, outcome: "ok", contentLocation }, request)),
-            recoverUnavailableDocument({ kind, outcome: "unavailable", body: unavailableBody, contentLocation }, request),
-            Effect.withSpan(`DiscoveryDocuments.${kind}`)
-          )
-      );
-    };
+      return (request: Request) =>
+        text.pipe(
+          Effect.map((document) => machineDocumentResponse({ ...document, kind, outcome: "ok", contentLocation }, request)),
+          recoverUnavailableDocument({ kind, outcome: "unavailable", body: unavailableBody, contentLocation }, request),
+          Effect.withSpan(`DiscoveryDocuments.${kind}`)
+        );
+    });
 
     const sitemap = yield* dataDocument("sitemap", buildSitemapXml);
     const aiIndex = yield* dataDocument("aiIndex", buildAiIndex);

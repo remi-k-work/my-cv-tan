@@ -99,7 +99,8 @@ export const machineDocumentResponse = (document: MachineDocument, request: Requ
     headers: {
       ...BASE_HEADERS,
       "Content-Type": CONTENT_TYPES[document.kind],
-      "Content-Language": SOURCE_LANGUAGE,
+      // Markdown is authored English prose; robots.txt and sitemap.xml contain language-neutral protocol data
+      ...(document.kind === "twin" || document.kind === "aiIndex" ? { "Content-Language": SOURCE_LANGUAGE } : {}),
       ...outcomeHeaders,
       ...(link === undefined ? {} : { Link: link }),
       ...(document.contentLocation ? { "Content-Location": document.contentLocation } : {}),
