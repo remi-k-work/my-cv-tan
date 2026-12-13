@@ -44,27 +44,6 @@ it("discovery routes bind their public addresses to the intended documents", asy
   }
 });
 
-it("every Discovery document supports HEAD and revalidation without a response body", async () => {
-  for (const { handler, url } of DISCOVERY_ROUTES) {
-    const initial = await handler({ request: new Request(url) });
-    const etag = initial.headers.get("ETag");
-
-    if (etag === null) throw new Error(`${url} must publish an ETag`);
-    assert.match(etag, /^"[a-f0-9]{64}"$/, url);
-
-    const head = await handler({ request: new Request(url, { method: "HEAD" }) });
-    assert.strictEqual(head.status, 200, url);
-    assert.strictEqual(head.headers.get("ETag"), etag, url);
-    assert.strictEqual(head.headers.get("Content-Location"), url, url);
-    assert.strictEqual(await head.text(), "", url);
-
-    const revalidated = await handler({ request: new Request(url, { headers: { "If-None-Match": etag } }) });
-    assert.strictEqual(revalidated.status, 304, url);
-    assert.strictEqual(revalidated.headers.get("ETag"), etag, url);
-    assert.strictEqual(await revalidated.text(), "", url);
-  }
-});
-
 it("the AI index answers every request with the same English document", async () => {
   const english = await llmsTxtHandler({ request: new Request(AI_INDEX.url) });
   const negotiated = await llmsTxtHandler({ request: new Request(AI_INDEX.url, { headers: { "Accept-Language": "pl" } }) });

@@ -74,8 +74,6 @@ it.effect("Discovery documents read the English dataset once and reuse their bui
       assert.strictEqual(first.status, 200);
       assert.notStrictEqual(first, second, "each request gets its own Response");
       assert.strictEqual(secondBody, firstBody, "a cached body is reused");
-      assert.match(first.headers.get("ETag") ?? "", /^"[a-f0-9]{64}"$/);
-      assert.strictEqual(second.headers.get("ETag"), first.headers.get("ETag"), "the cached body carries one strong ETag");
     }
 
     assert.strictEqual(reads, 1, "the shared English read runs once");

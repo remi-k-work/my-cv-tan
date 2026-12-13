@@ -36,14 +36,3 @@ it("llms.txt partitions a mixed catalog without changing each experience family'
   assert.isAbove(projects.indexOf("second-project.md"), projects.indexOf("first-project.md"));
   assert.notInclude(projects, "sample-role.md");
 });
-
-it("llms.txt shares the sitemap's canonical collision policy", () => {
-  const duplicate = { ...sampleEmployment, company: "Ignored Duplicate" };
-  const staticCollision = { ...sampleEmployment, slug: "education", company: "Ignored Static Collision" };
-  const txt = buildAiIndex(discoveryCatalog([sampleEmployment, duplicate, staticCollision]));
-
-  assert.strictEqual((txt.match(/https:\/\/www\.remiforge\.dev\/sample-role\.md/g) ?? []).length, 1);
-  assert.notInclude(txt, "Ignored Duplicate");
-  assert.notInclude(txt, "Ignored Static Collision");
-  assert.include(txt, "[Education \\& Certificates](https://www.remiforge.dev/education.md)");
-});

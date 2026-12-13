@@ -1,0 +1,29 @@
+import { assert, it } from "@effect/vitest";
+import { experiencePageAddress } from "@/domain/experience-address";
+import { staticPageAddress } from "@/domain/pages";
+import { samplePortfolio } from "@/testing/fixtures";
+import { discoveryCatalog } from "../catalog";
+
+it("the catalog dedupes Experience addresses before projecting discarded entries", () => {
+  let discardedProjectionReads = 0;
+  const duplicate = {
+    ...samplePortfolio,
+    get txt() {
+      discardedProjectionReads++;
+      return samplePortfolio.txt;
+    },
+    get imageName() {
+      discardedProjectionReads++;
+      return "ignored-duplicate";
+    },
+  };
+  const catalog = discoveryCatalog([samplePortfolio, { ...samplePortfolio, slug: "translated-only" }, duplicate, { ...samplePortfolio, slug: "education" }]);
+
+  assert.deepStrictEqual(
+    catalog.experiences.map(({ canonical }) => canonical),
+    [experiencePageAddress(samplePortfolio.slug).canonical, experiencePageAddress("translated-only").canonical]
+  );
+  assert.strictEqual(discardedProjectionReads, 0, "a canonical collision is rejected before its listing and images are projected");
+  assert.isFalse(catalog.experiences.some(({ images }) => images.some((src) => src.includes("ignored-duplicate"))));
+  assert.isTrue(catalog.pages.some(({ canonical }) => canonical === staticPageAddress("/education").canonical));
+});
