@@ -20,9 +20,9 @@ const EXCERPT_SUFFIX_LENGTH = graphemes(EXCERPT_SUFFIX).length;
 // Locate one experience by slug inside a decoded list (None = clean 404 candidate); shared by route loaders and Twins so the lookup can never drift
 export const experienceFromList = (experienceList: ExperienceList, slug: string) => Array.findFirst(experienceList, (experience) => experience.slug === slug);
 
-// One-pass split of the mixed list into employment and portfolio projects
-export const partitionExperiences = (experienceList: ExperienceList) =>
-  Array.partition(experienceList, (experience) => (experience.kind === "employment" ? Result.succeed(experience) : Result.fail(experience)));
+// One-pass split of any experience projection into employment and portfolio projects
+export const partitionExperiences = <A extends Pick<Experience, "kind">>(experiences: ReadonlyArray<A>) =>
+  Array.partition(experiences, (experience) => (experience.kind === "employment" ? Result.succeed(experience) : Result.fail(experience)));
 
 // Keep headlines consistent across route metadata, JSON-LD, UI headings, and Twins; the English
 // source is the same function resolved through SOURCE_LOCALIZER

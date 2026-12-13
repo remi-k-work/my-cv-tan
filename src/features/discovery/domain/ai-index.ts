@@ -1,6 +1,7 @@
 // services, features, and other libraries
 import { Array, Record, pipe } from "effect";
 import { escapeMd, mdBulletList, mdDocument, mdFact, mdHeading, mdLink, mdLinkedEntry, mdProfileLinks, mdQuote, mdTitledSection } from "@/domain/markdown";
+import { partitionExperiences } from "@/features/experience/domain/helpers";
 // types
 import type { DiscoveryCatalog, DiscoveryExperience } from "./catalog";
 
@@ -63,20 +64,16 @@ const experienceIndexSection = (title: string, experiences: ReadonlyArray<Discov
   });
 
 export const buildAiIndex = ({ pages, documents, experiences }: DiscoveryCatalog) => {
+  const [employment, projects] = partitionExperiences(experiences);
+
   // Background and guidance precede the H2 file lists required by llms.txt
   return mdDocument([
     ...SITE_OPENING,
     ABOUT_DETAILS,
     mdBulletList(AI_NOTES),
     mdTitledSection("Pages", mdBulletList(Array.map(pages, aiIndexEntry))),
-    experienceIndexSection(
-      "Work Experience",
-      Array.filter(experiences, ({ kind }) => kind === "employment")
-    ),
-    experienceIndexSection(
-      "Portfolio Projects",
-      Array.filter(experiences, ({ kind }) => kind === "portfolio")
-    ),
+    experienceIndexSection("Work Experience", employment),
+    experienceIndexSection("Portfolio Projects", projects),
     PROFILES_SECTION,
     mdTitledSection("Optional", mdBulletList(Array.map(documents, ({ label, canonical }) => mdLink(label, canonical)))),
   ]);

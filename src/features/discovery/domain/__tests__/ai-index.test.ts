@@ -1,7 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import { buildAiIndex } from "../ai-index";
 import { discoveryCatalog } from "../catalog";
-import { sampleEmployment } from "@/testing/fixtures";
+import { sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 
 it("llms.txt reserves every H2 section for a non-empty Markdown-link file list", () => {
   const txt = buildAiIndex(discoveryCatalog([sampleEmployment]));
@@ -21,6 +21,20 @@ it("llms.txt reserves every H2 section for a non-empty Markdown-link file list",
   const empty = buildAiIndex(discoveryCatalog([]));
   assert.notInclude(empty, "## Work Experience");
   assert.notInclude(empty, "## Portfolio Projects");
+});
+
+it("llms.txt partitions a mixed catalog without changing each experience family's publication order", () => {
+  const firstProject = { ...samplePortfolio, slug: "first-project", role: "First Project" };
+  const secondProject = { ...samplePortfolio, slug: "second-project", role: "Second Project" };
+  const txt = buildAiIndex(discoveryCatalog([firstProject, sampleEmployment, secondProject]));
+  const employment = txt.split("## Work Experience\n")[1]?.split("\n## ")[0] ?? "";
+  const projects = txt.split("## Portfolio Projects\n")[1]?.split("\n## ")[0] ?? "";
+
+  assert.include(employment, "sample-role.md");
+  assert.notInclude(employment, "project.md");
+  assert.isAbove(projects.indexOf("first-project.md"), -1);
+  assert.isAbove(projects.indexOf("second-project.md"), projects.indexOf("first-project.md"));
+  assert.notInclude(projects, "sample-role.md");
 });
 
 it("llms.txt shares the sitemap's canonical collision policy", () => {
