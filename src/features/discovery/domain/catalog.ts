@@ -1,12 +1,14 @@
 // services, features, and other libraries
 import { Array, Result } from "effect";
 import { absoluteUrl } from "@/domain/urls";
+import { experiencePageAddress } from "@/domain/experience-address";
 import { experienceScreenshots } from "@/features/experience/domain/images";
 import { experienceListing } from "@/features/experience/domain/page-projection";
 import { staticPageAddress } from "@/domain/pages";
 import { isCrawlablePath } from "./crawl-policy";
 
 // types
+import type { PageAddress } from "@/domain/page-addresses";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 
 // constants
@@ -32,8 +34,8 @@ const documents = Array.map(
 
 const FIXED_CANONICALS = new Set(Array.map([...pages, ...documents], ({ canonical }) => canonical));
 
-const discoveryExperience = (experience: Experience) => {
-  const { title: label, ...listing } = experienceListing(experience, SOURCE_LOCALIZER);
+const discoveryExperience = (experience: Experience, address: PageAddress) => {
+  const { title: label, ...listing } = experienceListing(experience, SOURCE_LOCALIZER, address);
 
   return {
     ...listing,
@@ -49,11 +51,12 @@ export type DiscoveryExperience = ReturnType<typeof discoveryExperience>;
 export const discoveryCatalog = (experienceList: ExperienceList) => {
   const canonicals = new Set(FIXED_CANONICALS);
   const experiences = Array.filterMap(experienceList, (experience) => {
-    const entry = discoveryExperience(experience);
-    if (canonicals.has(entry.canonical)) return Result.failVoid;
+    // Reject collisions before translating, summarizing or projecting images for an entry that cannot be published
+    const address = experiencePageAddress(experience.slug);
+    if (canonicals.has(address.canonical)) return Result.failVoid;
 
-    canonicals.add(entry.canonical);
-    return Result.succeed(entry);
+    canonicals.add(address.canonical);
+    return Result.succeed(discoveryExperience(experience, address));
   });
 
   return { pages, documents, experiences };

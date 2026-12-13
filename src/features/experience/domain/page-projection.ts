@@ -48,9 +48,10 @@ export const experiencePageProjection = (experience: Experience, localizer: Loca
   screenshot: experienceScreenshot(experience.imageName, "a"),
 });
 
-// Shared projection of an Experience for list surfaces (Twins and the AI index)
-export const experienceListing = (experience: Experience, localizer: Localizer) => {
-  const { title, canonical, twinUrl } = experiencePageReference(experience, localizer);
+// Shared projection for list surfaces; Discovery can reuse the address it checked for collisions
+export const experienceListing = (experience: Experience, localizer: Localizer, address: PageAddress = experiencePageAddress(experience.slug)) => {
+  const { canonical, twinUrl } = address;
+  const title = experiencePageTitle(experience, localizer);
 
   return { title, canonical, twinUrl, summary: `${experienceSummary(experience)} (${inlineText(experience.year)})` };
 };
