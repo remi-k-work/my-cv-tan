@@ -66,18 +66,20 @@ const PORTFOLIO_LIST_ID = `${HOME_URL}#portfolio-list`;
 // The address is protocol data: locality and country code stay as authored
 const POSTAL_ADDRESS = { "@type": "PostalAddress", addressLocality: HOME_LOCALITY, addressCountry: HOME_COUNTRY } as const;
 
-// A request-local Map preserves first-occurrence order while merging shared entities by @id
+// Preserve the required identity while omitting optional fields a builder did not publish
+const definedEntity = ({ "@id": id, ...fields }: JsonLdEntity): JsonLdEntity => ({ "@id": id, ...Record.filter(fields, Predicate.isNotUndefined) });
+
+// Builders compact their optional fields, so merging only copies entities that share an @id
 const mergeEntities = (entities: JsonLdEntities): JsonLdEntities => {
-  const merged = Array.reduce(entities, new Map<string, JsonLdEntity>(), (entitiesById, entity) => {
-    // Filtering cannot remove the required string @id, although Record.filter cannot preserve that in its return type
-    const defined = Record.filter(entity, Predicate.isNotUndefined) as JsonLdEntity;
-    const previous = entitiesById.get(entity["@id"]);
+  const merged = new Map<string, JsonLdEntity>();
 
-    entitiesById.set(entity["@id"], previous === undefined ? defined : { ...previous, ...defined });
-    return entitiesById;
-  });
+  for (const entity of entities) {
+    const id = entity["@id"];
+    const previous = merged.get(id);
+    merged.set(id, previous === undefined ? entity : { ...previous, ...entity });
+  }
 
-  return Array.fromIterable(merged.values());
+  return [...merged.values()];
 };
 
 const imageObject = ({ src, width, height }: Pick<ImageFacts, "src" | "width" | "height">) => ({ "@type": "ImageObject", url: src, width, height }) as const;
@@ -140,7 +142,7 @@ const pageEntities = ({
   hasPart,
   relatedLinks,
 }: PageNodeInput): JsonLdEntities => [
-  {
+  definedEntity({
     "@type": nodeType,
     "@id": canonical,
     url: canonical,
@@ -153,7 +155,7 @@ const pageEntities = ({
     primaryImageOfPage,
     hasPart: hasPart?.length ? hasPart : undefined,
     relatedLink: relatedLinks?.length ? relatedLinks : undefined,
-  },
+  }),
   ...(trail ? [breadcrumb(translate, canonical, title)] : []),
 ];
 
@@ -270,7 +272,7 @@ const experienceGraph = (identity: PageGraphIdentity, experience: Experience): J
         member: { "@id": PERSON_ID },
         mainEntityOfPage: { "@id": canonical },
       }
-    : {
+    : definedEntity({
         "@type": repository === undefined ? "CreativeWork" : "SoftwareSourceCode",
         "@id": subjectId,
         name: inlineText(role),
@@ -283,7 +285,7 @@ const experienceGraph = (identity: PageGraphIdentity, experience: Experience): J
         publisher: { "@id": PERSON_ID },
         keywords: Array.join(experienceKeywords(experience), ", "),
         codeRepository: repository,
-      };
+      });
 
   const employerEntities: JsonLdEntities = employment
     ? [{ "@type": "Organization", "@id": `${canonical}#organization`, name: inlineText(company), member: { "@id": subjectId } }]
