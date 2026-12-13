@@ -51,9 +51,9 @@ export type DiscoveryExperience = ReturnType<typeof discoveryExperience>;
 export const discoveryCatalog = (experienceList: ExperienceList) => {
   const canonicals = new Set(FIXED_CANONICALS);
   const experiences = Array.filterMap(experienceList, (experience) => {
-    // Reject collisions before translating, summarizing or projecting images for an entry that cannot be published
+    // Reject noncrawlable addresses and collisions before translating, summarizing or projecting images
     const address = experiencePageAddress(experience.slug);
-    if (canonicals.has(address.canonical)) return Result.failVoid;
+    if (!isCrawlablePath(address.path) || canonicals.has(address.canonical)) return Result.failVoid;
 
     canonicals.add(address.canonical);
     return Result.succeed(discoveryExperience(experience, address));
