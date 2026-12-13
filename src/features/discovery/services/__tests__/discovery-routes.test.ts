@@ -37,6 +37,7 @@ it("discovery routes bind their public addresses to the intended documents", asy
 
     assert.strictEqual(response.status, 200, url);
     assert.strictEqual(response.headers.get("Content-Location"), url);
+    assert.strictEqual(response.headers.get("Content-Length"), `${new TextEncoder().encode(body).byteLength}`, url);
     assert.strictEqual(response.headers.get("Content-Language"), language, url);
     assert.isNull(response.headers.get("Vary"), url);
     for (const marker of markers) assert.include(body, marker, url);

@@ -6,8 +6,11 @@ import { machineDocumentResponse } from "../machine-documents";
 import { ROBOTS_URL } from "@/domain/links";
 
 const ETAG = `"${"a".repeat(64)}"`;
+const BODY = new TextEncoder().encode("document");
 const cacheableDocument = (request: Request) =>
-  Effect.sync(() => machineDocumentResponse({ kind: "robots", outcome: "ok", body: "document", etag: ETAG, contentLocation: ROBOTS_URL }, request));
+  Effect.sync(() =>
+    machineDocumentResponse({ kind: "robots", outcome: "ok", body: BODY, contentLength: BODY.byteLength, etag: ETAG, contentLocation: ROBOTS_URL }, request)
+  );
 
 const cookieStateAfter = async (
   document: Parameters<typeof machineDocumentHandlers>[0] = () => Effect.sync(() => new Response("document")),

@@ -4,9 +4,10 @@ import { Digest } from "effect/crypto";
 
 const TEXT_ENCODER = new TextEncoder();
 
-// A request-invariant body is encoded and hashed once, then reused without re-encoding it per response
+// A request-invariant body is encoded, measured and hashed once, then reused without repeating that work per response
 export interface EncodedMachineDocument {
   readonly body: Uint8Array<ArrayBuffer>;
+  readonly contentLength: number;
   readonly etag: string;
 }
 
@@ -20,7 +21,7 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
 
     const encodeText = (text: string): Effect.Effect<EncodedMachineDocument> => {
       const body = TEXT_ENCODER.encode(text);
-      return Effect.map(digest.digestHex(Digest.sha256, body), (hash) => ({ body, etag: `"${hash}"` }));
+      return Effect.map(digest.digestHex(Digest.sha256, body), (hash) => ({ body, contentLength: body.byteLength, etag: `"${hash}"` }));
     };
 
     const cacheText = <E, R>(body: Effect.Effect<string, E, R>): Effect.Effect<Effect.Effect<EncodedMachineDocument, E, R>> =>

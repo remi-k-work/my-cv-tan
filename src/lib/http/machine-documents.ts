@@ -5,13 +5,12 @@ import { joinLinkHeader } from "./link-header";
 
 // types
 import type { RequiredDataError } from "@/domain/errors";
+import type { EncodedMachineDocument } from "./machine-document-cache";
 
 // A served Twin names the page it describes (its canonical) and its own published location
 // every other served document is a Discovery document that only has a location
-interface ServedDocument {
+interface ServedDocument extends EncodedMachineDocument {
   readonly outcome: "ok";
-  readonly body: string | Uint8Array<ArrayBuffer>;
-  readonly etag: string;
   readonly contentLocation: string;
 }
 
@@ -89,6 +88,7 @@ export const machineDocumentResponse = (document: MachineDocument, request: Requ
         ? NO_STORE_HEADERS
         : {
             ...CACHEABLE_HEADERS,
+            "Content-Length": `${document.contentLength}`,
             ETag: document.etag,
             ...(document.kind === "twin" ? { "X-Robots-Tag": INDEXABLE_ROBOTS } : NOINDEX_HEADERS),
           };

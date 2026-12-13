@@ -20,6 +20,7 @@ it.effect("cached text is UTF-8 encoded and hashed once, then reused", () =>
     assert.strictEqual(second, first);
     assert.strictEqual(builds, 1);
     assert.strictEqual(new TextDecoder().decode(first.body), text);
+    assert.strictEqual(first.contentLength, new TextEncoder().encode(text).byteLength);
     assert.match(first.etag, /^"[a-f0-9]{64}"$/);
   }).pipe(Effect.provide(MachineDocumentCache.layer))
 );

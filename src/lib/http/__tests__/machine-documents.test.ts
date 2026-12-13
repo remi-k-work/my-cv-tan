@@ -8,6 +8,13 @@ import type { MachineDocument } from "../machine-documents";
 
 const CACHEABLE = "public, max-age=3600, stale-while-revalidate=86400";
 const ETAG = '"test-etag"';
+const TEXT_ENCODER = new TextEncoder();
+const TEXT_DECODER = new TextDecoder();
+const encoded = (text: string) => {
+  const body = TEXT_ENCODER.encode(text);
+  return { body, contentLength: body.byteLength, etag: ETAG } as const;
+};
+
 const cases: ReadonlyArray<{
   readonly document: MachineDocument;
   readonly status: number;
@@ -18,7 +25,7 @@ const cases: ReadonlyArray<{
   readonly retryAfter?: string;
 }> = [
   {
-    document: { kind: "twin", outcome: "ok", body: "home", etag: ETAG, canonical: HOME_URL, contentLocation: "https://www.remiforge.dev/index.md" },
+    document: { kind: "twin", outcome: "ok", ...encoded("home"), canonical: HOME_URL, contentLocation: "https://www.remiforge.dev/index.md" },
     status: 200,
     type: "text/markdown; charset=utf-8",
     language: "en",
@@ -43,7 +50,7 @@ const cases: ReadonlyArray<{
     retryAfter: "300",
   },
   {
-    document: { kind: "aiIndex", outcome: "ok", body: "index", etag: ETAG, contentLocation: AI_INDEX.url },
+    document: { kind: "aiIndex", outcome: "ok", ...encoded("index"), contentLocation: AI_INDEX.url },
     status: 200,
     type: "text/markdown; charset=utf-8",
     language: "en",
@@ -60,14 +67,14 @@ const cases: ReadonlyArray<{
     retryAfter: "300",
   },
   {
-    document: { kind: "robots", outcome: "ok", body: "robots", etag: ETAG, contentLocation: ROBOTS_URL },
+    document: { kind: "robots", outcome: "ok", ...encoded("robots"), contentLocation: ROBOTS_URL },
     status: 200,
     type: "text/plain; charset=utf-8",
     cache: CACHEABLE,
     robots: NOINDEX_FOLLOW,
   },
   {
-    document: { kind: "sitemap", outcome: "ok", body: "sitemap", etag: ETAG, contentLocation: SITEMAP_URL },
+    document: { kind: "sitemap", outcome: "ok", ...encoded("sitemap"), contentLocation: SITEMAP_URL },
     status: 200,
     type: "application/xml; charset=utf-8",
     cache: CACHEABLE,
@@ -97,8 +104,9 @@ it("machine responses derive their complete HTTP envelope from document kind and
     assert.strictEqual(response.headers.get("Retry-After"), retryAfter ?? null, name);
     assert.strictEqual(response.headers.get("Content-Location"), document.contentLocation ?? null, name);
     assert.strictEqual(response.headers.get("ETag"), document.outcome === "ok" ? document.etag : null, name);
+    assert.strictEqual(response.headers.get("Content-Length"), document.outcome === "ok" ? `${document.contentLength}` : null, name);
     assert.isNull(response.headers.get("Vary"), name);
-    assert.strictEqual(await response.text(), document.body, name);
+    assert.strictEqual(await response.text(), typeof document.body === "string" ? document.body : TEXT_DECODER.decode(document.body), name);
 
     const links = response.headers.get("Link") ?? "";
     if (document.kind === "aiIndex") {
@@ -112,13 +120,15 @@ it("machine responses derive their complete HTTP envelope from document kind and
 
 it("HEAD and matching revalidation preserve response metadata without reading the cached body", async () => {
   let bodyReads = 0;
+  const body = TEXT_ENCODER.encode("Rémi 👋");
   const document: MachineDocument = {
     kind: "robots",
     outcome: "ok",
     get body() {
       bodyReads++;
-      return "document";
+      return body;
     },
+    contentLength: body.byteLength,
     etag: ETAG,
     contentLocation: ROBOTS_URL,
   };
@@ -127,6 +137,7 @@ it("HEAD and matching revalidation preserve response metadata without reading th
   assert.strictEqual(head.status, 200);
   assert.strictEqual(await head.text(), "");
   assert.strictEqual(head.headers.get("ETag"), ETAG);
+  assert.strictEqual(head.headers.get("Content-Length"), `${body.byteLength}`);
 
   const notModified = machineDocumentResponse(document, new Request(ROBOTS_URL, { headers: { "If-None-Match": `"outdated", W/${ETAG}` } }));
   assert.strictEqual(notModified.status, 304);
@@ -134,10 +145,12 @@ it("HEAD and matching revalidation preserve response metadata without reading th
   assert.strictEqual(notModified.headers.get("ETag"), ETAG);
   assert.strictEqual(notModified.headers.get("Content-Location"), ROBOTS_URL);
   assert.strictEqual(notModified.headers.get("Cache-Control"), CACHEABLE);
+  assert.strictEqual(notModified.headers.get("Content-Length"), `${body.byteLength}`);
   assert.strictEqual(bodyReads, 0);
 
   const changed = machineDocumentResponse(document, new Request(ROBOTS_URL, { headers: { "If-None-Match": '"outdated"' } }));
   assert.strictEqual(changed.status, 200);
-  assert.strictEqual(await changed.text(), "document");
+  assert.strictEqual(changed.headers.get("Content-Length"), `${body.byteLength}`);
+  assert.strictEqual(await changed.text(), "Rémi 👋");
   assert.strictEqual(bodyReads, 1);
 });
