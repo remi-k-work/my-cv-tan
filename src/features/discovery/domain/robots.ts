@@ -3,7 +3,7 @@ import { Array } from "effect";
 
 // constants
 import { AI_INDEX, SITEMAP_URL } from "@/domain/links";
-import { CONTENT_SIGNAL, CRAWL_ALLOW, CRAWL_DISALLOW } from "./crawl-policy";
+import { CONTENT_SIGNAL, CRAWL_ALLOW, CRAWL_DISALLOW } from "@/domain/crawl-policy";
 
 // robots.txt is the Crawl policy rendered as crawler rules; the policy itself is the single owner
 export const ROBOTS_TXT = Array.join(

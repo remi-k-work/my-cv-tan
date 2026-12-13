@@ -5,7 +5,7 @@ import { experiencePageAddress } from "@/domain/experience-address";
 import { experienceScreenshots } from "@/features/experience/domain/images";
 import { experienceListing } from "@/features/experience/domain/page-projection";
 import { staticPageAddress } from "@/domain/pages";
-import { isCrawlableAddress, isCrawlablePath } from "./crawl-policy";
+import { isCrawlableAddress, isCrawlablePath } from "@/domain/crawl-policy";
 
 // types
 import type { PageAddress } from "@/domain/page-addresses";

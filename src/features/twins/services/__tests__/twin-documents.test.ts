@@ -3,6 +3,7 @@ import { Effect, Layer, Option } from "effect";
 import { Data } from "@/features/data/services/data";
 import { SourceData } from "@/features/data/services/source-data";
 import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
+import { experiencePageAddress } from "@/domain/experience-address";
 import { sampleEducation, sampleEmployment } from "@/testing/fixtures";
 import { unavailableData } from "@/testing/data";
 import { TwinDocuments } from "../twin-documents";
@@ -22,6 +23,35 @@ it.effect("static and experience Twins recover required-data failures as 503 res
     }
   }).pipe(Effect.provide(testLayer(unavailableData)))
 );
+
+it.effect("a disallowed Experience is neither built nor served as a Twin", () => {
+  let projectionReads = 0;
+  const disallowed = {
+    ...sampleEmployment,
+    slug: "api/rpc/data",
+    get txt() {
+      projectionReads++;
+      return sampleEmployment.txt;
+    },
+  };
+  const data: Data["Service"] = {
+    randomPageHighlights: () => Effect.succeedNone,
+    experienceList: () => Effect.succeedSome([disallowed]),
+    educationList: () => Effect.succeedNone,
+  };
+
+  return Effect.gen(function* () {
+    const twins = yield* TwinDocuments;
+    const address = experiencePageAddress(disallowed.slug);
+    const response = yield* twins.experience(new Request(address.twinUrl));
+    const home = yield* twins.home(new Request(address.twinUrl));
+
+    assert.strictEqual(response.status, 404);
+    assert.strictEqual(response.headers.get("Content-Location"), address.twinUrl);
+    assert.notInclude(yield* Effect.promise(() => home.text()), address.twinUrl);
+    assert.strictEqual(projectionReads, 0);
+  }).pipe(Effect.provide(testLayer(data)));
+});
 
 it.effect("static and experience Twins read each English dataset once and reuse their documents", () => {
   let experienceReads = 0;

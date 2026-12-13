@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { CRAWL_ALLOW, CRAWL_DISALLOW, isCrawlableAddress, isCrawlablePath } from "../crawl-policy";
+import { CRAWL_ALLOW, CRAWL_DISALLOW, isCrawlableAddress, isCrawlablePath } from "@/domain/crawl-policy";
 import { ROBOTS_TXT } from "../robots";
 import { discoveryCatalog } from "../catalog";
 import { buildSitemapXml } from "../sitemap";

@@ -15,6 +15,8 @@ import {
 } from "@/domain/markdown";
 import { absoluteUrl } from "@/domain/urls";
 import { staticPage } from "@/domain/pages";
+import { experiencePageAddress } from "@/domain/experience-address";
+import { isCrawlableAddress, isCrawlablePath } from "@/domain/crawl-policy";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
 import { experienceListing } from "@/features/experience/domain/page-projection";
 import { canonicalSourceLink, staticTwinNavigation, twinIdentity } from "./twin-document";
@@ -32,7 +34,15 @@ import { CONTACT_EMAIL, HOME_LOCATION, SOCIAL_PROFILES } from "@/domain/site";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 
 const MD_EMPTY_MARKER = "_No entries._";
-const DOCUMENTS_SECTION = mdTitledSection("Documents", mdBulletList(Array.map(DOWNLOADABLE_DOCUMENTS, ({ label, path }) => mdLink(label, absoluteUrl(path)))));
+const DOCUMENTS_SECTION = mdTitledSection(
+  "Documents",
+  mdBulletList(
+    Array.map(
+      Array.filter(DOWNLOADABLE_DOCUMENTS, ({ path }) => isCrawlablePath(path)),
+      ({ label, path }) => mdLink(label, absoluteUrl(path))
+    )
+  )
+);
 const CONTACT_DETAILS = [...mdProfileLinks(SOCIAL_PROFILES), mdFact("Base", HOME_LOCATION)];
 
 const staticTwinDocument = (pagePath: StaticPagePath, sections: (copy: StaticPageProjection) => ReadonlyArray<string>): Twin => {
@@ -63,7 +73,8 @@ const experienceListMarkdown = (experiences: ExperienceList) =>
   });
 
 export const buildHomeTwin = (experienceList: ExperienceList): Twin => {
-  const [employment, projects] = partitionExperiences(experienceList);
+  const crawlable = Array.filter(experienceList, ({ slug }) => isCrawlableAddress(experiencePageAddress(slug)));
+  const [employment, projects] = partitionExperiences(crawlable);
 
   return staticTwinDocument(HOME_PATH, () => [
     mdTitledSection("Experience", experienceListMarkdown(employment)),

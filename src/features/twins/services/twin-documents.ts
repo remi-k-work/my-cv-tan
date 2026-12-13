@@ -1,7 +1,8 @@
 // services, features, and other libraries
-import { Context, Effect, Layer, Option, pipe } from "effect";
+import { Array, Context, Effect, Layer, Option, pipe } from "effect";
 import { SourceData } from "@/features/data/services/source-data";
 import { experiencePageAddress, slugFromTwinUrl } from "@/domain/experience-address";
+import { isCrawlableAddress } from "@/domain/crawl-policy";
 import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "@/features/twins/domain/static-twins";
 import { buildExperienceTwin } from "@/features/twins/domain/experience-twin";
 import { twinDocument } from "@/features/twins/domain/twin-document";
@@ -65,6 +66,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     // The authored slug set is finite, so build and hash every Experience Twin once and look it up by slug thereafter
     const experienceBodies = yield* cache.cache(
       source.experienceList.pipe(
+        Effect.map(Array.filter(({ slug }) => isCrawlableAddress(experiencePageAddress(slug)))),
         Effect.flatMap((experiences) =>
           Effect.forEach(
             experiences,

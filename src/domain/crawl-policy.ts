@@ -16,7 +16,7 @@ const decodePath = Option.liftThrowable(decodeURIComponent);
 const normalizePath = (path: string) =>
   new URL(`.${path.replaceAll("%", "%25").replaceAll("?", "%3F").replaceAll("#", "%23")}`, "https://crawl.invalid").pathname.replace(/^\/+/, "/");
 
-// A Discovery document may advertise only a path crawlers are allowed to fetch.
+// A published document may advertise only a path crawlers are allowed to fetch.
 // Decode once so an encoded separator cannot bypass a disallow prefix; malformed escapes remain literal.
 export const isCrawlablePath = (path: string) => {
   const decodedPath = Option.getOrElse(decodePath(path), () => path);
@@ -24,5 +24,5 @@ export const isCrawlablePath = (path: string) => {
   return !CRAWL_DISALLOW.some((prefix) => normalizedPath.startsWith(prefix));
 };
 
-// Discovery advertises both sides of a Page address; neither may lead retrieval into a disallowed namespace
+// Publishing both sides of a Page address requires both to stay outside disallowed namespaces.
 export const isCrawlableAddress = ({ path, twinPath }: Pick<PageAddress, "path" | "twinPath">) => isCrawlablePath(path) && isCrawlablePath(twinPath);

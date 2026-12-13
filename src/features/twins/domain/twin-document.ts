@@ -2,6 +2,7 @@
 import { Array, Record, pipe } from "effect";
 import { escapeMd, escapeMdInline, mdBody, mdBulletList, mdDocument, mdHeading, mdLink, mdTitledSection } from "@/domain/markdown";
 import { staticPageAddress } from "@/domain/pages";
+import { isCrawlableAddress } from "@/domain/crawl-policy";
 
 // types
 import type { PageIdentity } from "@/domain/models";
@@ -47,7 +48,7 @@ export const staticTwinNavigation = (pagePath: StaticPagePath) =>
   navigationSection(
     mdBulletList([
       ...Array.map(
-        Array.filter(STATIC_PAGE_PATHS, (path) => path !== pagePath),
+        Array.filter(STATIC_PAGE_PATHS, (path) => path !== pagePath && isCrawlableAddress(staticPageAddress(path))),
         staticTwinLink
       ),
       AI_INDEX_NAVIGATION,
