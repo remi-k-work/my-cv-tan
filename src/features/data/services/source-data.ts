@@ -2,7 +2,7 @@
 import { Context, Effect, Layer } from "effect";
 import { Data } from "./data";
 import { requireData } from "@/features/data/domain/required";
-import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
+import { cacheSuccessful } from "@/lib/cache";
 
 // constants
 import { SOURCE_LANGUAGE } from "@/domain/language";
@@ -11,10 +11,8 @@ import { SOURCE_LANGUAGE } from "@/domain/language";
 export class SourceData extends Context.Service<SourceData>()("my-cv-v4-tan/features/data/services/SourceData", {
   make: Effect.gen(function* () {
     const data = yield* Data;
-    const cache = yield* MachineDocumentCache;
-
-    const experienceList = yield* cache.cache(requireData(data.experienceList(SOURCE_LANGUAGE), "experience list"));
-    const educationList = yield* cache.cache(requireData(data.educationList(SOURCE_LANGUAGE), "education list"));
+    const experienceList = yield* cacheSuccessful(requireData(data.experienceList(SOURCE_LANGUAGE), "experience list"));
+    const educationList = yield* cacheSuccessful(requireData(data.educationList(SOURCE_LANGUAGE), "education list"));
 
     return { experienceList, educationList } as const;
   }),

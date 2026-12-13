@@ -8,6 +8,7 @@ import { buildExperienceTwin } from "@/features/twins/domain/experience-twin";
 import { twinDocument } from "@/features/twins/domain/twin-document";
 import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
 import { machineDocumentResponse, recoverUnavailableDocument } from "@/lib/http/machine-documents";
+import { cacheSuccessful } from "@/lib/cache";
 import { staticPageAddress } from "@/domain/pages";
 
 // types
@@ -64,7 +65,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     const contact = staticTwin(CONTACT_PATH, Effect.succeed(contactBody));
 
     // The authored slug set is finite, so build and hash every Experience Twin once and look it up by slug thereafter
-    const experienceBodies = yield* cache.cache(
+    const experienceBodies = yield* cacheSuccessful(
       source.experienceList.pipe(
         Effect.map(Array.filter(({ slug }) => isCrawlableAddress(experiencePageAddress(slug)))),
         Effect.flatMap((experiences) =>

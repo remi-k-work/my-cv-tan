@@ -21,9 +21,10 @@ dictionary a second time.
 
 ## Decision
 
-Twins, `llms.txt`, `sitemap.xml` and `robots.txt` are fixed English source
-documents. They publish `Content-Language: en`, never emit `Vary` for locale, and
-never claim a localized alternate (`hreflang`, alternate `Link` types).
+Twins and `llms.txt` are fixed English source documents and publish
+`Content-Language: en`. `sitemap.xml` and `robots.txt` are language-neutral
+protocol documents and omit that header. None of these surfaces emits `Vary` for
+locale or claims a localized alternate (`hreflang`, alternate `Link` types).
 
 The English guarantee is structural: the shared `SourceData` consumer derives
 required English reads from `Data` with `SOURCE_LANGUAGE` and `requireData`, while

@@ -6,6 +6,7 @@ import { buildAiIndex } from "@/features/discovery/domain/ai-index";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
 import { machineDocumentResponse, recoverUnavailableDocument } from "@/lib/http/machine-documents";
+import { cacheSuccessful } from "@/lib/cache";
 
 // constants
 import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
@@ -23,7 +24,7 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
     const source = yield* SourceData;
     const cache = yield* MachineDocumentCache;
     // Build both representations from one snapshot and retain only their encoded bodies, not the intermediate catalog
-    const documents = yield* cache.cache(
+    const documents = yield* cacheSuccessful(
       source.experienceList.pipe(
         Effect.map(discoveryCatalog),
         Effect.flatMap((catalog) =>
