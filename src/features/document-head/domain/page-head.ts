@@ -1,16 +1,13 @@
 // services, features, and other libraries
-import { msg } from "gt-i18n";
 import { canonicalLink } from "@/domain/links";
 import { staticPageIdentity } from "@/domain/pages";
 import { experiencePageIdentity } from "@/features/experience/domain/page-projection";
-import { experienceImageAlt, experienceSocialImage } from "@/features/experience/domain/images";
 import { pageGraph } from "./page-graphs";
-import { absoluteUrl } from "@/domain/urls";
+import { socialCardMeta } from "./social-card";
 
 // types
 import type { LinkTag } from "@/domain/links";
-import type { SiteLanguage } from "@/domain/language";
-import type { ImageFacts, Localizer, PageIdentity } from "@/domain/models";
+import type { Localizer } from "@/domain/models";
 import type { PageHeadInput } from "./page-content";
 import type { JsonLdObject } from "./page-graphs";
 import type { RobotsDirective } from "@/domain/indexing";
@@ -28,17 +25,10 @@ export interface PageHead {
   readonly links: ReadonlyArray<LinkTag>;
 }
 
-interface SocialImage extends ImageFacts {
-  readonly alt: string;
-}
-
 // constants
 import { MARKDOWN_MEDIA_TYPE } from "@/domain/links";
 import { INDEXABLE_ROBOTS } from "@/domain/indexing";
-import { BRANDED_TITLE, SITE_NAME, SOCIAL_IMAGE_SIZE } from "@/domain/site";
-
-// The default Social card image every Static page publishes; an Experience publishes its own screenshot card
-export const GLOBAL_SOCIAL_IMAGE = { src: absoluteUrl("/opengraph-image.jpg"), mime: "image/jpeg", ...SOCIAL_IMAGE_SIZE } as const;
+import { BRANDED_TITLE } from "@/domain/site";
 
 // Every HTML page advertises the single English Twin, whatever language the page serves
 // hreflang belongs on distinct localized HTML URLs, not on this alternate media type
@@ -51,43 +41,15 @@ export const identityMeta = (title: string, description: string, robots: RobotsD
   { name: "robots", content: robots },
 ];
 
-const OPEN_GRAPH_LOCALES = { en: "en_US", pl: "pl_PL" } as const satisfies Record<SiteLanguage, string>;
-const OPEN_GRAPH_ALTERNATES = {
-  en: [{ property: "og:locale:alternate", content: OPEN_GRAPH_LOCALES.pl }],
-  pl: [{ property: "og:locale:alternate", content: OPEN_GRAPH_LOCALES.en }],
-} as const satisfies Record<SiteLanguage, ReadonlyArray<MetaTag>>;
-const GLOBAL_SOCIAL_IMAGE_ALT = msg("Portfolio collage showing web development skills and project screenshots");
-
-const socialCardMeta = (identity: PageIdentity, image: SocialImage, openGraphType: "website" | "article"): ReadonlyArray<MetaTag> => [
-  { property: "og:title", content: identity.title },
-  { property: "og:description", content: identity.description },
-  { property: "og:image", content: image.src },
-  { property: "og:image:alt", content: image.alt },
-  { property: "og:image:type", content: image.mime },
-  { property: "og:image:width", content: `${image.width}` },
-  { property: "og:image:height", content: `${image.height}` },
-  { property: "og:type", content: openGraphType },
-  { property: "og:url", content: identity.canonical },
-  { property: "og:site_name", content: SITE_NAME },
-  { property: "og:locale", content: OPEN_GRAPH_LOCALES[identity.language] },
-  ...OPEN_GRAPH_ALTERNATES[identity.language],
-  // X falls back to the Open Graph identity and image facts; only the card layout needs its own tag
-  { name: "twitter:card", content: "summary_large_image" },
-];
-
 export const pageHead = (input: PageHeadInput, localizer: Localizer): PageHead => {
   // The pair narrows the Page content and the Page address together, so the static arm reads its own path literal
   const identity =
     input.type === "experience" ? experiencePageIdentity(input.address, input.experience, localizer) : staticPageIdentity(input.address, localizer);
-  const image: SocialImage =
-    input.type === "experience"
-      ? { ...experienceSocialImage(input.experience.imageName), alt: experienceImageAlt(identity.title, localizer.translate) }
-      : { ...GLOBAL_SOCIAL_IMAGE, alt: localizer.translate(GLOBAL_SOCIAL_IMAGE_ALT) };
 
   return {
     meta: [
       ...identityMeta(identity.title, identity.description, INDEXABLE_ROBOTS),
-      ...socialCardMeta(identity, image, input.type === "experience" ? "article" : "website"),
+      ...socialCardMeta(input, identity, localizer),
       {
         "script:ld+json": pageGraph({ ...localizer, ...identity }, input),
       },
