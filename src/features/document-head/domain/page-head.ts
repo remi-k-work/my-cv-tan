@@ -1,5 +1,4 @@
 // services, features, and other libraries
-import { Array, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { canonicalLink } from "@/domain/links";
 import { staticPageIdentity } from "@/domain/pages";
@@ -36,7 +35,6 @@ interface SocialImage extends ImageFacts {
 // constants
 import { MARKDOWN_MEDIA_TYPE } from "@/domain/links";
 import { INDEXABLE_ROBOTS } from "@/domain/indexing";
-import { SITE_LANGUAGES } from "@/domain/language";
 import { BRANDED_TITLE, SITE_NAME, SOCIAL_IMAGE_SIZE } from "@/domain/site";
 
 // The default Social card image every Static page publishes; an Experience publishes its own screenshot card
@@ -54,6 +52,10 @@ export const identityMeta = (title: string, description: string, robots: RobotsD
 ];
 
 const OPEN_GRAPH_LOCALES = { en: "en_US", pl: "pl_PL" } as const satisfies Record<SiteLanguage, string>;
+const OPEN_GRAPH_ALTERNATES = {
+  en: [{ property: "og:locale:alternate", content: OPEN_GRAPH_LOCALES.pl }],
+  pl: [{ property: "og:locale:alternate", content: OPEN_GRAPH_LOCALES.en }],
+} as const satisfies Record<SiteLanguage, ReadonlyArray<MetaTag>>;
 const GLOBAL_SOCIAL_IMAGE_ALT = msg("Portfolio collage showing web development skills and project screenshots");
 
 const socialCardMeta = (identity: PageIdentity, image: SocialImage, openGraphType: "website" | "article"): ReadonlyArray<MetaTag> => [
@@ -68,11 +70,7 @@ const socialCardMeta = (identity: PageIdentity, image: SocialImage, openGraphTyp
   { property: "og:url", content: identity.canonical },
   { property: "og:site_name", content: SITE_NAME },
   { property: "og:locale", content: OPEN_GRAPH_LOCALES[identity.language] },
-  ...pipe(
-    SITE_LANGUAGES,
-    Array.filter((candidate) => candidate !== identity.language),
-    Array.map((candidate) => ({ property: "og:locale:alternate", content: OPEN_GRAPH_LOCALES[candidate] }))
-  ),
+  ...OPEN_GRAPH_ALTERNATES[identity.language],
   // X falls back to the Open Graph identity and image facts; only the card layout needs its own tag
   { name: "twitter:card", content: "summary_large_image" },
 ];

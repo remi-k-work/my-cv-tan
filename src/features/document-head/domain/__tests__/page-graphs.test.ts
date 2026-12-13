@@ -1,11 +1,12 @@
 import { assert, it } from "@effect/vitest";
+import { vi } from "vite-plus/test";
 import { pageGraph } from "../page-graphs";
-import { HOME_URL, PERSON_DESCRIPTION } from "@/domain/site";
+import { HOME_URL, PERSON_DESCRIPTION, SITE_NAME } from "@/domain/site";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { graphOf } from "@/testing/head";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { sampleEmployment, samplePortfolio as sampleExperience } from "@/testing/fixtures";
-import type { PageIdentity } from "@/domain/models";
+import type { Localizer, PageIdentity, Translate } from "@/domain/models";
 import type { Experience } from "@/features/experience/domain/models";
 import type { PageContent } from "../page-content";
 
@@ -21,8 +22,8 @@ const pageIdentity = (overrides: Partial<PageIdentity> = {}) => ({
   ...overrides,
 });
 
-const graphFor = (content: PageContent, overrides: Partial<PageIdentity> = {}) => {
-  const document = pageGraph({ ...testLocalizer("en"), ...pageIdentity(overrides) }, content);
+const graphFor = (content: PageContent, overrides: Partial<PageIdentity> = {}, localizer: Localizer = testLocalizer("en")) => {
+  const document = pageGraph({ ...localizer, ...pageIdentity(overrides) }, content);
   return graphOf({ meta: [{ "script:ld+json": document }], links: [] });
 };
 
@@ -43,6 +44,25 @@ it("the complete contact graph keeps site entities first and merges the contact 
   assert.strictEqual(person?.["description"], testLocalizer("en").translate(PERSON_DESCRIPTION));
   assert.deepStrictEqual(person?.["contactPoint"], { "@id": contactPoint?.["@id"] });
   assert.strictEqual(graph.filter((node) => node["@id"] === person?.["@id"]).length, 1);
+});
+
+it("reuses invariant site entities without leaking page-specific person relationships", () => {
+  const source = testLocalizer("en");
+  const translate = vi.fn<Translate>(source.translate);
+  const localizer = { ...source, translate };
+  const contact = { canonical: "https://www.remiforge.dev/contact", title: "Contact" };
+  const siteNameReads = () => translate.mock.calls.filter(([text]) => text === SITE_NAME).length;
+
+  const first = graphFor({ type: "contact" }, contact, localizer);
+  const readsAfterFirst = siteNameReads();
+  const second = graphFor({ type: "contact" }, contact, localizer);
+
+  assert.deepStrictEqual(second, first);
+  assert.strictEqual(readsAfterFirst, 2, "the WebSite and Person each translate the site name once");
+  assert.strictEqual(siteNameReads(), readsAfterFirst, "the second graph reuses invariant site copy");
+
+  const education = graphFor({ type: "education", educationList: [] }, { canonical: "https://www.remiforge.dev/education", title: "Education" }, localizer);
+  assert.isUndefined(nodeOf(education, "Person")?.["contactPoint"]);
 });
 
 it("the experience page graph publishes SoftwareSourceCode only for a valid repository", () => {
