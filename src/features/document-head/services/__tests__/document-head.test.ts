@@ -35,9 +35,10 @@ it.effect("a successfully resolved localizer is reused for subsequent heads", ()
   return Effect.gen(function* () {
     const documentHead = yield* DocumentHead;
     const state = routeMatchState(matches);
-    yield* documentHead.root(state);
-    yield* documentHead.root(state);
+    const first = yield* documentHead.root(state);
+    const second = yield* documentHead.root(state);
 
+    assert.strictEqual(second, first, "the localized projection reuses its immutable root head");
     assert.strictEqual(vi.mocked(getGTInternal).mock.calls.length, 1);
   }).pipe(Effect.provide(DocumentHead.layer));
 });

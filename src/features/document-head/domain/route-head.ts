@@ -40,26 +40,39 @@ const ROOT_LINKS: ReadonlyArray<LinkTag> = [
   AI_INDEX_LINK,
 ];
 
-// The root head publishes the conservative directive; a leaf must explicitly replace it before its page can be indexed
-export const rootHead = ({ notFound }: RouteMatchState, { translate }: Localizer): PageHead => {
-  const copy = notFound ? NOT_FOUND_COPY : { title: HOME_TITLE, description: SITE_DESCRIPTION };
+const NOT_FOUND_ROUTE_HEAD: PageHead = { meta: [], links: [] };
 
-  return {
+// DocumentHead retains one projection per resolved localizer; immutable metadata is built lazily and shared by its requests
+export const localizedHeads = (localizer: Localizer) => {
+  const { translate } = localizer;
+  let defaultRoot: PageHead | undefined;
+  let notFoundRoot: PageHead | undefined;
+  let unavailableMeta: ReadonlyArray<MetaTag> | undefined;
+
+  const buildRoot = (copy: { readonly title: string; readonly description: string }): PageHead => ({
     meta: [...SHELL_META, ...identityMeta(translate(copy.title), translate(copy.description), NOINDEX_FOLLOW)],
     links: ROOT_LINKS,
+  });
+
+  // The root head publishes the conservative directive; a leaf must explicitly replace it before its page can be indexed
+  const root = ({ notFound }: RouteMatchState): PageHead => {
+    if (notFound) return (notFoundRoot ??= buildRoot(NOT_FOUND_COPY));
+    return (defaultRoot ??= buildRoot({ title: HOME_TITLE, description: SITE_DESCRIPTION }));
   };
-};
 
-// An unavailable page retains its canonical; a not-found address has none to publish
-const unavailableHead = (canonical: string, { translate }: Localizer): PageHead => ({
-  meta: identityMeta(translate(UNAVAILABLE_COPY.title), translate(UNAVAILABLE_COPY.description), NOINDEX_FOLLOW),
-  links: [canonicalLink(canonical)],
-});
+  // An unavailable page retains its request-specific canonical while sharing localized fallback metadata
+  const unavailable = (canonical: string): PageHead => ({
+    meta: (unavailableMeta ??= identityMeta(translate(UNAVAILABLE_COPY.title), translate(UNAVAILABLE_COPY.description), NOINDEX_FOLLOW)),
+    links: [canonicalLink(canonical)],
+  });
 
-export const routeHead = (spec: RouteHeadSpec, state: RouteMatchState, localizer: Localizer): PageHead => {
-  if (state.notFound) return { meta: [], links: [] };
-  if (spec.page === null || spec.page === undefined) return unavailableHead(spec.address.canonical, localizer);
-  if (state.robots === NOINDEX_FOLLOW) return unavailableHead(spec.page.address.canonical, localizer);
+  const route = (spec: RouteHeadSpec, state: RouteMatchState): PageHead => {
+    if (state.notFound) return NOT_FOUND_ROUTE_HEAD;
+    if (spec.page === null || spec.page === undefined) return unavailable(spec.address.canonical);
+    if (state.robots === NOINDEX_FOLLOW) return unavailable(spec.page.address.canonical);
 
-  return pageHead(spec.page, localizer);
+    return pageHead(spec.page, localizer);
+  };
+
+  return { root, route } as const;
 };

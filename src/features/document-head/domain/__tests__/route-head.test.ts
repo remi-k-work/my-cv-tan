@@ -5,7 +5,7 @@ import { experiencePageAddress } from "@/domain/experience-address";
 import { sampleEmployment } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { canonicalHref, headTitle, metaContent } from "@/testing/head";
-import { rootHead, routeHead } from "../route-head";
+import { localizedHeads } from "../route-head";
 import { routeMatchState } from "../route-matches";
 import type { RouteHeadSpec } from "../route-head";
 import type { MatchChain } from "../route-matches";
@@ -13,11 +13,12 @@ import { BRANDED_TITLE, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, UNAVAILABL
 
 await initializeTranslations();
 
-const headFor = (spec: RouteHeadSpec, matches: MatchChain, language: "en" | "pl") => routeHead(spec, routeMatchState(matches), testLocalizer(language));
+const headsFor = (language: "en" | "pl") => localizedHeads(testLocalizer(language));
+const headFor = (spec: RouteHeadSpec, matches: MatchChain, language: "en" | "pl") => headsFor(language).route(spec, routeMatchState(matches));
 
-it("rootHead publishes localized conservative metadata and replaces its identity for not-found matches", () => {
+it("the root head publishes localized conservative metadata and replaces its identity for not-found matches", () => {
   const translate = testTranslate("pl");
-  const siteHead = rootHead(routeMatchState([]), testLocalizer("pl"));
+  const siteHead = headsFor("pl").root(routeMatchState([]));
 
   assert.strictEqual(headTitle(siteHead), BRANDED_TITLE(translate(HOME_TITLE)));
   assert.strictEqual(metaContent(siteHead, "description"), translate(SITE_DESCRIPTION));
@@ -26,7 +27,7 @@ it("rootHead publishes localized conservative metadata and replaces its identity
 
   for (const marker of [{ status: "notFound" }, { _notFound: true }] as const) {
     const state = routeMatchState([{ loaderData: { language: "pl" }, status: "success" }, marker]);
-    const fallback = rootHead(state, testLocalizer("pl"));
+    const fallback = headsFor("pl").root(state);
 
     assert.strictEqual(headTitle(fallback), BRANDED_TITLE(translate(NOT_FOUND_COPY.title)));
     assert.strictEqual(metaContent(fallback, "description"), translate(NOT_FOUND_COPY.description));
@@ -35,7 +36,7 @@ it("rootHead publishes localized conservative metadata and replaces its identity
   }
 });
 
-it("routeHead fails closed on unresolved/error chains and delegates 404s to root", () => {
+it("the route head fails closed on unresolved/error chains and delegates 404s to root", () => {
   const contactAddress = staticPageAddress("/contact");
   // A distinct canonical proves the known-page fallback reads the pair, not the route or match chain
   const pairedAddress = { ...contactAddress, canonical: "https://www.remiforge.dev/paired-contact" };
@@ -62,7 +63,7 @@ it("routeHead fails closed on unresolved/error chains and delegates 404s to root
 
   for (const { spec, matches, language, canonical } of failingChains) {
     const state = routeMatchState(matches);
-    const head = routeHead(spec, state, testLocalizer(language));
+    const head = headsFor(language).route(spec, state);
     const translate = testTranslate(language);
 
     assert.strictEqual(headTitle(head), BRANDED_TITLE(translate(UNAVAILABLE_COPY.title)));
@@ -86,7 +87,7 @@ it("successful leaf data publishes the same indexable directive in HTML and HTTP
   ] as const;
   const address = staticPageAddress("/contact");
   const state = routeMatchState(matches);
-  const head = routeHead({ page: { type: "contact", address } }, state, testLocalizer("en"));
+  const head = headsFor("en").route({ page: { type: "contact", address } }, state);
 
   assert.strictEqual(state.robots, INDEXABLE_ROBOTS);
   assert.strictEqual(metaContent(head, "robots"), state.robots);
@@ -104,7 +105,7 @@ it("Experience heads reject missing or malformed request identities in HTML and 
       { loaderData, params, status: "success" },
     ] as const;
     const state = routeMatchState(matches);
-    const head = routeHead({ page }, state, testLocalizer("en"));
+    const head = headsFor("en").route({ page }, state);
 
     assert.strictEqual(state.robots, NOINDEX_FOLLOW);
     assert.strictEqual(metaContent(head, "robots"), NOINDEX_FOLLOW);
@@ -133,6 +134,29 @@ it("Experience heads reject missing or malformed request identities in HTML and 
     assert.strictEqual(routeMatchState(malformedMatches).robots, NOINDEX_FOLLOW);
     assert.strictEqual(metaContent(headFor({ page }, malformedMatches, "en"), "robots"), NOINDEX_FOLLOW);
   }
+});
+
+it("localizedHeads reuses immutable metadata without sharing request-specific addresses", () => {
+  const heads = headsFor("pl");
+  const success = routeMatchState([{ loaderData: { language: "pl" }, status: "success" }]);
+  const failure = routeMatchState([{ loaderData: { language: "pl" }, status: "success" }, { status: "error" }]);
+  const notFound = routeMatchState([{ loaderData: { language: "pl" }, status: "success" }, { status: "notFound" }]);
+
+  const root = heads.root(success);
+  assert.strictEqual(heads.root(success), root);
+  assert.notStrictEqual(heads.root(notFound), root);
+  assert.strictEqual(heads.root(notFound), heads.root(notFound));
+
+  const contact = heads.route({ page: null, address: staticPageAddress("/contact") }, failure);
+  const education = heads.route({ page: null, address: staticPageAddress("/education") }, failure);
+  assert.strictEqual(contact.meta, education.meta);
+  assert.notStrictEqual(contact, education);
+  assert.strictEqual(canonicalHref(contact), staticPageAddress("/contact").canonical);
+  assert.strictEqual(canonicalHref(education), staticPageAddress("/education").canonical);
+  assert.strictEqual(
+    heads.route({ page: null, address: staticPageAddress("/contact") }, notFound),
+    heads.route({ page: null, address: staticPageAddress("/education") }, notFound)
+  );
 });
 
 it("routeMatchState resolves only the root loader locale and projects each match chain once", () => {
