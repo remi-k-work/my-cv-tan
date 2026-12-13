@@ -61,6 +61,5 @@ export const socialCardMeta = (input: PageHeadInput, identity: PageIdentity, loc
     ...articleMeta(input),
     // X inherits the shared identity and image from Open Graph; only its non-inherited fields need explicit tags
     { name: "twitter:card", content: "summary_large_image" },
-    { name: "twitter:image:alt", content: image.alt },
   ];
 };
