@@ -9,6 +9,7 @@ import { SITE_URL } from "@/domain/site";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 import { pageHead } from "@/features/document-head/domain/page-head";
 import { rootHead } from "@/features/document-head/domain/route-head";
+import { routeMatchState } from "@/features/document-head/domain/route-matches";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { buildAiIndex } from "@/features/discovery/domain/ai-index";
 import { discoveryCatalog } from "@/features/discovery/domain/catalog";
@@ -82,7 +83,7 @@ it("every authored experience reaches the sitemap, the AI index and the home twi
 
 it("every static asset the Document head references is published", () => {
   const heads = [
-    rootHead([{ loaderData: { language: "en" }, status: "success" }], SOURCE_LOCALIZER),
+    rootHead(routeMatchState([{ loaderData: { language: "en" }, status: "success" }]), SOURCE_LOCALIZER),
     pageHead({ type: "overview", experienceList: [], address: staticPageAddress("/") }, SOURCE_LOCALIZER),
     pageHead({ type: "education", educationList: [], address: staticPageAddress("/education") }, SOURCE_LOCALIZER),
     pageHead({ type: "contact", address: staticPageAddress("/contact") }, SOURCE_LOCALIZER),

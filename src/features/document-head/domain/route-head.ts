@@ -1,20 +1,17 @@
 // services, features, and other libraries
 import { canonicalLink } from "@/domain/links";
 import { identityMeta, pageHead } from "./page-head";
-import { hasNotFoundMatch, isIndexableMatchChain } from "./route-matches";
 
 // types
 import type { LinkTag } from "@/domain/links";
 import type { Localizer } from "@/domain/models";
 import type { PageAddress } from "@/domain/page-addresses";
-import type { MatchChain } from "./route-matches";
+import type { MatchChain, RouteMatchState } from "./route-matches";
 import type { MetaTag, PageHead } from "./page-head";
 import type { PageAddressFor, PageContent, PageHeadInput } from "./page-content";
 
 // A known Page carries the address its own Page content owns; only an unavailable Page needs a route-supplied address
-export type RouteHeadSpec =
-  | { readonly page: PageHeadInput; readonly matches: MatchChain }
-  | { readonly page: null | undefined; readonly matches: MatchChain; readonly address: PageAddress };
+export type RouteHeadSpec = { readonly page: PageHeadInput } | { readonly page: null | undefined; readonly address: PageAddress };
 
 export interface RouteHeadInput<Content extends PageContent> {
   readonly page: Content | null | undefined;
@@ -44,8 +41,8 @@ const ROOT_LINKS: ReadonlyArray<LinkTag> = [
 ];
 
 // The root head publishes the conservative directive; a leaf must explicitly replace it before its page can be indexed
-export const rootHead = (matches: MatchChain, { translate }: Localizer): PageHead => {
-  const copy = hasNotFoundMatch(matches) ? NOT_FOUND_COPY : { title: HOME_TITLE, description: SITE_DESCRIPTION };
+export const rootHead = ({ notFound }: RouteMatchState, { translate }: Localizer): PageHead => {
+  const copy = notFound ? NOT_FOUND_COPY : { title: HOME_TITLE, description: SITE_DESCRIPTION };
 
   return {
     meta: [...SHELL_META, ...identityMeta(translate(copy.title), translate(copy.description), NOINDEX_FOLLOW)],
@@ -59,10 +56,10 @@ const unavailableHead = (canonical: string, { translate }: Localizer): PageHead 
   links: [canonicalLink(canonical)],
 });
 
-export const routeHead = (spec: RouteHeadSpec, localizer: Localizer): PageHead => {
-  if (hasNotFoundMatch(spec.matches)) return { meta: [], links: [] };
+export const routeHead = (spec: RouteHeadSpec, state: RouteMatchState, localizer: Localizer): PageHead => {
+  if (state.notFound) return { meta: [], links: [] };
   if (spec.page === null || spec.page === undefined) return unavailableHead(spec.address.canonical, localizer);
-  if (!isIndexableMatchChain(spec.matches)) return unavailableHead(spec.page.address.canonical, localizer);
+  if (state.robots === NOINDEX_FOLLOW) return unavailableHead(spec.page.address.canonical, localizer);
 
   return pageHead(spec.page, localizer);
 };

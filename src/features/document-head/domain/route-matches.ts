@@ -2,6 +2,9 @@
 import { Option, Schema } from "effect";
 import { SiteLanguage } from "@/domain/language";
 
+// types
+import type { RobotsDirective } from "@/domain/indexing";
+
 // constants
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { FALLBACK_LANGUAGE } from "@/domain/language";
@@ -16,18 +19,19 @@ export type MatchChain = ReadonlyArray<{
   readonly _notFound?: boolean;
 }>;
 
+export interface RouteMatchState {
+  readonly language: SiteLanguage;
+  readonly notFound: boolean;
+  readonly robots: RobotsDirective;
+}
+
 const decodeRootLoaderData = Schema.decodeUnknownOption(Schema.Struct({ language: SiteLanguage }));
 const decodeExperienceLoaderData = Schema.decodeUnknownOption(
   Schema.Struct({ type: Schema.Literal("experience"), experience: Schema.Struct({ slug: Schema.String }) })
 );
 const decodeExperienceParams = Schema.decodeUnknownOption(Schema.Struct({ slug: Schema.String }));
 
-// TanStack orders the root match first; a missing match or malformed loader data safely falls back to English
-export const headLanguage = (matches: MatchChain): SiteLanguage =>
-  Option.getOrUndefined(decodeRootLoaderData(matches[0]?.loaderData))?.language ?? FALLBACK_LANGUAGE;
-
 const isNotFoundMatch = (match: MatchChain[number]): boolean => match.status === "notFound" || match._notFound === true;
-export const hasNotFoundMatch = (matches: MatchChain): boolean => matches.some(isNotFoundMatch);
 
 // Static routes have neither identity; an Experience route must decode both sides and agree
 const hasMatchingExperienceIdentity = (matches: MatchChain): boolean => {
@@ -41,12 +45,19 @@ const hasMatchingExperienceIdentity = (matches: MatchChain): boolean => {
   return loaderData.value.experience.slug === params.value.slug;
 };
 
-// One completeness check drives both HTTP and HTML robots directives, so they cannot drift apart
-export const isIndexableMatchChain = (matches: MatchChain): boolean =>
-  matches.length > 1 &&
-  matches.every((match) => match.status === "success" && !isNotFoundMatch(match)) &&
-  matches[matches.length - 1]?.loaderData !== null &&
-  matches[matches.length - 1]?.loaderData !== undefined &&
-  hasMatchingExperienceIdentity(matches);
+// Read the chain once for every consumer of its language, 404 state, and fail-closed indexing directive
+export const routeMatchState = (matches: MatchChain): RouteMatchState => {
+  const language = Option.getOrUndefined(decodeRootLoaderData(matches[0]?.loaderData))?.language ?? FALLBACK_LANGUAGE;
+  const leaf = matches[matches.length - 1];
+  let notFound = false;
+  let succeeded = matches.length > 1;
 
-export const headRobots = (matches: MatchChain) => (isIndexableMatchChain(matches) ? INDEXABLE_ROBOTS : NOINDEX_FOLLOW);
+  for (const match of matches) {
+    notFound ||= isNotFoundMatch(match);
+    succeeded &&= match.status === "success";
+  }
+
+  const indexable = succeeded && !notFound && leaf?.loaderData !== null && leaf?.loaderData !== undefined && hasMatchingExperienceIdentity(matches);
+
+  return { language, notFound, robots: indexable ? INDEXABLE_ROBOTS : NOINDEX_FOLLOW };
+};
