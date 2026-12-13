@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Context, Effect, Layer, Option, pipe } from "effect";
+import { Array, Cache, Context, Duration, Effect, Exit, Layer, Option, pipe } from "effect";
 import { SourceData } from "@/features/data/services/source-data";
 import { DiscoveryCatalog } from "@/features/discovery/services/discovery-catalog";
 import { experiencePageAddress, slugFromTwinUrl } from "@/domain/experience-address";
@@ -8,7 +8,6 @@ import { buildExperienceTwin } from "@/features/twins/domain/experience-twin";
 import { twinDocument } from "@/features/twins/domain/twin-document";
 import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
 import { machineDocumentResponse, recoverUnavailableDocument } from "@/lib/http/machine-documents";
-import { cacheSuccessful } from "@/lib/cache";
 import { staticPageAddress } from "@/domain/pages";
 
 // types
@@ -65,19 +64,22 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     const education = staticTwin(EDUCATION_PATH, educationBody);
     const contact = staticTwin(CONTACT_PATH, Effect.succeed(contactBody));
 
-    // Build detail Twins from the catalog's accepted records so collisions cannot reappear on another Surface
-    const experienceBodies = yield* cacheSuccessful(
-      catalog.read.pipe(
-        Effect.flatMap(({ experiences }) =>
-          Effect.forEach(
-            experiences,
-            ({ experience }) =>
-              cache.encodeText(twinDocument(buildExperienceTwin(experience))).pipe(Effect.map((document) => [experience.slug, document] as const)),
-            { concurrency: "unbounded" }
+    // Cache only requested bodies by slug; immediate miss expiry and bounded capacity limit arbitrary URL state
+    const experienceBodies = yield* Cache.makeWith(
+      (slug: string) =>
+        catalog.read.pipe(
+          Effect.map(({ experiences }) => Array.findFirst(experiences, ({ experience }) => experience.slug === slug)),
+          Effect.flatMap(
+            Option.match({
+              onNone: () => Effect.succeedNone,
+              onSome: ({ experience }) => cache.encodeText(twinDocument(buildExperienceTwin(experience))).pipe(Effect.asSome),
+            })
           )
         ),
-        Effect.map((entries) => new Map(entries))
-      )
+      {
+        capacity: 100,
+        timeToLive: (exit) => (Exit.isSuccess(exit) && Option.isSome(exit.value) ? Duration.infinity : Duration.zero),
+      }
     );
 
     const experience = (request: Request): Effect.Effect<Response> =>
@@ -85,11 +87,12 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
         slugFromTwinUrl(request.url),
         Option.match({
           onNone: () => Effect.succeed(notFoundResponse(request)),
-          // The map was built from the authored list, so the request and identity addresses agree
+          // The accepted catalog record and request share the same authored slug and identity address
           onSome: (slug) => {
             const address = experiencePageAddress(slug);
-            const response = Effect.map(experienceBodies, (bodies) =>
-              Option.match(Option.fromNullishOr(bodies.get(slug)), {
+            const response = Effect.map(
+              Cache.get(experienceBodies, slug),
+              Option.match({
                 onNone: () => notFoundResponse(request, address.twinUrl),
                 onSome: (document) => availableResponse(request, address, document),
               })

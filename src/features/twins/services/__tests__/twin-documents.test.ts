@@ -4,7 +4,7 @@ import { Data } from "@/features/data/services/data";
 import { SourceData } from "@/features/data/services/source-data";
 import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
 import { experiencePageAddress } from "@/domain/experience-address";
-import { sampleEducation, sampleEmployment } from "@/testing/fixtures";
+import { sampleEducation, sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 import { unavailableData } from "@/testing/data";
 import { TwinDocuments } from "../twin-documents";
 import { DiscoveryCatalog } from "@/features/discovery/services/discovery-catalog";
@@ -97,6 +97,51 @@ it.effect("an Experience Twin uses the same deduped source record as the Discove
     assert.include(body, "Accepted source.");
     assert.notInclude(body, "Rejected duplicate.");
     assert.strictEqual(duplicateProjectionReads, 0, "the rejected record is never projected into a Twin");
+  }).pipe(Effect.provide(testLayer(data)));
+});
+
+it.effect("an Experience Twin builds and caches only its requested catalog record", () => {
+  let requestedProjections = 0;
+  let unrelatedProjections = 0;
+  const requested = {
+    ...sampleEmployment,
+    get gitHubLink() {
+      requestedProjections++;
+      return sampleEmployment.gitHubLink;
+    },
+  };
+  const unrelated = {
+    ...samplePortfolio,
+    slug: "unrelated-project",
+    get gitHubLink() {
+      unrelatedProjections++;
+      return samplePortfolio.gitHubLink;
+    },
+  };
+  const data: Data["Service"] = {
+    randomPageHighlights: () => Effect.succeedNone,
+    experienceList: () => Effect.succeedSome([requested, unrelated]),
+    educationList: () => Effect.succeedNone,
+  };
+
+  return Effect.gen(function* () {
+    const twins = yield* TwinDocuments;
+    const missing = yield* twins.experience(new Request("https://www.remiforge.dev/missing.md"));
+
+    assert.strictEqual(missing.status, 404);
+    assert.strictEqual(requestedProjections, 0, "an unknown slug builds no Experience Twin");
+    assert.strictEqual(unrelatedProjections, 0, "an unknown slug builds no Experience Twin");
+
+    const address = experiencePageAddress(requested.slug);
+    const first = yield* twins.experience(new Request(address.twinUrl));
+    assert.strictEqual(first.status, 200);
+    assert.strictEqual(requestedProjections, 1, "the first request projects its Twin once");
+
+    const second = yield* twins.experience(new Request(address.twinUrl));
+    assert.strictEqual(second.status, 200);
+    assert.strictEqual(second.headers.get("ETag"), first.headers.get("ETag"));
+    assert.strictEqual(requestedProjections, 1, "a repeated request performs no further projection reads");
+    assert.strictEqual(unrelatedProjections, 0, "an unrelated Twin is never projected");
   }).pipe(Effect.provide(testLayer(data)));
 });
 
