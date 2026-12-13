@@ -1,9 +1,8 @@
 // services, features, and other libraries
-import { Array, Context, Effect, Layer, Option, pipe } from "effect";
+import { Context, Effect, Layer, Option, pipe } from "effect";
 import { SourceData } from "@/features/data/services/source-data";
 import { DiscoveryCatalog } from "@/features/discovery/services/discovery-catalog";
 import { experiencePageAddress, slugFromTwinUrl } from "@/domain/experience-address";
-import { isCrawlableAddress } from "@/domain/crawl-policy";
 import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "@/features/twins/domain/static-twins";
 import { buildExperienceTwin } from "@/features/twins/domain/experience-twin";
 import { twinDocument } from "@/features/twins/domain/twin-document";
@@ -66,14 +65,13 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     const education = staticTwin(EDUCATION_PATH, educationBody);
     const contact = staticTwin(CONTACT_PATH, Effect.succeed(contactBody));
 
-    // The authored slug set is finite, so build and hash every Experience Twin once and look it up by slug thereafter
+    // Build detail Twins from the catalog's accepted records so collisions cannot reappear on another Surface
     const experienceBodies = yield* cacheSuccessful(
-      source.experienceList.pipe(
-        Effect.map(Array.filter(({ slug }) => isCrawlableAddress(experiencePageAddress(slug)))),
-        Effect.flatMap((experiences) =>
+      catalog.read.pipe(
+        Effect.flatMap(({ experiences }) =>
           Effect.forEach(
             experiences,
-            (experience) =>
+            ({ experience }) =>
               cache.encodeText(twinDocument(buildExperienceTwin(experience))).pipe(Effect.map((document) => [experience.slug, document] as const)),
             { concurrency: "unbounded" }
           )

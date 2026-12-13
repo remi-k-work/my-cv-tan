@@ -40,6 +40,7 @@ const discoveryExperience = (experience: Experience, address: PageAddress) => {
   const { title: label, ...listing } = experienceListing(experience, SOURCE_LOCALIZER, address);
 
   return {
+    experience,
     ...listing,
     label,
     kind: experience.kind,
@@ -49,7 +50,7 @@ const discoveryExperience = (experience: Experience, address: PageAddress) => {
 
 export type DiscoveryExperience = ReturnType<typeof discoveryExperience>;
 
-// One collision-free source projection feeds both Discovery formats, including image and canonical identity
+// One collision-free source projection feeds Discovery formats and detail Twins from the same accepted records
 export const discoveryCatalog = (experienceList: ExperienceList) => {
   const canonicals = new Set(FIXED_CANONICALS);
   const experiences = Array.filterMap(experienceList, (experience) => {

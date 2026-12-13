@@ -72,6 +72,34 @@ it.effect("a disallowed Experience is neither built nor served as a Twin", () =>
   }).pipe(Effect.provide(testLayer(data)));
 });
 
+it.effect("an Experience Twin uses the same deduped source record as the Discovery catalog", () => {
+  let duplicateProjectionReads = 0;
+  const accepted = { ...sampleEmployment, txt: "Accepted source." };
+  const duplicate = {
+    ...sampleEmployment,
+    get txt() {
+      duplicateProjectionReads++;
+      return "Rejected duplicate.";
+    },
+  };
+  const data: Data["Service"] = {
+    randomPageHighlights: () => Effect.succeedNone,
+    experienceList: () => Effect.succeedSome([accepted, duplicate]),
+    educationList: () => Effect.succeedNone,
+  };
+
+  return Effect.gen(function* () {
+    const twins = yield* TwinDocuments;
+    const response = yield* twins.experience(new Request(experiencePageAddress(accepted.slug).twinUrl));
+    const body = yield* Effect.promise(() => response.text());
+
+    assert.strictEqual(response.status, 200);
+    assert.include(body, "Accepted source.");
+    assert.notInclude(body, "Rejected duplicate.");
+    assert.strictEqual(duplicateProjectionReads, 0, "the rejected record is never projected into a Twin");
+  }).pipe(Effect.provide(testLayer(data)));
+});
+
 it.effect("static and experience Twins read each English dataset once and reuse their documents", () => {
   let experienceReads = 0;
   let educationReads = 0;
