@@ -1,10 +1,11 @@
 import { assert, it } from "@effect/vitest";
-import { CRAWL_ALLOW, CRAWL_DISALLOW, isCrawlablePath } from "../crawl-policy";
+import { CRAWL_ALLOW, CRAWL_DISALLOW, isCrawlableAddress, isCrawlablePath } from "../crawl-policy";
 import { ROBOTS_TXT } from "../robots";
 import { discoveryCatalog } from "../catalog";
 import { buildSitemapXml } from "../sitemap";
 import { buildAiIndex } from "../ai-index";
 import { experiencePageAddress } from "@/domain/experience-address";
+import { staticPageAddress } from "@/domain/pages";
 import { sampleEmployment } from "@/testing/fixtures";
 
 it("the Crawl policy owns what robots.txt disallows and what a Discovery document may advertise", () => {
@@ -32,6 +33,15 @@ it("the Crawl policy owns what robots.txt disallows and what a Discovery documen
   assert.isTrue(isCrawlablePath("/api"), "the disallow rule owns the slash-delimited API namespace, not its prefix");
   assert.isTrue(isCrawlablePath("/api%2"), "a malformed escape stays a literal public path");
   assert.isTrue(isCrawlablePath("/education"));
+});
+
+it("a Discovery page is crawlable only when both its HTML and Twin addresses are allowed", () => {
+  const address = staticPageAddress("/contact");
+
+  assert.isTrue(isCrawlableAddress(address));
+  assert.isFalse(isCrawlableAddress({ ...address, path: "/api/contact" }));
+  assert.isFalse(isCrawlableAddress({ ...address, twinPath: "/api/contact.md" }));
+  assert.isFalse(isCrawlableAddress({ ...address, twinPath: "/api%2Fcontact.md" }));
 });
 
 it("Discovery rejects encoded and normalized disallowed Experiences before projecting their content", () => {

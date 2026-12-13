@@ -1,6 +1,9 @@
 // services, features, and other libraries
 import { Option } from "effect";
 
+// types
+import type { PageAddress } from "@/domain/page-addresses";
+
 // constants
 export const CRAWL_ALLOW = "/";
 export const CRAWL_DISALLOW = ["/api/"] as const;
@@ -20,3 +23,6 @@ export const isCrawlablePath = (path: string) => {
   const normalizedPath = normalizePath(decodedPath);
   return !CRAWL_DISALLOW.some((prefix) => normalizedPath.startsWith(prefix));
 };
+
+// Discovery advertises both sides of a Page address; neither may lead retrieval into a disallowed namespace
+export const isCrawlableAddress = ({ path, twinPath }: Pick<PageAddress, "path" | "twinPath">) => isCrawlablePath(path) && isCrawlablePath(twinPath);

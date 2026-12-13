@@ -5,7 +5,7 @@ import { experiencePageAddress } from "@/domain/experience-address";
 import { experienceScreenshots } from "@/features/experience/domain/images";
 import { experienceListing } from "@/features/experience/domain/page-projection";
 import { staticPageAddress } from "@/domain/pages";
-import { isCrawlablePath } from "./crawl-policy";
+import { isCrawlableAddress, isCrawlablePath } from "./crawl-policy";
 
 // types
 import type { PageAddress } from "@/domain/page-addresses";
@@ -17,19 +17,21 @@ import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 
 // Every advertised fixed entry passes the same crawl policy rendered by robots.txt
-const pages = Array.map(Array.filter(STATIC_PAGE_PATHS, isCrawlablePath), (path) => {
-  const { canonical, twinUrl } = staticPageAddress(path);
-  const { label, indexSummary } = STATIC_PAGES[path];
+const pages = Array.filterMap(STATIC_PAGE_PATHS, (path) => {
+  const address = staticPageAddress(path);
+  if (!isCrawlableAddress(address)) return Result.failVoid;
 
-  return { canonical, twinUrl, label: SOURCE_LOCALIZER.translate(label), summary: indexSummary };
+  const { label, indexSummary } = STATIC_PAGES[path];
+  return Result.succeed({
+    canonical: address.canonical,
+    twinUrl: address.twinUrl,
+    label: SOURCE_LOCALIZER.translate(label),
+    summary: indexSummary,
+  });
 });
 
-const documents = Array.map(
-  Array.filter(DOWNLOADABLE_DOCUMENTS, ({ path }) => isCrawlablePath(path)),
-  ({ label, path }) => ({
-    canonical: absoluteUrl(path),
-    label: SOURCE_LOCALIZER.translate(label),
-  })
+const documents = Array.filterMap(DOWNLOADABLE_DOCUMENTS, ({ label, path }) =>
+  isCrawlablePath(path) ? Result.succeed({ canonical: absoluteUrl(path), label: SOURCE_LOCALIZER.translate(label) }) : Result.failVoid
 );
 
 const FIXED_CANONICALS = new Set(Array.map([...pages, ...documents], ({ canonical }) => canonical));
@@ -53,7 +55,7 @@ export const discoveryCatalog = (experienceList: ExperienceList) => {
   const experiences = Array.filterMap(experienceList, (experience) => {
     // Reject noncrawlable addresses and collisions before translating, summarizing or projecting images
     const address = experiencePageAddress(experience.slug);
-    if (!isCrawlablePath(address.path) || canonicals.has(address.canonical)) return Result.failVoid;
+    if (!isCrawlableAddress(address) || canonicals.has(address.canonical)) return Result.failVoid;
 
     canonicals.add(address.canonical);
     return Result.succeed(discoveryExperience(experience, address));
