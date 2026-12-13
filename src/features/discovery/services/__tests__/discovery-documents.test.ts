@@ -8,9 +8,14 @@ import { SITEMAP_UNAVAILABLE_XML } from "@/features/discovery/domain/sitemap";
 import { sampleEmployment } from "@/testing/fixtures";
 import { unavailableData } from "@/testing/data";
 import { DiscoveryDocuments } from "../discovery-documents";
+import { DiscoveryCatalog } from "../discovery-catalog";
 
 const discoveryLayer = (data: Data["Service"]) =>
-  DiscoveryDocuments.layer.pipe(Layer.provide(SourceData.layer), Layer.provide(Layer.merge(Layer.succeed(Data, data), MachineDocumentCache.layer)));
+  DiscoveryDocuments.layer.pipe(
+    Layer.provideMerge(DiscoveryCatalog.layer),
+    Layer.provide(SourceData.layer),
+    Layer.provide(Layer.merge(Layer.succeed(Data, data), MachineDocumentCache.layer))
+  );
 
 it.effect("sitemap.xml and llms.txt retry failed builds and recover independent 503 responses", () => {
   let reads = 0;

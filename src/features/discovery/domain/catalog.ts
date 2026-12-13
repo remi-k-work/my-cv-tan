@@ -17,7 +17,7 @@ import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 
 // Every advertised fixed entry passes the same crawl policy rendered by robots.txt
-const pages = Array.filterMap(STATIC_PAGE_PATHS, (path) => {
+export const DISCOVERY_PAGES = Array.filterMap(STATIC_PAGE_PATHS, (path) => {
   const address = staticPageAddress(path);
   if (!isCrawlableAddress(address)) return Result.failVoid;
 
@@ -30,11 +30,11 @@ const pages = Array.filterMap(STATIC_PAGE_PATHS, (path) => {
   });
 });
 
-const documents = Array.filterMap(DOWNLOADABLE_DOCUMENTS, ({ label, path }) =>
+export const DISCOVERY_DOCUMENTS = Array.filterMap(DOWNLOADABLE_DOCUMENTS, ({ label, path }) =>
   isCrawlablePath(path) ? Result.succeed({ canonical: absoluteUrl(path), label: SOURCE_LOCALIZER.translate(label) }) : Result.failVoid
 );
 
-const FIXED_CANONICALS = new Set(Array.map([...pages, ...documents], ({ canonical }) => canonical));
+const FIXED_CANONICALS = new Set(Array.map([...DISCOVERY_PAGES, ...DISCOVERY_DOCUMENTS], ({ canonical }) => canonical));
 
 const discoveryExperience = (experience: Experience, address: PageAddress) => {
   const { title: label, ...listing } = experienceListing(experience, SOURCE_LOCALIZER, address);
@@ -61,7 +61,7 @@ export const discoveryCatalog = (experienceList: ExperienceList) => {
     return Result.succeed(discoveryExperience(experience, address));
   });
 
-  return { pages, documents, experiences };
+  return { pages: DISCOVERY_PAGES, documents: DISCOVERY_DOCUMENTS, experiences };
 };
 
 export type DiscoveryCatalog = ReturnType<typeof discoveryCatalog>;

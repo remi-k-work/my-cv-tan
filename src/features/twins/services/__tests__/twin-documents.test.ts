@@ -7,9 +7,14 @@ import { experiencePageAddress } from "@/domain/experience-address";
 import { sampleEducation, sampleEmployment } from "@/testing/fixtures";
 import { unavailableData } from "@/testing/data";
 import { TwinDocuments } from "../twin-documents";
+import { DiscoveryCatalog } from "@/features/discovery/services/discovery-catalog";
 
 const testLayer = (data: Data["Service"]) =>
-  TwinDocuments.layer.pipe(Layer.provide(SourceData.layer), Layer.provide(Layer.merge(Layer.succeed(Data, data), MachineDocumentCache.layer)));
+  TwinDocuments.layer.pipe(
+    Layer.provideMerge(DiscoveryCatalog.layer),
+    Layer.provide(SourceData.layer),
+    Layer.provide(Layer.merge(Layer.succeed(Data, data), MachineDocumentCache.layer))
+  );
 
 it.effect("static and experience Twins recover required-data failures as 503 responses", () =>
   Effect.gen(function* () {
@@ -23,6 +28,20 @@ it.effect("static and experience Twins recover required-data failures as 503 res
     }
   }).pipe(Effect.provide(testLayer(unavailableData)))
 );
+
+it.effect("the education Twin does not depend on Experience content", () => {
+  const data: Data["Service"] = { ...unavailableData, educationList: () => Effect.succeedSome(sampleEducation) };
+
+  return Effect.gen(function* () {
+    const twins = yield* TwinDocuments;
+    const education = yield* twins.education(new Request("https://www.remiforge.dev/education.md"));
+    const home = yield* twins.home(new Request("https://www.remiforge.dev/index.md"));
+
+    assert.strictEqual(education.status, 200);
+    assert.include(yield* Effect.promise(() => education.text()), "## Education");
+    assert.strictEqual(home.status, 503);
+  }).pipe(Effect.provide(testLayer(data)));
+});
 
 it.effect("a disallowed Experience is neither built nor served as a Twin", () => {
   let projectionReads = 0;

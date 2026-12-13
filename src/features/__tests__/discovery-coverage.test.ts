@@ -45,7 +45,7 @@ it("every authored experience reaches the sitemap, the AI index and the home twi
   const catalog = discoveryCatalog(experiences);
   const sitemap = buildSitemapXml(catalog);
   const index = buildAiIndex(catalog);
-  const home = twinDocument(buildHomeTwin(experiences));
+  const home = twinDocument(buildHomeTwin(catalog));
 
   const expectedCanonicals = new Set(experiences.map((experience) => experiencePageAddress(experience.slug).canonical));
   const expectedTwins = new Set(experiences.map((experience) => experiencePageAddress(experience.slug).twinUrl));

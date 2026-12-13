@@ -13,36 +13,24 @@ import {
   mdQuote,
   mdTitledSection,
 } from "@/domain/markdown";
-import { absoluteUrl } from "@/domain/urls";
 import { staticPage } from "@/domain/pages";
-import { experiencePageAddress } from "@/domain/experience-address";
-import { isCrawlableAddress, isCrawlablePath } from "@/domain/crawl-policy";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
-import { experienceListing } from "@/features/experience/domain/page-projection";
 import { canonicalSourceLink, staticTwinNavigation, twinIdentity } from "./twin-document";
 
 // types
 import type { StaticPagePath, StaticPageProjection } from "@/domain/pages";
 import type { EducationList } from "@/features/education/domain/models";
-import type { Experience, ExperienceList } from "@/features/experience/domain/models";
+import type { DiscoveryCatalog, DiscoveryExperience } from "@/features/discovery/domain/catalog";
 import type { Twin } from "./twin-document";
 
 // constants
-import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/pages";
 import { CONTACT_EMAIL, HOME_LOCATION, SOCIAL_PROFILES } from "@/domain/site";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
+import { DISCOVERY_DOCUMENTS } from "@/features/discovery/domain/catalog";
 
 const MD_EMPTY_MARKER = "_No entries._";
-const DOCUMENTS_SECTION = mdTitledSection(
-  "Documents",
-  mdBulletList(
-    Array.map(
-      Array.filter(DOWNLOADABLE_DOCUMENTS, ({ path }) => isCrawlablePath(path)),
-      ({ label, path }) => mdLink(label, absoluteUrl(path))
-    )
-  )
-);
+const DOCUMENTS_SECTION = mdTitledSection("Documents", mdBulletList(Array.map(DISCOVERY_DOCUMENTS, ({ label, canonical }) => mdLink(label, canonical))));
 const CONTACT_DETAILS = [...mdProfileLinks(SOCIAL_PROFILES), mdFact("Base", HOME_LOCATION)];
 
 const staticTwinDocument = (pagePath: StaticPagePath, sections: (copy: StaticPageProjection) => ReadonlyArray<string>): Twin => {
@@ -61,20 +49,16 @@ const staticTwinDocument = (pagePath: StaticPagePath, sections: (copy: StaticPag
   };
 };
 
-const twinListing = (experience: Experience): string => {
-  const { title, twinUrl, summary } = experienceListing(experience, SOURCE_LOCALIZER);
-  return mdLinkedEntry(title, twinUrl, summary);
-};
+const twinListing = ({ label, twinUrl, summary }: DiscoveryExperience): string => mdLinkedEntry(label, twinUrl, summary);
 
-const experienceListMarkdown = (experiences: ExperienceList) =>
+const experienceListMarkdown = (experiences: ReadonlyArray<DiscoveryExperience>) =>
   Array.match(experiences, {
     onEmpty: () => MD_EMPTY_MARKER,
     onNonEmpty: (entries) => mdBulletList(Array.map(entries, twinListing)),
   });
 
-export const buildHomeTwin = (experienceList: ExperienceList): Twin => {
-  const crawlable = Array.filter(experienceList, ({ slug }) => isCrawlableAddress(experiencePageAddress(slug)));
-  const [employment, projects] = partitionExperiences(crawlable);
+export const buildHomeTwin = ({ experiences }: DiscoveryCatalog): Twin => {
+  const [employment, projects] = partitionExperiences(experiences);
 
   return staticTwinDocument(HOME_PATH, () => [
     mdTitledSection("Experience", experienceListMarkdown(employment)),

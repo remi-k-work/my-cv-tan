@@ -1,6 +1,7 @@
 // services, features, and other libraries
 import { Array, Context, Effect, Layer, Option, pipe } from "effect";
 import { SourceData } from "@/features/data/services/source-data";
+import { DiscoveryCatalog } from "@/features/discovery/services/discovery-catalog";
 import { experiencePageAddress, slugFromTwinUrl } from "@/domain/experience-address";
 import { isCrawlableAddress } from "@/domain/crawl-policy";
 import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "@/features/twins/domain/static-twins";
@@ -42,6 +43,7 @@ const serveTwin = (request: Request, address: PageAddress, response: Effect.Effe
 export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-tan/features/twins/services/TwinDocuments", {
   make: Effect.gen(function* () {
     const source = yield* SourceData;
+    const catalog = yield* DiscoveryCatalog;
     const cache = yield* MachineDocumentCache;
 
     const staticTwin = (path: StaticPagePath, body: Effect.Effect<EncodedMachineDocument, RequiredDataError>) => {
@@ -55,7 +57,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
         ).pipe(Effect.withSpan("TwinDocuments.staticPage", { attributes: { path } }));
     };
 
-    const homeBody = yield* cache.cacheText(source.experienceList.pipe(Effect.map(buildHomeTwin), Effect.map(twinDocument)));
+    const homeBody = yield* cache.cacheText(catalog.read.pipe(Effect.map(buildHomeTwin), Effect.map(twinDocument)));
     const educationBody = yield* cache.cacheText(source.educationList.pipe(Effect.map(buildEducationTwin), Effect.map(twinDocument)));
     // The invariant contact body needs one encoding and hash, not a memoized Effect around an already-succeeding value
     const contactBody = yield* cache.encodeText(twinDocument(buildContactTwin()));

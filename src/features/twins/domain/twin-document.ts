@@ -2,7 +2,7 @@
 import { Array, Record, pipe } from "effect";
 import { escapeMd, escapeMdInline, mdBody, mdBulletList, mdDocument, mdHeading, mdLink, mdTitledSection } from "@/domain/markdown";
 import { staticPageAddress } from "@/domain/pages";
-import { isCrawlableAddress } from "@/domain/crawl-policy";
+import { DISCOVERY_PAGES } from "@/features/discovery/domain/catalog";
 
 // types
 import type { PageIdentity } from "@/domain/models";
@@ -15,7 +15,7 @@ export interface Twin {
 
 // constants
 import { AI_INDEX } from "@/domain/links";
-import { HOME_PATH, STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
+import { HOME_PATH, STATIC_PAGES } from "@/domain/pages";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { BRANDED_TITLE, NOT_FOUND_COPY, SITE_NAME } from "@/domain/site";
 
@@ -44,16 +44,19 @@ const staticTwinLink = (path: StaticPagePath) => mdLink(STATIC_PAGES[path].label
 const AI_INDEX_NAVIGATION = mdLink(AI_INDEX.name, AI_INDEX.url);
 const navigationSection = (links: string) => mdTitledSection("Related documents", links);
 
-export const staticTwinNavigation = (pagePath: StaticPagePath) =>
-  navigationSection(
+export const staticTwinNavigation = (pagePath: StaticPagePath) => {
+  const currentTwinUrl = staticPageAddress(pagePath).twinUrl;
+
+  return navigationSection(
     mdBulletList([
       ...Array.map(
-        Array.filter(STATIC_PAGE_PATHS, (path) => path !== pagePath && isCrawlableAddress(staticPageAddress(path))),
-        staticTwinLink
+        Array.filter(DISCOVERY_PAGES, ({ twinUrl }) => twinUrl !== currentTwinUrl),
+        ({ label, twinUrl }) => mdLink(label, twinUrl)
       ),
       AI_INDEX_NAVIGATION,
     ])
   );
+};
 
 export const EXPERIENCE_TWIN_NAVIGATION = navigationSection(mdBulletList([staticTwinLink(HOME_PATH), AI_INDEX_NAVIGATION]));
 const FALLBACK_NAVIGATION = `${escapeMdInline("See")} ${staticTwinLink(HOME_PATH)} ${escapeMdInline("or")} ${AI_INDEX_NAVIGATION}.`;

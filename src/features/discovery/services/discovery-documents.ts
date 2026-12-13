@@ -1,7 +1,6 @@
 // services, features, and other libraries
 import { Context, Effect, Layer } from "effect";
-import { SourceData } from "@/features/data/services/source-data";
-import { discoveryCatalog } from "@/features/discovery/domain/catalog";
+import { DiscoveryCatalog } from "@/features/discovery/services/discovery-catalog";
 import { buildAiIndex } from "@/features/discovery/domain/ai-index";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
@@ -21,14 +20,13 @@ const DOCUMENTS = {
 
 export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("my-cv-v4-tan/features/discovery/services/DiscoveryDocuments", {
   make: Effect.gen(function* () {
-    const source = yield* SourceData;
+    const catalog = yield* DiscoveryCatalog;
     const cache = yield* MachineDocumentCache;
-    // Build both representations from one snapshot and retain only their encoded bodies, not the intermediate catalog
+    // Build both representations from one snapshot and retain only their encoded bodies
     const documents = yield* cacheSuccessful(
-      source.experienceList.pipe(
-        Effect.map(discoveryCatalog),
-        Effect.flatMap((catalog) =>
-          Effect.all([cache.encodeText(buildSitemapXml(catalog)), cache.encodeText(buildAiIndex(catalog))], {
+      catalog.read.pipe(
+        Effect.flatMap((projection) =>
+          Effect.all([cache.encodeText(buildSitemapXml(projection)), cache.encodeText(buildAiIndex(projection))], {
             concurrency: "unbounded",
           }).pipe(Effect.map(([sitemap, aiIndex]) => ({ sitemap, aiIndex })))
         )

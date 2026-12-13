@@ -5,15 +5,18 @@ import { twinDocument } from "../twin-document";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH, STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { CONTACT_EMAIL } from "@/domain/site";
 import { sampleEmployment } from "@/testing/fixtures";
+import { discoveryCatalog } from "@/features/discovery/domain/catalog";
 import type { ExperienceList } from "@/features/experience/domain/models";
 import type { StaticPagePath } from "@/domain/pages";
 import type { Twin } from "../twin-document";
+
+const EMPTY_CATALOG = discoveryCatalog([]);
 
 const staticTwins: ReadonlyArray<{
   readonly path: StaticPagePath;
   readonly twin: string;
 }> = [
-  { path: HOME_PATH, twin: twinDocument(buildHomeTwin([])) },
+  { path: HOME_PATH, twin: twinDocument(buildHomeTwin(EMPTY_CATALOG)) },
   { path: EDUCATION_PATH, twin: twinDocument(buildEducationTwin([])) },
   { path: CONTACT_PATH, twin: twinDocument(buildContactTwin()) },
 ];
@@ -24,7 +27,7 @@ it("the home twin's two experience listings are one split: every experience exac
     { kind: "portfolio", slug: "project-b", year: "2025", role: "Art", company: "Co", txt: "Play.", skillsUsed: ["React"], imageName: "01" },
     { kind: "portfolio", slug: "project-c", year: "2026", role: "Song", company: "Co", txt: "Sang.", skillsUsed: ["Effect"], imageName: "01" },
   ];
-  const md = twinDocument(buildHomeTwin(experienceList));
+  const md = twinDocument(buildHomeTwin(discoveryCatalog(experienceList)));
 
   const sectionOf = (title: string) => md.split(`## ${title}\n`)[1]?.split("\n## ")[0] ?? "";
   const employment = sectionOf("Experience");

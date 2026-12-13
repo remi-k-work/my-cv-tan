@@ -78,18 +78,19 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
 
 it("each Static page's head, Structured-data graph and English Twin publish one canonical, description and language", () => {
   const language = "pl";
+  const catalog = discoveryCatalog([]);
   const pages = [
     {
       path: "/",
       nodeType: "ProfilePage",
       page: (localizer: Localizer) => pageHead({ type: "overview", experienceList: [], address: staticPageAddress("/") }, localizer),
-      twin: buildHomeTwin,
+      twin: () => buildHomeTwin(catalog),
     },
     {
       path: "/education",
       nodeType: "CollectionPage",
       page: (localizer: Localizer) => pageHead({ type: "education", educationList: [], address: staticPageAddress("/education") }, localizer),
-      twin: buildEducationTwin,
+      twin: () => buildEducationTwin([]),
     },
     {
       path: "/contact",
@@ -98,7 +99,6 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
       twin: buildContactTwin,
     },
   ] as const;
-  const catalog = discoveryCatalog([]);
   const sitemap = buildSitemapXml(catalog);
   const index = buildAiIndex(catalog);
 
@@ -111,7 +111,7 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     const address = staticPageAddress(path);
     const head = page(testLocalizer(language));
     const sourceHead = page(testLocalizer(SOURCE_LANGUAGE));
-    const twin = twinDocument(buildTwin([]));
+    const twin = twinDocument(buildTwin());
     const graph = graphOf(head);
     const socialTitle = metaContent(head, "og:title");
     const sourceSocialTitle = metaContent(sourceHead, "og:title");
