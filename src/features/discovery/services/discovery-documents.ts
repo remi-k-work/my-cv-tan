@@ -5,7 +5,6 @@ import { buildAiIndex } from "@/features/discovery/domain/ai-index";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
 import { machineDocumentResponse, recoverUnavailableDocument } from "@/lib/http/machine-documents";
-import { cacheSuccessful } from "@/lib/cache";
 
 // constants
 import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
@@ -14,39 +13,31 @@ import { AI_INDEX_UNAVAILABLE_BODY } from "@/features/discovery/domain/ai-index"
 import { SITEMAP_UNAVAILABLE_XML } from "@/features/discovery/domain/sitemap";
 
 const DOCUMENTS = {
-  sitemap: { contentLocation: SITEMAP_URL, unavailableBody: SITEMAP_UNAVAILABLE_XML },
-  aiIndex: { contentLocation: AI_INDEX.url, unavailableBody: AI_INDEX_UNAVAILABLE_BODY },
+  sitemap: { contentLocation: SITEMAP_URL, unavailableBody: SITEMAP_UNAVAILABLE_XML, build: buildSitemapXml },
+  aiIndex: { contentLocation: AI_INDEX.url, unavailableBody: AI_INDEX_UNAVAILABLE_BODY, build: buildAiIndex },
 } as const;
 
 export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("my-cv-v4-tan/features/discovery/services/DiscoveryDocuments", {
   make: Effect.gen(function* () {
     const catalog = yield* DiscoveryCatalog;
     const cache = yield* MachineDocumentCache;
-    // Build both representations from one snapshot and retain only their encoded bodies
-    const documents = yield* cacheSuccessful(
-      catalog.read.pipe(
-        Effect.flatMap((projection) =>
-          Effect.all([cache.encodeText(buildSitemapXml(projection)), cache.encodeText(buildAiIndex(projection))], {
-            concurrency: "unbounded",
-          }).pipe(Effect.map(([sitemap, aiIndex]) => ({ sitemap, aiIndex })))
-        )
-      )
-    );
-
     const dataDocument = (kind: keyof typeof DOCUMENTS) => {
-      const { contentLocation, unavailableBody } = DOCUMENTS[kind];
-      const document = Effect.map(documents, (built) => built[kind]);
+      const { contentLocation, unavailableBody, build } = DOCUMENTS[kind];
 
-      return (request: Request) =>
-        document.pipe(
-          Effect.map((encoded) => machineDocumentResponse({ ...encoded, kind, outcome: "ok", contentLocation }, request)),
-          recoverUnavailableDocument({ kind, outcome: "unavailable", body: unavailableBody, contentLocation }, request),
-          Effect.withSpan(`DiscoveryDocuments.${kind}`)
-        );
+      return Effect.map(
+        cache.cacheText(catalog.read.pipe(Effect.map(build))),
+        (document) => (request: Request) =>
+          document.pipe(
+            Effect.map((encoded) => machineDocumentResponse({ ...encoded, kind, outcome: "ok", contentLocation }, request)),
+            recoverUnavailableDocument({ kind, outcome: "unavailable", body: unavailableBody, contentLocation }, request),
+            Effect.withSpan(`DiscoveryDocuments.${kind}`)
+          )
+      );
     };
 
-    const sitemap = dataDocument("sitemap");
-    const aiIndex = dataDocument("aiIndex");
+    // Each representation is built on demand from the same cached catalog snapshot
+    const sitemap = yield* dataDocument("sitemap");
+    const aiIndex = yield* dataDocument("aiIndex");
 
     // The invariant robots body needs one encoding and hash, not a memoized Effect around an already-succeeding value
     const robotsDocument = yield* cache.encodeText(ROBOTS_TXT);
