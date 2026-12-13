@@ -1,15 +1,14 @@
 // services, features, and other libraries
 import { Array, Option, Predicate, Record, pipe } from "effect";
 import { msg } from "gt-i18n";
-import { experienceKeywords, experienceLinks, partitionExperiences } from "@/features/experience/domain/helpers";
-import { experiencePageReference } from "@/features/experience/domain/page-projection";
-import { experienceImageAlt, experienceScreenshot } from "@/features/experience/domain/images";
+import { partitionExperiences } from "@/features/experience/domain/helpers";
+import { experiencePageMetadata, experiencePageReference } from "@/features/experience/domain/page-projection";
 import { inlineText } from "@/domain/helpers";
 
 // types
 import type { ImageFacts, PageIdentity, Localizer, Translate } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
-import type { Experience, ExperienceList } from "@/features/experience/domain/models";
+import type { Experience, ExperienceList, ExperiencePageMetadata } from "@/features/experience/domain/models";
 import type { PageContent } from "./page-content";
 
 type JsonLdValue = string | number | boolean | null | JsonLdObject | ReadonlyArray<JsonLdValue>;
@@ -255,20 +254,24 @@ const contactGraph = (identity: PageGraphIdentity): JsonLdEntities => {
   ];
 };
 
-const experienceGraph = (identity: PageGraphIdentity, experience: Experience): JsonLdEntities => {
+const experienceGraph = (
+  identity: PageGraphIdentity,
+  experience: Experience,
+  metadata = experiencePageMetadata(experience, identity.title, identity)
+): JsonLdEntities => {
   const { canonical, description } = identity;
   const { role, company } = experience;
+  const { screenshot, imageAlt, keywords, links } = metadata;
   const employment = experience.kind === "employment";
   const subjectId = `${canonical}#${employment ? "organization-role" : "project"}`;
   const primaryImageId = `${canonical}#primary-image`;
   const primaryImage: JsonLdEntity = {
-    ...imageObject(experienceScreenshot(experience.imageName, "a")),
+    ...imageObject(screenshot),
     "@id": primaryImageId,
-    caption: experienceImageAlt(identity.title, identity.translate),
+    caption: imageAlt,
   };
   const primaryImageReference = { "@id": primaryImageId } as const;
 
-  const links = experienceLinks(experience);
   const repository = Option.getOrUndefined(links.repository);
   const relatedSources = employment ? [links.repository, links.live, links.video] : [links.live, links.video];
   const relatedLinks = pipe(relatedSources, Array.getSomes, Array.dedupe);
@@ -293,7 +296,7 @@ const experienceGraph = (identity: PageGraphIdentity, experience: Experience): J
         inLanguage: identity.language,
         creator: { "@id": PERSON_ID },
         publisher: { "@id": PERSON_ID },
-        keywords: Array.join(experienceKeywords(experience), ", "),
+        keywords: Array.join(keywords, ", "),
         codeRepository: repository,
       });
 
@@ -315,7 +318,7 @@ const experienceGraph = (identity: PageGraphIdentity, experience: Experience): J
   ];
 };
 
-const pageContentEntities = (identity: PageGraphIdentity, content: PageContent): JsonLdEntities => {
+const pageContentEntities = (identity: PageGraphIdentity, content: PageContent, metadata?: ExperiencePageMetadata): JsonLdEntities => {
   switch (content.type) {
     case "overview":
       return overviewGraph(identity, content.experienceList);
@@ -324,11 +327,11 @@ const pageContentEntities = (identity: PageGraphIdentity, content: PageContent):
     case "contact":
       return contactGraph(identity);
     case "experience":
-      return experienceGraph(identity, content.experience);
+      return experienceGraph(identity, content.experience, metadata);
   }
 };
 
-export const pageGraph = (identity: PageGraphIdentity, content: PageContent): JsonLdObject => ({
+export const pageGraph = (identity: PageGraphIdentity, content: PageContent, metadata?: ExperiencePageMetadata): JsonLdObject => ({
   "@context": "https://schema.org",
-  "@graph": mergeEntities([...siteEntities(identity.translate), ...pageContentEntities(identity, content)]),
+  "@graph": mergeEntities([...siteEntities(identity.translate), ...pageContentEntities(identity, content, metadata)]),
 });

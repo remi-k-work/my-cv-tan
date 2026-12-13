@@ -1,5 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { SOCIAL_IMAGE_SIZE } from "@/domain/site";
+import { experiencePageAddress } from "@/domain/experience-address";
 import { excerpt } from "../helpers";
 import { experienceImagePath, experienceSocialImage, SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "../images";
 import { experienceListing, experiencePageProjection } from "../page-projection";
@@ -22,6 +23,18 @@ it("normalizes authored layout whitespace before publishing snippet metadata", (
 
   assert.strictEqual(projection.title, "Full-Stack Developer at Sample Co");
   assert.strictEqual(projection.description, "Built things with care.");
+});
+
+it("keeps the route-owned address in the complete Experience projection", () => {
+  const address = {
+    ...experiencePageAddress(sampleExperience.slug),
+    canonical: "https://www.remiforge.dev/alternate-role",
+    twinUrl: "https://www.remiforge.dev/alternate-role.md",
+  };
+  const projection = experiencePageProjection(sampleExperience, testLocalizer("en"), address);
+
+  assert.strictEqual(projection.canonical, address.canonical);
+  assert.strictEqual(projection.twinUrl, address.twinUrl);
 });
 
 it("image projections share one encoded path segment and their published dimensions", () => {

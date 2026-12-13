@@ -2,8 +2,6 @@
 import { Array, Option, Record, pipe } from "effect";
 import { escapeMd, escapeMdInline, mdBody, mdBulletList, mdFact, mdHeading, mdLink, mdQuote, mdTitledSection } from "@/domain/markdown";
 import { inlineText } from "@/domain/helpers";
-import { experienceKeywords, experienceLinks } from "@/features/experience/domain/helpers";
-import { experienceImageAlt } from "@/features/experience/domain/images";
 import { experiencePageProjection } from "@/features/experience/domain/page-projection";
 import { canonicalSourceLink, twinIdentity } from "./twin-document";
 
@@ -17,10 +15,16 @@ import { EXPERIENCE_TWIN_NAVIGATION } from "./twin-document";
 
 export const buildExperienceTwin = (experience: Experience): Twin => {
   const projection = experiencePageProjection(experience, SOURCE_LOCALIZER);
-  const { canonical, title, description, screenshot } = projection;
+  const {
+    canonical,
+    title,
+    description,
+    screenshot,
+    imageAlt,
+    keywords: skills,
+    links: { repository, live, video },
+  } = projection;
   const { role, company, txt, year } = experience;
-  const skills = experienceKeywords(experience);
-  const { repository, live, video } = experienceLinks(experience);
   const resources = [
     ["repository", "GitHub Repo", repository],
     ["live", "Live Link", live],
@@ -42,7 +46,7 @@ export const buildExperienceTwin = (experience: Experience): Twin => {
       skills: Array.join(skills, ", "),
       ...Record.fromEntries(Array.map(publishedResources, ({ key, url }) => [key, url] as const)),
       image: screenshot.src,
-      image_alt: experienceImageAlt(title, SOURCE_LOCALIZER.translate),
+      image_alt: imageAlt,
       image_type: screenshot.mime,
       image_width: `${screenshot.width}`,
       image_height: `${screenshot.height}`,

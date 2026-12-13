@@ -1,13 +1,13 @@
 // services, features, and other libraries
 import { inlineText } from "@/domain/helpers";
 import { experiencePageAddress } from "@/domain/experience-address";
-import { excerpt, experienceHeadline } from "./helpers";
-import { experienceScreenshot } from "./images";
+import { excerpt, experienceHeadline, experienceKeywords, experienceLinks } from "./helpers";
+import { experienceImageAlt, experienceScreenshot, experienceSocialImage } from "./images";
 
 // types
-import type { Localizer, PageIdentity } from "@/domain/models";
+import type { Localizer } from "@/domain/models";
 import type { PageAddress } from "@/domain/page-addresses";
-import type { Experience, ExperiencePageProjection, ExperiencePageReference } from "./models";
+import type { Experience, ExperiencePageMetadata, ExperiencePageProjection, ExperiencePageReference } from "./models";
 
 // constants
 const META_DESCRIPTION_LENGTH = 160;
@@ -18,8 +18,12 @@ const FIRST_SENTENCE = /^[\s\S]*?[.!?](?=\s|$)/;
 
 const experiencePageTitle = (experience: Experience, localizer: Localizer) => inlineText(experienceHeadline(experience, localizer.translate));
 
-export const experiencePageReference = (experience: Experience, localizer: Localizer): ExperiencePageReference => ({
-  ...experiencePageAddress(experience.slug),
+export const experiencePageReference = (
+  experience: Experience,
+  localizer: Localizer,
+  address: PageAddress = experiencePageAddress(experience.slug)
+): ExperiencePageReference => ({
+  ...address,
   language: localizer.language,
   title: experiencePageTitle(experience, localizer),
 });
@@ -34,19 +38,32 @@ const experienceSummary = ({ txt }: Pick<Experience, "txt">) => {
   return excerpt(FIRST_SENTENCE.exec(text)?.[0] ?? text, LIST_SUMMARY_LENGTH);
 };
 
-// The Experience family's four Page identity facts; the route-owned address supplies the canonical URL
-export const experiencePageIdentity = (address: PageAddress, experience: Experience, localizer: Localizer): PageIdentity => ({
-  canonical: address.canonical,
-  title: experiencePageTitle(experience, localizer),
-  description: experienceDescription(experience),
-  language: localizer.language,
-});
+// Social metadata, JSON-LD and the Twin consume these facts from one projection
+export const experiencePageMetadata = (experience: Experience, title: string, { translate }: Localizer): ExperiencePageMetadata => {
+  const { imageName } = experience;
 
-export const experiencePageProjection = (experience: Experience, localizer: Localizer): ExperiencePageProjection => ({
-  ...experiencePageReference(experience, localizer),
-  description: experienceDescription(experience),
-  screenshot: experienceScreenshot(experience.imageName, "a"),
-});
+  return {
+    screenshot: experienceScreenshot(imageName, "a"),
+    socialImage: experienceSocialImage(imageName),
+    imageAlt: experienceImageAlt(title, translate),
+    keywords: experienceKeywords(experience),
+    links: experienceLinks(experience),
+  };
+};
+
+export const experiencePageProjection = (
+  experience: Experience,
+  localizer: Localizer,
+  address: PageAddress = experiencePageAddress(experience.slug)
+): ExperiencePageProjection => {
+  const reference = experiencePageReference(experience, localizer, address);
+
+  return {
+    ...reference,
+    description: experienceDescription(experience),
+    ...experiencePageMetadata(experience, reference.title, localizer),
+  };
+};
 
 // Shared projection for list surfaces; Discovery can reuse the address it checked for collisions
 export const experienceListing = (experience: Experience, localizer: Localizer, address: PageAddress = experiencePageAddress(experience.slug)) => {

@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 
 // types
+import type { Array, Option } from "effect";
 import type { SiteLanguage } from "@/domain/language";
 import type { ImageFacts } from "@/domain/models";
 import type { PageAddress } from "@/domain/page-addresses";
@@ -14,9 +15,20 @@ export interface ExperiencePageReference extends PageAddress {
   readonly language: SiteLanguage;
 }
 
-export interface ExperiencePageProjection extends ExperiencePageReference {
-  readonly description: string;
+export interface ExperiencePageMetadata {
   readonly screenshot: ImageFacts;
+  readonly socialImage: ImageFacts;
+  readonly imageAlt: string;
+  readonly keywords: Array.NonEmptyReadonlyArray<string>;
+  readonly links: {
+    readonly repository: Option.Option<string>;
+    readonly live: Option.Option<string>;
+    readonly video: Option.Option<string>;
+  };
+}
+
+export interface ExperiencePageProjection extends ExperiencePageReference, ExperiencePageMetadata {
+  readonly description: string;
 }
 
 // constants
