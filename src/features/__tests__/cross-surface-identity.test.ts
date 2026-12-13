@@ -1,8 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { pageHead } from "@/features/document-head/domain/page-head";
-import { GLOBAL_SOCIAL_IMAGE } from "@/features/document-head/domain/social-card";
+import { GLOBAL_SOCIAL_IMAGE, pageHead } from "@/features/document-head/domain/page-head";
 import { STATIC_PAGES, staticPage, staticPageAddress } from "@/domain/pages";
 import { ExperienceHeader } from "@/features/experience/ui/experience-header";
 import { BRANDED_TITLE } from "@/domain/site";

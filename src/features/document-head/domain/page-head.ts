@@ -1,13 +1,18 @@
 // services, features, and other libraries
+import { Array } from "effect";
+import { msg } from "gt-i18n";
 import { canonicalLink } from "@/domain/links";
+import { absoluteUrl } from "@/domain/urls";
 import { staticPageIdentity } from "@/domain/pages";
+import { experienceKeywords } from "@/features/experience/domain/helpers";
+import { experienceImageAlt, experienceSocialImage } from "@/features/experience/domain/images";
 import { experiencePageIdentity } from "@/features/experience/domain/page-projection";
 import { pageGraph } from "./page-graphs";
-import { socialCardMeta } from "./social-card";
 
 // types
+import type { SiteLanguage } from "@/domain/language";
 import type { LinkTag } from "@/domain/links";
-import type { Localizer } from "@/domain/models";
+import type { Localizer, PageIdentity } from "@/domain/models";
 import type { PageHeadInput } from "./page-content";
 import type { JsonLdObject } from "./page-graphs";
 import type { RobotsDirective } from "@/domain/indexing";
@@ -28,7 +33,7 @@ export interface PageHead {
 // constants
 import { MARKDOWN_MEDIA_TYPE } from "@/domain/links";
 import { INDEXABLE_ROBOTS } from "@/domain/indexing";
-import { BRANDED_TITLE } from "@/domain/site";
+import { BRANDED_TITLE, HOME_URL, SITE_NAME, SOCIAL_IMAGE_SIZE } from "@/domain/site";
 
 // Every HTML page advertises the single English Twin, whatever language the page serves
 // hreflang belongs on distinct localized HTML URLs, not on this alternate media type
@@ -40,6 +45,52 @@ export const identityMeta = (title: string, description: string, robots: RobotsD
   { name: "description", content: description },
   { name: "robots", content: robots },
 ];
+
+// The default Social card image every Static page publishes; an Experience publishes its own screenshot card
+export const GLOBAL_SOCIAL_IMAGE = { src: absoluteUrl("/opengraph-image.jpg"), mime: "image/jpeg", ...SOCIAL_IMAGE_SIZE } as const;
+
+const GLOBAL_SOCIAL_IMAGE_ALT = msg("Portfolio collage showing web development skills and project screenshots");
+const OPEN_GRAPH_LOCALES = { en: "en_US", pl: "pl_PL" } as const satisfies Record<SiteLanguage, string>;
+const OPEN_GRAPH_ALTERNATES = {
+  en: [{ property: "og:locale:alternate", content: OPEN_GRAPH_LOCALES.pl }],
+  pl: [{ property: "og:locale:alternate", content: OPEN_GRAPH_LOCALES.en }],
+} as const satisfies Record<SiteLanguage, ReadonlyArray<MetaTag>>;
+
+const socialImage = (input: PageHeadInput, identity: PageIdentity, { translate }: Localizer) =>
+  input.type === "experience"
+    ? { ...experienceSocialImage(input.experience.imageName), alt: experienceImageAlt(identity.title, translate) }
+    : { ...GLOBAL_SOCIAL_IMAGE, alt: translate(GLOBAL_SOCIAL_IMAGE_ALT) };
+
+// Article details apply only to Experience pages; a Static page remains a website in the social graph
+const articleMeta = (input: PageHeadInput): ReadonlyArray<MetaTag> =>
+  input.type === "experience"
+    ? [
+        { property: "article:author", content: HOME_URL },
+        ...Array.map(experienceKeywords(input.experience), (keyword): MetaTag => ({ property: "article:tag", content: keyword })),
+      ]
+    : [];
+
+const socialCardMeta = (input: PageHeadInput, identity: PageIdentity, localizer: Localizer): ReadonlyArray<MetaTag> => {
+  const image = socialImage(input, identity, localizer);
+
+  return [
+    { property: "og:title", content: identity.title },
+    { property: "og:description", content: identity.description },
+    { property: "og:image", content: image.src },
+    { property: "og:image:alt", content: image.alt },
+    { property: "og:image:type", content: image.mime },
+    { property: "og:image:width", content: `${image.width}` },
+    { property: "og:image:height", content: `${image.height}` },
+    { property: "og:type", content: input.type === "experience" ? "article" : "website" },
+    { property: "og:url", content: identity.canonical },
+    { property: "og:site_name", content: SITE_NAME },
+    { property: "og:locale", content: OPEN_GRAPH_LOCALES[identity.language] },
+    ...OPEN_GRAPH_ALTERNATES[identity.language],
+    ...articleMeta(input),
+    // X inherits the shared identity and image from Open Graph; only its non-inherited fields need explicit tags
+    { name: "twitter:card", content: "summary_large_image" },
+  ];
+};
 
 export const pageHead = (input: PageHeadInput, localizer: Localizer): PageHead => {
   // The pair narrows the Page content and the Page address together, so the static arm reads its own path literal
