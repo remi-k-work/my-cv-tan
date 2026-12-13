@@ -6,7 +6,7 @@ import { identityMeta, pageHead } from "./page-head";
 import type { LinkTag } from "@/domain/links";
 import type { Localizer } from "@/domain/models";
 import type { PageAddress } from "@/domain/page-addresses";
-import type { MatchChain, RouteMatchState } from "./route-matches";
+import type { RouteMatchState } from "./route-matches";
 import type { MetaTag, PageHead } from "./page-head";
 import type { PageAddressFor, PageContent, PageHeadInput } from "./page-content";
 
@@ -16,7 +16,7 @@ export type RouteHeadSpec = { readonly page: PageHeadInput } | { readonly page: 
 export interface RouteHeadInput<Content extends PageContent> {
   readonly page: Content | null | undefined;
   readonly address: PageAddressFor<Content>;
-  readonly matches: MatchChain;
+  readonly state: RouteMatchState;
 }
 
 // constants

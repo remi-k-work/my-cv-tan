@@ -45,8 +45,14 @@ const hasMatchingExperienceIdentity = (matches: MatchChain): boolean => {
   return loaderData.value.experience.slug === params.value.slug;
 };
 
+// TanStack shares one immutable match-chain array between root headers and every head in a render lane
+const routeMatchStates = new WeakMap<MatchChain, RouteMatchState>();
+
 // Read the chain once for every consumer of its language, 404 state, and fail-closed indexing directive
 export const routeMatchState = (matches: MatchChain): RouteMatchState => {
+  const cached = routeMatchStates.get(matches);
+  if (cached !== undefined) return cached;
+
   const language = Option.getOrUndefined(decodeRootLoaderData(matches[0]?.loaderData))?.language ?? FALLBACK_LANGUAGE;
   const leaf = matches[matches.length - 1];
   let notFound = false;
@@ -58,6 +64,8 @@ export const routeMatchState = (matches: MatchChain): RouteMatchState => {
   }
 
   const indexable = succeeded && !notFound && leaf?.loaderData !== null && leaf?.loaderData !== undefined && hasMatchingExperienceIdentity(matches);
+  const state = { language, notFound, robots: indexable ? INDEXABLE_ROBOTS : NOINDEX_FOLLOW } as const;
+  routeMatchStates.set(matches, state);
 
-  return { language, notFound, robots: indexable ? INDEXABLE_ROBOTS : NOINDEX_FOLLOW };
+  return state;
 };

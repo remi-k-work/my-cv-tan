@@ -5,6 +5,7 @@ import { beforeEach, vi } from "vite-plus/test";
 import { BRANDED_TITLE, HOME_TITLE } from "@/domain/site";
 import { headTitle } from "@/testing/head";
 import { DocumentHead } from "../document-head";
+import { routeMatchState } from "../../domain/route-matches";
 import type { Translate } from "@/domain/models";
 
 vi.mock("gt-i18n/internal", () => ({ getGTInternal: vi.fn<typeof getGTInternal>() }));
@@ -17,8 +18,9 @@ it.effect("translation failures use source copy without caching the failed looku
 
   return Effect.gen(function* () {
     const documentHead = yield* DocumentHead;
-    const first = yield* documentHead.root(matches);
-    const second = yield* documentHead.root(matches);
+    const state = routeMatchState(matches);
+    const first = yield* documentHead.root(state);
+    const second = yield* documentHead.root(state);
 
     assert.strictEqual(headTitle(first), BRANDED_TITLE(HOME_TITLE));
     assert.strictEqual(headTitle(second), BRANDED_TITLE(HOME_TITLE));
@@ -32,8 +34,9 @@ it.effect("a successfully resolved localizer is reused for subsequent heads", ()
 
   return Effect.gen(function* () {
     const documentHead = yield* DocumentHead;
-    yield* documentHead.root(matches);
-    yield* documentHead.root(matches);
+    const state = routeMatchState(matches);
+    yield* documentHead.root(state);
+    yield* documentHead.root(state);
 
     assert.strictEqual(vi.mocked(getGTInternal).mock.calls.length, 1);
   }).pipe(Effect.provide(DocumentHead.layer));

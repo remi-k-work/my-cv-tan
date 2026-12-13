@@ -135,8 +135,12 @@ it("Experience heads reject missing or malformed request identities in HTML and 
   }
 });
 
-it("routeMatchState resolves only the root loader locale", () => {
-  assert.strictEqual(routeMatchState([{ loaderData: { language: "pl" } }, { loaderData: { language: "de" } }]).language, "pl");
+it("routeMatchState resolves only the root loader locale and projects each match chain once", () => {
+  const matches = [{ loaderData: { language: "pl" } }, { loaderData: { language: "de" } }] as const;
+  const state = routeMatchState(matches);
+
+  assert.strictEqual(state.language, "pl");
+  assert.strictEqual(routeMatchState(matches), state);
   assert.strictEqual(routeMatchState([{ loaderData: { language: "de" } }]).language, "en");
   assert.strictEqual(routeMatchState([]).language, "en");
 });
