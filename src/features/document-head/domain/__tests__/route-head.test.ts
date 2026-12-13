@@ -4,7 +4,7 @@ import { staticPageAddress } from "@/domain/pages";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { sampleEmployment } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
-import { canonicalHref, headTitle, metaContent } from "@/testing/head";
+import { canonicalHref, headTitle, metaContent, twinHref } from "@/testing/head";
 import { localizedHeads } from "../route-head";
 import { routeMatchState } from "../route-matches";
 import type { RouteHeadSpec } from "../route-head";
@@ -157,6 +157,33 @@ it("localizedHeads reuses immutable metadata without sharing request-specific ad
     heads.route({ page: null, address: staticPageAddress("/contact") }, notFound),
     heads.route({ page: null, address: staticPageAddress("/education") }, notFound)
   );
+});
+
+it("indexable heads reuse stable loaded content without retaining a different page address", () => {
+  const heads = headsFor("en");
+  const state = routeMatchState([
+    { loaderData: { language: "en" }, status: "success" },
+    { loaderData: { type: "overview" }, status: "success" },
+  ]);
+  const overview = { type: "overview", experienceList: [sampleEmployment], address: staticPageAddress("/") } as const;
+  const home = heads.route({ page: overview }, state);
+
+  assert.strictEqual(heads.route({ page: { ...overview } }, state), home);
+  assert.notStrictEqual(heads.route({ page: { ...overview, experienceList: [...overview.experienceList] } }, state), home);
+
+  const experience = { type: "experience", experience: sampleEmployment, address: experiencePageAddress(sampleEmployment.slug) } as const;
+  const detail = heads.route({ page: experience }, state);
+  assert.strictEqual(heads.route({ page: { ...experience, address: experiencePageAddress(sampleEmployment.slug) } }, state), detail);
+
+  const alternateAddress = {
+    ...experience.address,
+    canonical: "https://www.remiforge.dev/alternate-role",
+    twinUrl: "https://www.remiforge.dev/alternate-role.md",
+  };
+  const alternate = heads.route({ page: { ...experience, address: alternateAddress } }, state);
+  assert.notStrictEqual(alternate, detail);
+  assert.strictEqual(canonicalHref(alternate), alternateAddress.canonical);
+  assert.strictEqual(twinHref(alternate), alternateAddress.twinUrl);
 });
 
 it("routeMatchState resolves only the root loader locale and projects each match chain once", () => {

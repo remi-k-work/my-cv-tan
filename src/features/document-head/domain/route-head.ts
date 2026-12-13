@@ -48,6 +48,8 @@ export const localizedHeads = (localizer: Localizer) => {
   let defaultRoot: PageHead | undefined;
   let notFoundRoot: PageHead | undefined;
   let unavailableMeta: ReadonlyArray<MetaTag> | undefined;
+  const contactKey = {};
+  const pageHeads = new WeakMap<object, { readonly canonical: string; readonly twinUrl: string; readonly head: PageHead }>();
 
   const buildRoot = (copy: { readonly title: string; readonly description: string }): PageHead => ({
     meta: [...SHELL_META, ...identityMeta(translate(copy.title), translate(copy.description), NOINDEX_FOLLOW)],
@@ -66,12 +68,30 @@ export const localizedHeads = (localizer: Localizer) => {
     links: [canonicalLink(canonical)],
   });
 
+  // Loaded collections and Experience records are stable runtime data; weak keys retain each graph only while its content is live
+  const indexable = (input: PageHeadInput): PageHead => {
+    const key =
+      input.type === "overview"
+        ? input.experienceList
+        : input.type === "education"
+          ? input.educationList
+          : input.type === "experience"
+            ? input.experience
+            : contactKey;
+    const cached = pageHeads.get(key);
+    if (cached?.canonical === input.address.canonical && cached.twinUrl === input.address.twinUrl) return cached.head;
+
+    const head = pageHead(input, localizer);
+    pageHeads.set(key, { canonical: input.address.canonical, twinUrl: input.address.twinUrl, head });
+    return head;
+  };
+
   const route = (spec: RouteHeadSpec, state: RouteMatchState): PageHead => {
     if (state.notFound) return NOT_FOUND_ROUTE_HEAD;
     if (spec.page === null || spec.page === undefined) return unavailable(spec.address.canonical);
     if (state.robots === NOINDEX_FOLLOW) return unavailable(spec.page.address.canonical);
 
-    return pageHead(spec.page, localizer);
+    return indexable(spec.page);
   };
 
   return { root, route } as const;
