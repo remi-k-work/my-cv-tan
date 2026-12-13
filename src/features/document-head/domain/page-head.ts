@@ -13,7 +13,7 @@ import type { LinkTag } from "@/domain/links";
 import type { SiteLanguage } from "@/domain/language";
 import type { ImageFacts, Localizer, PageIdentity } from "@/domain/models";
 import type { PageHeadInput } from "./page-content";
-import type { JsonLdObject } from "./structured-data";
+import type { JsonLdObject } from "./page-graphs";
 import type { RobotsDirective } from "@/domain/indexing";
 
 export type MetaTag =

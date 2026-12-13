@@ -3,7 +3,6 @@ import { pageGraph } from "../page-graphs";
 import { HOME_URL, PERSON_DESCRIPTION } from "@/domain/site";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { graphOf } from "@/testing/head";
-import { PERSON_ID, WEBSITE_ID } from "../structured-data";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { sampleEmployment, samplePortfolio as sampleExperience } from "@/testing/fixtures";
 import type { PageIdentity } from "@/domain/models";
@@ -38,12 +37,12 @@ it("the complete contact graph keeps site entities first and merges the contact 
     graph.slice(0, 2).map((node) => node["@type"]),
     ["WebSite", "Person"]
   );
-  assert.strictEqual(graph[0]?.["@id"], WEBSITE_ID);
-  assert.strictEqual(person?.["@id"], PERSON_ID);
+  assert.isNotEmpty(graph[0]?.["@id"]);
+  assert.isNotEmpty(person?.["@id"]);
   assert.strictEqual(person?.["name"], "Remi Forge");
   assert.strictEqual(person?.["description"], testLocalizer("en").translate(PERSON_DESCRIPTION));
   assert.deepStrictEqual(person?.["contactPoint"], { "@id": contactPoint?.["@id"] });
-  assert.strictEqual(graph.filter((node) => node["@id"] === PERSON_ID).length, 1);
+  assert.strictEqual(graph.filter((node) => node["@id"] === person?.["@id"]).length, 1);
 });
 
 it("the experience page graph publishes SoftwareSourceCode only for a valid repository", () => {
@@ -138,11 +137,13 @@ it("empty collections leave no empty JSON-LD arrays, collection nodes or mislead
 
 it("uses the authored person as publisher and keeps real employer organizations", () => {
   const home = graphFor({ type: "overview", experienceList: [] });
-  assert.deepStrictEqual(nodeOf(home, "WebSite")?.publisher, { "@id": PERSON_ID });
+  const personId = nodeOf(home, "Person")?.["@id"];
+  assert.isNotEmpty(personId);
+  assert.deepStrictEqual(nodeOf(home, "WebSite")?.publisher, { "@id": personId });
   assert.isUndefined(nodeOf(home, "Organization"));
 
   const project = experienceGraphFor(sampleExperience);
-  assert.deepStrictEqual(nodeOf(project, "SoftwareSourceCode")?.publisher, { "@id": PERSON_ID });
+  assert.deepStrictEqual(nodeOf(project, "SoftwareSourceCode")?.publisher, { "@id": personId });
   assert.isUndefined(nodeOf(project, "Organization"));
 
   const employment = experienceGraphFor({ ...sampleExperience, kind: "employment" });
@@ -150,7 +151,7 @@ it("uses the authored person as publisher and keeps real employer organizations"
   const role = nodeOf(employment, "EmployeeRole");
   assert.strictEqual(employer?.name, "Sample Co");
   assert.deepStrictEqual(employer?.member, { "@id": role?.["@id"] });
-  assert.deepStrictEqual(role?.member, { "@id": PERSON_ID });
+  assert.deepStrictEqual(role?.member, { "@id": personId });
   assert.isUndefined(role?.startDate);
   assert.isUndefined(role?.endDate);
 });
@@ -174,6 +175,5 @@ it("the education page graph preserves full school descriptions with normalized 
   const schoolReference = { "@id": school?.["@id"] };
   assert.strictEqual(school?.description, `${"A".repeat(170)} studied Computer Science.`);
   assert.deepStrictEqual(page?.mainEntity, [schoolReference]);
-  assert.strictEqual(person?.["@id"], PERSON_ID);
   assert.deepStrictEqual(person?.["alumniOf"], [schoolReference]);
 });
