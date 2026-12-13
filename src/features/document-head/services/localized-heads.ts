@@ -1,13 +1,13 @@
 // services, features, and other libraries
 import { canonicalLink } from "@/domain/links";
-import { identityMeta, pageHead } from "./page-head";
+import { identityMeta, pageHead } from "../domain/page-head";
 
 // types
 import type { LinkTag } from "@/domain/links";
 import type { Localizer } from "@/domain/models";
-import type { RouteMatchState } from "./route-matches";
-import type { MetaTag, PageHead } from "./page-head";
-import type { PageAddressFor, PageContent, PageHeadInput } from "./page-content";
+import type { RouteMatchState } from "../domain/route-matches";
+import type { MetaTag, PageHead } from "../domain/page-head";
+import type { PageAddressFor, PageContent, PageHeadInput } from "../domain/page-content";
 
 export interface RouteHeadInput<Content extends PageContent> {
   readonly page: Content | null | undefined;

@@ -11,7 +11,7 @@ import { routeMatchState } from "./domain/route-matches";
 
 // types
 import type { AnyRouteMatch } from "@tanstack/react-router";
-import type { RouteHeadInput } from "./domain/route-head";
+import type { RouteHeadInput } from "./services/localized-heads";
 import type { MatchChain } from "./domain/route-matches";
 import type { PageContent } from "./domain/page-content";
 import type { PageHead } from "./domain/page-head";

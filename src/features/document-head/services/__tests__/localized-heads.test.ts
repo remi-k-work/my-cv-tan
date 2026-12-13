@@ -5,11 +5,11 @@ import { experiencePageAddress } from "@/domain/experience-address";
 import { sampleEmployment } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { canonicalHref, headTitle, metaContent, twinHref } from "@/testing/head";
-import { localizedHeads } from "../route-head";
-import { routeMatchState } from "../route-matches";
-import type { RouteHeadInput } from "../route-head";
-import type { PageContent } from "../page-content";
-import type { MatchChain } from "../route-matches";
+import { localizedHeads } from "../localized-heads";
+import { routeMatchState } from "../../domain/route-matches";
+import type { RouteHeadInput } from "../localized-heads";
+import type { PageContent } from "../../domain/page-content";
+import type { MatchChain } from "../../domain/route-matches";
 import { BRANDED_TITLE, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, UNAVAILABLE_COPY } from "@/domain/site";
 
 await initializeTranslations();
