@@ -5,6 +5,9 @@
     "model": "moonshotai/kimi-k3.1-pro"
   },
   "plugins": [],
+  "websearch": {
+    "provider": "tinyfish"
+  },
   "agents": {
     "plan": {
       "model": {
@@ -34,6 +37,11 @@
   "permissions": [
     {
       "action": "subagent",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "websearch",
       "resource": "*",
       "effect": "allow"
     }
