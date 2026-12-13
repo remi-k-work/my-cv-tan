@@ -7,14 +7,16 @@ import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/
 import { canonicalHref, headTitle, metaContent, twinHref } from "@/testing/head";
 import { localizedHeads } from "../route-head";
 import { routeMatchState } from "../route-matches";
-import type { RouteHeadSpec } from "../route-head";
+import type { RouteHeadInput } from "../route-head";
+import type { PageContent } from "../page-content";
 import type { MatchChain } from "../route-matches";
 import { BRANDED_TITLE, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, UNAVAILABLE_COPY } from "@/domain/site";
 
 await initializeTranslations();
 
 const headsFor = (language: "en" | "pl") => localizedHeads(testLocalizer(language));
-const headFor = (spec: RouteHeadSpec, matches: MatchChain, language: "en" | "pl") => headsFor(language).route(spec, routeMatchState(matches));
+const headFor = <Content extends PageContent>(input: Omit<RouteHeadInput<Content>, "state">, matches: MatchChain, language: "en" | "pl") =>
+  headsFor(language).route({ ...input, state: routeMatchState(matches) });
 
 it("the root head publishes localized conservative metadata and replaces its identity for not-found matches", () => {
   const translate = testTranslate("pl");
@@ -41,7 +43,7 @@ it("the route head fails closed on unresolved/error chains and delegates 404s to
   // A distinct canonical proves the known-page fallback reads the pair, not the route or match chain
   const pairedAddress = { ...contactAddress, canonical: "https://www.remiforge.dev/paired-contact" };
   const failingChains: ReadonlyArray<{
-    readonly spec: RouteHeadSpec;
+    readonly spec: Omit<RouteHeadInput<{ readonly type: "contact" }>, "state">;
     readonly matches: MatchChain;
     readonly language: "en" | "pl";
     readonly canonical: string;
@@ -54,7 +56,7 @@ it("the route head fails closed on unresolved/error chains and delegates 404s to
       canonical: contactAddress.canonical,
     },
     {
-      spec: { page: { type: "contact", address: pairedAddress } },
+      spec: { page: { type: "contact" }, address: pairedAddress },
       matches: [{ loaderData: { language: "pl" }, status: "success" }, { status: "pending" }],
       language: "pl",
       canonical: pairedAddress.canonical,
@@ -63,7 +65,7 @@ it("the route head fails closed on unresolved/error chains and delegates 404s to
 
   for (const { spec, matches, language, canonical } of failingChains) {
     const state = routeMatchState(matches);
-    const head = headsFor(language).route(spec, state);
+    const head = headsFor(language).route({ ...spec, state });
     const translate = testTranslate(language);
 
     assert.strictEqual(headTitle(head), BRANDED_TITLE(translate(UNAVAILABLE_COPY.title)));
@@ -74,7 +76,7 @@ it("the route head fails closed on unresolved/error chains and delegates 404s to
     assert.isFalse(head.meta.some((tag) => "script:ld+json" in tag));
   }
 
-  const notFound: RouteHeadSpec = { page: null, address: experiencePageAddress("missing") };
+  const notFound = { page: null, address: experiencePageAddress("missing") } as const;
   const matches = [{ loaderData: { language: "pl" }, status: "success" }, { status: "notFound" }] as const;
   assert.deepStrictEqual(headFor(notFound, matches, "pl"), { meta: [], links: [] });
 });
@@ -87,7 +89,7 @@ it("successful leaf data publishes the same indexable directive in HTML and HTTP
   ] as const;
   const address = staticPageAddress("/contact");
   const state = routeMatchState(matches);
-  const head = headsFor("en").route({ page: { type: "contact", address } }, state);
+  const head = headsFor("en").route({ page: { type: "contact" }, address, state });
 
   assert.strictEqual(state.robots, INDEXABLE_ROBOTS);
   assert.strictEqual(metaContent(head, "robots"), state.robots);
@@ -96,7 +98,7 @@ it("successful leaf data publishes the same indexable directive in HTML and HTTP
 
 it("Experience heads reject missing or malformed request identities in HTML and HTTP", () => {
   const address = experiencePageAddress(sampleEmployment.slug);
-  const page = { type: "experience", experience: sampleEmployment, address } as const;
+  const page = { type: "experience", experience: sampleEmployment } as const;
   const loaderData = { type: "experience", experience: { slug: sampleEmployment.slug } } as const;
 
   for (const params of [undefined, {}, { slug: 42 }]) {
@@ -105,7 +107,7 @@ it("Experience heads reject missing or malformed request identities in HTML and 
       { loaderData, params, status: "success" },
     ] as const;
     const state = routeMatchState(matches);
-    const head = headsFor("en").route({ page }, state);
+    const head = headsFor("en").route({ page, address, state });
 
     assert.strictEqual(state.robots, NOINDEX_FOLLOW);
     assert.strictEqual(metaContent(head, "robots"), NOINDEX_FOLLOW);
@@ -118,7 +120,7 @@ it("Experience heads reject missing or malformed request identities in HTML and 
     { loaderData, params: { slug: sampleEmployment.slug }, status: "success" },
   ] as const;
   assert.strictEqual(routeMatchState(matches).robots, INDEXABLE_ROBOTS);
-  assert.strictEqual(metaContent(headFor({ page }, matches, "en"), "robots"), INDEXABLE_ROBOTS);
+  assert.strictEqual(metaContent(headFor({ page, address }, matches, "en"), "robots"), INDEXABLE_ROBOTS);
 
   const malformedIdentities = [
     { params: { slug: "\uD800" }, loaderData },
@@ -132,7 +134,7 @@ it("Experience heads reject missing or malformed request identities in HTML and 
     ] as const;
 
     assert.strictEqual(routeMatchState(malformedMatches).robots, NOINDEX_FOLLOW);
-    assert.strictEqual(metaContent(headFor({ page }, malformedMatches, "en"), "robots"), NOINDEX_FOLLOW);
+    assert.strictEqual(metaContent(headFor({ page, address }, malformedMatches, "en"), "robots"), NOINDEX_FOLLOW);
   }
 });
 
@@ -147,15 +149,15 @@ it("localizedHeads reuses immutable metadata without sharing request-specific ad
   assert.notStrictEqual(heads.root(notFound), root);
   assert.strictEqual(heads.root(notFound), heads.root(notFound));
 
-  const contact = heads.route({ page: null, address: staticPageAddress("/contact") }, failure);
-  const education = heads.route({ page: null, address: staticPageAddress("/education") }, failure);
+  const contact = heads.route({ page: null, address: staticPageAddress("/contact"), state: failure });
+  const education = heads.route({ page: null, address: staticPageAddress("/education"), state: failure });
   assert.strictEqual(contact.meta, education.meta);
   assert.notStrictEqual(contact, education);
   assert.strictEqual(canonicalHref(contact), staticPageAddress("/contact").canonical);
   assert.strictEqual(canonicalHref(education), staticPageAddress("/education").canonical);
   assert.strictEqual(
-    heads.route({ page: null, address: staticPageAddress("/contact") }, notFound),
-    heads.route({ page: null, address: staticPageAddress("/education") }, notFound)
+    heads.route({ page: null, address: staticPageAddress("/contact"), state: notFound }),
+    heads.route({ page: null, address: staticPageAddress("/education"), state: notFound })
   );
 });
 
@@ -165,22 +167,24 @@ it("indexable heads reuse stable loaded content without retaining a different pa
     { loaderData: { language: "en" }, status: "success" },
     { loaderData: { type: "overview" }, status: "success" },
   ]);
-  const overview = { type: "overview", experienceList: [sampleEmployment], address: staticPageAddress("/") } as const;
-  const home = heads.route({ page: overview }, state);
+  const address = staticPageAddress("/");
+  const overview = { type: "overview", experienceList: [sampleEmployment] } as const;
+  const home = heads.route({ page: overview, address, state });
 
-  assert.strictEqual(heads.route({ page: { ...overview } }, state), home);
-  assert.notStrictEqual(heads.route({ page: { ...overview, experienceList: [...overview.experienceList] } }, state), home);
+  assert.strictEqual(heads.route({ page: { ...overview }, address, state }), home);
+  assert.notStrictEqual(heads.route({ page: { ...overview, experienceList: [...overview.experienceList] }, address, state }), home);
 
-  const experience = { type: "experience", experience: sampleEmployment, address: experiencePageAddress(sampleEmployment.slug) } as const;
-  const detail = heads.route({ page: experience }, state);
-  assert.strictEqual(heads.route({ page: { ...experience, address: experiencePageAddress(sampleEmployment.slug) } }, state), detail);
+  const experienceAddress = experiencePageAddress(sampleEmployment.slug);
+  const experience = { type: "experience", experience: sampleEmployment } as const;
+  const detail = heads.route({ page: experience, address: experienceAddress, state });
+  assert.strictEqual(heads.route({ page: { ...experience }, address: experiencePageAddress(sampleEmployment.slug), state }), detail);
 
   const alternateAddress = {
-    ...experience.address,
+    ...experienceAddress,
     canonical: "https://www.remiforge.dev/alternate-role",
     twinUrl: "https://www.remiforge.dev/alternate-role.md",
   };
-  const alternate = heads.route({ page: { ...experience, address: alternateAddress } }, state);
+  const alternate = heads.route({ page: experience, address: alternateAddress, state });
   assert.notStrictEqual(alternate, detail);
   assert.strictEqual(canonicalHref(alternate), alternateAddress.canonical);
   assert.strictEqual(twinHref(alternate), alternateAddress.twinUrl);

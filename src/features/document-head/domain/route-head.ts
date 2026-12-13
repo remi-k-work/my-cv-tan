@@ -5,13 +5,9 @@ import { identityMeta, pageHead } from "./page-head";
 // types
 import type { LinkTag } from "@/domain/links";
 import type { Localizer } from "@/domain/models";
-import type { PageAddress } from "@/domain/page-addresses";
 import type { RouteMatchState } from "./route-matches";
 import type { MetaTag, PageHead } from "./page-head";
 import type { PageAddressFor, PageContent, PageHeadInput } from "./page-content";
-
-// A known Page carries the address its own Page content owns; only an unavailable Page needs a route-supplied address
-export type RouteHeadSpec = { readonly page: PageHeadInput } | { readonly page: null | undefined; readonly address: PageAddress };
 
 export interface RouteHeadInput<Content extends PageContent> {
   readonly page: Content | null | undefined;
@@ -86,12 +82,13 @@ export const localizedHeads = (localizer: Localizer) => {
     return head;
   };
 
-  const route = (spec: RouteHeadSpec, state: RouteMatchState): PageHead => {
+  const route = <Content extends PageContent>({ page, address, state }: RouteHeadInput<Content>): PageHead => {
     if (state.notFound) return NOT_FOUND_ROUTE_HEAD;
-    if (spec.page === null || spec.page === undefined) return unavailable(spec.address.canonical);
-    if (state.robots === NOINDEX_FOLLOW) return unavailable(spec.page.address.canonical);
+    if (page === null || page === undefined) return unavailable(address.canonical);
+    if (state.robots === NOINDEX_FOLLOW) return unavailable(address.canonical);
 
-    return indexable(spec.page);
+    // The generic route seam pairs the content and address; its concrete callers preserve that relationship
+    return indexable({ ...page, address } as PageHeadInput);
   };
 
   return { root, route } as const;

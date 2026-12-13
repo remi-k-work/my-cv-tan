@@ -5,9 +5,9 @@ import { localizedHeads } from "@/features/document-head/domain/route-head";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
-import type { RouteHeadInput, RouteHeadSpec } from "@/features/document-head/domain/route-head";
+import type { RouteHeadInput } from "@/features/document-head/domain/route-head";
 import type { RouteMatchState } from "@/features/document-head/domain/route-matches";
-import type { PageContent, PageHeadInput } from "@/features/document-head/domain/page-content";
+import type { PageContent } from "@/features/document-head/domain/page-content";
 import type { PageHead } from "@/features/document-head/domain/page-head";
 
 // constants
@@ -33,10 +33,7 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
       );
 
     const root = (state: RouteMatchState) => buildLocalized(state, (heads) => heads.root(state));
-    const page = <Content extends PageContent>({ page, address, state }: RouteHeadInput<Content>) => {
-      const spec: RouteHeadSpec = page === null || page === undefined ? { page, address } : { page: { ...page, address } as PageHeadInput };
-      return buildLocalized(state, (heads) => heads.route(spec, state));
-    };
+    const page = <Content extends PageContent>(input: RouteHeadInput<Content>) => buildLocalized(input.state, (heads) => heads.route(input));
 
     return { root, page } as const;
   }),
