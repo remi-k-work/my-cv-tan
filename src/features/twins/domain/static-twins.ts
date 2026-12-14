@@ -14,7 +14,6 @@ import {
   mdTitledSection,
 } from "@/domain/markdown";
 import { staticPage } from "@/domain/pages";
-import { partitionExperiences } from "@/features/experience/domain/helpers";
 import { canonicalSourceLink, staticTwinNavigation, twinFrontmatter } from "./twin-document";
 
 // types
@@ -57,14 +56,11 @@ const experienceListMarkdown = (experiences: ReadonlyArray<DiscoveryExperience>)
     onNonEmpty: (entries) => mdBulletList(Array.map(entries, twinListing)),
   });
 
-export const buildHomeTwin = ({ experiences }: DiscoveryCatalog): Twin => {
-  const [employment, projects] = partitionExperiences(experiences);
-
-  return staticTwinDocument(HOME_PATH, () => [
+export const buildHomeTwin = ({ employment, projects }: DiscoveryCatalog): Twin =>
+  staticTwinDocument(HOME_PATH, () => [
     mdTitledSection("Experience", experienceListMarkdown(employment)),
     mdTitledSection("Portfolio Projects", experienceListMarkdown(projects)),
   ]);
-};
 
 export const buildEducationTwin = (educationList: EducationList): Twin =>
   staticTwinDocument(EDUCATION_PATH, () => [

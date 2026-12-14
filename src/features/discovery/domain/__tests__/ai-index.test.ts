@@ -24,10 +24,15 @@ it("llms.txt reserves every H2 section for a non-empty Markdown-link file list",
   assert.notInclude(empty, "## Optional");
 });
 
-it("llms.txt partitions a mixed catalog without changing each experience family's publication order", () => {
+it("the catalog shares each experience family's publication order with llms.txt", () => {
   const firstProject = { ...samplePortfolio, slug: "first-project", role: "First Project" };
   const secondProject = { ...samplePortfolio, slug: "second-project", role: "Second Project" };
-  const txt = buildAiIndex(discoveryCatalog([firstProject, sampleEmployment, secondProject]));
+  const catalog = discoveryCatalog([firstProject, sampleEmployment, secondProject]);
+
+  assert.deepStrictEqual(catalog.employment, [catalog.experiences[1]]);
+  assert.deepStrictEqual(catalog.projects, [catalog.experiences[0], catalog.experiences[2]]);
+
+  const txt = buildAiIndex(catalog);
   const employment = txt.split("## Work Experience\n")[1]?.split("\n## ")[0] ?? "";
   const projects = txt.split("## Portfolio Projects\n")[1]?.split("\n## ")[0] ?? "";
 

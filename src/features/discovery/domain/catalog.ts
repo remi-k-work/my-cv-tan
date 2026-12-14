@@ -50,7 +50,6 @@ const discoveryExperience = (experience: Experience, address: PageAddress) => {
     experience,
     ...listing,
     label,
-    kind: experience.kind,
   };
 };
 
@@ -61,6 +60,8 @@ export const discoveryCatalog = (experienceList: ExperienceList) => {
   const publishedUrls = new Set(FIXED_PUBLISHED_URLS);
   // Preserve publication order for lists while giving detail Twins constant-time lookup
   const experiencesBySlug = new Map<string, DiscoveryExperience>();
+  const employment: DiscoveryExperience[] = [];
+  const projects: DiscoveryExperience[] = [];
   const experiences = Array.filterMap(experienceList, (experience) => {
     // Reject noncrawlable addresses and either Surface's collisions before translating or summarizing
     const address = experiencePageAddress(experience.slug);
@@ -70,6 +71,7 @@ export const discoveryCatalog = (experienceList: ExperienceList) => {
     publishedUrls.add(address.twinUrl);
     const entry = discoveryExperience(experience, address);
     experiencesBySlug.set(experience.slug, entry);
+    (experience.kind === "employment" ? employment : projects).push(entry);
     return Result.succeed(entry);
   });
 
@@ -77,6 +79,8 @@ export const discoveryCatalog = (experienceList: ExperienceList) => {
     pages: DISCOVERY_PAGES,
     documents: DISCOVERY_DOCUMENTS,
     experiences,
+    employment,
+    projects,
     experiencesBySlug: experiencesBySlug as ReadonlyMap<string, DiscoveryExperience>,
   };
 };
