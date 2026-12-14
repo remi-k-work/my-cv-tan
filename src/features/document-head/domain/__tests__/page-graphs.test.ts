@@ -45,14 +45,6 @@ it("the complete contact graph keeps site entities first and merges the contact 
   assert.strictEqual(graph.filter((node) => node["@id"] === person?.["@id"]).length, 1);
 });
 
-it("page-specific person relationships do not leak into another page's site entity", () => {
-  const localizer = testLocalizer("en");
-  graphFor({ type: "contact" }, { canonical: "https://www.remiforge.dev/contact", title: "Contact" }, localizer);
-
-  const education = graphFor({ type: "education", educationList: [] }, { canonical: "https://www.remiforge.dev/education", title: "Education" }, localizer);
-  assert.isUndefined(nodeOf(education, "Person")?.["contactPoint"]);
-});
-
 it("the experience page graph publishes SoftwareSourceCode only for a valid repository", () => {
   for (const gitHubLink of ["javascript:alert(1)", undefined]) {
     const nodes = experienceGraphFor({ ...sampleExperience, gitHubLink });

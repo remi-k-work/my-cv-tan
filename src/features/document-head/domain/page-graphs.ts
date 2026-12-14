@@ -83,45 +83,35 @@ const mergeEntities = (entities: JsonLdEntities): JsonLdEntities => {
 
 const imageObject = ({ src, width, height }: Pick<ImageFacts, "src" | "width" | "height">) => ({ "@type": "ImageObject", url: src, width, height }) as const;
 
-// Resolved localizers are runtime-long and finite; retain their invariant site entities beside the translator
-const siteEntityCache = new WeakMap<Translate, JsonLdEntities>();
-
-// The site-wide root entities every Structured-data graph merges into
-const siteEntities = (translate: Translate): JsonLdEntities => {
-  const cached = siteEntityCache.get(translate);
-  if (cached !== undefined) return cached;
-
-  const entities: JsonLdEntities = [
-    {
-      "@type": "WebSite",
-      "@id": WEBSITE_ID,
-      name: translate(SITE_NAME),
-      description: translate(SITE_DESCRIPTION),
-      url: HOME_URL,
-      inLanguage: SITE_LANGUAGES,
-      mainEntity: { "@id": PERSON_ID },
-      author: { "@id": PERSON_ID },
-      publisher: { "@id": PERSON_ID },
-    },
-    {
-      "@type": "Person",
-      "@id": PERSON_ID,
-      name: translate(SITE_NAME),
-      description: translate(PERSON_DESCRIPTION),
-      url: HOME_URL,
-      image: imageObject(AVATAR),
-      email: CONTACT_EMAIL,
-      jobTitle: translate(JOB_TITLE),
-      knowsAbout: Array.map(KNOWS_ABOUT, (topic) => translate(topic)),
-      knowsLanguage: SITE_LANGUAGES,
-      address: POSTAL_ADDRESS,
-      homeLocation: { "@type": "Place", name: translate(HOME_LOCATION), address: POSTAL_ADDRESS },
-      sameAs: SOCIAL_LINKS,
-    },
-  ];
-  siteEntityCache.set(translate, entities);
-  return entities;
-};
+// Localized heads cache each complete graph; pure graph construction needs no second, module-global cache
+const siteEntities = (translate: Translate): JsonLdEntities => [
+  {
+    "@type": "WebSite",
+    "@id": WEBSITE_ID,
+    name: translate(SITE_NAME),
+    description: translate(SITE_DESCRIPTION),
+    url: HOME_URL,
+    inLanguage: SITE_LANGUAGES,
+    mainEntity: { "@id": PERSON_ID },
+    author: { "@id": PERSON_ID },
+    publisher: { "@id": PERSON_ID },
+  },
+  {
+    "@type": "Person",
+    "@id": PERSON_ID,
+    name: translate(SITE_NAME),
+    description: translate(PERSON_DESCRIPTION),
+    url: HOME_URL,
+    image: imageObject(AVATAR),
+    email: CONTACT_EMAIL,
+    jobTitle: translate(JOB_TITLE),
+    knowsAbout: Array.map(KNOWS_ABOUT, (topic) => translate(topic)),
+    knowsLanguage: SITE_LANGUAGES,
+    address: POSTAL_ADDRESS,
+    homeLocation: { "@type": "Place", name: translate(HOME_LOCATION), address: POSTAL_ADDRESS },
+    sameAs: SOCIAL_LINKS,
+  },
+];
 
 const breadcrumb = (translate: Translate, url: string, name: string): JsonLdEntity => ({
   "@type": "BreadcrumbList",
@@ -277,14 +267,14 @@ const experienceGraph = (
   const relatedLinks = pipe(relatedSources, Array.getSomes, Array.dedupe);
 
   const subject: JsonLdEntity = employment
-    ? {
+    ? definedEntity({
         "@type": "EmployeeRole",
         "@id": subjectId,
         roleName: inlineText(role),
         description,
         member: { "@id": PERSON_ID },
         mainEntityOfPage: { "@id": canonical },
-      }
+      })
     : definedEntity({
         "@type": repository === undefined ? "CreativeWork" : "SoftwareSourceCode",
         "@id": subjectId,
