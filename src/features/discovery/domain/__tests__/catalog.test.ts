@@ -41,8 +41,8 @@ it("the catalog dedupes Experience addresses before projecting discarded entries
   assert.isTrue(catalog.pages.some(({ canonical }) => canonical === staticPageAddress("/education").canonical));
 });
 
-it("the catalog reserves fixed HTML, Twin, Discovery document, download and legacy redirect addresses", () => {
-  const collisions = ["education", "index.md", "robots.txt", "sitemap.xml", "llms.txt", "public-cv.pdf", "exp"].map((slug) => ({
+it("the catalog reserves fixed and URL-normalized addresses across every published surface", () => {
+  const collisions = ["education", "index.md", "robots.txt", "sitemap.xml", "llms.txt", "public-cv.pdf", "exp", ".", ".."].map((slug) => ({
     ...samplePortfolio,
     slug,
   }));

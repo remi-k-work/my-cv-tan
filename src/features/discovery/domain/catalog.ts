@@ -34,15 +34,23 @@ export const DISCOVERY_DOCUMENTS = Array.filterMap(DOWNLOADABLE_DOCUMENTS, ({ la
   isCrawlablePath(path) ? Result.succeed({ canonical: absoluteUrl(path), label: SOURCE_LOCALIZER.translate(label) }) : Result.failVoid
 );
 
+// URL parsing removes dot segments, so raw string comparison would let "." and ".." alias the home page
+const publishedUrl = (url: string) => new URL(url).href;
+
 // Reserve both representations of every fixed page, plus the legacy route whose redirect must never become an Experience canonical
-const FIXED_PUBLISHED_URLS = new Set([
-  ...Array.flatMap(DISCOVERY_PAGES, ({ canonical, twinUrl }) => [canonical, twinUrl]),
-  ...Array.map(DISCOVERY_DOCUMENTS, ({ canonical }) => canonical),
-  absoluteUrl("/exp"),
-  ROBOTS_URL,
-  SITEMAP_URL,
-  AI_INDEX.url,
-]);
+const FIXED_PUBLISHED_URLS = new Set(
+  Array.map(
+    [
+      ...Array.flatMap(DISCOVERY_PAGES, ({ canonical, twinUrl }) => [canonical, twinUrl]),
+      ...Array.map(DISCOVERY_DOCUMENTS, ({ canonical }) => canonical),
+      absoluteUrl("/exp"),
+      ROBOTS_URL,
+      SITEMAP_URL,
+      AI_INDEX.url,
+    ],
+    publishedUrl
+  )
+);
 
 const discoveryExperience = (experience: Experience, address: PageAddress) => ({
   experience,
@@ -61,10 +69,14 @@ export const discoveryCatalog = (experienceList: ExperienceList) => {
   const experiences = Array.filterMap(experienceList, (experience) => {
     // Reject noncrawlable addresses and either Surface's collisions before translating or summarizing
     const address = experiencePageAddress(experience.slug);
-    if (!isCrawlableAddress(address) || publishedUrls.has(address.canonical) || publishedUrls.has(address.twinUrl)) return Result.failVoid;
+    if (!isCrawlableAddress(address)) return Result.failVoid;
 
-    publishedUrls.add(address.canonical);
-    publishedUrls.add(address.twinUrl);
+    const canonical = publishedUrl(address.canonical);
+    const twinUrl = publishedUrl(address.twinUrl);
+    if (publishedUrls.has(canonical) || publishedUrls.has(twinUrl)) return Result.failVoid;
+
+    publishedUrls.add(canonical);
+    publishedUrls.add(twinUrl);
     const entry = discoveryExperience(experience, address);
     experiencesBySlug.set(experience.slug, entry);
     (experience.kind === "employment" ? employment : projects).push(entry);
