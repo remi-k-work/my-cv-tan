@@ -28,7 +28,7 @@ const graphFor = (content: PageContent, overrides: Partial<PageIdentity> = {}, l
 
 const experienceGraphFor = (experience: Experience) => graphFor({ type: "experience", experience });
 
-it("the complete contact graph keeps site entities first and merges the contact relationship into the site person", () => {
+it("the complete contact graph keeps site entities first and adds the contact relationship to the site person", () => {
   const graph = graphFor({ type: "contact" }, { canonical: "https://www.remiforge.dev/contact", title: "Contact" });
   const person = nodeOf(graph, "Person");
   const contactPoint = nodeOf(graph, "ContactPoint");
