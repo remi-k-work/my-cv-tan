@@ -21,7 +21,7 @@ import {
   SOCIAL_PROFILES,
 } from "@/domain/site";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
-import { CONTENT_SIGNAL } from "@/domain/crawl-policy";
+import { CONTENT_SIGNAL } from "./crawl-policy";
 
 const { translate } = SOURCE_LOCALIZER;
 

@@ -4,7 +4,7 @@ import { absoluteUrl } from "@/domain/urls";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { experienceListing } from "@/features/experience/domain/page-projection";
 import { staticPageAddress } from "@/domain/pages";
-import { isCrawlableAddress, isCrawlablePath } from "@/domain/crawl-policy";
+import { isCrawlableAddress, isCrawlablePath } from "./crawl-policy";
 
 // types
 import type { PageAddress } from "@/domain/page-addresses";

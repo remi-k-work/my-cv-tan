@@ -4,8 +4,9 @@ import { Route as SitemapXmlRoute } from "@/routes/sitemap[.]xml";
 import { Route as LlmsTxtRoute } from "@/routes/llms[.]txt";
 import { machineDocumentRouteHandler } from "@/testing/machine-document-route";
 import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
-import { CONTENT_SIGNAL } from "@/domain/crawl-policy";
+import { CONTENT_SIGNAL } from "@/features/discovery/domain/crawl-policy";
 import { HOME_URL } from "@/domain/site";
+import { STATIC_PAGE_PATHS, staticPageAddress } from "@/domain/pages";
 
 const llmsTxtHandler = machineDocumentRouteHandler(LlmsTxtRoute);
 
@@ -26,7 +27,7 @@ const DISCOVERY_ROUTES = [
     handler: llmsTxtHandler,
     url: AI_INDEX.url,
     language: "en",
-    markers: ["# Remi Forge", "index.md", "education.md", "contact.md"],
+    markers: ["# Remi Forge", ...STATIC_PAGE_PATHS.map((path) => `](${staticPageAddress(path).twinUrl})`)],
   },
 ] as const;
 

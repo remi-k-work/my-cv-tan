@@ -1,13 +1,31 @@
 // services, features, and other libraries
-import { Option } from "effect";
+import { Array, Option } from "effect";
 
 // types
 import type { PageAddress } from "@/domain/page-addresses";
 
 // constants
+import { AI_INDEX, SITEMAP_URL } from "@/domain/links";
+
 export const CRAWL_ALLOW = "/";
 export const CRAWL_DISALLOW = ["/api/"] as const;
 export const CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=yes";
+
+// robots.txt renders the same policy that gates every Discovery catalog entry
+export const ROBOTS_TXT = Array.join(
+  [
+    "# The same public-content and reuse policy applies to current and future crawlers",
+    "User-agent: *",
+    `Allow: ${CRAWL_ALLOW}`,
+    ...Array.map(CRAWL_DISALLOW, (prefix) => `Disallow: ${prefix}`),
+    `Content-Signal: ${CONTENT_SIGNAL}`,
+    "",
+    `# AI index: ${AI_INDEX.url}`,
+    `Sitemap: ${SITEMAP_URL}`,
+    "",
+  ],
+  "\n"
+);
 
 const decodePath = Option.liftThrowable(decodeURIComponent);
 

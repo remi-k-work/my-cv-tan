@@ -8,7 +8,7 @@ import { machineDocumentResponse, recoverUnavailableDocument } from "@/lib/http/
 
 // constants
 import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
-import { ROBOTS_TXT } from "@/features/discovery/domain/robots";
+import { ROBOTS_TXT } from "@/features/discovery/domain/crawl-policy";
 import { AI_INDEX_UNAVAILABLE_BODY } from "@/features/discovery/domain/ai-index";
 import { SITEMAP_UNAVAILABLE_XML } from "@/features/discovery/domain/sitemap";
 
