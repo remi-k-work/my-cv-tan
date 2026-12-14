@@ -34,10 +34,11 @@ export const DISCOVERY_DOCUMENTS = Array.filterMap(DOWNLOADABLE_DOCUMENTS, ({ la
   isCrawlablePath(path) ? Result.succeed({ canonical: absoluteUrl(path), label: SOURCE_LOCALIZER.translate(label) }) : Result.failVoid
 );
 
-// Reserve both representations of every fixed page, not just the HTML URLs listed in the sitemap
+// Reserve both representations of every fixed page, plus the legacy route whose redirect must never become an Experience canonical
 const FIXED_PUBLISHED_URLS = new Set([
   ...Array.flatMap(DISCOVERY_PAGES, ({ canonical, twinUrl }) => [canonical, twinUrl]),
   ...Array.map(DISCOVERY_DOCUMENTS, ({ canonical }) => canonical),
+  absoluteUrl("/exp"),
   ROBOTS_URL,
   SITEMAP_URL,
   AI_INDEX.url,
