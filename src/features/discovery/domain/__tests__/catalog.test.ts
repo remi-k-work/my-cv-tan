@@ -35,8 +35,32 @@ it("the catalog dedupes Experience addresses before projecting discarded entries
     catalog.experiences.map(({ canonical }) => canonical),
     [experiencePageAddress(samplePortfolio.slug).canonical, experiencePageAddress("translated-only").canonical]
   );
-  assert.strictEqual(discardedProjectionReads, 0, "a canonical collision is rejected before its listing is projected");
+  assert.strictEqual(discardedProjectionReads, 0, "an address collision is rejected before its listing is projected");
   assert.strictEqual(catalog.experiencesBySlug.get(samplePortfolio.slug)?.experience, samplePortfolio, "the slug index retains the accepted source record");
   assert.isFalse(catalog.experiencesBySlug.has("education"));
   assert.isTrue(catalog.pages.some(({ canonical }) => canonical === staticPageAddress("/education").canonical));
+});
+
+it("the catalog reserves fixed HTML, Twin, Discovery document and download addresses", () => {
+  const collisions = ["education", "index.md", "robots.txt", "sitemap.xml", "llms.txt", "public-cv.pdf"].map((slug) => ({
+    ...samplePortfolio,
+    slug,
+  }));
+  const catalog = discoveryCatalog(collisions);
+
+  assert.deepStrictEqual(catalog.experiences, []);
+  assert.strictEqual(catalog.experiencesBySlug.size, 0);
+});
+
+it("the catalog rejects an Experience canonical that collides with another Experience Twin", () => {
+  const catalog = discoveryCatalog([
+    { ...samplePortfolio, slug: "project" },
+    { ...samplePortfolio, slug: "project.md" },
+  ]);
+
+  assert.deepStrictEqual(
+    catalog.experiences.map(({ experience }) => experience.slug),
+    ["project"]
+  );
+  assert.isFalse(catalog.experiencesBySlug.has("project.md"));
 });

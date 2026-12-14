@@ -12,6 +12,7 @@ import type { Experience, ExperienceList } from "@/features/experience/domain/mo
 
 // constants
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
+import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
 import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 
@@ -33,7 +34,14 @@ export const DISCOVERY_DOCUMENTS = Array.filterMap(DOWNLOADABLE_DOCUMENTS, ({ la
   isCrawlablePath(path) ? Result.succeed({ canonical: absoluteUrl(path), label: SOURCE_LOCALIZER.translate(label) }) : Result.failVoid
 );
 
-const FIXED_CANONICALS = new Set(Array.map([...DISCOVERY_PAGES, ...DISCOVERY_DOCUMENTS], ({ canonical }) => canonical));
+// Reserve both representations of every fixed page, not just the HTML URLs listed in the sitemap
+const FIXED_PUBLISHED_URLS = new Set([
+  ...Array.flatMap(DISCOVERY_PAGES, ({ canonical, twinUrl }) => [canonical, twinUrl]),
+  ...Array.map(DISCOVERY_DOCUMENTS, ({ canonical }) => canonical),
+  ROBOTS_URL,
+  SITEMAP_URL,
+  AI_INDEX.url,
+]);
 
 const discoveryExperience = (experience: Experience, address: PageAddress) => {
   const { title: label, ...listing } = experienceListing(experience, SOURCE_LOCALIZER, address);
@@ -50,15 +58,16 @@ export type DiscoveryExperience = ReturnType<typeof discoveryExperience>;
 
 // One collision-free source projection feeds Discovery formats and detail Twins from the same accepted records
 export const discoveryCatalog = (experienceList: ExperienceList) => {
-  const canonicals = new Set(FIXED_CANONICALS);
+  const publishedUrls = new Set(FIXED_PUBLISHED_URLS);
   // Preserve publication order for lists while giving detail Twins constant-time lookup
   const experiencesBySlug = new Map<string, DiscoveryExperience>();
   const experiences = Array.filterMap(experienceList, (experience) => {
-    // Reject noncrawlable addresses and collisions before translating or summarizing
+    // Reject noncrawlable addresses and either Surface's collisions before translating or summarizing
     const address = experiencePageAddress(experience.slug);
-    if (!isCrawlableAddress(address) || canonicals.has(address.canonical)) return Result.failVoid;
+    if (!isCrawlableAddress(address) || publishedUrls.has(address.canonical) || publishedUrls.has(address.twinUrl)) return Result.failVoid;
 
-    canonicals.add(address.canonical);
+    publishedUrls.add(address.canonical);
+    publishedUrls.add(address.twinUrl);
     const entry = discoveryExperience(experience, address);
     experiencesBySlug.set(experience.slug, entry);
     return Result.succeed(entry);
