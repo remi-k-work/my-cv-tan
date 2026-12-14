@@ -110,14 +110,18 @@ export const machineDocumentResponse = (document: MachineDocument): MachineDocum
   };
 };
 
-// Fixed fallbacks prepare their immutable envelope once; each request still receives a fresh Response
+// Build each fallback on its first failure, never speculatively for successful requests; every request still receives a fresh Response
 export const recoverUnavailableDocument = (fallback: UnavailableDocument) => {
-  const { contentLocation } = fallback;
-  const respond = machineDocumentResponse(fallback);
+  let contentLocation: string | undefined;
+  let respond: MachineDocumentResponder | undefined;
 
   return (request: Request) =>
     <R>(document: Effect.Effect<Response, RequiredDataError, R>): Effect.Effect<Response, never, R> =>
       document.pipe(
-        Effect.catchTag("RequiredDataError", (error) => Effect.logError(`[${contentLocation}]: ${error.message}`).pipe(Effect.as(respond(request))))
+        Effect.catchTag("RequiredDataError", (error) => {
+          contentLocation ??= fallback.contentLocation;
+          respond ??= machineDocumentResponse({ ...fallback, contentLocation });
+          return Effect.logError(`[${contentLocation}]: ${error.message}`).pipe(Effect.as(respond(request)));
+        })
       );
 };

@@ -163,7 +163,7 @@ it("a prepared responder builds metadata once and keeps HEAD and revalidation bo
   assert.strictEqual(contentLengthReads, 1, "response metadata is prepared once, not once per request");
 });
 
-it.effect("a fixed unavailable recovery prepares its envelope once and returns independent responses", () =>
+it.effect("unavailable recovery prepares its envelope only on failure and returns independent responses", () =>
   Effect.gen(function* () {
     let contentLocationReads = 0;
     const fallback: UnavailableDocument = {
@@ -176,15 +176,19 @@ it.effect("a fixed unavailable recovery prepares its envelope once and returns i
       },
     };
     const recover = recoverUnavailableDocument(fallback);
-    const preparedContentLocationReads = contentLocationReads;
     const request = new Request(SITEMAP_URL);
     const read = Effect.fail(new RequiredDataError({ dataset: "test", message: "missing" }));
 
+    const succeeded = yield* Effect.succeed(new Response("available")).pipe(recover(request));
+    assert.strictEqual(yield* Effect.promise(() => succeeded.text()), "available");
+    assert.strictEqual(contentLocationReads, 0, "a successful read performs no fallback work");
+
     const first = yield* read.pipe(recover(request));
+    const preparedContentLocationReads = contentLocationReads;
     const second = yield* read.pipe(recover(request));
 
     assert.isAbove(preparedContentLocationReads, 0);
-    assert.strictEqual(contentLocationReads, preparedContentLocationReads);
+    assert.strictEqual(contentLocationReads, preparedContentLocationReads, "later failures reuse the prepared envelope");
     assert.notStrictEqual(first, second);
     for (const response of [first, second]) {
       assert.strictEqual(response.status, 503);
