@@ -24,7 +24,7 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
     const dataDocument = Effect.fnUntraced(function* (kind: keyof typeof DOCUMENTS) {
       const { contentLocation, unavailableBody, build } = DOCUMENTS[kind];
 
-      const document = yield* cache.cacheText(catalog.read.pipe(Effect.map(build)));
+      const document = yield* cache.cacheText(catalog.read, build);
 
       return (request: Request) =>
         document.pipe(

@@ -55,8 +55,8 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
         ).pipe(Effect.withSpan("TwinDocuments.staticPage", { attributes: { path } }));
     };
 
-    const homeBody = yield* cache.cacheText(catalog.read.pipe(Effect.map(buildHomeTwin), Effect.map(twinDocument)));
-    const educationBody = yield* cache.cacheText(source.educationList.pipe(Effect.map(buildEducationTwin), Effect.map(twinDocument)));
+    const homeBody = yield* cache.cacheText(catalog.read, (discovery) => twinDocument(buildHomeTwin(discovery)));
+    const educationBody = yield* cache.cacheText(source.educationList, (educationList) => twinDocument(buildEducationTwin(educationList)));
     // The invariant contact body needs one encoding and hash, not a memoized Effect around an already-succeeding value
     const contactBody = yield* cache.encodeText(twinDocument(buildContactTwin()));
 

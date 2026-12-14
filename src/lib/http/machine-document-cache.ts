@@ -22,8 +22,9 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
       return Effect.map(digest.digestHex(Digest.sha256, body), (hash) => ({ body, contentLength: body.byteLength, etag: `"${hash}"` }));
     };
 
-    const cacheText = <E, R>(body: Effect.Effect<string, E, R>): Effect.Effect<Effect.Effect<EncodedMachineDocument, E, R>> =>
-      cacheSuccessful(body.pipe(Effect.flatMap(encodeText)));
+    // The service owns the complete read-render-cache lifecycle; callers keep only their response policy
+    const cacheText = <A, E, R>(source: Effect.Effect<A, E, R>, render: (value: A) => string): Effect.Effect<Effect.Effect<EncodedMachineDocument, E, R>> =>
+      cacheSuccessful(source.pipe(Effect.map(render), Effect.flatMap(encodeText)));
 
     return { cacheText, encodeText } as const;
   }),
