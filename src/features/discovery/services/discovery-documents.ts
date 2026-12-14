@@ -4,7 +4,7 @@ import { DiscoveryCatalog } from "@/features/discovery/services/discovery-catalo
 import { buildAiIndex } from "@/features/discovery/domain/ai-index";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
-import { machineDocumentResponse, recoverUnavailableDocument } from "@/lib/http/machine-documents";
+import { recoverUnavailableDocument } from "@/lib/http/machine-documents";
 
 // constants
 import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
@@ -24,7 +24,7 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
     const dataDocument = Effect.fnUntraced(function* (kind: keyof typeof DOCUMENTS) {
       const { contentLocation, unavailableBody, build } = DOCUMENTS[kind];
 
-      const response = yield* cache.cacheResponse(catalog.read, build, (encoded) => ({ ...encoded, kind, outcome: "ok", contentLocation }));
+      const response = yield* cache.cacheResponse(catalog.read, build, { kind, contentLocation });
 
       return (request: Request) =>
         response.pipe(
@@ -39,8 +39,7 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
     const aiIndex = yield* dataDocument("aiIndex");
 
     // The invariant robots body needs one encoding, hash and response envelope, not a memoized Effect around an already-succeeding value
-    const robotsDocument = yield* cache.encodeText(ROBOTS_TXT);
-    const robotsResponse = machineDocumentResponse({ ...robotsDocument, kind: "robots", outcome: "ok", contentLocation: ROBOTS_URL });
+    const robotsResponse = yield* cache.prepareResponse(ROBOTS_TXT, { kind: "robots", contentLocation: ROBOTS_URL });
     const robots = (request: Request) => Effect.sync(() => robotsResponse(request)).pipe(Effect.withSpan("DiscoveryDocuments.robots"));
 
     return { robots, sitemap, aiIndex } as const;

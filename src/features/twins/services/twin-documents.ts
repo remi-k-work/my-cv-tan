@@ -12,10 +12,8 @@ import { staticPageAddress } from "@/domain/pages";
 
 // types
 import type { PageAddress } from "@/domain/page-addresses";
-import type { StaticPagePath } from "@/domain/pages";
 import type { RequiredDataError } from "@/domain/errors";
-import type { EncodedMachineDocument } from "@/lib/http/machine-document-cache";
-import type { MachineDocumentResponder, ServedTwin } from "@/lib/http/machine-documents";
+import type { MachineDocumentIdentity, MachineDocumentResponder } from "@/lib/http/machine-documents";
 
 // constants
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/pages";
@@ -29,12 +27,10 @@ const notFoundResponse = (request: Request, contentLocation?: string) =>
     contentLocation,
   })(request);
 
-const availableDocument = (address: PageAddress, document: EncodedMachineDocument): ServedTwin => ({
-  ...document,
+const twinIdentity = ({ canonical, twinUrl }: Pick<PageAddress, "canonical" | "twinUrl">): MachineDocumentIdentity => ({
   kind: "twin",
-  outcome: "ok",
-  canonical: address.canonical,
-  contentLocation: address.twinUrl,
+  canonical,
+  contentLocation: twinUrl,
 });
 
 // Both Twin families share the 503 fallback; only Experience lookup produces a 404 response
@@ -47,34 +43,28 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     const catalog = yield* DiscoveryCatalog;
     const cache = yield* MachineDocumentCache;
 
-    const staticTwin = (path: StaticPagePath, response: Effect.Effect<MachineDocumentResponder, RequiredDataError>) => {
-      const address = staticPageAddress(path);
+    const staticTwin = (address: PageAddress, response: Effect.Effect<MachineDocumentResponder, RequiredDataError>) => (request: Request) =>
+      serveTwin(
+        request,
+        address,
+        Effect.map(response, (respond) => respond(request))
+      ).pipe(Effect.withSpan("TwinDocuments.staticPage", { attributes: { path: address.path } }));
 
-      return (request: Request) =>
-        serveTwin(
-          request,
-          address,
-          Effect.map(response, (respond) => respond(request))
-        ).pipe(Effect.withSpan("TwinDocuments.staticPage", { attributes: { path } }));
-    };
-
-    const homeResponse = yield* cache.cacheResponse(
-      catalog.read,
-      (discovery) => twinDocument(buildHomeTwin(discovery)),
-      (document) => availableDocument(staticPageAddress(HOME_PATH), document)
-    );
+    const homeAddress = staticPageAddress(HOME_PATH);
+    const homeResponse = yield* cache.cacheResponse(catalog.read, (discovery) => twinDocument(buildHomeTwin(discovery)), twinIdentity(homeAddress));
+    const educationAddress = staticPageAddress(EDUCATION_PATH);
     const educationResponse = yield* cache.cacheResponse(
       source.educationList,
       (educationList) => twinDocument(buildEducationTwin(educationList)),
-      (document) => availableDocument(staticPageAddress(EDUCATION_PATH), document)
+      twinIdentity(educationAddress)
     );
     // The invariant contact body needs one encoding, hash and response envelope, not a memoized Effect around an already-succeeding value
-    const contactDocument = yield* cache.encodeText(twinDocument(buildContactTwin()));
-    const contactResponse = machineDocumentResponse(availableDocument(staticPageAddress(CONTACT_PATH), contactDocument));
+    const contactAddress = staticPageAddress(CONTACT_PATH);
+    const contactResponse = yield* cache.prepareResponse(twinDocument(buildContactTwin()), twinIdentity(contactAddress));
 
-    const home = staticTwin(HOME_PATH, homeResponse);
-    const education = staticTwin(EDUCATION_PATH, educationResponse);
-    const contact = staticTwin(CONTACT_PATH, Effect.succeed(contactResponse));
+    const home = staticTwin(homeAddress, homeResponse);
+    const education = staticTwin(educationAddress, educationResponse);
+    const contact = staticTwin(contactAddress, Effect.succeed(contactResponse));
 
     // Cache only requested responses by slug; immediate miss expiry and bounded capacity limit arbitrary URL state
     const experienceResponses = yield* Cache.makeWith(
@@ -84,11 +74,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
           Effect.flatMap(
             Option.match({
               onNone: () => Effect.succeedNone,
-              onSome: ({ experience }) =>
-                cache.encodeText(twinDocument(buildExperienceTwin(experience))).pipe(
-                  Effect.map((document) => machineDocumentResponse(availableDocument(experiencePageAddress(slug), document))),
-                  Effect.asSome
-                ),
+              onSome: (entry) => cache.prepareResponse(twinDocument(buildExperienceTwin(entry.experience)), twinIdentity(entry)).pipe(Effect.asSome),
             })
           )
         ),

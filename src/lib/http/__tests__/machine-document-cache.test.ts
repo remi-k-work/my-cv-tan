@@ -18,7 +18,7 @@ it.effect("cached text is encoded, hashed and prepared once, then reused", () =>
         renders++;
         return text;
       },
-      (document) => ({ ...document, kind: "robots", outcome: "ok", contentLocation: ROBOTS_URL })
+      { kind: "robots", contentLocation: ROBOTS_URL }
     );
 
     const respond = yield* cached;

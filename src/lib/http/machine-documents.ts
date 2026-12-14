@@ -5,25 +5,20 @@ import { joinLinkHeader } from "./link-header";
 
 // types
 import type { RequiredDataError } from "@/domain/errors";
-import type { EncodedMachineDocument } from "./machine-document-cache";
+
+interface EncodedMachineDocument {
+  readonly body: Uint8Array<ArrayBuffer>;
+  readonly contentLength: number;
+  readonly etag: string;
+}
 
 // A served Twin names the page it describes (its canonical) and its own published location
 // every other served document is a Discovery document that only has a location
-interface ServedDocument extends EncodedMachineDocument {
-  readonly outcome: "ok";
-  readonly contentLocation: string;
-}
+export type MachineDocumentIdentity =
+  | { readonly kind: "twin"; readonly canonical: string; readonly contentLocation: string }
+  | { readonly kind: "aiIndex" | "robots" | "sitemap"; readonly contentLocation: string };
 
-export interface ServedTwin extends ServedDocument {
-  readonly kind: "twin";
-  readonly canonical: string;
-}
-
-interface ServedDiscoveryDocument extends ServedDocument {
-  readonly kind: "aiIndex" | "robots" | "sitemap";
-}
-
-export type ServedMachineDocument = ServedTwin | ServedDiscoveryDocument;
+type ServedMachineDocument = MachineDocumentIdentity & EncodedMachineDocument & { readonly outcome: "ok" };
 export type MachineDocumentResponder = (request: Request) => Response;
 
 // A Twin can 404 (an unknown slug); Discovery documents and Twins share the 503 Unavailable fallback
@@ -42,7 +37,7 @@ interface NotFoundDocument {
 }
 
 // The one Machine document vocabulary: a kind carries only the outcomes it can actually produce
-export type MachineDocument = ServedTwin | ServedDiscoveryDocument | UnavailableDocument | NotFoundDocument;
+export type MachineDocument = ServedMachineDocument | UnavailableDocument | NotFoundDocument;
 
 // constants
 import { INDEXABLE_ROBOTS } from "@/domain/indexing";
