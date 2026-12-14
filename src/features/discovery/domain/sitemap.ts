@@ -22,15 +22,21 @@ const urlElement = ({ canonical, images = [] }: SitemapEntry) => [
   "</url>",
 ];
 
-export const buildSitemapXml = ({ pages, documents, experiences }: DiscoveryCatalog) => {
-  // Only the sitemap needs every screenshot; Twins and the AI index never pay for this projection
-  const experienceEntries = Array.map(experiences, ({ canonical, experience }) => ({
-    canonical,
-    images: Array.map(experienceScreenshots(experience.imageName), ({ src }) => src),
-  }));
-
-  return Array.join([XML_DECLARATION, URLSET_OPEN, ...Array.flatMap([...pages, ...documents, ...experienceEntries], urlElement), "</urlset>"], "\n");
-};
+export const buildSitemapXml = ({ pages, documents, experiences }: DiscoveryCatalog) =>
+  Array.join(
+    [
+      XML_DECLARATION,
+      URLSET_OPEN,
+      ...Array.flatMap(pages, urlElement),
+      ...Array.flatMap(documents, urlElement),
+      // Only the sitemap needs every screenshot; Twins and the AI index never pay for this projection
+      ...Array.flatMap(experiences, ({ canonical, experience }) =>
+        urlElement({ canonical, images: Array.map(experienceScreenshots(experience.imageName), ({ src }) => src) })
+      ),
+      "</urlset>",
+    ],
+    "\n"
+  );
 
 // A 503 remains a parseable sitemap without advertising placeholder URLs
 export const SITEMAP_UNAVAILABLE_XML = [XML_DECLARATION, URLSET_OPEN, "</urlset>"].join("\n");

@@ -21,19 +21,20 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
   make: Effect.gen(function* () {
     const catalog = yield* DiscoveryCatalog;
     const cache = yield* MachineDocumentCache;
-    const dataDocument = Effect.fnUntraced(function* (kind: keyof typeof DOCUMENTS) {
+    const dataDocument = (kind: keyof typeof DOCUMENTS) => {
       const { contentLocation, unavailableBody, build } = DOCUMENTS[kind];
-
-      const response = yield* cache.cacheResponse(catalog.read, build, { kind, contentLocation });
       const recoverUnavailable = recoverUnavailableDocument({ kind, outcome: "unavailable", body: unavailableBody, contentLocation });
 
-      return (request: Request) =>
-        response.pipe(
-          Effect.map((respond) => respond(request)),
-          recoverUnavailable(request),
-          Effect.withSpan(`DiscoveryDocuments.${kind}`)
-        );
-    });
+      return Effect.map(
+        cache.cacheResponse(catalog.read, build, { kind, contentLocation }),
+        (response) => (request: Request) =>
+          response.pipe(
+            Effect.map((respond) => respond(request)),
+            recoverUnavailable(request),
+            Effect.withSpan(`DiscoveryDocuments.${kind}`)
+          )
+      );
+    };
 
     // Each representation is built on demand from the same cached catalog snapshot
     const sitemap = yield* dataDocument("sitemap");

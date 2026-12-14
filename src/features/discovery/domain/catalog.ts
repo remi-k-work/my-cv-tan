@@ -66,22 +66,23 @@ export const discoveryCatalog = (experienceList: ExperienceList) => {
   const experiencesBySlug = new Map<string, DiscoveryExperience>();
   const employment: DiscoveryExperience[] = [];
   const projects: DiscoveryExperience[] = [];
-  const experiences = Array.filterMap(experienceList, (experience) => {
+  const experiences: DiscoveryExperience[] = [];
+  for (const experience of experienceList) {
     // Reject noncrawlable addresses and either Surface's collisions before translating or summarizing
     const address = experiencePageAddress(experience.slug);
-    if (!isCrawlableAddress(address)) return Result.failVoid;
+    if (!isCrawlableAddress(address)) continue;
 
     const canonical = publishedUrl(address.canonical);
     const twinUrl = publishedUrl(address.twinUrl);
-    if (publishedUrls.has(canonical) || publishedUrls.has(twinUrl)) return Result.failVoid;
+    if (publishedUrls.has(canonical) || publishedUrls.has(twinUrl)) continue;
 
     publishedUrls.add(canonical);
     publishedUrls.add(twinUrl);
     const entry = discoveryExperience(experience, address);
+    experiences.push(entry);
     experiencesBySlug.set(experience.slug, entry);
     (experience.kind === "employment" ? employment : projects).push(entry);
-    return Result.succeed(entry);
-  });
+  }
 
   return {
     pages: DISCOVERY_PAGES,
