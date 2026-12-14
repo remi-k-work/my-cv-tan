@@ -1,18 +1,18 @@
 // services, features, and other libraries
-import { Cache, Context, Duration, Effect, Exit, Layer } from "effect";
+import { Context, Effect, Layer, Record } from "effect";
 import { resolveLocalizer } from "@/lib/gt-translations";
+import { cacheSuccessful } from "@/lib/cache";
 import { routeMatchState } from "../domain/route-matches";
 import { localizedHeads } from "./localized-heads";
 
 // types
-import type { SiteLanguage } from "@/domain/language";
 import type { RouteHeadInput } from "./localized-heads";
 import type { MatchChain, RouteMatchState } from "@/features/document-head/domain/route-matches";
 import type { PageContent } from "@/features/document-head/domain/page-content";
 import type { PageHead } from "@/features/document-head/domain/page-head";
 
 // constants
-import { SITE_LANGUAGES } from "@/domain/language";
+import { SITE_LANGUAGE_NAMES } from "@/domain/language";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 
 // Resolves the negotiated Localizer and composes each Root head or Page head
@@ -29,15 +29,14 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
       return projected;
     };
 
-    // Memoize successful localized projections for the finite language set, but retry failed lookups on the next head
-    const projections = yield* Cache.makeWith((language: SiteLanguage) => Effect.map(resolveLocalizer(language), localizedHeads), {
-      capacity: SITE_LANGUAGES.length,
-      timeToLive: (exit) => (Exit.isSuccess(exit) ? Duration.infinity : Duration.zero),
-    });
+    // Create one lazy success-only cache per supported language; failed lookups are retried on the next head
+    const projections = yield* Effect.all(
+      Record.map(SITE_LANGUAGE_NAMES, (_, language) => cacheSuccessful(Effect.map(resolveLocalizer(language), localizedHeads)))
+    );
     const source = localizedHeads(SOURCE_LOCALIZER);
 
     const buildLocalized = (state: RouteMatchState, build: (heads: ReturnType<typeof localizedHeads>) => PageHead) =>
-      Cache.get(projections, state.language).pipe(
+      projections[state.language].pipe(
         Effect.map(build),
         Effect.catchTag("LocalizerResolutionError", (error) =>
           Effect.logWarning(`Failed to resolve translations for "${state.language}"; falling back to source`, error).pipe(Effect.as(build(source)))

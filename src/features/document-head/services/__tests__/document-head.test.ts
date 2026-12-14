@@ -39,17 +39,18 @@ it.effect("translation failures use source copy without caching the failed looku
   }).pipe(Effect.provide(DocumentHead.layer));
 });
 
-it.effect("a successfully resolved localizer is reused for subsequent heads", () => {
+it.effect("concurrent and subsequent heads share one successfully resolved localizer", () => {
   vi.mocked(getGTInternal).mockResolvedValue((() => "") as unknown as Translate);
   const matches = [{ loaderData: { language: "pl" }, status: "success" }] as const;
 
   return Effect.gen(function* () {
     const documentHead = yield* DocumentHead;
     const state = documentHead.state(matches);
-    const first = yield* documentHead.root(state);
-    const second = yield* documentHead.root(state);
+    const [first, second] = yield* Effect.all([documentHead.root(state), documentHead.root(state)], { concurrency: "unbounded" });
+    const third = yield* documentHead.root(state);
 
-    assert.strictEqual(second, first, "the localized projection reuses its immutable root head");
+    assert.strictEqual(second, first, "concurrent heads share the localized projection");
+    assert.strictEqual(third, first, "the localized projection reuses its immutable root head");
     assert.strictEqual(vi.mocked(getGTInternal).mock.calls.length, 1);
   }).pipe(Effect.provide(DocumentHead.layer));
 });
