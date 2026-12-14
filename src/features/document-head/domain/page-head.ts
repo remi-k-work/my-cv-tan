@@ -49,15 +49,15 @@ export const identityMeta = (title: string, description: string, robots: RobotsD
 export const GLOBAL_SOCIAL_IMAGE = { src: absoluteUrl("/opengraph-image.jpg"), mime: "image/jpeg", ...SOCIAL_IMAGE_SIZE } as const;
 
 const GLOBAL_SOCIAL_IMAGE_ALT = msg("Portfolio collage showing web development skills and project screenshots");
-const OPEN_GRAPH_LOCALES = { en: "en_US", pl: "pl_PL" } as const satisfies Record<SiteLanguage, string>;
-const OPEN_GRAPH_ALTERNATES = {
-  en: [{ property: "og:locale:alternate", content: OPEN_GRAPH_LOCALES.pl }],
-  pl: [{ property: "og:locale:alternate", content: OPEN_GRAPH_LOCALES.en }],
-} as const satisfies Record<SiteLanguage, ReadonlyArray<MetaTag>>;
+const OPEN_GRAPH_LOCALES = {
+  en: { current: "en_US", alternate: { property: "og:locale:alternate", content: "pl_PL" } },
+  pl: { current: "pl_PL", alternate: { property: "og:locale:alternate", content: "en_US" } },
+} as const satisfies Record<SiteLanguage, { readonly current: string; readonly alternate: MetaTag }>;
 
 const socialCardMeta = (identity: PageIdentity, { translate }: Localizer, metadata: ExperiencePageMetadata | undefined): ReadonlyArray<MetaTag> => {
   const image = metadata?.socialImage ?? GLOBAL_SOCIAL_IMAGE;
   const imageAlt = metadata?.imageAlt ?? translate(GLOBAL_SOCIAL_IMAGE_ALT);
+  const locale = OPEN_GRAPH_LOCALES[identity.language];
 
   return [
     { property: "og:title", content: identity.title },
@@ -70,8 +70,8 @@ const socialCardMeta = (identity: PageIdentity, { translate }: Localizer, metada
     { property: "og:type", content: metadata === undefined ? "website" : "article" },
     { property: "og:url", content: identity.canonical },
     { property: "og:site_name", content: SITE_NAME },
-    { property: "og:locale", content: OPEN_GRAPH_LOCALES[identity.language] },
-    ...OPEN_GRAPH_ALTERNATES[identity.language],
+    { property: "og:locale", content: locale.current },
+    locale.alternate,
     // Article details apply only to Experience pages; a Static page remains a website in the social graph
     ...(metadata === undefined
       ? []
@@ -85,7 +85,7 @@ const socialCardMeta = (identity: PageIdentity, { translate }: Localizer, metada
 };
 
 const headFromIdentity = (
-  input: PageHeadInput,
+  address: PageHeadInput["address"],
   identity: PageIdentity,
   localizer: Localizer,
   document: JsonLdObject,
@@ -96,7 +96,7 @@ const headFromIdentity = (
     ...socialCardMeta(identity, localizer, metadata),
     { "script:ld+json": document },
   ],
-  links: [canonicalLink(input.address.canonical), twinLink(input.address.twinUrl)],
+  links: [canonicalLink(address.canonical), twinLink(address.twinUrl)],
 });
 
 export const pageHead = (localizer: Localizer) => {
@@ -106,10 +106,10 @@ export const pageHead = (localizer: Localizer) => {
     // The pair narrows the Page content and the Page address together, so each arm reads its own route-owned address
     if (input.type === "experience") {
       const projection = experiencePageProjection(input.experience, localizer, input.address);
-      return headFromIdentity(input, projection, localizer, graph(projection, input, projection), projection);
+      return headFromIdentity(input.address, projection, localizer, graph(projection, input, projection), projection);
     }
 
     const identity = staticPageIdentity(input.address, localizer);
-    return headFromIdentity(input, identity, localizer, graph(identity, input));
+    return headFromIdentity(input.address, identity, localizer, graph(identity, input));
   };
 };

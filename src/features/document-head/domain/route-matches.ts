@@ -36,13 +36,11 @@ const isNotFoundMatch = (match: MatchChain[number]): boolean => match.status ===
 // Static routes have neither identity; an Experience route must decode both sides and agree
 const hasMatchingExperienceIdentity = (matches: MatchChain): boolean => {
   const leaf = matches[matches.length - 1];
-  const params = decodeExperienceParams(leaf?.params);
-  const loaderData = decodeExperienceLoaderData(leaf?.loaderData);
+  const params = Option.getOrUndefined(decodeExperienceParams(leaf?.params));
+  const loaderData = Option.getOrUndefined(decodeExperienceLoaderData(leaf?.loaderData));
 
-  if (Option.isNone(params) && Option.isNone(loaderData)) return true;
-  if (Option.isNone(params) || Option.isNone(loaderData)) return false;
-
-  return loaderData.value.experience.slug === params.value.slug;
+  if (params === undefined || loaderData === undefined) return params === undefined && loaderData === undefined;
+  return loaderData.experience.slug === params.slug;
 };
 
 // Project one chain's language, 404 state, and fail-closed indexing directive

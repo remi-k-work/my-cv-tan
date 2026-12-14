@@ -98,6 +98,7 @@ it("the education route binds its loader data to the localized page head", async
   });
 
   assert.strictEqual(metaContent(head, "og:locale"), "pl_PL");
+  assert.strictEqual(metaContent(head, "og:locale:alternate"), "en_US");
   assert.strictEqual(canonicalHref(head), absoluteUrl("/education"));
   assert.include(JSON.stringify(head.meta), "Pratt Institute");
 });

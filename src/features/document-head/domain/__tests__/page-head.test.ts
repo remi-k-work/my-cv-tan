@@ -18,6 +18,8 @@ it("a Static page keeps its accessible Open Graph image description without arti
   assert.isUndefined(metaContent(head, "twitter:image"));
   assert.isUndefined(metaContent(head, "twitter:image:alt"));
   assert.strictEqual(metaContent(head, "og:type"), "website");
+  assert.strictEqual(metaContent(head, "og:locale"), "en_US");
+  assert.strictEqual(metaContent(head, "og:locale:alternate"), "pl_PL");
   assert.isUndefined(metaContent(head, "article:author"));
   assert.deepStrictEqual(metaContents(head, "article:tag"), []);
 });
