@@ -1,4 +1,5 @@
 import { assert, it } from "@effect/vitest";
+import { experiencePageMetadata } from "@/features/experience/domain/page-projection";
 import { pageGraph } from "../page-graphs";
 import { HOME_URL, PERSON_DESCRIPTION } from "@/domain/site";
 import { experiencePageAddress } from "@/domain/experience-address";
@@ -21,12 +22,20 @@ const pageIdentity = (overrides: Partial<PageIdentity> = {}) => ({
   ...overrides,
 });
 
-const graphFor = (content: PageContent, overrides: Partial<PageIdentity> = {}, localizer: Localizer = testLocalizer("en")) => {
-  const document = pageGraph({ ...localizer, ...pageIdentity(overrides) }, content);
+type StaticPageContent = Exclude<PageContent, { readonly type: "experience" }>;
+
+const graphFor = (content: StaticPageContent, overrides: Partial<PageIdentity> = {}, localizer: Localizer = testLocalizer("en")) => {
+  const document = pageGraph(localizer)(pageIdentity(overrides), content);
   return graphOf({ meta: [{ "script:ld+json": document }], links: [] });
 };
 
-const experienceGraphFor = (experience: Experience) => graphFor({ type: "experience", experience });
+const experienceGraphFor = (experience: Experience) => {
+  const localizer = testLocalizer("en");
+  const identity = pageIdentity();
+  const metadata = experiencePageMetadata(experience, identity.title, localizer);
+  const document = pageGraph(localizer)(identity, { type: "experience", experience }, metadata);
+  return graphOf({ meta: [{ "script:ld+json": document }], links: [] });
+};
 
 it("the complete contact graph keeps site entities first and adds the contact relationship to the site person", () => {
   const graph = graphFor({ type: "contact" }, { canonical: "https://www.remiforge.dev/contact", title: "Contact" });

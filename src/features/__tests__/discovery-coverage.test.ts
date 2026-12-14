@@ -18,6 +18,7 @@ import { twinDocument } from "@/features/twins/domain/twin-document";
 import { experienceScreenshots, experienceSocialImage } from "@/features/experience/domain/images";
 import { ExperienceList } from "@/features/experience/domain/models";
 import experienceEn from "@/assets/data/en/experience.json";
+import { sampleEmployment } from "@/testing/fixtures";
 
 // A static file a head can point at; routes and machine documents have no asset extension
 const HEAD_ASSET = /\.(?:ico|svg|jpe?g|png|webp|avif)$/i;
@@ -84,9 +85,14 @@ it("every authored experience reaches the sitemap, the AI index and the home twi
 it("every static asset the Document head references is published", () => {
   const heads = [
     localizedHeads(SOURCE_LOCALIZER).root(routeMatchState([{ loaderData: { language: "en" }, status: "success" }])),
-    pageHead({ type: "overview", experienceList: [], address: staticPageAddress("/") }, SOURCE_LOCALIZER),
-    pageHead({ type: "education", educationList: [], address: staticPageAddress("/education") }, SOURCE_LOCALIZER),
-    pageHead({ type: "contact", address: staticPageAddress("/contact") }, SOURCE_LOCALIZER),
+    pageHead(SOURCE_LOCALIZER)({ type: "overview", experienceList: [], address: staticPageAddress("/") }),
+    pageHead(SOURCE_LOCALIZER)({ type: "education", educationList: [], address: staticPageAddress("/education") }),
+    pageHead(SOURCE_LOCALIZER)({ type: "contact", address: staticPageAddress("/contact") }),
+    pageHead(SOURCE_LOCALIZER)({
+      type: "experience",
+      experience: sampleEmployment,
+      address: experiencePageAddress(sampleEmployment.slug),
+    }),
   ];
 
   // Read the asset URLs from the heads themselves, so a moved or renamed asset cannot drift from this check

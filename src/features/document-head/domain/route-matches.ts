@@ -50,6 +50,7 @@ export const routeMatchState = (matches: MatchChain): RouteMatchState => {
   const language = Option.getOrUndefined(decodeRootLoaderData(matches[0]?.loaderData))?.language ?? FALLBACK_LANGUAGE;
   const leaf = matches[matches.length - 1];
   let notFound = false;
+  // A root-only chain has no leaf whose loaded data can authorize indexing
   let succeeded = matches.length > 1;
 
   for (const match of matches) {

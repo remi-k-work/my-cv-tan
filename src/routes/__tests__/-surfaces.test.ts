@@ -139,10 +139,11 @@ it("TanStack safely renders native JSON-LD entries without losing structured con
     getParentRoute: () => root,
     path: "/sample-role",
     head: () =>
-      pageHead(
-        { type: "experience", experience: { ...sampleEmployment, txt: maliciousText }, address: experiencePageAddress(sampleEmployment.slug) },
-        testLocalizer("en")
-      ) as never,
+      pageHead(testLocalizer("en"))({
+        type: "experience",
+        experience: { ...sampleEmployment, txt: maliciousText },
+        address: experiencePageAddress(sampleEmployment.slug),
+      }) as never,
   });
   const router = createRouter({ routeTree: root.addChildren([detail]), history: createMemoryHistory({ initialEntries: ["/sample-role"] }) });
 

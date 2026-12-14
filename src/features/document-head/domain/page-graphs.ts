@@ -2,7 +2,7 @@
 import { Array, Option, Predicate, Record, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
-import { experiencePageMetadata, experiencePageReference } from "@/features/experience/domain/page-projection";
+import { experiencePageReference } from "@/features/experience/domain/page-projection";
 import { inlineText } from "@/domain/helpers";
 
 // types
@@ -27,6 +27,7 @@ interface JsonLdEntity extends JsonLdNode {
 }
 
 type JsonLdEntities = ReadonlyArray<JsonLdEntity>;
+type SiteEntities = readonly [JsonLdEntity, JsonLdEntity];
 
 interface PageContentGraph {
   readonly entities: JsonLdEntities;
@@ -81,7 +82,7 @@ const imageObject = ({ src, width, height }: Pick<ImageFacts, "src" | "width" | 
 const AVATAR_IMAGE = imageObject(AVATAR);
 
 // Page-specific relationships join the site Person directly instead of allocating a duplicate entity and merging the graph
-const siteEntities = (translate: Translate, person?: JsonLdObject): JsonLdEntities => {
+const buildSiteEntities = (translate: Translate): SiteEntities => {
   const name = translate(SITE_NAME);
 
   return [
@@ -110,7 +111,6 @@ const siteEntities = (translate: Translate, person?: JsonLdObject): JsonLdEntiti
       address: POSTAL_ADDRESS,
       homeLocation: { "@type": "Place", name: translate(HOME_LOCATION), address: POSTAL_ADDRESS },
       sameAs: SOCIAL_LINKS,
-      ...person,
     },
   ];
 };
@@ -250,11 +250,7 @@ const contactGraph = (identity: PageGraphIdentity): PageContentGraph => {
   };
 };
 
-const experienceGraph = (
-  identity: PageGraphIdentity,
-  experience: Experience,
-  metadata = experiencePageMetadata(experience, identity.title, identity)
-): PageContentGraph => {
+const experienceGraph = (identity: PageGraphIdentity, experience: Experience, metadata: ExperiencePageMetadata): PageContentGraph => {
   const { canonical, description } = identity;
   const { role, company } = experience;
   const { screenshot, imageAlt, keywords, links } = metadata;
@@ -327,15 +323,36 @@ const pageContentGraph = (identity: PageGraphIdentity, content: PageContent, met
     case "contact":
       return contactGraph(identity);
     case "experience":
+      if (metadata === undefined) throw new Error("Experience graphs require their projected page metadata");
       return experienceGraph(identity, content.experience, metadata);
   }
 };
 
-export const pageGraph = (identity: PageGraphIdentity, content: PageContent, metadata?: ExperiencePageMetadata): JsonLdObject => {
-  const { entities, person } = pageContentGraph(identity, content, metadata);
+type StaticPageContent = Exclude<PageContent, { readonly type: "experience" }>;
+type ExperiencePageContent = Extract<PageContent, { readonly type: "experience" }>;
 
-  return {
-    "@context": "https://schema.org",
-    "@graph": [...siteEntities(identity.translate, person), ...entities],
+// One localized builder shares the invariant site entities across every page it projects
+export const pageGraph = (localizer: Localizer) => {
+  let site: SiteEntities | undefined;
+
+  const siteEntities = (person?: JsonLdObject): JsonLdEntities => {
+    const entities = (site ??= buildSiteEntities(localizer.translate));
+    if (person === undefined) return entities;
+
+    const [website, basePerson] = entities;
+    return [website, { ...basePerson, ...person }];
   };
+
+  function build(identity: PageIdentity, content: StaticPageContent): JsonLdObject;
+  function build(identity: PageIdentity, content: ExperiencePageContent, metadata: ExperiencePageMetadata): JsonLdObject;
+  function build(identity: PageIdentity, content: PageContent, metadata?: ExperiencePageMetadata): JsonLdObject {
+    const { entities, person } = pageContentGraph({ ...identity, translate: localizer.translate }, content, metadata);
+
+    return {
+      "@context": "https://schema.org",
+      "@graph": [...siteEntities(person), ...entities],
+    };
+  }
+
+  return build;
 };

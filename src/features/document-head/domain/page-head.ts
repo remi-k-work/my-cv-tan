@@ -84,23 +84,32 @@ const socialCardMeta = (identity: PageIdentity, { translate }: Localizer, metada
   ];
 };
 
-const headFromIdentity = (input: PageHeadInput, identity: PageIdentity, localizer: Localizer, metadata?: ExperiencePageMetadata): PageHead => ({
+const headFromIdentity = (
+  input: PageHeadInput,
+  identity: PageIdentity,
+  localizer: Localizer,
+  document: JsonLdObject,
+  metadata?: ExperiencePageMetadata
+): PageHead => ({
   meta: [
     ...identityMeta(identity.title, identity.description, INDEXABLE_ROBOTS),
     ...socialCardMeta(identity, localizer, metadata),
-    {
-      "script:ld+json": pageGraph({ ...localizer, ...identity }, input, metadata),
-    },
+    { "script:ld+json": document },
   ],
   links: [canonicalLink(input.address.canonical), twinLink(input.address.twinUrl)],
 });
 
-export const pageHead = (input: PageHeadInput, localizer: Localizer): PageHead => {
-  // The pair narrows the Page content and the Page address together, so each arm reads its own route-owned address
-  if (input.type === "experience") {
-    const projection = experiencePageProjection(input.experience, localizer, input.address);
-    return headFromIdentity(input, projection, localizer, projection);
-  }
+export const pageHead = (localizer: Localizer) => {
+  const graph = pageGraph(localizer);
 
-  return headFromIdentity(input, staticPageIdentity(input.address, localizer), localizer);
+  return (input: PageHeadInput): PageHead => {
+    // The pair narrows the Page content and the Page address together, so each arm reads its own route-owned address
+    if (input.type === "experience") {
+      const projection = experiencePageProjection(input.experience, localizer, input.address);
+      return headFromIdentity(input, projection, localizer, graph(projection, input, projection), projection);
+    }
+
+    const identity = staticPageIdentity(input.address, localizer);
+    return headFromIdentity(input, identity, localizer, graph(identity, input));
+  };
 };

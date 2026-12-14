@@ -5,7 +5,7 @@ import { staticPageAddress } from "@/domain/pages";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 
 // @ts-expect-error overview content cannot carry an Experience Page address
-export const mismatchedPageHead = pageHead({ type: "overview", experienceList: [], address: experiencePageAddress("sample-role") }, SOURCE_LOCALIZER);
+export const mismatchedPageHead = pageHead(SOURCE_LOCALIZER)({ type: "overview", experienceList: [], address: experiencePageAddress("sample-role") });
 
 export const mismatchedRouteHead = runRouteHead({
   page: { type: "overview", experienceList: [] },
