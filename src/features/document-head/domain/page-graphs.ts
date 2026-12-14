@@ -35,7 +35,14 @@ interface PageContentGraph {
 }
 
 type PageNodeType = "WebPage" | "ContactPage" | "CollectionPage" | "ProfilePage";
-type PageGraphIdentity = PageIdentity & Localizer;
+type PageGraphIdentity = PageIdentity & Pick<Localizer, "translate">;
+type ExperienceGraphIdentity = PageGraphIdentity & ExperiencePageMetadata;
+
+type StaticPageContent = Exclude<PageContent, { readonly type: "experience" }>;
+type ExperiencePageContent = Extract<PageContent, { readonly type: "experience" }>;
+type PageGraphInput =
+  | (StaticPageContent & { readonly identity: PageIdentity })
+  | (ExperiencePageContent & { readonly identity: PageIdentity & ExperiencePageMetadata });
 
 interface PageNodeInput extends PageGraphIdentity {
   readonly nodeType: PageNodeType;
@@ -250,10 +257,9 @@ const contactGraph = (identity: PageGraphIdentity): PageContentGraph => {
   };
 };
 
-const experienceGraph = (identity: PageGraphIdentity, experience: Experience, metadata: ExperiencePageMetadata): PageContentGraph => {
-  const { canonical, description } = identity;
+const experienceGraph = (identity: ExperienceGraphIdentity, experience: Experience): PageContentGraph => {
+  const { canonical, description, screenshot, imageAlt, keywords, links } = identity;
   const { role, company } = experience;
-  const { screenshot, imageAlt, keywords, links } = metadata;
   const employment = experience.kind === "employment";
   const subjectId = `${canonical}#${employment ? "organization-role" : "project"}`;
   const primaryImageId = `${canonical}#primary-image`;
@@ -314,22 +320,20 @@ const experienceGraph = (identity: PageGraphIdentity, experience: Experience, me
   };
 };
 
-const pageContentGraph = (identity: PageGraphIdentity, content: PageContent, metadata?: ExperiencePageMetadata): PageContentGraph => {
-  switch (content.type) {
+const pageContentGraph = (localizer: Localizer, input: PageGraphInput): PageContentGraph => {
+  const localizedIdentity = <Identity extends PageIdentity>(identity: Identity) => ({ ...identity, translate: localizer.translate });
+
+  switch (input.type) {
     case "overview":
-      return overviewGraph(identity, content.experienceList);
+      return overviewGraph(localizedIdentity(input.identity), input.experienceList);
     case "education":
-      return educationGraph(identity, content.educationList);
+      return educationGraph(localizedIdentity(input.identity), input.educationList);
     case "contact":
-      return contactGraph(identity);
+      return contactGraph(localizedIdentity(input.identity));
     case "experience":
-      if (metadata === undefined) throw new Error("Experience graphs require their projected page metadata");
-      return experienceGraph(identity, content.experience, metadata);
+      return experienceGraph(localizedIdentity(input.identity), input.experience);
   }
 };
-
-type StaticPageContent = Exclude<PageContent, { readonly type: "experience" }>;
-type ExperiencePageContent = Extract<PageContent, { readonly type: "experience" }>;
 
 // One localized builder shares the invariant site entities across every page it projects
 export const pageGraph = (localizer: Localizer) => {
@@ -343,16 +347,12 @@ export const pageGraph = (localizer: Localizer) => {
     return [website, { ...basePerson, ...person }];
   };
 
-  function build(identity: PageIdentity, content: StaticPageContent): JsonLdObject;
-  function build(identity: PageIdentity, content: ExperiencePageContent, metadata: ExperiencePageMetadata): JsonLdObject;
-  function build(identity: PageIdentity, content: PageContent, metadata?: ExperiencePageMetadata): JsonLdObject {
-    const { entities, person } = pageContentGraph({ ...identity, translate: localizer.translate }, content, metadata);
+  return (input: PageGraphInput): JsonLdObject => {
+    const { entities, person } = pageContentGraph(localizer, input);
 
     return {
       "@context": "https://schema.org",
       "@graph": [...siteEntities(person), ...entities],
     };
-  }
-
-  return build;
+  };
 };

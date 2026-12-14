@@ -25,15 +25,15 @@ const pageIdentity = (overrides: Partial<PageIdentity> = {}) => ({
 type StaticPageContent = Exclude<PageContent, { readonly type: "experience" }>;
 
 const graphFor = (content: StaticPageContent, overrides: Partial<PageIdentity> = {}, localizer: Localizer = testLocalizer("en")) => {
-  const document = pageGraph(localizer)(pageIdentity(overrides), content);
+  const document = pageGraph(localizer)({ ...content, identity: pageIdentity(overrides) });
   return graphOf({ meta: [{ "script:ld+json": document }], links: [] });
 };
 
 const experienceGraphFor = (experience: Experience) => {
   const localizer = testLocalizer("en");
-  const identity = pageIdentity();
-  const metadata = experiencePageMetadata(experience, identity.title, localizer);
-  const document = pageGraph(localizer)(identity, { type: "experience", experience }, metadata);
+  const page = pageIdentity();
+  const identity = { ...page, ...experiencePageMetadata(experience, page.title, localizer) };
+  const document = pageGraph(localizer)({ type: "experience", experience, identity });
   return graphOf({ meta: [{ "script:ld+json": document }], links: [] });
 };
 

@@ -1,8 +1,10 @@
 import { runRouteHead } from "../../run-head";
+import { pageGraph } from "../page-graphs";
 import { pageHead } from "../page-head";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { staticPageAddress } from "@/domain/pages";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
+import { samplePortfolio } from "@/testing/fixtures";
 
 // @ts-expect-error overview content cannot carry an Experience Page address
 export const mismatchedPageHead = pageHead(SOURCE_LOCALIZER)({ type: "overview", experienceList: [], address: experiencePageAddress("sample-role") });
@@ -12,4 +14,11 @@ export const mismatchedRouteHead = runRouteHead({
   // @ts-expect-error overview content cannot carry the contact Static page address
   address: staticPageAddress("/contact"),
   matches: [{ status: "success" }],
+});
+
+// @ts-expect-error Experience graphs require the same projected metadata as the social card
+export const metadataFreeExperienceGraph = pageGraph(SOURCE_LOCALIZER)({
+  type: "experience",
+  experience: samplePortfolio,
+  identity: { canonical: "https://www.remiforge.dev/sample-role", title: "Sample", description: "Sample page.", language: "en" },
 });

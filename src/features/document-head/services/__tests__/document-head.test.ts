@@ -11,7 +11,7 @@ vi.mock("gt-i18n/internal", () => ({ getGTInternal: vi.fn<typeof getGTInternal>(
 
 beforeEach(() => vi.mocked(getGTInternal).mockReset());
 
-it.effect("one match chain shares its state across root headers and heads", () => {
+it.effect("one match chain reuses its immutable route state", () => {
   const matches = [{ loaderData: { language: "pl" }, status: "success" }] as const;
 
   return Effect.gen(function* () {
@@ -31,9 +31,8 @@ it.effect("translation failures use source copy without caching the failed looku
 
   return Effect.gen(function* () {
     const documentHead = yield* DocumentHead;
-    const state = documentHead.state(matches);
-    const first = yield* documentHead.root(state);
-    const second = yield* documentHead.root(state);
+    const first = yield* documentHead.root(matches);
+    const second = yield* documentHead.root(matches);
 
     assert.strictEqual(headTitle(first), BRANDED_TITLE(HOME_TITLE));
     assert.strictEqual(headTitle(second), BRANDED_TITLE(HOME_TITLE));
@@ -47,9 +46,8 @@ it.effect("concurrent and subsequent heads share one successfully resolved local
 
   return Effect.gen(function* () {
     const documentHead = yield* DocumentHead;
-    const state = documentHead.state(matches);
-    const [first, second] = yield* Effect.all([documentHead.root(state), documentHead.root(state)], { concurrency: "unbounded" });
-    const third = yield* documentHead.root(state);
+    const [first, second] = yield* Effect.all([documentHead.root(matches), documentHead.root(matches)], { concurrency: "unbounded" });
+    const third = yield* documentHead.root(matches);
 
     assert.strictEqual(second, first, "concurrent heads share the localized projection");
     assert.strictEqual(third, first, "the localized projection reuses its immutable root head");

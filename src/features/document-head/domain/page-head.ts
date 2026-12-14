@@ -106,10 +106,10 @@ export const pageHead = (localizer: Localizer) => {
     // The pair narrows the Page content and the Page address together, so each arm reads its own route-owned address
     if (input.type === "experience") {
       const projection = experiencePageProjection(input.experience, localizer, input.address);
-      return headFromIdentity(input.address, projection, localizer, graph(projection, input, projection), projection);
+      return headFromIdentity(input.address, projection, localizer, graph({ ...input, identity: projection }), projection);
     }
 
     const identity = staticPageIdentity(input.address, localizer);
-    return headFromIdentity(input.address, identity, localizer, graph(identity, input));
+    return headFromIdentity(input.address, identity, localizer, graph({ ...input, identity }));
   };
 };
