@@ -25,8 +25,8 @@ import { CONTENT_SIGNAL } from "./crawl-policy";
 const { translate } = SOURCE_LOCALIZER;
 
 // Retrieval links lead to Markdown; the canonical HTML URL remains the citation source
-const aiIndexEntry = ({ label, canonical, twinUrl, summary }: Pick<DiscoveryExperience, "label" | "canonical" | "twinUrl" | "summary">) =>
-  `${mdLinkedEntry(label, twinUrl, summary)} ${mdLink("HTML", canonical)}`;
+const aiIndexEntry = ({ title, canonical, twinUrl, summary }: Pick<DiscoveryExperience, "title" | "canonical" | "twinUrl" | "summary">) =>
+  `${mdLinkedEntry(title, twinUrl, summary)} ${mdLink("HTML", canonical)}`;
 
 const AI_NOTES = [
   `Reuse is permitted for search, AI input and AI training (\`Content-Signal: ${CONTENT_SIGNAL}\`).`,

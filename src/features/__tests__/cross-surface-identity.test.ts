@@ -33,7 +33,9 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   const sourceHead = pageHead({ type: "experience", experience: sampleEmployment, address }, SOURCE_LOCALIZER);
   const graph = graphOf(head);
   const webPage = graph.find((node) => node["@type"] === "WebPage");
-  const twin = twinDocument(buildExperienceTwin(sampleEmployment));
+  const catalog = discoveryCatalog([sampleEmployment]);
+  const catalogExperience = catalog.experiencesBySlug.get(sampleEmployment.slug)!;
+  const twin = twinDocument(buildExperienceTwin(catalogExperience.experience, catalogExperience));
   const socialTitle = metaContent(head, "og:title");
   const sourceSocialTitle = metaContent(sourceHead, "og:title");
   const twinHeading = /^# (.+)$/m.exec(twin)?.[1];
@@ -66,7 +68,6 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   assert.strictEqual(metaContent(head, "og:image:alt"), experienceImageAlt(projection.title, testTranslate(language)));
   assert.include(twin, `image: ${JSON.stringify(source.screenshot.src)}`);
   assert.include(twin, `image_alt: ${JSON.stringify(experienceImageAlt(source.title, SOURCE_LOCALIZER.translate))}`);
-  const catalog = discoveryCatalog([sampleEmployment]);
   const sitemapEntry = buildSitemapXml(catalog).split(`<loc>${address.canonical}</loc>`)[1]?.split("</url>")[0] ?? "";
   assert.notStrictEqual(sitemapEntry, "");
   assert.include(sitemapEntry, `<image:loc>${projection.screenshot.src}</image:loc>`);

@@ -25,7 +25,7 @@ export const DISCOVERY_PAGES = Array.filterMap(STATIC_PAGE_PATHS, (path) => {
   return Result.succeed({
     canonical: address.canonical,
     twinUrl: address.twinUrl,
-    label: SOURCE_LOCALIZER.translate(label),
+    title: SOURCE_LOCALIZER.translate(label),
     summary: indexSummary,
   });
 });
@@ -44,15 +44,10 @@ const FIXED_PUBLISHED_URLS = new Set([
   AI_INDEX.url,
 ]);
 
-const discoveryExperience = (experience: Experience, address: PageAddress) => {
-  const { title: label, ...listing } = experienceListing(experience, SOURCE_LOCALIZER, address);
-
-  return {
-    experience,
-    ...listing,
-    label,
-  };
-};
+const discoveryExperience = (experience: Experience, address: PageAddress) => ({
+  experience,
+  ...experienceListing(experience, SOURCE_LOCALIZER, address),
+});
 
 export type DiscoveryExperience = ReturnType<typeof discoveryExperience>;
 

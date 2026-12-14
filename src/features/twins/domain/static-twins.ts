@@ -48,7 +48,7 @@ const staticTwinDocument = (pagePath: StaticPagePath, sections: (copy: StaticPag
   };
 };
 
-const twinListing = ({ label, twinUrl, summary }: DiscoveryExperience): string => mdLinkedEntry(label, twinUrl, summary);
+const twinListing = ({ title, twinUrl, summary }: DiscoveryExperience): string => mdLinkedEntry(title, twinUrl, summary);
 
 const experienceListMarkdown = (experiences: ReadonlyArray<DiscoveryExperience>) =>
   Array.match(experiences, {

@@ -51,7 +51,7 @@ export const staticTwinNavigation = (pagePath: StaticPagePath) => {
     mdBulletList([
       ...Array.map(
         Array.filter(DISCOVERY_PAGES, ({ twinUrl }) => twinUrl !== currentTwinUrl),
-        ({ label, twinUrl }) => mdLink(label, twinUrl)
+        ({ title, twinUrl }) => mdLink(title, twinUrl)
       ),
       AI_INDEX_NAVIGATION,
     ])

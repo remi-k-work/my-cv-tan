@@ -78,7 +78,8 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
           Effect.flatMap(
             Option.match({
               onNone: () => Effect.succeedNone,
-              onSome: (entry) => cache.prepareResponse(twinDocument(buildExperienceTwin(entry.experience)), twinResponseIdentity(entry)).pipe(Effect.asSome),
+              onSome: (entry) =>
+                cache.prepareResponse(twinDocument(buildExperienceTwin(entry.experience, entry)), twinResponseIdentity(entry)).pipe(Effect.asSome),
             })
           )
         ),

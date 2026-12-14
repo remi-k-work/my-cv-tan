@@ -6,15 +6,15 @@ import { experiencePageProjection } from "@/features/experience/domain/page-proj
 import { canonicalSourceLink, twinFrontmatter } from "./twin-document";
 
 // types
-import type { Experience } from "@/features/experience/domain/models";
+import type { Experience, ExperiencePageReference } from "@/features/experience/domain/models";
 import type { Twin } from "./twin-document";
 
 // constants
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 import { EXPERIENCE_TWIN_NAVIGATION } from "./twin-document";
 
-export const buildExperienceTwin = (experience: Experience): Twin => {
-  const projection = experiencePageProjection(experience, SOURCE_LOCALIZER);
+export const buildExperienceTwin = (experience: Experience, reference?: ExperiencePageReference): Twin => {
+  const projection = experiencePageProjection(experience, SOURCE_LOCALIZER, reference);
   const {
     canonical,
     title,

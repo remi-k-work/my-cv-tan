@@ -72,9 +72,17 @@ it.effect("a disallowed Experience is neither built nor served as a Twin", () =>
   }).pipe(Effect.provide(testLayer(data)));
 });
 
-it.effect("an Experience Twin uses the same deduped source record as the Discovery catalog", () => {
+it.effect("an Experience Twin reuses the Discovery catalog's deduped record and page reference", () => {
+  let acceptedRoleReads = 0;
   let duplicateProjectionReads = 0;
-  const accepted = { ...sampleEmployment, txt: "Accepted source." };
+  const accepted = {
+    ...sampleEmployment,
+    txt: "Accepted source.",
+    get role() {
+      acceptedRoleReads++;
+      return sampleEmployment.role;
+    },
+  };
   const duplicate = {
     ...sampleEmployment,
     get txt() {
@@ -96,6 +104,7 @@ it.effect("an Experience Twin uses the same deduped source record as the Discove
     assert.strictEqual(response.status, 200);
     assert.include(body, "Accepted source.");
     assert.notInclude(body, "Rejected duplicate.");
+    assert.strictEqual(acceptedRoleReads, 2, "the catalog headline and Twin details do not repeat the page-reference title projection");
     assert.strictEqual(duplicateProjectionReads, 0, "the rejected record is never projected into a Twin");
   }).pipe(Effect.provide(testLayer(data)));
 });
