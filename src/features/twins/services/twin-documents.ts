@@ -28,15 +28,14 @@ const notFoundResponse = (request: Request, contentLocation?: string) =>
     contentLocation,
   })(request);
 
-const twinIdentity = ({ canonical, twinUrl }: Pick<PageAddress, "canonical" | "twinUrl">): MachineDocumentIdentity => ({
+const twinResponseIdentity = ({ canonical, twinUrl }: Pick<PageAddress, "canonical" | "twinUrl">): MachineDocumentIdentity => ({
   kind: "twin",
   canonical,
   contentLocation: twinUrl,
 });
 
-// Both Twin families share the 503 fallback; only Experience lookup produces a 404 response
-const serveTwin = (request: Request, address: PageAddress, response: Effect.Effect<Response, RequiredDataError>) =>
-  response.pipe(recoverUnavailableDocument({ kind: "twin", outcome: "unavailable", body: UNAVAILABLE_TWIN_BODY, contentLocation: address.twinUrl }, request));
+const recoverTwinUnavailable = (address: PageAddress) =>
+  recoverUnavailableDocument({ kind: "twin", outcome: "unavailable", body: UNAVAILABLE_TWIN_BODY, contentLocation: address.twinUrl });
 
 export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-tan/features/twins/services/TwinDocuments", {
   make: Effect.gen(function* () {
@@ -44,24 +43,28 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     const catalog = yield* DiscoveryCatalog;
     const cache = yield* MachineDocumentCache;
 
-    const staticTwin = (address: PageAddress, response: Effect.Effect<MachineDocumentResponder, RequiredDataError>) => (request: Request) =>
-      serveTwin(
-        request,
-        address,
-        Effect.map(response, (respond) => respond(request))
-      ).pipe(Effect.withSpan("TwinDocuments.staticPage", { attributes: { path: address.path } }));
+    const staticTwin = (address: PageAddress, response: Effect.Effect<MachineDocumentResponder, RequiredDataError>) => {
+      const recoverUnavailable = recoverTwinUnavailable(address);
+
+      return (request: Request) =>
+        response.pipe(
+          Effect.map((respond) => respond(request)),
+          recoverUnavailable(request),
+          Effect.withSpan("TwinDocuments.staticPage", { attributes: { path: address.path } })
+        );
+    };
 
     const homeAddress = staticPageAddress(HOME_PATH);
-    const homeResponse = yield* cache.cacheResponse(catalog.read, (discovery) => twinDocument(buildHomeTwin(discovery)), twinIdentity(homeAddress));
+    const homeResponse = yield* cache.cacheResponse(catalog.read, (discovery) => twinDocument(buildHomeTwin(discovery)), twinResponseIdentity(homeAddress));
     const educationAddress = staticPageAddress(EDUCATION_PATH);
     const educationResponse = yield* cache.cacheResponse(
       source.educationList,
       (educationList) => twinDocument(buildEducationTwin(educationList)),
-      twinIdentity(educationAddress)
+      twinResponseIdentity(educationAddress)
     );
     // The invariant contact body needs one encoding, hash and response envelope, not a memoized Effect around an already-succeeding value
     const contactAddress = staticPageAddress(CONTACT_PATH);
-    const contactResponse = yield* cache.prepareResponse(twinDocument(buildContactTwin()), twinIdentity(contactAddress));
+    const contactResponse = yield* cache.prepareResponse(twinDocument(buildContactTwin()), twinResponseIdentity(contactAddress));
 
     const home = staticTwin(homeAddress, homeResponse);
     const education = staticTwin(educationAddress, educationResponse);
@@ -75,7 +78,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
           Effect.flatMap(
             Option.match({
               onNone: () => Effect.succeedNone,
-              onSome: (entry) => cache.prepareResponse(twinDocument(buildExperienceTwin(entry.experience)), twinIdentity(entry)).pipe(Effect.asSome),
+              onSome: (entry) => cache.prepareResponse(twinDocument(buildExperienceTwin(entry.experience)), twinResponseIdentity(entry)).pipe(Effect.asSome),
             })
           )
         ),
@@ -101,7 +104,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
               })
             );
 
-            return serveTwin(request, address, response);
+            return response.pipe(recoverTwinUnavailable(address)(request));
           },
         }),
         Effect.withSpan("TwinDocuments.experience")

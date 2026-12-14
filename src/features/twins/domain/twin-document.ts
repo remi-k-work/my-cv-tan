@@ -31,7 +31,7 @@ const frontmatter = (fields: Readonly<Record<string, string>>) =>
 
 export const twinDocument = ({ facts, body }: Twin) => mdDocument([frontmatter(facts), body]);
 
-export const twinIdentity = ({ title, description, canonical }: PageIdentity) => ({
+export const twinFrontmatter = ({ title, description, canonical }: PageIdentity) => ({
   title: BRANDED_TITLE(title),
   description,
   author: SITE_NAME,

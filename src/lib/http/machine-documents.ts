@@ -47,9 +47,10 @@ import { AI_INDEX_LINK_HEADER, BASE_HEADERS, NOINDEX_HEADERS, NO_STORE_HEADERS, 
 
 const CACHEABLE_HEADERS = { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" } as const;
 
+const MARKDOWN_CONTENT_TYPE = `${MARKDOWN_MEDIA_TYPE}; charset=utf-8`;
 const CONTENT_TYPES: Readonly<Record<MachineDocument["kind"], string>> = {
-  twin: `${MARKDOWN_MEDIA_TYPE}; charset=utf-8`,
-  aiIndex: `${MARKDOWN_MEDIA_TYPE}; charset=utf-8`,
+  twin: MARKDOWN_CONTENT_TYPE,
+  aiIndex: MARKDOWN_CONTENT_TYPE,
   robots: "text/plain; charset=utf-8",
   sitemap: "application/xml; charset=utf-8",
 };
@@ -109,12 +110,14 @@ export const machineDocumentResponse = (document: MachineDocument): MachineDocum
   };
 };
 
-// Response construction stays lazy so concurrent requests never share a Response body
-export const recoverUnavailableDocument =
-  (fallback: UnavailableDocument, request: Request) =>
-  <R>(document: Effect.Effect<Response, RequiredDataError, R>): Effect.Effect<Response, never, R> =>
-    document.pipe(
-      Effect.catchTag("RequiredDataError", (error) =>
-        Effect.logError(`[${fallback.contentLocation}]: ${error.message}`).pipe(Effect.as(machineDocumentResponse(fallback)(request)))
-      )
-    );
+// Fixed fallbacks prepare their immutable envelope once; each request still receives a fresh Response
+export const recoverUnavailableDocument = (fallback: UnavailableDocument) => {
+  const { contentLocation } = fallback;
+  const respond = machineDocumentResponse(fallback);
+
+  return (request: Request) =>
+    <R>(document: Effect.Effect<Response, RequiredDataError, R>): Effect.Effect<Response, never, R> =>
+      document.pipe(
+        Effect.catchTag("RequiredDataError", (error) => Effect.logError(`[${contentLocation}]: ${error.message}`).pipe(Effect.as(respond(request))))
+      );
+};

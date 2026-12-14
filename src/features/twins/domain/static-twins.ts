@@ -15,7 +15,7 @@ import {
 } from "@/domain/markdown";
 import { staticPage } from "@/domain/pages";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
-import { canonicalSourceLink, staticTwinNavigation, twinIdentity } from "./twin-document";
+import { canonicalSourceLink, staticTwinNavigation, twinFrontmatter } from "./twin-document";
 
 // types
 import type { StaticPagePath, StaticPageProjection } from "@/domain/pages";
@@ -37,7 +37,7 @@ const staticTwinDocument = (pagePath: StaticPagePath, sections: (copy: StaticPag
   const copy = staticPage(pagePath, SOURCE_LOCALIZER);
 
   return {
-    facts: { ...twinIdentity(copy), type: copy.type },
+    facts: { ...twinFrontmatter(copy), type: copy.type },
     body: mdBody([
       mdHeading(1, copy.title),
       mdQuote(copy.description),

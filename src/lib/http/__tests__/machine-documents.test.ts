@@ -1,10 +1,12 @@
 import { assert, it } from "@effect/vitest";
+import { Effect } from "effect";
 import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { HOME_URL } from "@/domain/site";
-import { machineDocumentResponse } from "../machine-documents";
+import { RequiredDataError } from "@/domain/errors";
+import { machineDocumentResponse, recoverUnavailableDocument } from "../machine-documents";
 
-import type { MachineDocument } from "../machine-documents";
+import type { MachineDocument, UnavailableDocument } from "../machine-documents";
 
 const CACHEABLE = "public, max-age=3600, stale-while-revalidate=86400";
 const ETAG = '"test-etag"';
@@ -160,3 +162,34 @@ it("a prepared responder builds metadata once and keeps HEAD and revalidation bo
   assert.strictEqual(bodyReads, 1);
   assert.strictEqual(contentLengthReads, 1, "response metadata is prepared once, not once per request");
 });
+
+it.effect("a fixed unavailable recovery prepares its envelope once and returns independent responses", () =>
+  Effect.gen(function* () {
+    let contentLocationReads = 0;
+    const fallback: UnavailableDocument = {
+      kind: "sitemap",
+      outcome: "unavailable",
+      body: "unavailable",
+      get contentLocation() {
+        contentLocationReads++;
+        return SITEMAP_URL;
+      },
+    };
+    const recover = recoverUnavailableDocument(fallback);
+    const preparedContentLocationReads = contentLocationReads;
+    const request = new Request(SITEMAP_URL);
+    const read = Effect.fail(new RequiredDataError({ dataset: "test", message: "missing" }));
+
+    const first = yield* read.pipe(recover(request));
+    const second = yield* read.pipe(recover(request));
+
+    assert.isAbove(preparedContentLocationReads, 0);
+    assert.strictEqual(contentLocationReads, preparedContentLocationReads);
+    assert.notStrictEqual(first, second);
+    for (const response of [first, second]) {
+      assert.strictEqual(response.status, 503);
+      assert.strictEqual(response.headers.get("Content-Location"), SITEMAP_URL);
+      assert.strictEqual(yield* Effect.promise(() => response.text()), "unavailable");
+    }
+  })
+);

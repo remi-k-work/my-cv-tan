@@ -25,11 +25,12 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
       const { contentLocation, unavailableBody, build } = DOCUMENTS[kind];
 
       const response = yield* cache.cacheResponse(catalog.read, build, { kind, contentLocation });
+      const recoverUnavailable = recoverUnavailableDocument({ kind, outcome: "unavailable", body: unavailableBody, contentLocation });
 
       return (request: Request) =>
         response.pipe(
           Effect.map((respond) => respond(request)),
-          recoverUnavailableDocument({ kind, outcome: "unavailable", body: unavailableBody, contentLocation }, request),
+          recoverUnavailable(request),
           Effect.withSpan(`DiscoveryDocuments.${kind}`)
         );
     });

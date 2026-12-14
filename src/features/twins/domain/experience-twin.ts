@@ -3,7 +3,7 @@ import { Array, Option, Record, pipe } from "effect";
 import { escapeMd, escapeMdInline, mdBody, mdBulletList, mdFact, mdHeading, mdLink, mdQuote, mdTitledSection } from "@/domain/markdown";
 import { inlineText } from "@/domain/helpers";
 import { experiencePageProjection } from "@/features/experience/domain/page-projection";
-import { canonicalSourceLink, twinIdentity } from "./twin-document";
+import { canonicalSourceLink, twinFrontmatter } from "./twin-document";
 
 // types
 import type { Experience } from "@/features/experience/domain/models";
@@ -38,7 +38,7 @@ export const buildExperienceTwin = (experience: Experience): Twin => {
 
   return {
     facts: {
-      ...twinIdentity(projection),
+      ...twinFrontmatter(projection),
       type: experience.kind === "employment" ? "work-experience" : "project",
       role: inlineText(role),
       company: inlineText(company),
