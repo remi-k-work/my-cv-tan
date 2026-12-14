@@ -2,7 +2,8 @@
 import { Cache, Context, Duration, Effect, Exit, Layer, Option, pipe } from "effect";
 import { SourceData } from "@/features/data/services/source-data";
 import { DiscoveryCatalog } from "@/features/discovery/services/discovery-catalog";
-import { experiencePageAddress, slugFromTwinUrl } from "@/domain/experience-address";
+import { experiencePageAddress } from "@/domain/experience-address";
+import { slugFromTwinUrl } from "@/features/twins/domain/twin-address";
 import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "@/features/twins/domain/static-twins";
 import { buildExperienceTwin } from "@/features/twins/domain/experience-twin";
 import { twinDocument } from "@/features/twins/domain/twin-document";

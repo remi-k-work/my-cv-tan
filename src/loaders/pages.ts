@@ -3,13 +3,12 @@ import { createIsomorphicFn } from "@tanstack/react-start";
 import { notFound } from "@tanstack/react-router";
 
 // services, features, and other libraries
-import { Effect, Option } from "effect";
+import { Array, Effect, Option } from "effect";
 import { RuntimeClient } from "@/lib/runtime-client";
 // TanStack removes the server branch and its import graph from client builds
 import { serverLoader } from "./pages.server";
 import { RpcDataClient } from "@/features/data/rpc/client";
 import { requireData } from "@/features/data/domain/required";
-import { experienceFromList } from "@/features/experience/domain/helpers";
 
 // types
 import type { RpcClientError } from "effect/rpc";
@@ -25,11 +24,14 @@ export const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, sl
   if (Option.isSome(slug)) {
     const experiences = yield* requireData(source.experienceList, "experience list");
 
-    return yield* Option.match(experienceFromList(experiences, slug.value), {
-      // Defect by design so TanStack's notFound() bypasses the loader's typed-error handling
-      onNone: () => Effect.die(notFound()),
-      onSome: (experience) => Effect.succeed({ type: "experience" as const, experience }),
-    });
+    return yield* Option.match(
+      Array.findFirst(experiences, (experience) => experience.slug === slug.value),
+      {
+        // Defect by design so TanStack's notFound() bypasses the loader's typed-error handling
+        onNone: () => Effect.die(notFound()),
+        onSome: (experience) => Effect.succeed({ type: "experience" as const, experience }),
+      }
+    );
   }
 
   const { randomPageHighlights, experienceList } = yield* Effect.all({

@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Option } from "effect";
-import { experienceFromList, experienceKeywords, experienceLinks, excerpt } from "../helpers";
+import { experienceKeywords, experienceLinks, excerpt } from "../helpers";
 
 describe("excerpt", () => {
   it("returns text that already fits untouched", () => {
@@ -42,21 +42,4 @@ it("experience projections deduplicate normalized skills and validate external l
     live: Option.none(),
     video: Option.none(),
   });
-});
-
-it("experienceFromList locates an experience by slug", () => {
-  const sample = {
-    kind: "employment" as const,
-    slug: "sample-role",
-    year: "2026",
-    role: "Dev",
-    company: "Co",
-    txt: "Work.",
-    imageName: "01",
-    skillsUsed: ["TS"] as [string, ...Array<string>],
-  };
-
-  assert.deepStrictEqual(experienceFromList([], "missing"), Option.none());
-  assert.deepStrictEqual(experienceFromList([sample], "missing"), Option.none());
-  assert.deepStrictEqual(experienceFromList([sample], "sample-role"), Option.some(sample));
 });
