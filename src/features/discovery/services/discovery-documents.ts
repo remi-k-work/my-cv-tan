@@ -46,5 +46,5 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
     return { robots, sitemap, aiIndex } as const;
   }),
 }) {
-  static readonly layer = Layer.effect(this, this.make);
+  static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(MachineDocumentCache.layer));
 }

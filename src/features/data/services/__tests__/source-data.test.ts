@@ -4,9 +4,7 @@ import { Data } from "@/features/data/services/data";
 import { DiscoveryDocuments } from "@/features/discovery/services/discovery-documents";
 import { DiscoveryCatalog } from "@/features/discovery/services/discovery-catalog";
 import { TwinDocuments } from "@/features/twins/services/twin-documents";
-import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
 import { sampleEducation, sampleEmployment } from "@/testing/fixtures";
-import { SourceData } from "../source-data";
 
 it.effect("Machine document families share each required English dataset read and the Discovery catalog", () => {
   let experienceReads = 0;
@@ -36,8 +34,7 @@ it.effect("Machine document families share each required English dataset read an
   };
   const documentsLayer = Layer.mergeAll(TwinDocuments.layer, DiscoveryDocuments.layer).pipe(
     Layer.provideMerge(DiscoveryCatalog.layer),
-    Layer.provide(SourceData.layer),
-    Layer.provide(Layer.merge(Layer.succeed(Data, data), MachineDocumentCache.layer))
+    Layer.provide(Layer.succeed(Data, data))
   );
 
   return Effect.gen(function* () {

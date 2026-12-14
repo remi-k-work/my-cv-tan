@@ -7,6 +7,8 @@ import type { DiscoveryCatalog } from "./catalog";
 type SitemapEntry = { readonly canonical: string; readonly images?: ReadonlyArray<string> };
 
 const XML_ENTITIES: Record.ReadonlyRecord<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" };
+const XML_DECLARATION = '<?xml version="1.0" encoding="UTF-8"?>';
+const URLSET_OPEN = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">';
 
 // Canonical paths and image names are URL-encoded by their shared projections before XML escaping
 const escapeXml = (value: string) => value.replace(/[&<>"']/g, (character) => XML_ENTITIES[character] ?? character);
@@ -27,15 +29,8 @@ export const buildSitemapXml = ({ pages, documents, experiences }: DiscoveryCata
     images: Array.map(experienceScreenshots(experience.imageName), ({ src }) => src),
   }));
 
-  return Array.join(
-    [
-      '<?xml version="1.0" encoding="UTF-8"?>',
-      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
-      ...Array.flatMap([...pages, ...documents, ...experienceEntries], urlElement),
-      "</urlset>",
-    ],
-    "\n"
-  );
+  return Array.join([XML_DECLARATION, URLSET_OPEN, ...Array.flatMap([...pages, ...documents, ...experienceEntries], urlElement), "</urlset>"], "\n");
 };
 
-export const SITEMAP_UNAVAILABLE_XML = '<?xml version="1.0" encoding="UTF-8"?><error>Sitemap is temporarily unavailable.</error>';
+// A 503 remains a parseable sitemap without advertising placeholder URLs
+export const SITEMAP_UNAVAILABLE_XML = [XML_DECLARATION, URLSET_OPEN, "</urlset>"].join("\n");

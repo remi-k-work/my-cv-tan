@@ -8,10 +8,11 @@ import { cacheSuccessful } from "@/lib/cache";
 export class DiscoveryCatalog extends Context.Service<DiscoveryCatalog>()("my-cv-v4-tan/features/discovery/services/DiscoveryCatalog", {
   make: Effect.gen(function* () {
     const source = yield* SourceData;
+    // Cache the derived projection separately so every document shares its maps, groups and listings
     const read = yield* cacheSuccessful(Effect.map(source.experienceList, discoveryCatalog));
 
     return { read } as const;
   }),
 }) {
-  static readonly layer = Layer.effect(this, this.make);
+  static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(SourceData.layer));
 }

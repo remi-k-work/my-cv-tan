@@ -1,20 +1,13 @@
 import { assert, it } from "@effect/vitest";
 import { Effect, Layer, Option } from "effect";
 import { Data } from "@/features/data/services/data";
-import { SourceData } from "@/features/data/services/source-data";
-import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { sampleEducation, sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 import { unavailableData } from "@/testing/data";
 import { TwinDocuments } from "../twin-documents";
 import { DiscoveryCatalog } from "@/features/discovery/services/discovery-catalog";
 
-const testLayer = (data: Data["Service"]) =>
-  TwinDocuments.layer.pipe(
-    Layer.provideMerge(DiscoveryCatalog.layer),
-    Layer.provide(SourceData.layer),
-    Layer.provide(Layer.merge(Layer.succeed(Data, data), MachineDocumentCache.layer))
-  );
+const testLayer = (data: Data["Service"]) => TwinDocuments.layer.pipe(Layer.provideMerge(DiscoveryCatalog.layer), Layer.provide(Layer.succeed(Data, data)));
 
 it.effect("static and experience Twins recover required-data failures as 503 responses", () =>
   Effect.gen(function* () {

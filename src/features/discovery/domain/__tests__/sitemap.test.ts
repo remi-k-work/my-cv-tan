@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { buildSitemapXml } from "../sitemap";
+import { buildSitemapXml, SITEMAP_UNAVAILABLE_XML } from "../sitemap";
 import { discoveryCatalog } from "../catalog";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 import { experiencePageAddress } from "@/domain/experience-address";
@@ -36,4 +36,11 @@ it("sitemap shares canonical path encoding and never leaks raw XML syntax", () =
     assert.include(xml, `<loc>${escaped}</loc>`, slug);
     assert.notInclude(xml, raw, slug);
   }
+});
+
+it("the unavailable sitemap is an empty sitemap rather than a different XML document type", () => {
+  assert.match(SITEMAP_UNAVAILABLE_XML, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset /);
+  assert.match(SITEMAP_UNAVAILABLE_XML, /\n<\/urlset>$/);
+  assert.notInclude(SITEMAP_UNAVAILABLE_XML, "<url>");
+  assert.notInclude(SITEMAP_UNAVAILABLE_XML, "<error>");
 });
