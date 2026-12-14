@@ -57,10 +57,10 @@ const PROFILES_SECTION = mdTitledSection(
   mdBulletList(mdProfileLinks(Array.map(SOCIAL_PROFILES, ({ name, href }) => ({ name: translate(name), href }))))
 );
 
-const experienceIndexSection = (title: string, experiences: ReadonlyArray<DiscoveryExperience>) =>
-  Array.match(experiences, {
+const indexSection = (title: string, entries: ReadonlyArray<string>) =>
+  Array.match(entries, {
     onEmpty: () => "",
-    onNonEmpty: (entries) => mdTitledSection(title, mdBulletList(Array.map(entries, aiIndexEntry))),
+    onNonEmpty: (values) => mdTitledSection(title, mdBulletList(values)),
   });
 
 export const buildAiIndex = ({ pages, documents, experiences }: DiscoveryCatalog) => {
@@ -71,11 +71,14 @@ export const buildAiIndex = ({ pages, documents, experiences }: DiscoveryCatalog
     ...SITE_OPENING,
     ABOUT_DETAILS,
     mdBulletList(AI_NOTES),
-    mdTitledSection("Pages", mdBulletList(Array.map(pages, aiIndexEntry))),
-    experienceIndexSection("Work Experience", employment),
-    experienceIndexSection("Portfolio Projects", projects),
+    indexSection("Pages", Array.map(pages, aiIndexEntry)),
+    indexSection("Work Experience", Array.map(employment, aiIndexEntry)),
+    indexSection("Portfolio Projects", Array.map(projects, aiIndexEntry)),
     PROFILES_SECTION,
-    mdTitledSection("Optional", mdBulletList(Array.map(documents, ({ label, canonical }) => mdLink(label, canonical)))),
+    indexSection(
+      "Optional",
+      Array.map(documents, ({ label, canonical }) => mdLink(label, canonical))
+    ),
   ]);
 };
 

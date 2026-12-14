@@ -4,6 +4,24 @@ import { discoveryCatalog } from "../catalog";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
 import { experiencePageAddress } from "@/domain/experience-address";
 
+it("the catalog defers screenshot projection until the sitemap needs it", () => {
+  let imageReads = 0;
+  const experience = {
+    ...sampleExperience,
+    get imageName() {
+      imageReads++;
+      return sampleExperience.imageName;
+    },
+  };
+  const catalog = discoveryCatalog([experience]);
+
+  assert.strictEqual(imageReads, 0);
+  const xml = buildSitemapXml(catalog);
+
+  assert.strictEqual(imageReads, 1);
+  assert.include(xml, `<image:loc>https://www.remiforge.dev/images/${sampleExperience.imageName}-a.webp</image:loc>`);
+});
+
 it("sitemap shares canonical path encoding and never leaks raw XML syntax", () => {
   const cases = [
     { slug: `danger<&>"'`, raw: "<loc>https://www.remiforge.dev/danger<&>" },

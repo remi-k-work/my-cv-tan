@@ -18,9 +18,10 @@ it("llms.txt reserves every H2 section for a non-empty Markdown-link file list",
     for (const item of items) assert.isTrue(item.startsWith("- [") && item.includes("]("), `not a linked file-list item: ${item}`);
   }
 
-  const empty = buildAiIndex(discoveryCatalog([]));
+  const empty = buildAiIndex({ ...discoveryCatalog([]), documents: [] });
   assert.notInclude(empty, "## Work Experience");
   assert.notInclude(empty, "## Portfolio Projects");
+  assert.notInclude(empty, "## Optional");
 });
 
 it("llms.txt partitions a mixed catalog without changing each experience family's publication order", () => {

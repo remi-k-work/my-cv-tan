@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Cache, Context, Duration, Effect, Exit, Layer, Option, pipe } from "effect";
+import { Cache, Context, Duration, Effect, Exit, Layer, Option, pipe } from "effect";
 import { SourceData } from "@/features/data/services/source-data";
 import { DiscoveryCatalog } from "@/features/discovery/services/discovery-catalog";
 import { experiencePageAddress, slugFromTwinUrl } from "@/domain/experience-address";
@@ -68,7 +68,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     const experienceBodies = yield* Cache.makeWith(
       (slug: string) =>
         catalog.read.pipe(
-          Effect.map(({ experiences }) => Array.findFirst(experiences, ({ experience }) => experience.slug === slug)),
+          Effect.map(({ experiencesBySlug }) => Option.fromNullishOr(experiencesBySlug.get(slug))),
           Effect.flatMap(
             Option.match({
               onNone: () => Effect.succeedNone,

@@ -1,5 +1,6 @@
 // services, features, and other libraries
 import { Array, Record } from "effect";
+import { experienceScreenshots } from "@/features/experience/domain/images";
 
 // types
 import type { DiscoveryCatalog } from "./catalog";
@@ -19,15 +20,22 @@ const urlElement = ({ canonical, images = [] }: SitemapEntry) => [
   "</url>",
 ];
 
-export const buildSitemapXml = ({ pages, documents, experiences }: DiscoveryCatalog) =>
-  Array.join(
+export const buildSitemapXml = ({ pages, documents, experiences }: DiscoveryCatalog) => {
+  // Only the sitemap needs every screenshot; Twins and the AI index never pay for this projection
+  const experienceEntries = Array.map(experiences, ({ canonical, experience }) => ({
+    canonical,
+    images: Array.map(experienceScreenshots(experience.imageName), ({ src }) => src),
+  }));
+
+  return Array.join(
     [
       '<?xml version="1.0" encoding="UTF-8"?>',
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
-      ...Array.flatMap([...pages, ...documents, ...experiences], urlElement),
+      ...Array.flatMap([...pages, ...documents, ...experienceEntries], urlElement),
       "</urlset>",
     ],
     "\n"
   );
+};
 
 export const SITEMAP_UNAVAILABLE_XML = '<?xml version="1.0" encoding="UTF-8"?><error>Sitemap is temporarily unavailable.</error>';

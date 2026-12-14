@@ -35,7 +35,8 @@ it("the catalog dedupes Experience addresses before projecting discarded entries
     catalog.experiences.map(({ canonical }) => canonical),
     [experiencePageAddress(samplePortfolio.slug).canonical, experiencePageAddress("translated-only").canonical]
   );
-  assert.strictEqual(discardedProjectionReads, 0, "a canonical collision is rejected before its listing and images are projected");
-  assert.isFalse(catalog.experiences.some(({ images }) => images.some((src) => src.includes("ignored-duplicate"))));
+  assert.strictEqual(discardedProjectionReads, 0, "a canonical collision is rejected before its listing is projected");
+  assert.strictEqual(catalog.experiencesBySlug.get(samplePortfolio.slug)?.experience, samplePortfolio, "the slug index retains the accepted source record");
+  assert.isFalse(catalog.experiencesBySlug.has("education"));
   assert.isTrue(catalog.pages.some(({ canonical }) => canonical === staticPageAddress("/education").canonical));
 });

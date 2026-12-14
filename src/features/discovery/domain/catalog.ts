@@ -2,7 +2,6 @@
 import { Array, Result } from "effect";
 import { absoluteUrl } from "@/domain/urls";
 import { experiencePageAddress } from "@/domain/experience-address";
-import { experienceScreenshots } from "@/features/experience/domain/images";
 import { experienceListing } from "@/features/experience/domain/page-projection";
 import { staticPageAddress } from "@/domain/pages";
 import { isCrawlableAddress, isCrawlablePath } from "@/domain/crawl-policy";
@@ -44,7 +43,6 @@ const discoveryExperience = (experience: Experience, address: PageAddress) => {
     ...listing,
     label,
     kind: experience.kind,
-    images: Array.map(experienceScreenshots(experience.imageName), ({ src }) => src),
   };
 };
 
@@ -53,16 +51,25 @@ export type DiscoveryExperience = ReturnType<typeof discoveryExperience>;
 // One collision-free source projection feeds Discovery formats and detail Twins from the same accepted records
 export const discoveryCatalog = (experienceList: ExperienceList) => {
   const canonicals = new Set(FIXED_CANONICALS);
+  // Preserve publication order for lists while giving detail Twins constant-time lookup
+  const experiencesBySlug = new Map<string, DiscoveryExperience>();
   const experiences = Array.filterMap(experienceList, (experience) => {
-    // Reject noncrawlable addresses and collisions before translating, summarizing or projecting images
+    // Reject noncrawlable addresses and collisions before translating or summarizing
     const address = experiencePageAddress(experience.slug);
     if (!isCrawlableAddress(address) || canonicals.has(address.canonical)) return Result.failVoid;
 
     canonicals.add(address.canonical);
-    return Result.succeed(discoveryExperience(experience, address));
+    const entry = discoveryExperience(experience, address);
+    experiencesBySlug.set(experience.slug, entry);
+    return Result.succeed(entry);
   });
 
-  return { pages: DISCOVERY_PAGES, documents: DISCOVERY_DOCUMENTS, experiences };
+  return {
+    pages: DISCOVERY_PAGES,
+    documents: DISCOVERY_DOCUMENTS,
+    experiences,
+    experiencesBySlug: experiencesBySlug as ReadonlyMap<string, DiscoveryExperience>,
+  };
 };
 
 export type DiscoveryCatalog = ReturnType<typeof discoveryCatalog>;
