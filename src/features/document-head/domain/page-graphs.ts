@@ -65,6 +65,9 @@ import { HOME_PATH, STATIC_PAGES } from "@/domain/pages";
 
 const WEBSITE_ID = `${HOME_URL}#website`;
 const PERSON_ID = `${HOME_URL}#person`;
+// Cached graphs share immutable references instead of allocating the same site relationships for every page
+const WEBSITE_REFERENCE = { "@id": WEBSITE_ID } as const;
+const PERSON_REFERENCE = { "@id": PERSON_ID } as const;
 // The two overview collection fragments, owned beside the collections that name them
 const EXPERIENCE_LIST_ID = `${HOME_URL}#experience-list`;
 const PORTFOLIO_LIST_ID = `${HOME_URL}#portfolio-list`;
@@ -75,6 +78,7 @@ const POSTAL_ADDRESS = { "@type": "PostalAddress", addressLocality: HOME_LOCALIT
 const definedEntity = ({ "@id": id, ...fields }: JsonLdEntity): JsonLdEntity => ({ "@id": id, ...Record.filter(fields, Predicate.isNotUndefined) });
 
 const imageObject = ({ src, width, height }: Pick<ImageFacts, "src" | "width" | "height">) => ({ "@type": "ImageObject", url: src, width, height }) as const;
+const AVATAR_IMAGE = imageObject(AVATAR);
 
 // Page-specific relationships join the site Person directly instead of allocating a duplicate entity and merging the graph
 const siteEntities = (translate: Translate, person?: JsonLdObject): JsonLdEntities => {
@@ -88,9 +92,9 @@ const siteEntities = (translate: Translate, person?: JsonLdObject): JsonLdEntiti
       description: translate(SITE_DESCRIPTION),
       url: HOME_URL,
       inLanguage: SITE_LANGUAGES,
-      mainEntity: { "@id": PERSON_ID },
-      author: { "@id": PERSON_ID },
-      publisher: { "@id": PERSON_ID },
+      mainEntity: PERSON_REFERENCE,
+      author: PERSON_REFERENCE,
+      publisher: PERSON_REFERENCE,
     },
     {
       "@type": "Person",
@@ -98,7 +102,7 @@ const siteEntities = (translate: Translate, person?: JsonLdObject): JsonLdEntiti
       name,
       description: translate(PERSON_DESCRIPTION),
       url: HOME_URL,
-      image: imageObject(AVATAR),
+      image: AVATAR_IMAGE,
       email: CONTACT_EMAIL,
       jobTitle: translate(JOB_TITLE),
       knowsAbout: Array.map(KNOWS_ABOUT, (topic) => translate(topic)),
@@ -143,7 +147,7 @@ const pageEntities = ({
     name: title,
     description,
     inLanguage: language,
-    isPartOf: { "@id": WEBSITE_ID },
+    isPartOf: WEBSITE_REFERENCE,
     breadcrumb: trail ? { "@id": `${canonical}#breadcrumb` } : undefined,
     mainEntity,
     primaryImageOfPage,
@@ -190,7 +194,7 @@ const overviewGraph = (identity: PageGraphIdentity, experienceList: ExperienceLi
         ...identity,
         nodeType: "ProfilePage",
         breadcrumb: false,
-        mainEntity: { "@id": PERSON_ID },
+        mainEntity: PERSON_REFERENCE,
         hasPart: entityReferences(collections),
       }),
       ...collections,
@@ -205,7 +209,7 @@ const educationGraph = (identity: PageGraphIdentity, educationList: EducationLis
     name,
     description: inlineText(info),
     address: location,
-    alumni: { "@id": PERSON_ID },
+    alumni: PERSON_REFERENCE,
   }));
   const schoolReferences = entityReferences(schoolEntities);
   const hasSchools = Array.isReadonlyArrayNonEmpty(schoolReferences);
@@ -231,7 +235,7 @@ const contactGraph = (identity: PageGraphIdentity): PageContentGraph => {
       ...pageEntities({
         ...identity,
         nodeType: "ContactPage",
-        mainEntity: { "@id": PERSON_ID },
+        mainEntity: PERSON_REFERENCE,
       }),
       {
         "@type": "ContactPoint",
@@ -257,6 +261,8 @@ const experienceGraph = (
   const employment = experience.kind === "employment";
   const subjectId = `${canonical}#${employment ? "organization-role" : "project"}`;
   const primaryImageId = `${canonical}#primary-image`;
+  const pageReference = { "@id": canonical } as const;
+  const subjectReference = { "@id": subjectId } as const;
   const primaryImage: JsonLdEntity = {
     ...imageObject(screenshot),
     "@id": primaryImageId,
@@ -274,8 +280,8 @@ const experienceGraph = (
         "@id": subjectId,
         roleName: inlineText(role),
         description,
-        member: { "@id": PERSON_ID },
-        mainEntityOfPage: { "@id": canonical },
+        member: PERSON_REFERENCE,
+        mainEntityOfPage: pageReference,
       }
     : definedEntity({
         "@type": repository === undefined ? "CreativeWork" : "SoftwareSourceCode",
@@ -284,16 +290,16 @@ const experienceGraph = (
         description,
         image: primaryImageReference,
         url: canonical,
-        mainEntityOfPage: { "@id": canonical },
+        mainEntityOfPage: pageReference,
         inLanguage: identity.language,
-        creator: { "@id": PERSON_ID },
-        publisher: { "@id": PERSON_ID },
+        creator: PERSON_REFERENCE,
+        publisher: PERSON_REFERENCE,
         keywords: Array.join(keywords, ", "),
         codeRepository: repository,
       });
 
   const employerEntities: JsonLdEntities = employment
-    ? [{ "@type": "Organization", "@id": `${canonical}#organization`, name: inlineText(company), member: { "@id": subjectId } }]
+    ? [{ "@type": "Organization", "@id": `${canonical}#organization`, name: inlineText(company), member: subjectReference }]
     : [];
 
   return {
@@ -301,7 +307,7 @@ const experienceGraph = (
       ...pageEntities({
         ...identity,
         nodeType: "WebPage",
-        mainEntity: { "@id": subjectId },
+        mainEntity: subjectReference,
         primaryImageOfPage: primaryImageReference,
         relatedLinks,
       }),
