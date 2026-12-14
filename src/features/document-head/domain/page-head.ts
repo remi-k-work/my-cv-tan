@@ -55,26 +55,15 @@ const OPEN_GRAPH_ALTERNATES = {
   pl: [{ property: "og:locale:alternate", content: OPEN_GRAPH_LOCALES.en }],
 } as const satisfies Record<SiteLanguage, ReadonlyArray<MetaTag>>;
 
-const socialImage = (metadata: ExperiencePageMetadata | undefined, { translate }: Localizer) =>
-  metadata === undefined ? { ...GLOBAL_SOCIAL_IMAGE, alt: translate(GLOBAL_SOCIAL_IMAGE_ALT) } : { ...metadata.socialImage, alt: metadata.imageAlt };
-
-// Article details apply only to Experience pages; a Static page remains a website in the social graph
-const articleMeta = (metadata: ExperiencePageMetadata | undefined): ReadonlyArray<MetaTag> =>
-  metadata === undefined
-    ? []
-    : [
-        { property: "article:author", content: HOME_URL },
-        ...Array.map(metadata.keywords, (keyword): MetaTag => ({ property: "article:tag", content: keyword })),
-      ];
-
-const socialCardMeta = (identity: PageIdentity, localizer: Localizer, metadata: ExperiencePageMetadata | undefined): ReadonlyArray<MetaTag> => {
-  const image = socialImage(metadata, localizer);
+const socialCardMeta = (identity: PageIdentity, { translate }: Localizer, metadata: ExperiencePageMetadata | undefined): ReadonlyArray<MetaTag> => {
+  const image = metadata?.socialImage ?? GLOBAL_SOCIAL_IMAGE;
+  const imageAlt = metadata?.imageAlt ?? translate(GLOBAL_SOCIAL_IMAGE_ALT);
 
   return [
     { property: "og:title", content: identity.title },
     { property: "og:description", content: identity.description },
     { property: "og:image", content: image.src },
-    { property: "og:image:alt", content: image.alt },
+    { property: "og:image:alt", content: imageAlt },
     { property: "og:image:type", content: image.mime },
     { property: "og:image:width", content: `${image.width}` },
     { property: "og:image:height", content: `${image.height}` },
@@ -83,7 +72,13 @@ const socialCardMeta = (identity: PageIdentity, localizer: Localizer, metadata: 
     { property: "og:site_name", content: SITE_NAME },
     { property: "og:locale", content: OPEN_GRAPH_LOCALES[identity.language] },
     ...OPEN_GRAPH_ALTERNATES[identity.language],
-    ...articleMeta(metadata),
+    // Article details apply only to Experience pages; a Static page remains a website in the social graph
+    ...(metadata === undefined
+      ? []
+      : [
+          { property: "article:author", content: HOME_URL },
+          ...Array.map(metadata.keywords, (keyword): MetaTag => ({ property: "article:tag", content: keyword })),
+        ]),
     // X inherits the shared identity and image from Open Graph; only its non-inherited fields need explicit tags
     { name: "twitter:card", content: "summary_large_image" },
   ];
