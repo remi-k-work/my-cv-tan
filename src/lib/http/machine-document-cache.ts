@@ -2,6 +2,10 @@
 import { Context, Effect, Layer } from "effect";
 import { Digest } from "effect/crypto";
 import { cacheSuccessful } from "@/lib/cache";
+import { machineDocumentResponse } from "./machine-documents";
+
+// types
+import type { MachineDocumentResponder, ServedMachineDocument } from "./machine-documents";
 
 const TEXT_ENCODER = new TextEncoder();
 
@@ -12,7 +16,7 @@ export interface EncodedMachineDocument {
   readonly etag: string;
 }
 
-// Owns the runtime-long document lifecycle: successful bodies and hashes are reused, failures are retried
+// Owns the runtime-long document lifecycle: successful bodies, hashes and response headers are reused, failures are retried
 export class MachineDocumentCache extends Context.Service<MachineDocumentCache>()("my-cv-v4-tan/lib/http/MachineDocumentCache", {
   make: Effect.gen(function* () {
     const digest = yield* Digest.Digest;
@@ -22,11 +26,21 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
       return Effect.map(digest.digestHex(Digest.sha256, body), (hash) => ({ body, contentLength: body.byteLength, etag: `"${hash}"` }));
     };
 
-    // The service owns the complete read-render-cache lifecycle; callers keep only their response policy
-    const cacheText = <A, E, R>(source: Effect.Effect<A, E, R>, render: (value: A) => string): Effect.Effect<Effect.Effect<EncodedMachineDocument, E, R>> =>
-      cacheSuccessful(source.pipe(Effect.map(render), Effect.flatMap(encodeText)));
+    // Cache the complete read-render-encode-respond lifecycle so request-invariant headers are also built only once
+    const cacheResponse = <A, E, R>(
+      source: Effect.Effect<A, E, R>,
+      render: (value: A) => string,
+      describe: (document: EncodedMachineDocument) => ServedMachineDocument
+    ): Effect.Effect<Effect.Effect<MachineDocumentResponder, E, R>> =>
+      cacheSuccessful(
+        source.pipe(
+          Effect.map(render),
+          Effect.flatMap(encodeText),
+          Effect.map((document) => machineDocumentResponse(describe(document)))
+        )
+      );
 
-    return { cacheText, encodeText } as const;
+    return { cacheResponse, encodeText } as const;
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(Digest.layerWebCrypto));

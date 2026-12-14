@@ -92,7 +92,7 @@ const cases: ReadonlyArray<{
 
 it("machine responses derive their complete HTTP envelope from document kind and outcome", async () => {
   for (const { document, status, type, cache, robots, language, retryAfter } of cases) {
-    const response = machineDocumentResponse(document, new Request(ROBOTS_URL));
+    const response = machineDocumentResponse(document)(new Request(ROBOTS_URL));
     const name = `${document.kind}/${document.outcome}`;
 
     assert.strictEqual(response.status, status, name);
@@ -118,8 +118,9 @@ it("machine responses derive their complete HTTP envelope from document kind and
   }
 });
 
-it("HEAD and matching revalidation preserve response metadata without reading the cached body", async () => {
+it("a prepared responder builds metadata once and keeps HEAD and revalidation body-free", async () => {
   let bodyReads = 0;
+  let contentLengthReads = 0;
   const body = TEXT_ENCODER.encode("Rémi 👋");
   const document: MachineDocument = {
     kind: "robots",
@@ -128,18 +129,22 @@ it("HEAD and matching revalidation preserve response metadata without reading th
       bodyReads++;
       return body;
     },
-    contentLength: body.byteLength,
+    get contentLength() {
+      contentLengthReads++;
+      return body.byteLength;
+    },
     etag: ETAG,
     contentLocation: ROBOTS_URL,
   };
+  const respond = machineDocumentResponse(document);
 
-  const head = machineDocumentResponse(document, new Request(ROBOTS_URL, { method: "HEAD" }));
+  const head = respond(new Request(ROBOTS_URL, { method: "HEAD" }));
   assert.strictEqual(head.status, 200);
   assert.strictEqual(await head.text(), "");
   assert.strictEqual(head.headers.get("ETag"), ETAG);
   assert.strictEqual(head.headers.get("Content-Length"), `${body.byteLength}`);
 
-  const notModified = machineDocumentResponse(document, new Request(ROBOTS_URL, { headers: { "If-None-Match": `"outdated", W/${ETAG}` } }));
+  const notModified = respond(new Request(ROBOTS_URL, { headers: { "If-None-Match": `"outdated", W/${ETAG}` } }));
   assert.strictEqual(notModified.status, 304);
   assert.strictEqual(await notModified.text(), "");
   assert.strictEqual(notModified.headers.get("ETag"), ETAG);
@@ -148,9 +153,10 @@ it("HEAD and matching revalidation preserve response metadata without reading th
   assert.strictEqual(notModified.headers.get("Content-Length"), `${body.byteLength}`);
   assert.strictEqual(bodyReads, 0);
 
-  const changed = machineDocumentResponse(document, new Request(ROBOTS_URL, { headers: { "If-None-Match": '"outdated"' } }));
+  const changed = respond(new Request(ROBOTS_URL, { headers: { "If-None-Match": '"outdated"' } }));
   assert.strictEqual(changed.status, 200);
   assert.strictEqual(changed.headers.get("Content-Length"), `${body.byteLength}`);
   assert.strictEqual(await changed.text(), "Rémi 👋");
   assert.strictEqual(bodyReads, 1);
+  assert.strictEqual(contentLengthReads, 1, "response metadata is prepared once, not once per request");
 });

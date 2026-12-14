@@ -14,7 +14,7 @@ interface ServedDocument extends EncodedMachineDocument {
   readonly contentLocation: string;
 }
 
-interface ServedTwin extends ServedDocument {
+export interface ServedTwin extends ServedDocument {
   readonly kind: "twin";
   readonly canonical: string;
 }
@@ -22,6 +22,9 @@ interface ServedTwin extends ServedDocument {
 interface ServedDiscoveryDocument extends ServedDocument {
   readonly kind: "aiIndex" | "robots" | "sitemap";
 }
+
+export type ServedMachineDocument = ServedTwin | ServedDiscoveryDocument;
+export type MachineDocumentResponder = (request: Request) => Response;
 
 // A Twin can 404 (an unknown slug); Discovery documents and Twins share the 503 Unavailable fallback
 export interface UnavailableDocument {
@@ -67,11 +70,8 @@ const ifNoneMatch = (request: Request, etag: string) =>
     }) === true;
 
 // The one response envelope for Machine documents: the caller names the document, and the envelope follows from its kind and outcome
-// Conditional and HEAD responses are selected before the cached body is read or attached to a Response
-export const machineDocumentResponse = (document: MachineDocument, request: Request) => {
-  const head = request.method === "HEAD";
-  const notModified = (request.method === "GET" || head) && document.outcome === "ok" && ifNoneMatch(request, document.etag);
-
+// Immutable headers are prepared with the cached document; every request still receives a fresh Response
+export const machineDocumentResponse = (document: MachineDocument): MachineDocumentResponder => {
   // Discovery documents advertise the AI index; the index never advertises itself; a served Twin names its canonical page first
   const link =
     document.kind === "aiIndex"
@@ -92,19 +92,26 @@ export const machineDocumentResponse = (document: MachineDocument, request: Requ
             ETag: document.etag,
             ...(document.kind === "twin" ? { "X-Robots-Tag": INDEXABLE_ROBOTS } : NOINDEX_HEADERS),
           };
+  const headers = {
+    ...BASE_HEADERS,
+    "Content-Type": CONTENT_TYPES[document.kind],
+    // Markdown is authored English prose; robots.txt and sitemap.xml contain language-neutral protocol data
+    ...(document.kind === "twin" || document.kind === "aiIndex" ? { "Content-Language": SOURCE_LANGUAGE } : {}),
+    ...outcomeHeaders,
+    ...(link === undefined ? {} : { Link: link }),
+    ...(document.contentLocation ? { "Content-Location": document.contentLocation } : {}),
+  };
 
-  return new Response(head || notModified ? null : document.body, {
-    status: notModified ? 304 : STATUSES[document.outcome],
-    headers: {
-      ...BASE_HEADERS,
-      "Content-Type": CONTENT_TYPES[document.kind],
-      // Markdown is authored English prose; robots.txt and sitemap.xml contain language-neutral protocol data
-      ...(document.kind === "twin" || document.kind === "aiIndex" ? { "Content-Language": SOURCE_LANGUAGE } : {}),
-      ...outcomeHeaders,
-      ...(link === undefined ? {} : { Link: link }),
-      ...(document.contentLocation ? { "Content-Location": document.contentLocation } : {}),
-    },
-  });
+  // Conditional and HEAD responses are selected before the cached body is read or attached to a Response
+  return (request) => {
+    const head = request.method === "HEAD";
+    const notModified = (request.method === "GET" || head) && document.outcome === "ok" && ifNoneMatch(request, document.etag);
+
+    return new Response(head || notModified ? null : document.body, {
+      status: notModified ? 304 : STATUSES[document.outcome],
+      headers,
+    });
+  };
 };
 
 // Response construction stays lazy so concurrent requests never share a Response body
@@ -113,6 +120,6 @@ export const recoverUnavailableDocument =
   <R>(document: Effect.Effect<Response, RequiredDataError, R>): Effect.Effect<Response, never, R> =>
     document.pipe(
       Effect.catchTag("RequiredDataError", (error) =>
-        Effect.logError(`[${fallback.contentLocation}]: ${error.message}`).pipe(Effect.as(machineDocumentResponse(fallback, request)))
+        Effect.logError(`[${fallback.contentLocation}]: ${error.message}`).pipe(Effect.as(machineDocumentResponse(fallback)(request)))
       )
     );

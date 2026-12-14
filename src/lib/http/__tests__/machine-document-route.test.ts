@@ -9,7 +9,7 @@ const ETAG = `"${"a".repeat(64)}"`;
 const BODY = new TextEncoder().encode("document");
 const cacheableDocument = (request: Request) =>
   Effect.sync(() =>
-    machineDocumentResponse({ kind: "robots", outcome: "ok", body: BODY, contentLength: BODY.byteLength, etag: ETAG, contentLocation: ROBOTS_URL }, request)
+    machineDocumentResponse({ kind: "robots", outcome: "ok", body: BODY, contentLength: BODY.byteLength, etag: ETAG, contentLocation: ROBOTS_URL })(request)
   );
 
 const cookieStateAfter = async (

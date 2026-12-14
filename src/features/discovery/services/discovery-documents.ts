@@ -24,11 +24,11 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
     const dataDocument = Effect.fnUntraced(function* (kind: keyof typeof DOCUMENTS) {
       const { contentLocation, unavailableBody, build } = DOCUMENTS[kind];
 
-      const document = yield* cache.cacheText(catalog.read, build);
+      const response = yield* cache.cacheResponse(catalog.read, build, (encoded) => ({ ...encoded, kind, outcome: "ok", contentLocation }));
 
       return (request: Request) =>
-        document.pipe(
-          Effect.map((encoded) => machineDocumentResponse({ ...encoded, kind, outcome: "ok", contentLocation }, request)),
+        response.pipe(
+          Effect.map((respond) => respond(request)),
           recoverUnavailableDocument({ kind, outcome: "unavailable", body: unavailableBody, contentLocation }, request),
           Effect.withSpan(`DiscoveryDocuments.${kind}`)
         );
@@ -38,12 +38,10 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
     const sitemap = yield* dataDocument("sitemap");
     const aiIndex = yield* dataDocument("aiIndex");
 
-    // The invariant robots body needs one encoding and hash, not a memoized Effect around an already-succeeding value
+    // The invariant robots body needs one encoding, hash and response envelope, not a memoized Effect around an already-succeeding value
     const robotsDocument = yield* cache.encodeText(ROBOTS_TXT);
-    const robots = (request: Request) =>
-      Effect.sync(() => machineDocumentResponse({ ...robotsDocument, kind: "robots", outcome: "ok", contentLocation: ROBOTS_URL }, request)).pipe(
-        Effect.withSpan("DiscoveryDocuments.robots")
-      );
+    const robotsResponse = machineDocumentResponse({ ...robotsDocument, kind: "robots", outcome: "ok", contentLocation: ROBOTS_URL });
+    const robots = (request: Request) => Effect.sync(() => robotsResponse(request)).pipe(Effect.withSpan("DiscoveryDocuments.robots"));
 
     return { robots, sitemap, aiIndex } as const;
   }),
