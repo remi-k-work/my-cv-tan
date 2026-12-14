@@ -190,12 +190,10 @@ it("indexable heads reuse stable loaded content without retaining a different pa
   assert.strictEqual(twinHref(alternate), alternateAddress.twinUrl);
 });
 
-it("routeMatchState resolves only the root loader locale and projects each match chain once", () => {
+it("routeMatchState resolves only the root loader locale", () => {
   const matches = [{ loaderData: { language: "pl" } }, { loaderData: { language: "de" } }] as const;
-  const state = routeMatchState(matches);
 
-  assert.strictEqual(state.language, "pl");
-  assert.strictEqual(routeMatchState(matches), state);
+  assert.strictEqual(routeMatchState(matches).language, "pl");
   assert.strictEqual(routeMatchState([{ loaderData: { language: "de" } }]).language, "en");
   assert.strictEqual(routeMatchState([]).language, "en");
 });

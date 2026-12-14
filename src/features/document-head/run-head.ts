@@ -7,31 +7,33 @@ import { RuntimeClient } from "@/lib/runtime-client";
 // TanStack removes the server branch and its import graph from client builds
 import { RuntimeServer } from "@/lib/runtime-server";
 import { DocumentHead } from "./services/document-head";
-import { routeMatchState } from "./domain/route-matches";
 
 // types
 import type { AnyRouteMatch } from "@tanstack/react-router";
 import type { RouteHeadInput } from "./services/localized-heads";
-import type { MatchChain } from "./domain/route-matches";
+import type { MatchChain, RouteMatchState } from "./domain/route-matches";
 import type { PageContent } from "./domain/page-content";
 import type { PageHead } from "./domain/page-head";
 
 type TanStackHead = { readonly meta?: AnyRouteMatch["meta"]; readonly links?: AnyRouteMatch["links"] };
-type HeadEffect = Effect.Effect<PageHead, never, DocumentHead>;
 type MatchedRouteHeadInput<Content extends PageContent> = Omit<RouteHeadInput<Content>, "state"> & { readonly matches: MatchChain };
 
 // TanStack Start's head() type still exposes rendered meta props, although Router renders native script:ld+json entries
 const asTanStackHead = (head: PageHead) => head as unknown as TanStackHead;
 
-const runHead = createIsomorphicFn()
-  .server((effect: HeadEffect): Promise<PageHead> => RuntimeServer.runPromise(effect))
-  .client((effect: HeadEffect): Promise<PageHead> => RuntimeClient.runPromise(effect));
+const runIsomorphic = createIsomorphicFn()
+  .server((effect: Effect.Effect<unknown, never, DocumentHead>): Promise<unknown> => RuntimeServer.runPromise(effect))
+  .client((effect: Effect.Effect<unknown, never, DocumentHead>): Promise<unknown> => RuntimeClient.runPromise(effect));
+
+const runDocumentHead = <A>(effect: Effect.Effect<A, never, DocumentHead>): Promise<A> => runIsomorphic(effect) as Promise<A>;
+
+export const runRouteMatchState = (matches: MatchChain): Promise<RouteMatchState> => runDocumentHead(Effect.map(DocumentHead, (head) => head.state(matches)));
 
 export const runRootHead = (matches: MatchChain): Promise<TanStackHead> =>
-  runHead(Effect.flatMap(DocumentHead, (head) => head.root(routeMatchState(matches)))).then(asTanStackHead);
+  runDocumentHead(Effect.flatMap(DocumentHead, (head) => head.root(head.state(matches)))).then(asTanStackHead);
 
 // Routes supply their loaded content and address separately; this seam preserves their type pairing
 export const runRouteHead = <Content extends PageContent>(input: MatchedRouteHeadInput<Content>): Promise<TanStackHead> =>
-  runHead(Effect.flatMap(DocumentHead, (head) => head.page({ page: input.page, address: input.address, state: routeMatchState(input.matches) }))).then(
+  runDocumentHead(Effect.flatMap(DocumentHead, (head) => head.page({ page: input.page, address: input.address, state: head.state(input.matches) }))).then(
     asTanStackHead
   );

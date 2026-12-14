@@ -6,8 +6,7 @@ import { Outlet, createRootRoute, HeadContent, Scripts } from "@tanstack/react-r
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
 import { getLocale, getTranslationsSnapshot, useGT, GTProvider } from "gt-tanstack-start";
-import { runRootHead } from "@/features/document-head/run-head";
-import { routeMatchState } from "@/features/document-head/domain/route-matches";
+import { runRootHead, runRouteMatchState } from "@/features/document-head/run-head";
 import { negotiatedHtmlHeaders } from "@/lib/http/headers";
 import { preferredLanguageFromLocale } from "@/domain/language";
 
@@ -28,8 +27,8 @@ import type { ReactNode } from "react";
 export const Route = createRootRoute({
   head: ({ matches }) => runRootHead(matches),
   notFoundComponent: NotFoundPage,
-  headers: ({ matches }) => {
-    const { language, robots } = routeMatchState(matches);
+  headers: async ({ matches }) => {
+    const { language, robots } = await runRouteMatchState(matches);
     return negotiatedHtmlHeaders(language, robots);
   },
   loader: async () => {

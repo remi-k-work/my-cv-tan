@@ -1,12 +1,13 @@
 // services, features, and other libraries
 import { Cache, Context, Duration, Effect, Exit, Layer } from "effect";
 import { resolveLocalizer } from "@/lib/gt-translations";
+import { routeMatchState } from "../domain/route-matches";
 import { localizedHeads } from "./localized-heads";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
 import type { RouteHeadInput } from "./localized-heads";
-import type { RouteMatchState } from "@/features/document-head/domain/route-matches";
+import type { MatchChain, RouteMatchState } from "@/features/document-head/domain/route-matches";
 import type { PageContent } from "@/features/document-head/domain/page-content";
 import type { PageHead } from "@/features/document-head/domain/page-head";
 
@@ -17,6 +18,17 @@ import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 // Resolves the negotiated Localizer and composes each Root head or Page head
 export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/features/document-head/services/DocumentHead", {
   make: Effect.gen(function* () {
+    // TanStack reuses one immutable match chain across the headers and heads in a render lane
+    const matchStates = new WeakMap<MatchChain, RouteMatchState>();
+    const state = (matches: MatchChain): RouteMatchState => {
+      const cached = matchStates.get(matches);
+      if (cached !== undefined) return cached;
+
+      const projected = routeMatchState(matches);
+      matchStates.set(matches, projected);
+      return projected;
+    };
+
     // Memoize successful localized projections for the finite language set, but retry failed lookups on the next head
     const projections = yield* Cache.makeWith((language: SiteLanguage) => Effect.map(resolveLocalizer(language), localizedHeads), {
       capacity: SITE_LANGUAGES.length,
@@ -35,7 +47,7 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
     const root = (state: RouteMatchState) => buildLocalized(state, (heads) => heads.root(state));
     const page = <Content extends PageContent>(input: RouteHeadInput<Content>) => buildLocalized(input.state, (heads) => heads.route(input));
 
-    return { root, page } as const;
+    return { state, root, page } as const;
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make);

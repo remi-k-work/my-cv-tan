@@ -5,12 +5,23 @@ import { beforeEach, vi } from "vite-plus/test";
 import { BRANDED_TITLE, HOME_TITLE } from "@/domain/site";
 import { headTitle } from "@/testing/head";
 import { DocumentHead } from "../document-head";
-import { routeMatchState } from "../../domain/route-matches";
 import type { Translate } from "@/domain/models";
 
 vi.mock("gt-i18n/internal", () => ({ getGTInternal: vi.fn<typeof getGTInternal>() }));
 
 beforeEach(() => vi.mocked(getGTInternal).mockReset());
+
+it.effect("one match chain shares its state across root headers and heads", () => {
+  const matches = [{ loaderData: { language: "pl" }, status: "success" }] as const;
+
+  return Effect.gen(function* () {
+    const documentHead = yield* DocumentHead;
+    const state = documentHead.state(matches);
+
+    assert.strictEqual(documentHead.state(matches), state);
+    assert.strictEqual(documentHead.state([{ loaderData: { language: "de" } }]).language, "en");
+  }).pipe(Effect.provide(DocumentHead.layer));
+});
 
 it.effect("translation failures use source copy without caching the failed lookup", () => {
   vi.mocked(getGTInternal).mockRejectedValueOnce(new Error("First dictionary failure")).mockRejectedValueOnce(new Error("Second dictionary failure"));
@@ -18,7 +29,7 @@ it.effect("translation failures use source copy without caching the failed looku
 
   return Effect.gen(function* () {
     const documentHead = yield* DocumentHead;
-    const state = routeMatchState(matches);
+    const state = documentHead.state(matches);
     const first = yield* documentHead.root(state);
     const second = yield* documentHead.root(state);
 
@@ -34,7 +45,7 @@ it.effect("a successfully resolved localizer is reused for subsequent heads", ()
 
   return Effect.gen(function* () {
     const documentHead = yield* DocumentHead;
-    const state = routeMatchState(matches);
+    const state = documentHead.state(matches);
     const first = yield* documentHead.root(state);
     const second = yield* documentHead.root(state);
 
