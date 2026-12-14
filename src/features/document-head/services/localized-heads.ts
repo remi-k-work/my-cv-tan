@@ -53,10 +53,8 @@ export const localizedHeads = (localizer: Localizer) => {
   });
 
   // The root head publishes the conservative directive; a leaf must explicitly replace it before its page can be indexed
-  const root = ({ notFound }: RouteMatchState): PageHead => {
-    if (notFound) return (notFoundRoot ??= buildRoot(NOT_FOUND_COPY));
-    return (defaultRoot ??= buildRoot({ title: HOME_TITLE, description: SITE_DESCRIPTION }));
-  };
+  const root = ({ notFound }: RouteMatchState): PageHead =>
+    notFound ? (notFoundRoot ??= buildRoot(NOT_FOUND_COPY)) : (defaultRoot ??= buildRoot({ title: HOME_TITLE, description: SITE_DESCRIPTION }));
 
   // An unavailable page retains its request-specific canonical while sharing localized fallback metadata
   const unavailable = (canonical: string): PageHead => ({
@@ -84,8 +82,7 @@ export const localizedHeads = (localizer: Localizer) => {
 
   const route = <Content extends PageContent>({ page, address, state }: RouteHeadInput<Content>): PageHead => {
     if (state.notFound) return NOT_FOUND_ROUTE_HEAD;
-    if (page === null || page === undefined) return unavailable(address.canonical);
-    if (state.robots === NOINDEX_FOLLOW) return unavailable(address.canonical);
+    if (page === null || page === undefined || state.robots === NOINDEX_FOLLOW) return unavailable(address.canonical);
 
     // The generic route seam pairs the content and address; its concrete callers preserve that relationship
     return indexable({ ...page, address } as PageHeadInput);

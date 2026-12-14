@@ -77,35 +77,39 @@ const definedEntity = ({ "@id": id, ...fields }: JsonLdEntity): JsonLdEntity => 
 const imageObject = ({ src, width, height }: Pick<ImageFacts, "src" | "width" | "height">) => ({ "@type": "ImageObject", url: src, width, height }) as const;
 
 // Page-specific relationships join the site Person directly instead of allocating a duplicate entity and merging the graph
-const siteEntities = (translate: Translate, person?: JsonLdObject): JsonLdEntities => [
-  {
-    "@type": "WebSite",
-    "@id": WEBSITE_ID,
-    name: translate(SITE_NAME),
-    description: translate(SITE_DESCRIPTION),
-    url: HOME_URL,
-    inLanguage: SITE_LANGUAGES,
-    mainEntity: { "@id": PERSON_ID },
-    author: { "@id": PERSON_ID },
-    publisher: { "@id": PERSON_ID },
-  },
-  {
-    "@type": "Person",
-    "@id": PERSON_ID,
-    name: translate(SITE_NAME),
-    description: translate(PERSON_DESCRIPTION),
-    url: HOME_URL,
-    image: imageObject(AVATAR),
-    email: CONTACT_EMAIL,
-    jobTitle: translate(JOB_TITLE),
-    knowsAbout: Array.map(KNOWS_ABOUT, (topic) => translate(topic)),
-    knowsLanguage: SITE_LANGUAGES,
-    address: POSTAL_ADDRESS,
-    homeLocation: { "@type": "Place", name: translate(HOME_LOCATION), address: POSTAL_ADDRESS },
-    sameAs: SOCIAL_LINKS,
-    ...person,
-  },
-];
+const siteEntities = (translate: Translate, person?: JsonLdObject): JsonLdEntities => {
+  const name = translate(SITE_NAME);
+
+  return [
+    {
+      "@type": "WebSite",
+      "@id": WEBSITE_ID,
+      name,
+      description: translate(SITE_DESCRIPTION),
+      url: HOME_URL,
+      inLanguage: SITE_LANGUAGES,
+      mainEntity: { "@id": PERSON_ID },
+      author: { "@id": PERSON_ID },
+      publisher: { "@id": PERSON_ID },
+    },
+    {
+      "@type": "Person",
+      "@id": PERSON_ID,
+      name,
+      description: translate(PERSON_DESCRIPTION),
+      url: HOME_URL,
+      image: imageObject(AVATAR),
+      email: CONTACT_EMAIL,
+      jobTitle: translate(JOB_TITLE),
+      knowsAbout: Array.map(KNOWS_ABOUT, (topic) => translate(topic)),
+      knowsLanguage: SITE_LANGUAGES,
+      address: POSTAL_ADDRESS,
+      homeLocation: { "@type": "Place", name: translate(HOME_LOCATION), address: POSTAL_ADDRESS },
+      sameAs: SOCIAL_LINKS,
+      ...person,
+    },
+  ];
+};
 
 const breadcrumb = (translate: Translate, url: string, name: string): JsonLdEntity => ({
   "@type": "BreadcrumbList",
@@ -204,17 +208,18 @@ const educationGraph = (identity: PageGraphIdentity, educationList: EducationLis
     alumni: { "@id": PERSON_ID },
   }));
   const schoolReferences = entityReferences(schoolEntities);
+  const hasSchools = Array.isReadonlyArrayNonEmpty(schoolReferences);
 
   return {
     entities: [
       ...pageEntities({
         ...identity,
         nodeType: "CollectionPage",
-        mainEntity: schoolReferences.length === 0 ? undefined : schoolReferences,
+        mainEntity: hasSchools ? schoolReferences : undefined,
       }),
       ...schoolEntities,
     ],
-    person: schoolReferences.length === 0 ? undefined : { alumniOf: schoolReferences },
+    person: hasSchools ? { alumniOf: schoolReferences } : undefined,
   };
 };
 

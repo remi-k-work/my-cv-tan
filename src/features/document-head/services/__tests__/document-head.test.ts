@@ -19,7 +19,9 @@ it.effect("one match chain shares its state across root headers and heads", () =
     const state = documentHead.state(matches);
 
     assert.strictEqual(documentHead.state(matches), state);
+    assert.strictEqual(documentHead.state([{ loaderData: { language: "pl" } }, { loaderData: { language: "de" } }]).language, "pl");
     assert.strictEqual(documentHead.state([{ loaderData: { language: "de" } }]).language, "en");
+    assert.strictEqual(documentHead.state([]).language, "en");
   }).pipe(Effect.provide(DocumentHead.layer));
 });
 
