@@ -1,4 +1,3 @@
-// services, features, and other libraries
 import { assert, it } from "@effect/vitest";
 import { Cause, ConfigProvider, Effect, Exit, Layer, Result } from "effect";
 import { FetchHttpClient } from "effect/http";

@@ -46,8 +46,7 @@ export const SOCIAL_LINKS = Array.map(SOCIAL_PROFILES, ({ href }) => href);
 
 export const HOME_LOCALITY = "Rzeszów";
 export const HOME_COUNTRY = "PL";
-const HOME_COUNTRY_NAME = "Poland";
-export const HOME_LOCATION = msg(`${HOME_LOCALITY}, ${HOME_COUNTRY_NAME}`);
+export const HOME_LOCATION = msg(`${HOME_LOCALITY}, Poland`);
 export const CONTACT_EMAIL = "remi.k.work@proton.me";
 
 export const AVATAR_PATH = "/avatar.jpg";

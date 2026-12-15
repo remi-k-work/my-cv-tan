@@ -1,4 +1,3 @@
-// services, features, and other libraries
 import { assert, describe, it } from "@effect/vitest";
 import { Option } from "effect";
 import { localizedExperienceAsset } from "../assets";

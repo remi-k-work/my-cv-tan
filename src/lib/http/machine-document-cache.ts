@@ -1,14 +1,17 @@
+// services, features, and other libraries
 import { Context, Effect, Layer } from "effect";
 import { Digest } from "effect/crypto";
 import { cacheSuccessful } from "@/lib/cache";
 import { machineDocumentResponse } from "./machine-documents";
 
+// types
 import type { RequiredDataError } from "@/domain/errors";
 import type { MachineDocumentIdentity, MachineDocumentResponder, UnavailableDocument } from "./machine-documents";
 
 export type MachineDocumentHandler<R = never> = (request: Request) => Effect.Effect<Response, never, R>;
 type DataBackedIdentity = MachineDocumentIdentity & { readonly kind: UnavailableDocument["kind"] };
 
+// constants
 const TEXT_ENCODER = new TextEncoder();
 
 // Owns successful body caching, response preparation and required-data recovery for the runtime lifetime

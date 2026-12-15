@@ -1,6 +1,7 @@
 // services, features, and other libraries
 import { Array, Record, pipe } from "effect";
 import { escapeMd, mdBulletList, mdDocument, mdFact, mdHeading, mdLink, mdLinkedEntry, mdProfileLinks, mdQuote, mdTitledSection } from "@/domain/markdown";
+
 // types
 import type { DiscoveryCatalog, DiscoveryExperience } from "./catalog";
 

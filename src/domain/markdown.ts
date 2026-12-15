@@ -2,6 +2,7 @@
 import { Array, Option, Predicate, String, flow, pipe } from "effect";
 import { httpUrlOption } from "./urls";
 
+// constants
 const TEXT_RULES: ReadonlyArray<readonly [RegExp, string]> = [
   [/\\/g, "\\\\"],
   [/!(?=\[)/g, "\\!"],

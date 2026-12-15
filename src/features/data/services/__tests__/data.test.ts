@@ -50,7 +50,6 @@ it.effect("data reads capture the language they are created with", () =>
   Effect.gen(function* () {
     const data = yield* Data;
 
-    // Create the Polish reads first, then create and run English reads; the Polish effects must stay Polish
     const polishHighlights = data.randomPageHighlights("pl");
     const polishExperiences = data.experienceList("pl");
     const polishEducation = data.educationList("pl");

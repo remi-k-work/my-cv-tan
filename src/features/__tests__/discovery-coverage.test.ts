@@ -20,7 +20,6 @@ import { ExperienceList } from "@/features/experience/domain/models";
 import experienceEn from "@/assets/data/en/experience.json";
 import { sampleEmployment } from "@/testing/fixtures";
 
-// A static file a head can point at; routes and machine documents have no asset extension
 const HEAD_ASSET = /\.(?:ico|svg|jpe?g|png|webp|avif)$/i;
 
 const occurrences = (document: string, fragment: string) => document.split(fragment).length - 1;
@@ -95,7 +94,6 @@ it("every static asset the Document head references is published", () => {
     }),
   ];
 
-  // Read the asset URLs from the heads themselves, so a moved or renamed asset cannot drift from this check
   const assetPath = (value: string) => {
     if (!value.startsWith("/") && !value.startsWith("http")) return undefined;
     const { pathname } = new URL(value, SITE_URL);

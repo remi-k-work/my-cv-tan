@@ -102,7 +102,6 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
   const sitemap = buildSitemapXml(catalog);
   const index = buildAiIndex(catalog);
 
-  // The home page is the one Static page whose authored Twin is /index.md, not the page path plus .md
   assert.strictEqual(staticPageAddress("/").twinPath, "/index.md");
 
   for (const { path, nodeType, page, twin: buildTwin } of pages) {
@@ -150,7 +149,6 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     assert.include(indexEntry ?? "", STATIC_PAGES[path].indexSummary, `${path} AI index summary`);
     assert.strictEqual(headTitle(head), BRANDED_TITLE(socialTitle ?? ""));
     assert.include(twin, `title: ${JSON.stringify(BRANDED_TITLE(sourceSocialTitle ?? ""))}`);
-    // Every page advertises the single English Twin, whatever language the head serves.
     assert.strictEqual(twinHref(head), address.twinUrl);
     assert.strictEqual(twinHeading, escapeMdInline(sourceSocialTitle ?? ""), `${path} twin H1`);
   }

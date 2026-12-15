@@ -2,6 +2,7 @@
 import { canonicalLink } from "@/domain/links";
 import { joinLinkHeader } from "./link-header";
 
+// types
 interface EncodedMachineDocument {
   readonly body: Uint8Array<ArrayBuffer>;
   readonly etag: string;
