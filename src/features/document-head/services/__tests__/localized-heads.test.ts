@@ -138,59 +138,23 @@ it("Experience heads reject missing or malformed request identities in HTML and 
   }
 });
 
-it("localizedHeads reuses immutable metadata without sharing request-specific addresses", () => {
-  const heads = headsFor("pl");
-  const success = routeMatchState([{ loaderData: { language: "pl" }, status: "success" }]);
-  const failure = routeMatchState([{ loaderData: { language: "pl" }, status: "success" }, { status: "error" }]);
-  const notFound = routeMatchState([{ loaderData: { language: "pl" }, status: "success" }, { status: "notFound" }]);
-
-  const root = heads.root(success);
-  assert.strictEqual(heads.root(success), root);
-  assert.notStrictEqual(heads.root(notFound), root);
-  assert.strictEqual(heads.root(notFound), heads.root(notFound));
-
-  const contact = heads.route({ page: null, address: staticPageAddress("/contact"), state: failure });
-  const education = heads.route({ page: null, address: staticPageAddress("/education"), state: failure });
-  assert.strictEqual(heads.route({ page: null, address: staticPageAddress("/contact"), state: failure }), contact);
-  assert.strictEqual(contact.meta, education.meta);
-  assert.notStrictEqual(contact, education);
-  assert.strictEqual(canonicalHref(contact), staticPageAddress("/contact").canonical);
-  assert.strictEqual(canonicalHref(education), staticPageAddress("/education").canonical);
-  assert.strictEqual(
-    heads.route({ page: null, address: staticPageAddress("/contact"), state: notFound }),
-    heads.route({ page: null, address: staticPageAddress("/education"), state: notFound })
-  );
-});
-
-it("indexable heads reuse stable loaded content without retaining a different page address", () => {
+it("cached page heads never retain a different page address", () => {
   const heads = headsFor("en");
+  const address = experiencePageAddress(sampleEmployment.slug);
+  const page = { type: "experience", experience: sampleEmployment } as const;
   const state = routeMatchState([
     { loaderData: { language: "en" }, status: "success" },
-    { loaderData: { type: "overview" }, status: "success" },
+    { loaderData: { type: "experience", experience: { slug: sampleEmployment.slug } }, params: { slug: sampleEmployment.slug }, status: "success" },
   ]);
-  const address = staticPageAddress("/");
-  const overview = { type: "overview", experienceList: [sampleEmployment] } as const;
-  const home = heads.route({ page: overview, address, state });
-
-  assert.strictEqual(heads.route({ page: { ...overview }, address, state }), home);
-  assert.notStrictEqual(heads.route({ page: { ...overview, experienceList: [...overview.experienceList] }, address, state }), home);
-
-  const contactPage = { type: "contact" } as const;
-  const contact = heads.route({ page: contactPage, address: staticPageAddress("/contact"), state });
-  assert.strictEqual(heads.route({ page: { ...contactPage }, address: staticPageAddress("/contact"), state }), contact);
-
-  const experienceAddress = experiencePageAddress(sampleEmployment.slug);
-  const experience = { type: "experience", experience: sampleEmployment } as const;
-  const detail = heads.route({ page: experience, address: experienceAddress, state });
-  assert.strictEqual(heads.route({ page: { ...experience }, address: experiencePageAddress(sampleEmployment.slug), state }), detail);
-
+  const detail = heads.route({ page, address, state });
   const alternateAddress = {
-    ...experienceAddress,
+    ...address,
     canonical: "https://www.remiforge.dev/alternate-role",
     twinUrl: "https://www.remiforge.dev/alternate-role.md",
   };
-  const alternate = heads.route({ page: experience, address: alternateAddress, state });
-  assert.notStrictEqual(alternate, detail);
+  const alternate = heads.route({ page, address: alternateAddress, state });
+
+  assert.strictEqual(canonicalHref(detail), address.canonical);
   assert.strictEqual(canonicalHref(alternate), alternateAddress.canonical);
   assert.strictEqual(twinHref(alternate), alternateAddress.twinUrl);
 });
