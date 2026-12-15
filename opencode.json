@@ -79,7 +79,8 @@
           "settings": { "reasoningEffort": "low" }
         },
         "moonshotai/kimi-k3.1-pro": {
-          "name": "moonshotai/kimi-k3.1-pro"
+          "name": "moonshotai/kimi-k3.1-pro",
+          "settings": { "reasoningEffort": "high" }
         },
         "nvidia/nemotron-3-ultra-550b-a55b": {
           "name": "nvidia/nemotron-3-ultra-550b-a55b"
