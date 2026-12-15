@@ -4,7 +4,7 @@ import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { HOME_URL } from "@/domain/site";
 import { RequiredDataError } from "@/domain/errors";
-import { machineDocumentResponse, recoverUnavailableDocument } from "../machine-documents";
+import { machineDocumentResponse, serveMachineDocument } from "../machine-documents";
 
 import type { MachineDocument, UnavailableDocument } from "../machine-documents";
 
@@ -163,7 +163,7 @@ it("a prepared responder builds metadata once and keeps HEAD and revalidation bo
   assert.strictEqual(contentLengthReads, 1, "response metadata is prepared once, not once per request");
 });
 
-it.effect("unavailable recovery prepares its envelope only on failure and returns independent responses", () =>
+it.effect("data-backed handlers prepare unavailable envelopes only on failure and return independent responses", () =>
   Effect.gen(function* () {
     let contentLocationReads = 0;
     const fallback: UnavailableDocument = {
@@ -175,17 +175,20 @@ it.effect("unavailable recovery prepares its envelope only on failure and return
         return SITEMAP_URL;
       },
     };
-    const recover = recoverUnavailableDocument(fallback);
     const request = new Request(SITEMAP_URL);
     const read = Effect.fail(new RequiredDataError({ dataset: "test", message: "missing" }));
+    const serve = serveMachineDocument(read, fallback);
 
-    const succeeded = yield* Effect.succeed(new Response("available")).pipe(recover(request));
-    assert.strictEqual(yield* Effect.promise(() => succeeded.text()), "available");
+    const succeeded = yield* serveMachineDocument(
+      Effect.succeed((request) => new Response(new URL(request.url).pathname)),
+      fallback
+    )(request);
+    assert.strictEqual(yield* Effect.promise(() => succeeded.text()), new URL(SITEMAP_URL).pathname);
     assert.strictEqual(contentLocationReads, 0, "a successful read performs no fallback work");
 
-    const first = yield* read.pipe(recover(new Request(SITEMAP_URL, { headers: { "If-None-Match": "*" } })));
+    const first = yield* serve(new Request(SITEMAP_URL, { headers: { "If-None-Match": "*" } }));
     const preparedContentLocationReads = contentLocationReads;
-    const second = yield* read.pipe(recover(request));
+    const second = yield* serve(request);
 
     assert.isAbove(preparedContentLocationReads, 0);
     assert.strictEqual(contentLocationReads, preparedContentLocationReads, "later failures reuse the prepared envelope");

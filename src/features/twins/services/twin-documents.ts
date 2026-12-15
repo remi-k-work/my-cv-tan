@@ -8,7 +8,7 @@ import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "@/features/
 import { buildExperienceTwin } from "@/features/twins/domain/experience-twin";
 import { twinDocument } from "@/features/twins/domain/twin-document";
 import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
-import { machineDocumentResponse, recoverUnavailableDocument } from "@/lib/http/machine-documents";
+import { machineDocumentResponse, serveMachineDocument } from "@/lib/http/machine-documents";
 import { staticPageAddress } from "@/domain/pages";
 
 // types
@@ -23,17 +23,14 @@ import { NOT_FOUND_TWIN_BODY, UNAVAILABLE_TWIN_BODY } from "@/features/twins/dom
 const NOT_FOUND_DOCUMENT = { kind: "twin", outcome: "notFound", body: NOT_FOUND_TWIN_BODY } as const;
 const NOT_FOUND_RESPONSE = machineDocumentResponse(NOT_FOUND_DOCUMENT);
 
-const notFoundResponse = (request: Request, contentLocation?: string) =>
-  contentLocation === undefined ? NOT_FOUND_RESPONSE(request) : machineDocumentResponse({ ...NOT_FOUND_DOCUMENT, contentLocation })(request);
-
 const twinResponseIdentity = ({ canonical, twinUrl }: Pick<PageAddress, "canonical" | "twinUrl">): MachineDocumentIdentity => ({
   kind: "twin",
   canonical,
   contentLocation: twinUrl,
 });
 
-const recoverTwinUnavailable = (address: PageAddress) =>
-  recoverUnavailableDocument({ kind: "twin", outcome: "unavailable", body: UNAVAILABLE_TWIN_BODY, contentLocation: address.twinUrl });
+const unavailableTwin = (address: PageAddress) =>
+  ({ kind: "twin", outcome: "unavailable", body: UNAVAILABLE_TWIN_BODY, contentLocation: address.twinUrl }) as const;
 
 export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-tan/features/twins/services/TwinDocuments", {
   make: Effect.gen(function* () {
@@ -42,14 +39,8 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     const cache = yield* MachineDocumentCache;
 
     const recoverableTwin = (address: PageAddress, response: Effect.Effect<MachineDocumentResponder, RequiredDataError>) => {
-      const recoverUnavailable = recoverTwinUnavailable(address);
-
-      return (request: Request) =>
-        response.pipe(
-          Effect.map((respond) => respond(request)),
-          recoverUnavailable(request),
-          Effect.withSpan("TwinDocuments.staticPage", { attributes: { path: address.path } })
-        );
+      const serve = serveMachineDocument(response, unavailableTwin(address));
+      return (request: Request) => serve(request).pipe(Effect.withSpan("TwinDocuments.staticPage", { attributes: { path: address.path } }));
     };
 
     const homeAddress = staticPageAddress(HOME_PATH);
@@ -93,19 +84,19 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
       pipe(
         slugFromTwinUrl(request.url),
         Option.match({
-          onNone: () => Effect.succeed(notFoundResponse(request)),
+          onNone: () => Effect.succeed(NOT_FOUND_RESPONSE(request)),
           // The accepted catalog record and request share the same authored slug and identity address
           onSome: (slug) => {
             const address = experiencePageAddress(slug);
             const response = Effect.map(
               Cache.get(experienceResponses, slug),
               Option.match({
-                onNone: () => notFoundResponse(request, address.twinUrl),
-                onSome: (respond) => respond(request),
+                onNone: () => machineDocumentResponse({ ...NOT_FOUND_DOCUMENT, contentLocation: address.twinUrl }),
+                onSome: (respond) => respond,
               })
             );
 
-            return response.pipe(recoverTwinUnavailable(address)(request));
+            return serveMachineDocument(response, unavailableTwin(address))(request);
           },
         }),
         Effect.withSpan("TwinDocuments.experience")

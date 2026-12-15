@@ -110,20 +110,24 @@ export const machineDocumentResponse = (document: MachineDocument): MachineDocum
   };
 };
 
-// Build each fallback on its first failure, never speculatively for successful requests; every request still receives a fresh Response
-export const recoverUnavailableDocument = (fallback: UnavailableDocument) => {
+// Data-backed documents share request adaptation and 503 recovery; callers only supply their cached responder and fallback
+export const serveMachineDocument = <R>(
+  response: Effect.Effect<MachineDocumentResponder, RequiredDataError, R>,
+  fallback: UnavailableDocument
+): ((request: Request) => Effect.Effect<Response, never, R>) => {
   const prepare = () => {
     const contentLocation = fallback.contentLocation;
     return { contentLocation, respond: machineDocumentResponse({ ...fallback, contentLocation }) };
   };
+  // Build the fallback on its first failure, never speculatively for successful requests
   let unavailable: ReturnType<typeof prepare> | undefined;
 
-  return (request: Request) =>
-    <R>(document: Effect.Effect<Response, RequiredDataError, R>): Effect.Effect<Response, never, R> =>
-      document.pipe(
-        Effect.catchTag("RequiredDataError", (error) => {
-          const { contentLocation, respond } = (unavailable ??= prepare());
-          return Effect.logError(`[${contentLocation}]: ${error.message}`).pipe(Effect.as(respond(request)));
-        })
-      );
+  return (request) =>
+    response.pipe(
+      Effect.map((respond) => respond(request)),
+      Effect.catchTag("RequiredDataError", (error) => {
+        const { contentLocation, respond } = (unavailable ??= prepare());
+        return Effect.logError(`[${contentLocation}]: ${error.message}`).pipe(Effect.as(respond(request)));
+      })
+    );
 };
