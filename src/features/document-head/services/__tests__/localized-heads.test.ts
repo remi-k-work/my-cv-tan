@@ -7,15 +7,14 @@ import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/
 import { canonicalHref, headTitle, metaContent, twinHref } from "@/testing/head";
 import { localizedHeads } from "../localized-heads";
 import { routeMatchState } from "../../domain/route-matches";
-import type { RouteHeadInput } from "../localized-heads";
-import type { PageContent } from "../../domain/page-content";
+import type { PageContent, RouteHeadInput } from "../../domain/page-content";
 import type { MatchChain } from "../../domain/route-matches";
 import { BRANDED_TITLE, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, UNAVAILABLE_COPY } from "@/domain/site";
 
 await initializeTranslations();
 
 const headsFor = (language: "en" | "pl") => localizedHeads(testLocalizer(language));
-const headFor = <Content extends PageContent>(input: Omit<RouteHeadInput<Content>, "state">, matches: MatchChain, language: "en" | "pl") =>
+const headFor = <Content extends PageContent>(input: RouteHeadInput<Content>, matches: MatchChain, language: "en" | "pl") =>
   headsFor(language).route({ ...input, state: routeMatchState(matches) });
 
 it("the root head publishes localized conservative metadata and replaces its identity for not-found matches", () => {
@@ -43,7 +42,7 @@ it("the route head fails closed on unresolved/error chains and delegates 404s to
   // A distinct canonical proves the known-page fallback reads the pair, not the route or match chain
   const pairedAddress = { ...contactAddress, canonical: "https://www.remiforge.dev/paired-contact" };
   const failingChains: ReadonlyArray<{
-    readonly spec: Omit<RouteHeadInput<{ readonly type: "contact" }>, "state">;
+    readonly spec: RouteHeadInput<{ readonly type: "contact" }>;
     readonly matches: MatchChain;
     readonly language: "en" | "pl";
     readonly canonical: string;

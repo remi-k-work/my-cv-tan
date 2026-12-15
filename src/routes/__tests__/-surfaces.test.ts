@@ -252,6 +252,31 @@ it("successful Experience matches fail closed unless loaded and requested identi
   }
 });
 
+it("successful routes fail closed when loader data cannot produce their Page head", async () => {
+  const cases = [
+    { name: "malformed optional-slug page", route: IndexRoute, loaderData: { type: "experience" }, canonical: HOME_URL },
+    { name: "unrecognized Static page", route: ContactRoute, loaderData: { type: "unknown" }, canonical: absoluteUrl("/contact") },
+  ] as const;
+
+  for (const { name, route, loaderData, canonical } of cases) {
+    const params = {};
+    const head = await headOf(route, { loaderData, params });
+    const matches: MatchChain = [
+      { loaderData: { language: "pl" }, status: "success" },
+      { loaderData, params, status: "success" },
+    ];
+    const headers = await RootRoute.options.headers!({ matches } as never);
+
+    assert.strictEqual(canonicalHref(head), canonical, name);
+    assert.strictEqual(metaContent(head, "robots"), NOINDEX_FOLLOW, name);
+    assert.strictEqual(headers?.["X-Robots-Tag"], NOINDEX_FOLLOW, name);
+    assert.isFalse(
+      head.meta.some((tag) => "script:ld+json" in tag),
+      name
+    );
+  }
+});
+
 it("legacy experience routes permanently redirect to the canonical home URL", () => {
   for (const route of [LegacyExperienceRoute, LegacyExperienceIndexRoute]) {
     // The two route generics have different loader unions; both legacy loaders are synchronous and argument-free here.
@@ -281,7 +306,7 @@ it("the root route publishes response headers for the language negotiated by its
   const result = await headers({
     matches: [
       { loaderData: { language: "pl" }, status: "success" },
-      { loaderData: {}, status: "success" },
+      { loaderData: { type: "contact" }, status: "success" },
     ],
   } as never);
 

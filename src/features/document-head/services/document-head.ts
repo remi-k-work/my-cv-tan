@@ -6,11 +6,8 @@ import { routeMatchState } from "../domain/route-matches";
 import { localizedHeads } from "./localized-heads";
 
 // types
-import type { RouteHeadInput } from "./localized-heads";
 import type { MatchChain, RouteMatchState } from "@/features/document-head/domain/route-matches";
-import type { PageContent } from "@/features/document-head/domain/page-content";
-
-export type DocumentHeadInput<Content extends PageContent> = Omit<RouteHeadInput<Content>, "state"> & { readonly matches: MatchChain };
+import type { DocumentHeadInput, PageContent } from "@/features/document-head/domain/page-content";
 
 // constants
 import { SITE_LANGUAGE_NAMES, SOURCE_LANGUAGE } from "@/domain/language";
@@ -31,12 +28,12 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
     };
 
     const source = localizedHeads(SOURCE_LOCALIZER);
-    const sourceProjection = Effect.succeed(source);
+    const sourceReader = Effect.succeed(source);
     // Source copy needs no dictionary lookup; other languages share a lazy success-only cache and retry failed lookups
     const localized = yield* Effect.all(
       Record.map(SITE_LANGUAGE_NAMES, (_, language) =>
         language === SOURCE_LANGUAGE
-          ? Effect.succeed(sourceProjection)
+          ? Effect.succeed(sourceReader)
           : Effect.map(cacheSuccessful(Effect.map(resolveLocalizer(language), localizedHeads)), (projection) =>
               projection.pipe(
                 Effect.catchTag("LocalizerResolutionError", (error) =>

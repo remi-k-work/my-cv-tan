@@ -26,18 +26,23 @@ export interface RouteMatchState {
 }
 
 const decodeRootLoaderData = Schema.decodeUnknownOption(Schema.Struct({ language: SiteLanguage }));
-const decodeExperienceLoaderData = Schema.decodeUnknownOption(
-  Schema.Struct({ type: Schema.Literal("experience"), experience: Schema.Struct({ slug: Schema.String }) })
+const decodePageLoaderData = Schema.decodeUnknownOption(
+  Schema.Union([
+    Schema.Struct({ type: Schema.Literal("overview"), experienceList: Schema.Array(Schema.Unknown) }),
+    Schema.Struct({ type: Schema.Literal("education"), educationList: Schema.Array(Schema.Unknown) }),
+    Schema.Struct({ type: Schema.Literal("contact") }),
+    Schema.Struct({ type: Schema.Literal("experience"), experience: Schema.Struct({ slug: Schema.String }) }),
+  ])
 );
-const decodeExperienceParams = Schema.decodeUnknownOption(Schema.Struct({ slug: Schema.String }));
+const decodePageParams = Schema.decodeUnknownOption(Schema.UndefinedOr(Schema.Struct({ slug: Schema.optionalKey(Schema.String) })));
 
-// Static routes have neither identity; an Experience route must decode both sides and agree
-const hasMatchingExperienceIdentity = (leaf: MatchChain[number] | undefined): boolean => {
-  const params = Option.getOrUndefined(decodeExperienceParams(leaf?.params));
-  const loaderData = Option.getOrUndefined(decodeExperienceLoaderData(leaf?.loaderData));
+// Only recognizable Page content authorizes indexing; Experience requests must also agree with the loaded identity
+const hasIndexablePageIdentity = (leaf: MatchChain[number] | undefined): boolean => {
+  const page = decodePageLoaderData(leaf?.loaderData);
+  const params = decodePageParams(leaf?.params);
+  if (Option.isNone(page) || Option.isNone(params)) return false;
 
-  if (params === undefined || loaderData === undefined) return params === undefined && loaderData === undefined;
-  return loaderData.experience.slug === params.slug;
+  return page.value.type === "experience" ? page.value.experience.slug === params.value?.slug : params.value?.slug === undefined;
 };
 
 // Project one chain's language, 404 state, and fail-closed indexing directive
@@ -53,6 +58,6 @@ export const routeMatchState = (matches: MatchChain): RouteMatchState => {
     succeeded &&= match.status === "success";
   }
 
-  const indexable = succeeded && !notFound && leaf?.loaderData !== null && leaf?.loaderData !== undefined && hasMatchingExperienceIdentity(leaf);
+  const indexable = succeeded && !notFound && hasIndexablePageIdentity(leaf);
   return { language, notFound, robots: indexable ? INDEXABLE_ROBOTS : NOINDEX_FOLLOW };
 };

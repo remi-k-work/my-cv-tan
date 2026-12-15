@@ -8,13 +8,7 @@ import type { Localizer } from "@/domain/models";
 import type { PageAddress } from "@/domain/page-addresses";
 import type { RouteMatchState } from "../domain/route-matches";
 import type { MetaTag, PageHead } from "../domain/page-head";
-import type { PageAddressFor, PageContent, PageHeadInput } from "../domain/page-content";
-
-export interface RouteHeadInput<Content extends PageContent> {
-  readonly page: Content | null | undefined;
-  readonly address: PageAddressFor<Content>;
-  readonly state: RouteMatchState;
-}
+import type { PageContent, PageHeadInput, RouteHeadInput } from "../domain/page-content";
 
 // constants
 import { AI_INDEX_LINK, SITEMAP_URL } from "@/domain/links";
@@ -89,7 +83,7 @@ export const localizedHeads = (localizer: Localizer) => {
     return head;
   };
 
-  const route = <Content extends PageContent>({ page, address, state }: RouteHeadInput<Content>): PageHead => {
+  const route = <Content extends PageContent>({ page, address, state }: RouteHeadInput<Content> & { readonly state: RouteMatchState }): PageHead => {
     if (state.notFound) return NOT_FOUND_ROUTE_HEAD;
     if (page === null || page === undefined || state.robots === NOINDEX_FOLLOW) return unavailable(address);
 

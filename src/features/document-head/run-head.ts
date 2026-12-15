@@ -10,9 +10,8 @@ import { DocumentHead } from "./services/document-head";
 
 // types
 import type { AnyRouteMatch } from "@tanstack/react-router";
-import type { DocumentHeadInput } from "./services/document-head";
 import type { MatchChain, RouteMatchState } from "./domain/route-matches";
-import type { PageContent } from "./domain/page-content";
+import type { DocumentHeadInput, PageContent } from "./domain/page-content";
 
 type TanStackHead = { readonly meta?: AnyRouteMatch["meta"]; readonly links?: AnyRouteMatch["links"] };
 

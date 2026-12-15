@@ -3,6 +3,7 @@ import type { PageAddress } from "@/domain/page-addresses";
 import type { StaticPagePath, StaticPageTypeOfPath } from "@/domain/pages";
 import type { EducationList } from "@/features/education/domain/models";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
+import type { MatchChain } from "./route-matches";
 
 // Content loaded for each Page type; heads and graphs select the facts they publish
 export type PageContent =
@@ -22,3 +23,11 @@ export type PageAddressFor<Content extends PageContent> = Content extends { read
 export type PageHeadInput<Content extends PageContent = PageContent> = Content extends unknown
   ? Content & { readonly address: PageAddressFor<Content> }
   : never;
+
+// Routes supply possibly unavailable content and its owned address; each runtime adds either match state or the match chain
+export interface RouteHeadInput<Content extends PageContent> {
+  readonly page: Content | null | undefined;
+  readonly address: PageAddressFor<Content>;
+}
+
+export type DocumentHeadInput<Content extends PageContent> = RouteHeadInput<Content> & { readonly matches: MatchChain };
