@@ -19,15 +19,18 @@ const imagePath = (imageName: string, suffix: string) => `/images/${encodeURICom
 
 export const experienceImagePath = (imageName: string, suffix: ExperienceScreenshotVariant) => imagePath(imageName, `${suffix}.webp`);
 
+const experienceScreenshotUrl = (imageName: string, suffix: ExperienceScreenshotVariant) => absoluteUrl(experienceImagePath(imageName, suffix));
+
 export const experienceScreenshot = (imageName: string, suffix: ExperienceScreenshotVariant): ImageFacts => ({
-  src: absoluteUrl(experienceImagePath(imageName, suffix)),
+  src: experienceScreenshotUrl(imageName, suffix),
   mime: "image/webp",
   width: SCREENSHOT_WIDTH,
   height: SCREENSHOT_HEIGHT,
 });
 
-export const experienceScreenshots = (imageName: string): ReadonlyArray<ImageFacts> =>
-  Array.map(EXPERIENCE_SCREENSHOT_VARIANTS, (suffix) => experienceScreenshot(imageName, suffix));
+// Discovery needs only URLs; full ImageFacts remain exclusive to rich page and Twin projections
+export const experienceScreenshotUrls = (imageName: string): ReadonlyArray<string> =>
+  Array.map(EXPERIENCE_SCREENSHOT_VARIANTS, (suffix) => experienceScreenshotUrl(imageName, suffix));
 
 // Social crawlers receive a dedicated JPEG card; in-page images and JSON-LD retain the full WebP frame
 export const experienceSocialImage = (imageName: string): ImageFacts => ({

@@ -9,7 +9,7 @@ import { buildAiIndex } from "@/features/discovery/domain/ai-index";
 import { discoveryCatalog } from "@/features/discovery/domain/catalog";
 import { buildEducationTwin, buildHomeTwin } from "@/features/twins/domain/static-twins";
 import { twinDocument } from "@/features/twins/domain/twin-document";
-import { experienceScreenshots, experienceSocialImage } from "@/features/experience/domain/images";
+import { experienceScreenshotUrls, experienceSocialImage } from "@/features/experience/domain/images";
 import { ExperienceList } from "@/features/experience/domain/models";
 import experienceEn from "@/assets/data/en/experience.json";
 
@@ -53,12 +53,12 @@ it("every authored experience reaches the sitemap, the AI index and the home twi
   for (const canonical of expectedCanonicals) assert.strictEqual(occurrences(sitemap, `<loc>${canonical}</loc>`), 1, canonical);
 
   for (const { imageName } of experiences) {
-    for (const { src } of [...experienceScreenshots(imageName), experienceSocialImage(imageName)]) {
+    for (const src of [...experienceScreenshotUrls(imageName), experienceSocialImage(imageName).src]) {
       const path = new URL(src).pathname;
       assert.isTrue(existsSync(new URL(`../../../public${path}`, import.meta.url)), `${path} must be published`);
     }
   }
-  const expectedImages = new Set(experiences.flatMap(({ imageName }) => experienceScreenshots(imageName).map(({ src }) => src)));
+  const expectedImages = new Set(experiences.flatMap(({ imageName }) => experienceScreenshotUrls(imageName)));
   const sitemapImages = new Set(Array.from(sitemap.matchAll(/<image:loc>([^<]+)<\/image:loc>/g), (match) => match[1]!));
   assert.deepStrictEqual(sitemapImages, expectedImages);
 
