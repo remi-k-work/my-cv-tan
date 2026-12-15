@@ -45,7 +45,6 @@ export const localizedHeads = (localizer: Localizer) => {
   let defaultRoot: PageHead | undefined;
   let notFoundRoot: PageHead | undefined;
   let unavailableMeta: ReadonlyArray<MetaTag> | undefined;
-  const contactKey = {};
   const pageHeads = new WeakMap<object, { readonly canonical: string; readonly twinUrl: string; readonly head: PageHead }>();
 
   const buildRoot = (copy: { readonly title: string; readonly description: string }): PageHead => ({
@@ -63,16 +62,16 @@ export const localizedHeads = (localizer: Localizer) => {
     links: [canonicalLink(canonical)],
   });
 
-  // Loaded collections and Experience records are stable runtime data; weak keys retain each graph only while its content is live
+  // Weak keys retain each graph only while its loaded content or fixed route address is live
   const indexable = (input: PageHeadInput): PageHead => {
     const key =
-      input.type === "overview"
-        ? input.experienceList
-        : input.type === "education"
-          ? input.educationList
-          : input.type === "experience"
-            ? input.experience
-            : contactKey;
+      input.type === "contact"
+        ? input.address
+        : input.type === "overview"
+          ? input.experienceList
+          : input.type === "education"
+            ? input.educationList
+            : input.experience;
     const cached = pageHeads.get(key);
     if (cached?.canonical === input.address.canonical && cached.twinUrl === input.address.twinUrl) return cached.head;
 

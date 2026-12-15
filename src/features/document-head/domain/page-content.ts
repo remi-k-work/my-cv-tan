@@ -19,6 +19,6 @@ export type PageAddressFor<Content extends PageContent> = Content extends { read
     }[StaticPagePath];
 
 // The Page content arm carries the Page address its Page type owns, so the head seam narrows both from one discriminant
-type PlacedPageContent<Content extends PageContent> = Content extends unknown ? Content & { readonly address: PageAddressFor<Content> } : never;
-
-export type PageHeadInput = PlacedPageContent<PageContent>;
+export type PageHeadInput<Content extends PageContent = PageContent> = Content extends unknown
+  ? Content & { readonly address: PageAddressFor<Content> }
+  : never;

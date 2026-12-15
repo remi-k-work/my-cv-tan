@@ -66,7 +66,14 @@ export const STATIC_PAGES = {
 } as const satisfies Record<StaticPagePath, StaticPageSettings>;
 
 export const STATIC_PAGE_PATHS: ReadonlyArray<StaticPagePath> = Record.keys(STATIC_PAGES);
-export const staticPageAddress = <Path extends StaticPagePath>(pagePath: Path): PageAddress<Path> => pageAddress(pagePath, STATIC_PAGES[pagePath].twinPath);
+const STATIC_PAGE_ADDRESSES: { readonly [Path in StaticPagePath]: PageAddress<Path> } = {
+  [HOME_PATH]: pageAddress(HOME_PATH, STATIC_PAGES[HOME_PATH].twinPath),
+  [EDUCATION_PATH]: pageAddress(EDUCATION_PATH, STATIC_PAGES[EDUCATION_PATH].twinPath),
+  [CONTACT_PATH]: pageAddress(CONTACT_PATH, STATIC_PAGES[CONTACT_PATH].twinPath),
+};
+
+// Fixed canonical and Twin addresses are immutable shared facts, not per-render projections
+export const staticPageAddress = <Path extends StaticPagePath>(pagePath: Path): PageAddress<Path> => STATIC_PAGE_ADDRESSES[pagePath];
 
 // The four identity facts a Page head publishes, without the Twin-only copy it never renders
 export const staticPageIdentity = (address: PageAddress<StaticPagePath>, localizer: Localizer): PageIdentity => {

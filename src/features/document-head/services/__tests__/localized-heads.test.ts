@@ -174,6 +174,10 @@ it("indexable heads reuse stable loaded content without retaining a different pa
   assert.strictEqual(heads.route({ page: { ...overview }, address, state }), home);
   assert.notStrictEqual(heads.route({ page: { ...overview, experienceList: [...overview.experienceList] }, address, state }), home);
 
+  const contactPage = { type: "contact" } as const;
+  const contact = heads.route({ page: contactPage, address: staticPageAddress("/contact"), state });
+  assert.strictEqual(heads.route({ page: { ...contactPage }, address: staticPageAddress("/contact"), state }), contact);
+
   const experienceAddress = experiencePageAddress(sampleEmployment.slug);
   const experience = { type: "experience", experience: sampleEmployment } as const;
   const detail = heads.route({ page: experience, address: experienceAddress, state });
