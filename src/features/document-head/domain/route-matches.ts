@@ -39,8 +39,10 @@ const decodePageParams = Schema.decodeUnknownOption(Schema.UndefinedOr(Schema.St
 // Only recognizable Page content authorizes indexing; Experience requests must also agree with the loaded identity
 const hasIndexablePageIdentity = (leaf: MatchChain[number] | undefined): boolean => {
   const page = decodePageLoaderData(leaf?.loaderData);
+  if (Option.isNone(page)) return false;
+
   const params = decodePageParams(leaf?.params);
-  if (Option.isNone(page) || Option.isNone(params)) return false;
+  if (Option.isNone(params)) return false;
 
   return page.value.type === "experience" ? page.value.experience.slug === params.value?.slug : params.value?.slug === undefined;
 };
