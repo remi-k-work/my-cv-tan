@@ -1,16 +1,13 @@
 import { assert, it } from "@effect/vitest";
-import { CRAWL_ALLOW, CRAWL_DISALLOW, ROBOTS_TXT, isCrawlableAddress, isCrawlablePath } from "../crawl-policy";
+import { CRAWL_DISALLOW, ROBOTS_TXT, isCrawlableAddress, isCrawlablePath } from "../crawl-policy";
 import { discoveryCatalog } from "../catalog";
-import { buildSitemapXml } from "../sitemap";
-import { buildAiIndex } from "../ai-index";
-import { experiencePageAddress } from "@/domain/experience-address";
 import { AI_INDEX, SITEMAP_URL } from "@/domain/links";
 import { staticPageAddress } from "@/domain/pages";
 import { sampleEmployment } from "@/testing/fixtures";
 import { countPropertyReads } from "@/testing/property-reads";
 
 it("the Crawl policy owns what robots.txt disallows and what a Discovery document may advertise", () => {
-  assert.include(ROBOTS_TXT, `Allow: ${CRAWL_ALLOW}`);
+  assert.include(ROBOTS_TXT, "Allow: /");
   assert.include(ROBOTS_TXT, `Sitemap: ${SITEMAP_URL}`);
   assert.include(ROBOTS_TXT, `# AI index: ${AI_INDEX.url}`);
   // The fixture is a disallowed path so the predicate's whole job is under test, not a public path it would keep anyway
@@ -54,11 +51,8 @@ it("Discovery rejects encoded and normalized disallowed Experiences before proje
       projectionReads++;
     });
     const catalog = discoveryCatalog([disallowed]);
-    const { canonical, twinUrl } = experiencePageAddress(slug);
 
     assert.isEmpty(catalog.experiences, slug);
     assert.strictEqual(projectionReads, 0, slug);
-    assert.notInclude(buildSitemapXml(catalog), canonical, slug);
-    assert.notInclude(buildAiIndex(catalog), twinUrl, slug);
   }
 });

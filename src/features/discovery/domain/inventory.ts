@@ -5,7 +5,7 @@ import { staticPageAddress } from "@/domain/pages";
 import { isCrawlableAddress, isCrawlablePath } from "./crawl-policy";
 
 // types
-export interface DiscoveryEntry {
+export interface DiscoveryPage {
   readonly canonical: string;
   readonly twinUrl: string;
   readonly title: string;
@@ -18,7 +18,7 @@ import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 
 // Fixed public entries are projected once; every advertised address passes the policy rendered by robots.txt
-const pages: ReadonlyArray<DiscoveryEntry> = Array.filterMap(STATIC_PAGE_PATHS, (path) => {
+const pages: ReadonlyArray<DiscoveryPage> = Array.filterMap(STATIC_PAGE_PATHS, (path) => {
   const address = staticPageAddress(path);
   if (!isCrawlableAddress(address)) return Result.failVoid;
 

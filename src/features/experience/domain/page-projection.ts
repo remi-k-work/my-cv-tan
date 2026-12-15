@@ -28,10 +28,6 @@ export const experiencePageReference = (
   title: experiencePageTitle(experience, localizer),
 });
 
-// Machine surfaces can pass the catalog's resolved reference instead of projecting its title and address again
-const resolveExperiencePageReference = (experience: Experience, localizer: Localizer, reference: PageAddress | ExperiencePageReference) =>
-  "title" in reference ? reference : experiencePageReference(experience, localizer, reference);
-
 // The SERP-sized policy shared by the Page head description and the JSON-LD node
 const experienceDescription = (experience: Pick<Experience, "txt">) => excerpt(inlineText(experience.txt), META_DESCRIPTION_LENGTH);
 
@@ -60,7 +56,8 @@ export const experiencePageProjection = (
   localizer: Localizer,
   reference: PageAddress | ExperiencePageReference = experiencePageAddress(experience.slug)
 ): ExperiencePageProjection => {
-  const pageReference = resolveExperiencePageReference(experience, localizer, reference);
+  // Machine surfaces can pass the catalog's resolved reference instead of projecting its title and address again
+  const pageReference = "title" in reference ? reference : experiencePageReference(experience, localizer, reference);
 
   return {
     ...pageReference,
@@ -70,11 +67,9 @@ export const experiencePageProjection = (
 };
 
 // Shared projection for list surfaces; retaining the reference lets a detail Twin reuse the catalog's accepted identity
-export const experienceListing = (
-  experience: Experience,
-  localizer: Localizer,
-  reference: PageAddress | ExperiencePageReference = experiencePageAddress(experience.slug)
-) => ({
-  ...resolveExperiencePageReference(experience, localizer, reference),
+export const experienceListing = (experience: Experience, localizer: Localizer, address: PageAddress = experiencePageAddress(experience.slug)) => ({
+  ...experiencePageReference(experience, localizer, address),
   summary: `${experienceSummary(experience)} (${inlineText(experience.year)})`,
 });
+
+export type ExperienceListing = ReturnType<typeof experienceListing>;

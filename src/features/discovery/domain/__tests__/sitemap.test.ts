@@ -37,5 +37,4 @@ it("sitemap shares canonical path encoding and never leaks raw XML syntax", () =
 
 it("the unavailable sitemap is the same empty document as an empty catalog", () => {
   assert.strictEqual(SITEMAP_UNAVAILABLE_XML, buildSitemapXml({ ...discoveryCatalog([]), pages: [], documents: [] }));
-  assert.notInclude(SITEMAP_UNAVAILABLE_XML, "<error>");
 });

@@ -16,7 +16,7 @@ const discoveryExperience = (experience: Experience, address: PageAddress) => ({
   ...experienceListing(experience, SOURCE_LOCALIZER, address),
 });
 
-export type DiscoveryExperience = ReturnType<typeof discoveryExperience>;
+type DiscoveryExperience = ReturnType<typeof discoveryExperience>;
 
 // One crawl-policy-checked Source projection feeds Discovery formats and detail Twins
 export const discoveryCatalog = (experienceList: ExperienceList) => {

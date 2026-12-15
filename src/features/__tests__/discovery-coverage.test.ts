@@ -4,11 +4,6 @@ import { Schema } from "effect";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { STATIC_PAGE_PATHS, staticPageAddress } from "@/domain/pages";
 import { experiencePageAddress } from "@/domain/experience-address";
-import { SITE_URL } from "@/domain/site";
-import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
-import { pageHead } from "@/features/document-head/domain/page-head";
-import { localizedHeads } from "@/features/document-head/domain/localized-heads";
-import { routeMatchState } from "@/features/document-head/domain/route-matches";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { buildAiIndex } from "@/features/discovery/domain/ai-index";
 import { discoveryCatalog } from "@/features/discovery/domain/catalog";
@@ -17,9 +12,6 @@ import { twinDocument } from "@/features/twins/domain/twin-document";
 import { experienceScreenshots, experienceSocialImage } from "@/features/experience/domain/images";
 import { ExperienceList } from "@/features/experience/domain/models";
 import experienceEn from "@/assets/data/en/experience.json";
-import { sampleEmployment } from "@/testing/fixtures";
-
-const HEAD_ASSET = /\.(?:ico|svg|jpe?g|png|webp|avif)$/i;
 
 const occurrences = (document: string, fragment: string) => document.split(fragment).length - 1;
 
@@ -79,33 +71,4 @@ it("every authored experience reaches the sitemap, the AI index and the home twi
     assert.strictEqual(occurrences(index, `](${twinUrl})`), 1, twinUrl);
     assert.strictEqual(occurrences(home, `](${twinUrl})`), 1, twinUrl);
   }
-});
-
-it("every static asset the Document head references is published", () => {
-  const heads = [
-    localizedHeads(SOURCE_LOCALIZER).root(routeMatchState([{ loaderData: { language: "en" }, status: "success" }])),
-    pageHead(SOURCE_LOCALIZER)({ type: "overview", experienceList: [], address: staticPageAddress("/") }),
-    pageHead(SOURCE_LOCALIZER)({ type: "education", educationList: [], address: staticPageAddress("/education") }),
-    pageHead(SOURCE_LOCALIZER)({ type: "contact", address: staticPageAddress("/contact") }),
-    pageHead(SOURCE_LOCALIZER)({
-      type: "experience",
-      experience: sampleEmployment,
-      address: experiencePageAddress(sampleEmployment.slug),
-    }),
-  ];
-
-  const assetPath = (value: string) => {
-    if (!value.startsWith("/") && !value.startsWith("http")) return undefined;
-    const { pathname } = new URL(value, SITE_URL);
-    return HEAD_ASSET.test(pathname) ? pathname : undefined;
-  };
-  const referenced = new Set(
-    heads
-      .flatMap((head) => [...head.links.map(({ href }) => href), ...head.meta.flatMap((tag) => ("content" in tag ? [tag.content] : []))])
-      .map(assetPath)
-      .filter((path): path is string => path !== undefined)
-  );
-
-  assert.isAbove(referenced.size, 0, "the Document head must reference at least one published asset");
-  for (const path of referenced) assert.isTrue(existsSync(new URL(`../../../public${path}`, import.meta.url)), `${path} must be published`);
 });

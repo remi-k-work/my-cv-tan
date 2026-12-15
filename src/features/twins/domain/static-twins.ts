@@ -19,8 +19,8 @@ import { canonicalSourceLink, staticTwinNavigation, twinFrontmatter } from "./tw
 // types
 import type { StaticPagePath, StaticPageProjection } from "@/domain/pages";
 import type { EducationList } from "@/features/education/domain/models";
+import type { ExperienceListing } from "@/features/experience/domain/page-projection";
 import type { DiscoveryCatalog } from "@/features/discovery/domain/catalog";
-import type { DiscoveryEntry } from "@/features/discovery/domain/inventory";
 import type { Twin } from "./twin-document";
 
 // constants
@@ -52,9 +52,9 @@ const staticTwinDocument = (pagePath: StaticPagePath, sections: (copy: StaticPag
   };
 };
 
-const twinListing = ({ title, twinUrl, summary }: DiscoveryEntry): string => mdLinkedEntry(title, twinUrl, summary);
+const twinListing = ({ title, twinUrl, summary }: ExperienceListing): string => mdLinkedEntry(title, twinUrl, summary);
 
-const experienceListMarkdown = (experiences: ReadonlyArray<DiscoveryEntry>) =>
+const experienceListMarkdown = (experiences: ReadonlyArray<ExperienceListing>) =>
   Array.match(experiences, {
     onEmpty: () => MD_EMPTY_MARKER,
     onNonEmpty: (entries) => mdBulletList(Array.map(entries, twinListing)),

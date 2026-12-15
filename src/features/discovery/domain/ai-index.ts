@@ -3,8 +3,9 @@ import { Array, Record, pipe } from "effect";
 import { escapeMd, mdBulletList, mdDocument, mdFact, mdHeading, mdLink, mdLinkedEntry, mdProfileLinks, mdQuote, mdTitledSection } from "@/domain/markdown";
 
 // types
+import type { ExperienceListing } from "@/features/experience/domain/page-projection";
 import type { DiscoveryCatalog } from "./catalog";
-import type { DiscoveryEntry } from "./inventory";
+import type { DiscoveryPage } from "./inventory";
 
 // constants
 import { SITE_LANGUAGE_NAMES } from "@/domain/language";
@@ -27,7 +28,8 @@ import { CONTENT_SIGNAL } from "./crawl-policy";
 const { translate } = SOURCE_LOCALIZER;
 
 // Retrieval links lead to Markdown; the canonical HTML URL remains the citation source
-const aiIndexEntry = ({ title, canonical, twinUrl, summary }: DiscoveryEntry) => `${mdLinkedEntry(title, twinUrl, summary)} ${mdLink("HTML", canonical)}`;
+const aiIndexEntry = ({ title, canonical, twinUrl, summary }: DiscoveryPage | ExperienceListing) =>
+  `${mdLinkedEntry(title, twinUrl, summary)} ${mdLink("HTML", canonical)}`;
 
 const AI_REUSE_NOTE = `Reuse is permitted for search, AI input and AI training (\`Content-Signal: ${CONTENT_SIGNAL}\`).`;
 const AI_NOTES = [
