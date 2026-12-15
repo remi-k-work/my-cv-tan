@@ -46,7 +46,9 @@ import { HOME_PATH, STATIC_PAGES } from "@/domain/pages";
 
 // The two overview collection fragments, owned beside the collections that name them
 const EXPERIENCE_LIST_ID = `${HOME_URL}#experience-list`;
+const EXPERIENCE_LIST_NAME = msg("Experience");
 const PORTFOLIO_LIST_ID = `${HOME_URL}#portfolio-list`;
+const PORTFOLIO_LIST_NAME = msg("Portfolio Projects");
 
 // Builds page nodes without retaining undefined optional fields; the localized home crumb is shared by every trail
 const pageEntityBuilder = (translate: Translate): PageEntities => {
@@ -91,8 +93,8 @@ const experienceCollections = (localizer: Localizer, experienceList: ExperienceL
 
   return Array.flatMap(
     [
-      [EXPERIENCE_LIST_ID, msg("Experience"), employment],
-      [PORTFOLIO_LIST_ID, msg("Portfolio Projects"), projects],
+      [EXPERIENCE_LIST_ID, EXPERIENCE_LIST_NAME, employment],
+      [PORTFOLIO_LIST_ID, PORTFOLIO_LIST_NAME, projects],
     ] as const,
     ([id, name, experiences]) =>
       Array.match(experiences, {

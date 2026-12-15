@@ -5,7 +5,7 @@ import { HOME_URL, SITE_NAME } from "@/domain/site";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 import { samplePortfolio } from "@/testing/fixtures";
 import { graphOf, metaContent } from "@/testing/head";
-import { pageHead } from "../page-head";
+import { GLOBAL_SOCIAL_IMAGE_ALT, pageHead } from "../page-head";
 import type { PageHead } from "../page-head";
 import type { Translate } from "@/domain/models";
 
@@ -22,6 +22,24 @@ it("a Static page keeps its accessible Open Graph image description without arti
   assert.strictEqual(metaContent(head, "og:locale:alternate"), "pl_PL");
   assert.isUndefined(metaContent(head, "article:author"));
   assert.deepStrictEqual(metaContents(head, "article:tag"), []);
+});
+
+it("one localized builder reuses default social-image metadata across Static pages", () => {
+  let imageAltReads = 0;
+  const translate: Translate = (source, variables) => {
+    if (source === GLOBAL_SOCIAL_IMAGE_ALT) imageAltReads++;
+    return SOURCE_LOCALIZER.translate(source, variables);
+  };
+  const buildHead = pageHead({ ...SOURCE_LOCALIZER, translate });
+  const contact = buildHead({ type: "contact", address: staticPageAddress("/contact") });
+  const education = buildHead({ type: "education", educationList: [], address: staticPageAddress("/education") });
+  const imageTags = (head: PageHead) => head.meta.filter((tag) => "property" in tag && tag.property.startsWith("og:image"));
+  const contactImages = imageTags(contact);
+  const educationImages = imageTags(education);
+
+  assert.strictEqual(imageAltReads, 1);
+  assert.deepStrictEqual(educationImages, contactImages);
+  for (const [index, tag] of contactImages.entries()) assert.strictEqual(educationImages[index], tag);
 });
 
 it("an Experience article derives shared social and JSON-LD metadata once", () => {
