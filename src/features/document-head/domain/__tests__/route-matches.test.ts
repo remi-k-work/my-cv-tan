@@ -1,0 +1,65 @@
+import { assert, it } from "@effect/vitest";
+import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
+import { routeMatchState } from "../route-matches";
+import type { MatchChain } from "../route-matches";
+
+const root = { loaderData: { language: "en" }, status: "success" } as const;
+const contact = { loaderData: { type: "contact" }, params: {}, status: "success" } as const;
+
+const unavailable = {
+  language: "en",
+  notFound: false,
+  indexable: false,
+  robots: NOINDEX_FOLLOW,
+} as const;
+
+it("only a successful chain with a recognizable Page leaf authorizes indexing", () => {
+  const cases: ReadonlyArray<{ readonly matches: MatchChain; readonly expected: ReturnType<typeof routeMatchState> }> = [
+    { matches: [], expected: unavailable },
+    { matches: [root], expected: unavailable },
+    {
+      matches: [{ loaderData: { language: "en", type: "contact" }, params: {}, status: "success" }],
+      expected: unavailable,
+    },
+    { matches: [root, { status: "success" }, contact], expected: { ...unavailable, indexable: true, robots: INDEXABLE_ROBOTS } },
+    { matches: [root, { ...contact, status: "pending" }], expected: unavailable },
+    { matches: [root, { ...contact, status: "error" }], expected: unavailable },
+    {
+      matches: [root, { ...contact, status: "notFound" }],
+      expected: { ...unavailable, notFound: true },
+    },
+    {
+      matches: [root, { ...contact, _notFound: true }],
+      expected: { ...unavailable, notFound: true },
+    },
+  ];
+
+  for (const { matches, expected } of cases) assert.deepStrictEqual(routeMatchState(matches), expected);
+});
+
+it("Experience indexing requires exact loaded and requested slug identities", () => {
+  const experience = (slug: unknown) => ({ type: "experience", experience: { slug } });
+  const match = (loadedSlug: unknown, requestedSlug: unknown) =>
+    [
+      root,
+      {
+        loaderData: experience(loadedSlug),
+        params: requestedSlug === undefined ? undefined : { slug: requestedSlug },
+        status: "success",
+      },
+    ] as const;
+
+  assert.deepStrictEqual(routeMatchState(match("sample-role", "sample-role")), {
+    ...unavailable,
+    indexable: true,
+    robots: INDEXABLE_ROBOTS,
+  });
+  for (const matches of [match("sample-role", "other-role"), match("sample-role", undefined), match("sample-role", 42), match("\uD800", "\uD800")]) {
+    assert.deepStrictEqual(routeMatchState(matches), unavailable);
+  }
+});
+
+it("route state uses only a supported root language and otherwise falls back to English", () => {
+  assert.strictEqual(routeMatchState([{ ...root, loaderData: { language: "pl" } }, contact]).language, "pl");
+  assert.strictEqual(routeMatchState([{ ...root, loaderData: { language: "de" } }, contact]).language, "en");
+});

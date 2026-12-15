@@ -2,9 +2,6 @@
 import { Option, Schema } from "effect";
 import { SiteLanguage } from "@/domain/language";
 
-// types
-import type { RobotsDirective } from "@/domain/indexing";
-
 // constants
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { FALLBACK_LANGUAGE } from "@/domain/language";
@@ -19,11 +16,10 @@ export type MatchChain = ReadonlyArray<{
   readonly _notFound?: boolean;
 }>;
 
-export interface RouteMatchState {
+export type RouteMatchState = {
   readonly language: SiteLanguage;
   readonly notFound: boolean;
-  readonly robots: RobotsDirective;
-}
+} & ({ readonly indexable: true; readonly robots: typeof INDEXABLE_ROBOTS } | { readonly indexable: false; readonly robots: typeof NOINDEX_FOLLOW });
 
 const decodeRootLoaderData = Schema.decodeUnknownOption(Schema.Struct({ language: SiteLanguage }));
 const decodePageLoaderData = Schema.decodeUnknownOption(
@@ -44,22 +40,29 @@ const hasIndexablePageIdentity = (leaf: MatchChain[number] | undefined): boolean
   const params = decodePageParams(leaf?.params);
   if (Option.isNone(params)) return false;
 
-  return page.value.type === "experience" ? page.value.experience.slug === params.value?.slug : params.value?.slug === undefined;
+  if (page.value.type !== "experience") return params.value?.slug === undefined;
+
+  const loadedSlug = page.value.experience.slug;
+  const requestedSlug = params.value?.slug;
+  return loadedSlug.isWellFormed() && requestedSlug !== undefined && requestedSlug.isWellFormed() && loadedSlug === requestedSlug;
 };
 
 // Project one chain's language, 404 state, and fail-closed indexing directive
 export const routeMatchState = (matches: MatchChain): RouteMatchState => {
   const language = Option.getOrUndefined(decodeRootLoaderData(matches[0]?.loaderData))?.language ?? FALLBACK_LANGUAGE;
-  const leaf = matches[matches.length - 1];
+  // A root-only chain has no Page leaf, even if malformed root data resembles Page content
+  const leaf = matches.length > 1 ? matches[matches.length - 1] : undefined;
   let notFound = false;
-  // A root-only chain has no leaf whose loaded data can authorize indexing
-  let succeeded = matches.length > 1;
+  let succeeded = true;
 
   for (const match of matches) {
     notFound ||= match.status === "notFound" || match._notFound === true;
     succeeded &&= match.status === "success";
   }
 
-  const indexable = succeeded && !notFound && hasIndexablePageIdentity(leaf);
-  return { language, notFound, robots: indexable ? INDEXABLE_ROBOTS : NOINDEX_FOLLOW };
+  const indexing =
+    succeeded && !notFound && hasIndexablePageIdentity(leaf)
+      ? ({ indexable: true, robots: INDEXABLE_ROBOTS } as const)
+      : ({ indexable: false, robots: NOINDEX_FOLLOW } as const);
+  return { language, notFound, ...indexing };
 };
