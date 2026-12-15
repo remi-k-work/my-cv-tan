@@ -31,11 +31,8 @@ const decodeExperienceLoaderData = Schema.decodeUnknownOption(
 );
 const decodeExperienceParams = Schema.decodeUnknownOption(Schema.Struct({ slug: Schema.String }));
 
-const isNotFoundMatch = (match: MatchChain[number]): boolean => match.status === "notFound" || match._notFound === true;
-
 // Static routes have neither identity; an Experience route must decode both sides and agree
-const hasMatchingExperienceIdentity = (matches: MatchChain): boolean => {
-  const leaf = matches[matches.length - 1];
+const hasMatchingExperienceIdentity = (leaf: MatchChain[number] | undefined): boolean => {
   const params = Option.getOrUndefined(decodeExperienceParams(leaf?.params));
   const loaderData = Option.getOrUndefined(decodeExperienceLoaderData(leaf?.loaderData));
 
@@ -52,10 +49,10 @@ export const routeMatchState = (matches: MatchChain): RouteMatchState => {
   let succeeded = matches.length > 1;
 
   for (const match of matches) {
-    notFound ||= isNotFoundMatch(match);
+    notFound ||= match.status === "notFound" || match._notFound === true;
     succeeded &&= match.status === "success";
   }
 
-  const indexable = succeeded && !notFound && leaf?.loaderData !== null && leaf?.loaderData !== undefined && hasMatchingExperienceIdentity(matches);
+  const indexable = succeeded && !notFound && leaf?.loaderData !== null && leaf?.loaderData !== undefined && hasMatchingExperienceIdentity(leaf);
   return { language, notFound, robots: indexable ? INDEXABLE_ROBOTS : NOINDEX_FOLLOW };
 };

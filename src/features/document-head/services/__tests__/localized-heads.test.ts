@@ -151,6 +151,7 @@ it("localizedHeads reuses immutable metadata without sharing request-specific ad
 
   const contact = heads.route({ page: null, address: staticPageAddress("/contact"), state: failure });
   const education = heads.route({ page: null, address: staticPageAddress("/education"), state: failure });
+  assert.strictEqual(heads.route({ page: null, address: staticPageAddress("/contact"), state: failure }), contact);
   assert.strictEqual(contact.meta, education.meta);
   assert.notStrictEqual(contact, education);
   assert.strictEqual(canonicalHref(contact), staticPageAddress("/contact").canonical);

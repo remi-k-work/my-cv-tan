@@ -5,6 +5,7 @@ import { identityMeta, pageHead } from "../domain/page-head";
 // types
 import type { LinkTag } from "@/domain/links";
 import type { Localizer } from "@/domain/models";
+import type { PageAddress } from "@/domain/page-addresses";
 import type { RouteMatchState } from "../domain/route-matches";
 import type { MetaTag, PageHead } from "../domain/page-head";
 import type { PageAddressFor, PageContent, PageHeadInput } from "../domain/page-content";
@@ -45,6 +46,7 @@ export const localizedHeads = (localizer: Localizer) => {
   let defaultRoot: PageHead | undefined;
   let notFoundRoot: PageHead | undefined;
   let unavailableMeta: ReadonlyArray<MetaTag> | undefined;
+  const unavailableHeads = new WeakMap<object, PageHead>();
   const pageHeads = new WeakMap<object, { readonly canonical: string; readonly twinUrl: string; readonly head: PageHead }>();
 
   const buildRoot = (copy: { readonly title: string; readonly description: string }): PageHead => ({
@@ -56,11 +58,18 @@ export const localizedHeads = (localizer: Localizer) => {
   const root = ({ notFound }: RouteMatchState): PageHead =>
     notFound ? (notFoundRoot ??= buildRoot(NOT_FOUND_COPY)) : (defaultRoot ??= buildRoot({ title: HOME_TITLE, description: SITE_DESCRIPTION }));
 
-  // An unavailable page retains its request-specific canonical while sharing localized fallback metadata
-  const unavailable = (canonical: string): PageHead => ({
-    meta: (unavailableMeta ??= identityMeta(translate(UNAVAILABLE_COPY.title), translate(UNAVAILABLE_COPY.description), NOINDEX_FOLLOW)),
-    links: [canonicalLink(canonical)],
-  });
+  // Fixed route addresses share their fallback; dynamic addresses stay weakly held with their request
+  const unavailable = (address: PageAddress): PageHead => {
+    const cached = unavailableHeads.get(address);
+    if (cached !== undefined) return cached;
+
+    const head = {
+      meta: (unavailableMeta ??= identityMeta(translate(UNAVAILABLE_COPY.title), translate(UNAVAILABLE_COPY.description), NOINDEX_FOLLOW)),
+      links: [canonicalLink(address.canonical)],
+    };
+    unavailableHeads.set(address, head);
+    return head;
+  };
 
   // Weak keys retain each graph only while its loaded content or fixed route address is live
   const indexable = (input: PageHeadInput): PageHead => {
@@ -82,7 +91,7 @@ export const localizedHeads = (localizer: Localizer) => {
 
   const route = <Content extends PageContent>({ page, address, state }: RouteHeadInput<Content>): PageHead => {
     if (state.notFound) return NOT_FOUND_ROUTE_HEAD;
-    if (page === null || page === undefined || state.robots === NOINDEX_FOLLOW) return unavailable(address.canonical);
+    if (page === null || page === undefined || state.robots === NOINDEX_FOLLOW) return unavailable(address);
 
     // The generic route seam pairs the content and address; its concrete callers preserve that relationship
     return indexable({ ...page, address } as PageHeadInput);

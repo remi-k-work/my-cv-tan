@@ -35,8 +35,7 @@ interface PageContentGraph {
 }
 
 type PageNodeType = "WebPage" | "ContactPage" | "CollectionPage" | "ProfilePage";
-type PageGraphIdentity = PageIdentity & Pick<Localizer, "translate">;
-type ExperienceGraphIdentity = PageGraphIdentity & ExperiencePageMetadata;
+type ExperienceGraphIdentity = PageIdentity & ExperiencePageMetadata;
 
 type StaticPageContent = Exclude<PageContent, { readonly type: "experience" }>;
 type ExperiencePageContent = Extract<PageContent, { readonly type: "experience" }>;
@@ -44,7 +43,7 @@ type PageGraphInput =
   | (StaticPageContent & { readonly identity: PageIdentity })
   | (ExperiencePageContent & { readonly identity: PageIdentity & ExperiencePageMetadata });
 
-interface PageNodeInput extends PageGraphIdentity {
+interface PageNodeInput extends PageIdentity {
   readonly nodeType: PageNodeType;
   readonly breadcrumb?: boolean;
   readonly mainEntity?: JsonLdNode | ReadonlyArray<JsonLdNode>;
@@ -134,19 +133,10 @@ const breadcrumb = (translate: Translate, url: string, name: string): JsonLdEnti
 const entityReferences = (entities: JsonLdEntities): ReadonlyArray<JsonLdNode> => Array.map(entities, ({ "@id": id }) => ({ "@id": id }));
 
 // Builds the page node and its breadcrumb trail from the canonical identity every other surface cites
-const pageEntities = ({
-  nodeType,
-  canonical,
-  title,
-  description,
-  language,
-  translate,
-  breadcrumb: trail = true,
-  mainEntity,
-  primaryImageOfPage,
-  hasPart,
-  relatedLinks,
-}: PageNodeInput): JsonLdEntities => [
+const pageEntities = (
+  translate: Translate,
+  { nodeType, canonical, title, description, language, breadcrumb: trail = true, mainEntity, primaryImageOfPage, hasPart, relatedLinks }: PageNodeInput
+): JsonLdEntities => [
   definedEntity({
     "@type": nodeType,
     "@id": canonical,
@@ -192,12 +182,12 @@ const experienceCollections = (localizer: Localizer, experienceList: ExperienceL
   );
 };
 
-const overviewGraph = (identity: PageGraphIdentity, experienceList: ExperienceList): PageContentGraph => {
-  const collections = experienceCollections(identity, experienceList);
+const overviewGraph = (localizer: Localizer, identity: PageIdentity, experienceList: ExperienceList): PageContentGraph => {
+  const collections = experienceCollections(localizer, experienceList);
 
   return {
     entities: [
-      ...pageEntities({
+      ...pageEntities(localizer.translate, {
         ...identity,
         nodeType: "ProfilePage",
         breadcrumb: false,
@@ -209,7 +199,7 @@ const overviewGraph = (identity: PageGraphIdentity, experienceList: ExperienceLi
   };
 };
 
-const educationGraph = (identity: PageGraphIdentity, educationList: EducationList): PageContentGraph => {
+const educationGraph = (localizer: Localizer, identity: PageIdentity, educationList: EducationList): PageContentGraph => {
   const schoolEntities: JsonLdEntities = Array.map(educationList, ({ name, info, location }, index) => ({
     "@type": "EducationalOrganization",
     "@id": `${identity.canonical}#school-${index + 1}`,
@@ -223,7 +213,7 @@ const educationGraph = (identity: PageGraphIdentity, educationList: EducationLis
 
   return {
     entities: [
-      ...pageEntities({
+      ...pageEntities(localizer.translate, {
         ...identity,
         nodeType: "CollectionPage",
         mainEntity: hasSchools ? schoolReferences : undefined,
@@ -234,12 +224,12 @@ const educationGraph = (identity: PageGraphIdentity, educationList: EducationLis
   };
 };
 
-const contactGraph = (identity: PageGraphIdentity): PageContentGraph => {
+const contactGraph = (localizer: Localizer, identity: PageIdentity): PageContentGraph => {
   const contactPointId = `${identity.canonical}#contact-point`;
 
   return {
     entities: [
-      ...pageEntities({
+      ...pageEntities(localizer.translate, {
         ...identity,
         nodeType: "ContactPage",
         mainEntity: PERSON_REFERENCE,
@@ -257,7 +247,7 @@ const contactGraph = (identity: PageGraphIdentity): PageContentGraph => {
   };
 };
 
-const experienceGraph = (identity: ExperienceGraphIdentity, experience: Experience): PageContentGraph => {
+const experienceGraph = (localizer: Localizer, identity: ExperienceGraphIdentity, experience: Experience): PageContentGraph => {
   const { canonical, description, screenshot, imageAlt, keywords, links } = identity;
   const { role, company } = experience;
   const employment = experience.kind === "employment";
@@ -306,7 +296,7 @@ const experienceGraph = (identity: ExperienceGraphIdentity, experience: Experien
 
   return {
     entities: [
-      ...pageEntities({
+      ...pageEntities(localizer.translate, {
         ...identity,
         nodeType: "WebPage",
         mainEntity: subjectReference,
@@ -321,17 +311,15 @@ const experienceGraph = (identity: ExperienceGraphIdentity, experience: Experien
 };
 
 const pageContentGraph = (localizer: Localizer, input: PageGraphInput): PageContentGraph => {
-  const localizedIdentity = <Identity extends PageIdentity>(identity: Identity) => ({ ...identity, translate: localizer.translate });
-
   switch (input.type) {
     case "overview":
-      return overviewGraph(localizedIdentity(input.identity), input.experienceList);
+      return overviewGraph(localizer, input.identity, input.experienceList);
     case "education":
-      return educationGraph(localizedIdentity(input.identity), input.educationList);
+      return educationGraph(localizer, input.identity, input.educationList);
     case "contact":
-      return contactGraph(localizedIdentity(input.identity));
+      return contactGraph(localizer, input.identity);
     case "experience":
-      return experienceGraph(localizedIdentity(input.identity), input.experience);
+      return experienceGraph(localizer, input.identity, input.experience);
   }
 };
 

@@ -9,7 +9,6 @@ import { localizedHeads } from "./localized-heads";
 import type { RouteHeadInput } from "./localized-heads";
 import type { MatchChain, RouteMatchState } from "@/features/document-head/domain/route-matches";
 import type { PageContent } from "@/features/document-head/domain/page-content";
-import type { PageHead } from "@/features/document-head/domain/page-head";
 import type { SiteLanguage } from "@/domain/language";
 
 export type DocumentHeadInput<Content extends PageContent> = Omit<RouteHeadInput<Content>, "state"> & { readonly matches: MatchChain };
@@ -38,21 +37,20 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
     );
     const source = localizedHeads(SOURCE_LOCALIZER);
 
-    const buildLocalized = (language: SiteLanguage, build: (heads: ReturnType<typeof localizedHeads>) => PageHead) =>
+    const localized = (language: SiteLanguage) =>
       projections[language].pipe(
-        Effect.map(build),
         Effect.catchTag("LocalizerResolutionError", (error) =>
-          Effect.logWarning(`Failed to resolve translations for "${language}"; falling back to source`, error).pipe(Effect.as(build(source)))
+          Effect.logWarning(`Failed to resolve translations for "${language}"; falling back to source`, error).pipe(Effect.as(source))
         )
       );
 
     const root = (matches: MatchChain) => {
       const matchState = state(matches);
-      return buildLocalized(matchState.language, (heads) => heads.root(matchState));
+      return Effect.map(localized(matchState.language), (heads) => heads.root(matchState));
     };
     const page = <Content extends PageContent>(input: DocumentHeadInput<Content>) => {
       const matchState = state(input.matches);
-      return buildLocalized(matchState.language, (heads) => heads.route({ page: input.page, address: input.address, state: matchState }));
+      return Effect.map(localized(matchState.language), (heads) => heads.route({ page: input.page, address: input.address, state: matchState }));
     };
 
     return { state, root, page } as const;
