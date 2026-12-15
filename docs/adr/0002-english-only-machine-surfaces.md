@@ -26,8 +26,8 @@ Twins and `llms.txt` are fixed English source documents and publish
 protocol documents and omit that header. None of these surfaces emits `Vary` for
 locale or claims a localized alternate (`hreflang`, alternate `Link` types).
 
-The English guarantee is structural: the shared `SourceData` consumer derives
-required English reads from `Data` with `SOURCE_LANGUAGE` and `requireData`, while
+The English guarantee is structural: Machine-document consumers derive required
+English reads directly from `Data` with `SOURCE_LANGUAGE` and `requireData`, while
 pure builders resolve source projections through `SOURCE_LOCALIZER`. The HTML head
 and JSON-LD instead use the request's negotiated `Localizer`. ADR-0006 moved the
 guarantee to consumer-side derivation, replacing `Data`'s earlier

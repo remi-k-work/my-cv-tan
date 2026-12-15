@@ -40,7 +40,6 @@ export const localizedHeads = (localizer: Localizer) => {
   let defaultRoot: PageHead | undefined;
   let notFoundRoot: PageHead | undefined;
   let unavailableMeta: ReadonlyArray<MetaTag> | undefined;
-  const unavailableHeads = new WeakMap<object, PageHead>();
   const pageHeads = new WeakMap<object, { readonly canonical: string; readonly twinUrl: string; readonly head: PageHead }>();
 
   const buildRoot = (copy: { readonly title: string; readonly description: string }): PageHead => ({
@@ -52,18 +51,11 @@ export const localizedHeads = (localizer: Localizer) => {
   const root = ({ notFound }: RouteMatchState): PageHead =>
     notFound ? (notFoundRoot ??= buildRoot(NOT_FOUND_COPY)) : (defaultRoot ??= buildRoot({ title: HOME_TITLE, description: SITE_DESCRIPTION }));
 
-  // Fixed route addresses share their fallback; dynamic addresses stay weakly held with their request
-  const unavailable = (address: PageAddress): PageHead => {
-    const cached = unavailableHeads.get(address);
-    if (cached !== undefined) return cached;
-
-    const head = {
-      meta: (unavailableMeta ??= identityMeta(translate(UNAVAILABLE_COPY.title), translate(UNAVAILABLE_COPY.description), NOINDEX_FOLLOW)),
-      links: [canonicalLink(address.canonical)],
-    };
-    unavailableHeads.set(address, head);
-    return head;
-  };
+  // Only localized copy is reusable: dynamic route addresses are fresh objects and must not be retained
+  const unavailable = (address: PageAddress): PageHead => ({
+    meta: (unavailableMeta ??= identityMeta(translate(UNAVAILABLE_COPY.title), translate(UNAVAILABLE_COPY.description), NOINDEX_FOLLOW)),
+    links: [canonicalLink(address.canonical)],
+  });
 
   // Weak keys retain each graph only while its loaded content or fixed route address is live
   const indexable = (input: PageHeadInput): PageHead => {

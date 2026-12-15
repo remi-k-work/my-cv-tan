@@ -63,6 +63,18 @@ it.effect("direct and cached handlers prepare fallbacks only on failure and retu
     assert.strictEqual(yield* Effect.promise(() => succeeded.text()), new URL(SITEMAP_URL).pathname);
     assert.strictEqual(bodyReads, 0, "a successful direct read performs no fallback work");
 
+    const failure = Effect.fail(new RequiredDataError({ dataset: "test", message: "missing" }));
+    const firstDirectFallback = yield* cache.serve(failure, fallback, request);
+    const secondDirectFallback = yield* cache.serve(failure, fallback, request);
+
+    assert.strictEqual(bodyReads, 1, "repeated direct failures reuse the prepared fallback");
+    assert.notStrictEqual(secondDirectFallback, firstDirectFallback);
+    for (const response of [firstDirectFallback, secondDirectFallback]) {
+      assert.strictEqual(response.status, 503);
+      assert.strictEqual(response.headers.get("Content-Location"), SITEMAP_URL);
+      assert.strictEqual(yield* Effect.promise(() => response.text()), "unavailable");
+    }
+
     let reads = 0;
     const serve = yield* cache.serveCached(
       Effect.suspend(() => {

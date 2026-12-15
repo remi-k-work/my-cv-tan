@@ -1,6 +1,7 @@
 // services, features, and other libraries
 import { Cache, Context, Duration, Effect, Exit, Layer, Option } from "effect";
-import { SourceData } from "@/features/data/services/source-data";
+import { Data } from "@/features/data/services/data";
+import { requireData } from "@/features/data/domain/required";
 import { DiscoveryCatalog } from "@/features/discovery/services/discovery-catalog";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { slugFromTwinUrl } from "@/features/twins/domain/twin-address";
@@ -17,6 +18,7 @@ import type { MachineDocumentIdentity } from "@/lib/http/machine-documents";
 
 // constants
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/pages";
+import { SOURCE_LANGUAGE } from "@/domain/language";
 import { NOT_FOUND_TWIN_BODY, UNAVAILABLE_TWIN_BODY } from "@/features/twins/domain/twin-document";
 
 // Unknown slugs stay uncached; only the invariant encoded body and base envelope are shared
@@ -41,7 +43,7 @@ const unavailableTwin = (address: PageAddress) =>
 
 export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-tan/features/twins/services/TwinDocuments", {
   make: Effect.gen(function* () {
-    const source = yield* SourceData;
+    const data = yield* Data;
     const catalog = yield* DiscoveryCatalog;
     const cache = yield* MachineDocumentCache;
 
@@ -52,7 +54,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
       UNAVAILABLE_TWIN_BODY
     );
     const education = yield* cache.serveCached(
-      source.educationList,
+      requireData(data.educationList(SOURCE_LANGUAGE), "education list"),
       (educationList) => twinDocument(buildEducationTwin(educationList)),
       twinResponseIdentity(staticPageAddress(EDUCATION_PATH)),
       UNAVAILABLE_TWIN_BODY
@@ -100,5 +102,5 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     return { home, education, contact, experience } as const;
   }),
 }) {
-  static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(MachineDocumentCache.layer), Layer.provide(SourceData.layer));
+  static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(MachineDocumentCache.layer));
 }

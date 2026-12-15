@@ -7,7 +7,7 @@ import { TwinDocuments } from "@/features/twins/services/twin-documents";
 import { sampleEducation, sampleEmployment } from "@/testing/fixtures";
 import { countPropertyReads } from "@/testing/property-reads";
 
-it.effect("Machine document families share each required English dataset read and the Discovery catalog", () => {
+it.effect("Machine document families cache required English reads and share the Discovery catalog", () => {
   let experienceReads = 0;
   let educationReads = 0;
   let catalogImageReads = 0;
