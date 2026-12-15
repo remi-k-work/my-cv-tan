@@ -19,8 +19,13 @@ import type { MachineDocumentIdentity } from "@/lib/http/machine-documents";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/pages";
 import { NOT_FOUND_TWIN_BODY, UNAVAILABLE_TWIN_BODY } from "@/features/twins/domain/twin-document";
 
-const NOT_FOUND_DOCUMENT = { kind: "twin", outcome: "notFound", body: NOT_FOUND_TWIN_BODY } as const;
-const NOT_FOUND_RESPONSE = machineDocumentResponse(NOT_FOUND_DOCUMENT);
+// Unknown slugs stay uncached; only the invariant encoded body and base envelope are shared
+const respondNotFound = machineDocumentResponse({ kind: "twin", outcome: "notFound", body: NOT_FOUND_TWIN_BODY });
+const notFoundResponse = (request: Request, contentLocation?: string) => {
+  const response = respondNotFound(request);
+  if (contentLocation !== undefined) response.headers.set("Content-Location", contentLocation);
+  return response;
+};
 
 const twinResponseIdentity = ({
   canonical,
@@ -76,14 +81,14 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
 
     const experience = (request: Request): Effect.Effect<Response> =>
       Option.match(slugFromTwinUrl(request.url), {
-        onNone: () => Effect.succeed(NOT_FOUND_RESPONSE(request)),
+        onNone: () => Effect.succeed(notFoundResponse(request)),
         // The accepted catalog record and request share the same authored slug and identity address
         onSome: (slug) => {
           const address = experiencePageAddress(slug);
           const response = Effect.map(
             Cache.get(experienceResponses, slug),
             Option.match({
-              onNone: () => machineDocumentResponse({ ...NOT_FOUND_DOCUMENT, contentLocation: address.twinUrl }),
+              onNone: () => (request: Request) => notFoundResponse(request, address.twinUrl),
               onSome: (respond) => respond,
             })
           );

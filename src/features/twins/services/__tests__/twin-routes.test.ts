@@ -90,6 +90,11 @@ it("an unknown slug is a noindex 404 that still names the queried twin", async (
 
   const facts = body.split("---")[1]?.trim().split("\n") ?? [];
   assert.deepStrictEqual(facts.map((fact) => fact.split(":")[0]).sort(), ["author", "description", "lang", "title"]);
+
+  const repeated = await experienceHandler({ request: new Request(absoluteUrl("/no-such-page.md")) });
+  assert.notStrictEqual(repeated, response, "a reused envelope still returns an independent response");
+  assert.strictEqual(repeated.headers.get("Content-Location"), response.headers.get("Content-Location"));
+  assert.strictEqual(await repeated.text(), body);
 });
 
 it("paths the twin route cannot represent are 404s without a fabricated location", async () => {
