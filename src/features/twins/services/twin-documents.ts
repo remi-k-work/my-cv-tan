@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Cache, Context, Duration, Effect, Exit, Layer, Option, pipe } from "effect";
+import { Cache, Context, Duration, Effect, Exit, Layer, Option } from "effect";
 import { SourceData } from "@/features/data/services/source-data";
 import { DiscoveryCatalog } from "@/features/discovery/services/discovery-catalog";
 import { experiencePageAddress } from "@/domain/experience-address";
@@ -14,7 +14,6 @@ import { staticPageAddress } from "@/domain/pages";
 // types
 import type { PageAddress } from "@/domain/page-addresses";
 import type { MachineDocumentIdentity } from "@/lib/http/machine-documents";
-import type { MachineDocumentHandler } from "@/lib/http/machine-document-cache";
 
 // constants
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/pages";
@@ -41,32 +40,20 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     const catalog = yield* DiscoveryCatalog;
     const cache = yield* MachineDocumentCache;
 
-    const staticTwin = (address: PageAddress, serve: MachineDocumentHandler) => (request: Request) =>
-      serve(request).pipe(Effect.withSpan("TwinDocuments.staticPage", { attributes: { path: address.path } }));
-
-    const homeAddress = staticPageAddress(HOME_PATH);
-    const homeResponse = yield* cache.serveCached(
+    const home = yield* cache.serveCached(
       catalog.read,
       (discovery) => twinDocument(buildHomeTwin(discovery)),
-      twinResponseIdentity(homeAddress),
+      twinResponseIdentity(staticPageAddress(HOME_PATH)),
       UNAVAILABLE_TWIN_BODY
     );
-    const educationAddress = staticPageAddress(EDUCATION_PATH);
-    const educationResponse = yield* cache.serveCached(
+    const education = yield* cache.serveCached(
       source.educationList,
       (educationList) => twinDocument(buildEducationTwin(educationList)),
-      twinResponseIdentity(educationAddress),
+      twinResponseIdentity(staticPageAddress(EDUCATION_PATH)),
       UNAVAILABLE_TWIN_BODY
     );
-    // The invariant contact body needs one encoding, hash and response envelope, not a memoized Effect around an already-succeeding value
-    const contactAddress = staticPageAddress(CONTACT_PATH);
-    const contactResponse = yield* cache.prepareResponse(twinDocument(buildContactTwin()), twinResponseIdentity(contactAddress));
-
-    const home = staticTwin(homeAddress, homeResponse);
-    const education = staticTwin(educationAddress, educationResponse);
-    // Contact has no data read, so its requests need neither a memoized Effect nor unavailable recovery
-    const contact = (request: Request) =>
-      Effect.sync(() => contactResponse(request)).pipe(Effect.withSpan("TwinDocuments.staticPage", { attributes: { path: contactAddress.path } }));
+    // Contact has no data read, so it needs neither a memoized Effect nor unavailable recovery
+    const contact = yield* cache.serveFixed(twinDocument(buildContactTwin()), twinResponseIdentity(staticPageAddress(CONTACT_PATH)));
 
     // Cache only requested responses by slug; immediate miss expiry and bounded capacity limit arbitrary URL state
     const experienceResponses = yield* Cache.makeWith(
@@ -88,26 +75,22 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     );
 
     const experience = (request: Request): Effect.Effect<Response> =>
-      pipe(
-        slugFromTwinUrl(request.url),
-        Option.match({
-          onNone: () => Effect.succeed(NOT_FOUND_RESPONSE(request)),
-          // The accepted catalog record and request share the same authored slug and identity address
-          onSome: (slug) => {
-            const address = experiencePageAddress(slug);
-            const response = Effect.map(
-              Cache.get(experienceResponses, slug),
-              Option.match({
-                onNone: () => machineDocumentResponse({ ...NOT_FOUND_DOCUMENT, contentLocation: address.twinUrl }),
-                onSome: (respond) => respond,
-              })
-            );
+      Option.match(slugFromTwinUrl(request.url), {
+        onNone: () => Effect.succeed(NOT_FOUND_RESPONSE(request)),
+        // The accepted catalog record and request share the same authored slug and identity address
+        onSome: (slug) => {
+          const address = experiencePageAddress(slug);
+          const response = Effect.map(
+            Cache.get(experienceResponses, slug),
+            Option.match({
+              onNone: () => machineDocumentResponse({ ...NOT_FOUND_DOCUMENT, contentLocation: address.twinUrl }),
+              onSome: (respond) => respond,
+            })
+          );
 
-            return cache.serve(response, unavailableTwin(address))(request);
-          },
-        }),
-        Effect.withSpan("TwinDocuments.experience")
-      );
+          return cache.serve(response, unavailableTwin(address))(request);
+        },
+      });
 
     return { home, education, contact, experience } as const;
   }),

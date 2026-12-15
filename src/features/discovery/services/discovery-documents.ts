@@ -23,10 +23,7 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
     const dataDocument = (kind: keyof typeof DOCUMENTS) => {
       const { contentLocation, unavailableBody, build } = DOCUMENTS[kind];
 
-      return Effect.map(
-        cache.serveCached(catalog.read, build, { kind, contentLocation }, unavailableBody),
-        (serve) => (request: Request) => serve(request).pipe(Effect.withSpan(`DiscoveryDocuments.${kind}`))
-      );
+      return cache.serveCached(catalog.read, build, { kind, contentLocation }, unavailableBody);
     };
 
     // Each representation is built on demand from the same cached catalog snapshot
@@ -34,8 +31,7 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
     const aiIndex = yield* dataDocument("aiIndex");
 
     // The invariant robots body needs one encoding, hash and response envelope, not a memoized Effect around an already-succeeding value
-    const robotsResponse = yield* cache.prepareResponse(ROBOTS_TXT, { kind: "robots", contentLocation: ROBOTS_URL });
-    const robots = (request: Request) => Effect.sync(() => robotsResponse(request)).pipe(Effect.withSpan("DiscoveryDocuments.robots"));
+    const robots = yield* cache.serveFixed(ROBOTS_TXT, { kind: "robots", contentLocation: ROBOTS_URL });
 
     return { robots, sitemap, aiIndex } as const;
   }),

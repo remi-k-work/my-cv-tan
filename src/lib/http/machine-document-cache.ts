@@ -37,6 +37,9 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
         );
     };
 
+    const serveFixed = (text: string, identity: MachineDocumentIdentity): Effect.Effect<MachineDocumentHandler> =>
+      Effect.map(prepareResponse(text, identity), (respond) => (request) => Effect.sync(() => respond(request)));
+
     const serveCached = <A, R>(
       source: Effect.Effect<A, RequiredDataError, R>,
       render: (value: A) => string,
@@ -59,7 +62,7 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
           })
       );
 
-    return { prepareResponse, serve, serveCached } as const;
+    return { prepareResponse, serve, serveFixed, serveCached } as const;
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(Digest.layerWebCrypto));

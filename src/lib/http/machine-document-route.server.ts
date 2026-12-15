@@ -24,7 +24,15 @@ const removeSetCookieHeader = () => {
 // The finalizer also strips middleware cookie state on failure or interruption
 export const machineDocumentHandlers = (document: (request: Request) => Effect.Effect<Response, never, RuntimeServices>) => {
   const handler = ({ request }: { readonly request: Request }): Promise<Response> =>
-    RuntimeServer.runPromise(document(request).pipe(Effect.ensuring(Effect.sync(removeSetCookieHeader))), { signal: request.signal });
+    RuntimeServer.runPromise(
+      document(request).pipe(
+        Effect.withSpan("MachineDocument.request", {
+          attributes: { "http.request.method": request.method, "url.path": new URL(request.url).pathname },
+        }),
+        Effect.ensuring(Effect.sync(removeSetCookieHeader))
+      ),
+      { signal: request.signal }
+    );
 
   return { GET: handler, HEAD: handler };
 };
