@@ -40,7 +40,7 @@ it.effect("cached text is encoded, hashed and prepared once, then served repeate
   }).pipe(Effect.provide(MachineDocumentCache.layer))
 );
 
-it.effect("data-backed handlers prepare unavailable envelopes only on failure and return independent responses", () =>
+it.effect("direct and cached handlers prepare fallbacks only on failure and return independent responses", () =>
   Effect.gen(function* () {
     const cache = yield* MachineDocumentCache;
     let bodyReads = 0;
@@ -54,21 +54,29 @@ it.effect("data-backed handlers prepare unavailable envelopes only on failure an
       contentLocation: SITEMAP_URL,
     };
     const request = new Request(SITEMAP_URL);
-    const read = Effect.fail(new RequiredDataError({ dataset: "test", message: "missing" }));
-    const serve = cache.serve(read, fallback);
-
     const succeeded = yield* cache.serve(
       Effect.succeed((request) => new Response(new URL(request.url).pathname)),
-      fallback
-    )(request);
-    assert.strictEqual(yield* Effect.promise(() => succeeded.text()), new URL(SITEMAP_URL).pathname);
-    assert.strictEqual(bodyReads, 0, "a successful read performs no fallback work");
+      fallback,
+      request
+    );
 
+    assert.strictEqual(yield* Effect.promise(() => succeeded.text()), new URL(SITEMAP_URL).pathname);
+    assert.strictEqual(bodyReads, 0, "a successful direct read performs no fallback work");
+
+    let reads = 0;
+    const serve = yield* cache.serveCached(
+      Effect.suspend(() => {
+        reads++;
+        return Effect.fail(new RequiredDataError({ dataset: "test", message: "missing" }));
+      }),
+      String,
+      { kind: "sitemap", contentLocation: SITEMAP_URL },
+      "unavailable"
+    );
     const first = yield* serve(new Request(SITEMAP_URL, { headers: { "If-None-Match": "*" } }));
-    assert.strictEqual(bodyReads, 1, "the first failure prepares and encodes its fallback once");
     const second = yield* serve(request);
 
-    assert.strictEqual(bodyReads, 1, "later failures reuse the prepared envelope and encoded body");
+    assert.strictEqual(reads, 2, "a cached handler retries its failed build");
     assert.notStrictEqual(first, second);
     assert.strictEqual(first.status, 503, "a stale validator cannot turn an unavailable fallback into a 304");
     assert.strictEqual(first.headers.get("Cache-Control"), "no-store");

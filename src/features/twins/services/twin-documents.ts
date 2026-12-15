@@ -93,7 +93,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
             })
           );
 
-          return cache.serve(response, unavailableTwin(address))(request);
+          return cache.serve(response, unavailableTwin(address), request);
         },
       });
 

@@ -24,18 +24,22 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
       return Effect.map(digest.digestHex(Digest.sha256, body), (hash) => machineDocumentResponse({ ...identity, body, etag: `"${hash}"`, outcome: "ok" }));
     };
 
-    const serve = <R>(response: Effect.Effect<MachineDocumentResponder, RequiredDataError, R>, fallback: UnavailableDocument): MachineDocumentHandler<R> => {
-      let unavailable: MachineDocumentResponder | undefined;
+    const serveWith = <R>(
+      response: Effect.Effect<MachineDocumentResponder, RequiredDataError, R>,
+      request: Request,
+      fallback: UnavailableDocument,
+      prepareFallback: () => MachineDocumentResponder
+    ): Effect.Effect<Response, never, R> =>
+      response.pipe(
+        Effect.map((respond) => respond(request)),
+        Effect.catchTag("RequiredDataError", (error) =>
+          Effect.logError(`[${fallback.contentLocation}]: ${error.message}`).pipe(Effect.as(prepareFallback()(request)))
+        )
+      );
 
-      return (request) =>
-        response.pipe(
-          Effect.map((respond) => respond(request)),
-          Effect.catchTag("RequiredDataError", (error) => {
-            const respond = (unavailable ??= machineDocumentResponse(fallback));
-            return Effect.logError(`[${fallback.contentLocation}]: ${error.message}`).pipe(Effect.as(respond(request)));
-          })
-        );
-    };
+    // Dynamic documents recover in place; cached documents retain their fallback responder below
+    const serve = <R>(response: Effect.Effect<MachineDocumentResponder, RequiredDataError, R>, fallback: UnavailableDocument, request: Request) =>
+      serveWith(response, request, fallback, () => machineDocumentResponse(fallback));
 
     const serveFixed = (text: string, identity: MachineDocumentIdentity): Effect.Effect<MachineDocumentHandler> =>
       Effect.map(prepareResponse(text, identity), (respond) => (request) => Effect.sync(() => respond(request)));
@@ -53,13 +57,16 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
             Effect.flatMap((text) => prepareResponse(text, identity))
           )
         ),
-        (response) =>
-          serve(response, {
+        (response) => {
+          const fallback: UnavailableDocument = {
             kind: identity.kind,
             outcome: "unavailable",
             body: unavailableBody,
             contentLocation: identity.contentLocation,
-          })
+          };
+          let unavailable: MachineDocumentResponder | undefined;
+          return (request) => serveWith(response, request, fallback, () => (unavailable ??= machineDocumentResponse(fallback)));
+        }
       );
 
     return { prepareResponse, serve, serveFixed, serveCached } as const;
