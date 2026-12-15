@@ -9,7 +9,7 @@ import { DiscoveryCatalog } from "@/features/discovery/services/discovery-catalo
 
 const testLayer = (data: Data["Service"]) => TwinDocuments.layer.pipe(Layer.provideMerge(DiscoveryCatalog.layer), Layer.provide(Layer.succeed(Data, data)));
 
-it.effect("static and experience Twins recover required-data failures as 503 responses", () =>
+it.effect("data-backed Twins recover required-data failures while the contact Twin stays available", () =>
   Effect.gen(function* () {
     const twins = yield* TwinDocuments;
     const request = new Request("https://www.remiforge.dev/sample-role.md?lang=en");
@@ -19,6 +19,10 @@ it.effect("static and experience Twins recover required-data failures as 503 res
       assert.strictEqual(response.status, 503);
       assert.include(yield* Effect.promise(() => response.text()), "temporarily unavailable");
     }
+
+    const contact = yield* twins.contact(request);
+    assert.strictEqual(contact.status, 200);
+    assert.include(yield* Effect.promise(() => contact.text()), "# Contact\n");
   }).pipe(Effect.provide(testLayer(unavailableData)))
 );
 

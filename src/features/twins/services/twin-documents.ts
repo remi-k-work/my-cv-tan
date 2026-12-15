@@ -20,13 +20,11 @@ import type { MachineDocumentIdentity, MachineDocumentResponder } from "@/lib/ht
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/pages";
 import { NOT_FOUND_TWIN_BODY, UNAVAILABLE_TWIN_BODY } from "@/features/twins/domain/twin-document";
 
+const NOT_FOUND_DOCUMENT = { kind: "twin", outcome: "notFound", body: NOT_FOUND_TWIN_BODY } as const;
+const NOT_FOUND_RESPONSE = machineDocumentResponse(NOT_FOUND_DOCUMENT);
+
 const notFoundResponse = (request: Request, contentLocation?: string) =>
-  machineDocumentResponse({
-    kind: "twin",
-    outcome: "notFound",
-    body: NOT_FOUND_TWIN_BODY,
-    contentLocation,
-  })(request);
+  contentLocation === undefined ? NOT_FOUND_RESPONSE(request) : machineDocumentResponse({ ...NOT_FOUND_DOCUMENT, contentLocation })(request);
 
 const twinResponseIdentity = ({ canonical, twinUrl }: Pick<PageAddress, "canonical" | "twinUrl">): MachineDocumentIdentity => ({
   kind: "twin",
@@ -43,7 +41,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     const catalog = yield* DiscoveryCatalog;
     const cache = yield* MachineDocumentCache;
 
-    const staticTwin = (address: PageAddress, response: Effect.Effect<MachineDocumentResponder, RequiredDataError>) => {
+    const recoverableTwin = (address: PageAddress, response: Effect.Effect<MachineDocumentResponder, RequiredDataError>) => {
       const recoverUnavailable = recoverTwinUnavailable(address);
 
       return (request: Request) =>
@@ -66,9 +64,11 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     const contactAddress = staticPageAddress(CONTACT_PATH);
     const contactResponse = yield* cache.prepareResponse(twinDocument(buildContactTwin()), twinResponseIdentity(contactAddress));
 
-    const home = staticTwin(homeAddress, homeResponse);
-    const education = staticTwin(educationAddress, educationResponse);
-    const contact = staticTwin(contactAddress, Effect.succeed(contactResponse));
+    const home = recoverableTwin(homeAddress, homeResponse);
+    const education = recoverableTwin(educationAddress, educationResponse);
+    // Contact has no data read, so its requests need neither a memoized Effect nor unavailable recovery
+    const contact = (request: Request) =>
+      Effect.sync(() => contactResponse(request)).pipe(Effect.withSpan("TwinDocuments.staticPage", { attributes: { path: contactAddress.path } }));
 
     // Cache only requested responses by slug; immediate miss expiry and bounded capacity limit arbitrary URL state
     const experienceResponses = yield* Cache.makeWith(
