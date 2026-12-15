@@ -2,7 +2,6 @@
 import { Array, Record, pipe } from "effect";
 import { escapeMd, escapeMdInline, mdBody, mdBulletList, mdDocument, mdHeading, mdLink, mdTitledSection } from "@/domain/markdown";
 import { staticPageAddress } from "@/domain/pages";
-import { DISCOVERY_INVENTORY } from "@/features/discovery/domain/inventory";
 
 // types
 import type { PageIdentity } from "@/domain/models";
@@ -18,6 +17,7 @@ import { AI_INDEX } from "@/domain/links";
 import { HOME_PATH, STATIC_PAGES } from "@/domain/pages";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { BRANDED_TITLE, NOT_FOUND_COPY, SITE_NAME } from "@/domain/site";
+import { DISCOVERY_INVENTORY } from "@/features/discovery/domain/inventory";
 
 const YAML_UNSAFE_CHARACTERS = /[\u007f-\u009f\u2028\u2029]/g;
 const yamlValue = (value: string) => JSON.stringify(value).replace(YAML_UNSAFE_CHARACTERS, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
