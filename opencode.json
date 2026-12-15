@@ -9,28 +9,22 @@
     "provider": "tinyfish"
   },
   "agents": {
-    "plan": {
-      "model": {
-        "providerID": "nvidia",
-        "model": "thinkingmachines/inkling-2-small"
-      }
-    },
     "general": {
       "model": {
         "providerID": "nvidia",
-        "model": "thinkingmachines/inkling-2-small"
+        "model": "qwen/qwen4-35b-a3b"
       }
     },
     "explore": {
       "model": {
         "providerID": "nvidia",
-        "model": "thinkingmachines/inkling-2-mini"
+        "model": "qwen/qwen4-35b-a3b"
       }
     },
     "title": {
       "model": {
         "providerID": "nvidia",
-        "model": "thinkingmachines/inkling-2-mini"
+        "model": "qwen/qwen4-35b-a3b"
       }
     }
   },
@@ -72,6 +66,10 @@
         "chunkTimeout": 90000
       },
       "models": {
+        "qwen/qwen4-35b-a3b": {
+          "name": "qwen/qwen4-35b-a3b",
+          "settings": { "reasoningEffort": "high" }
+        },
         "thinkingmachines/inkling-2-small": {
           "name": "thinkingmachines/inkling-2-small",
           "settings": { "reasoningEffort": "medium" }
