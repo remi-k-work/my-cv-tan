@@ -28,8 +28,8 @@ export const Route = createRootRoute({
   head: ({ matches }) => runRootHead(matches),
   notFoundComponent: NotFoundPage,
   headers: async ({ matches }) => {
-    const { language, robots } = await runRouteMatchState(matches);
-    return negotiatedHtmlHeaders(language, robots);
+    const { language, indexable } = await runRouteMatchState(matches);
+    return negotiatedHtmlHeaders(language, indexable);
   },
   loader: async () => {
     const locale = getLocale();

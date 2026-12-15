@@ -3,11 +3,10 @@ import { joinLinkHeader } from "./link-header";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
-import type { RobotsDirective } from "@/domain/indexing";
 
 // constants
 import { AI_INDEX_LINK } from "@/domain/links";
-import { NOINDEX_FOLLOW } from "@/domain/indexing";
+import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 
 export const BASE_HEADERS = { "X-Content-Type-Options": "nosniff" } as const;
 export const NOINDEX_HEADERS = { "X-Robots-Tag": NOINDEX_FOLLOW } as const;
@@ -17,13 +16,13 @@ export const UNAVAILABLE_HEADERS = { ...NO_STORE_HEADERS, "Retry-After": "300" }
 // One declaration feeds the HTML Link header and every Machine document response
 export const AI_INDEX_LINK_HEADER = joinLinkHeader([AI_INDEX_LINK]);
 
-// Base response headers for rendered HTML documents; error routes override the indexing policy
-export const negotiatedHtmlHeaders = (language: SiteLanguage, robots: RobotsDirective) =>
+// Base response headers for rendered HTML documents; the route owns indexability and this seam owns its crawler directive
+export const negotiatedHtmlHeaders = (language: SiteLanguage, indexable: boolean) =>
   ({
     ...BASE_HEADERS,
     Link: AI_INDEX_LINK_HEADER,
     "Cache-Control": "private, no-cache",
-    "X-Robots-Tag": robots,
+    "X-Robots-Tag": indexable ? INDEXABLE_ROBOTS : NOINDEX_FOLLOW,
     "Content-Language": language,
     Vary: "Cookie, Accept-Language",
   }) as const;

@@ -1,5 +1,4 @@
 import { assert, it } from "@effect/vitest";
-import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { routeMatchState } from "../route-matches";
 import type { MatchChain } from "../route-matches";
 
@@ -10,7 +9,6 @@ const unavailable = {
   language: "en",
   notFound: false,
   indexable: false,
-  robots: NOINDEX_FOLLOW,
 } as const;
 
 it("only a successful chain with a recognizable Page leaf authorizes indexing", () => {
@@ -21,7 +19,7 @@ it("only a successful chain with a recognizable Page leaf authorizes indexing", 
       matches: [{ loaderData: { language: "en", type: "contact" }, params: {}, status: "success" }],
       expected: unavailable,
     },
-    { matches: [root, { status: "success" }, contact], expected: { ...unavailable, indexable: true, robots: INDEXABLE_ROBOTS } },
+    { matches: [root, { status: "success" }, contact], expected: { ...unavailable, indexable: true } },
     { matches: [root, { ...contact, status: "pending" }], expected: unavailable },
     { matches: [root, { ...contact, status: "error" }], expected: unavailable },
     {
@@ -49,11 +47,7 @@ it("Experience indexing requires exact loaded and requested slug identities", ()
       },
     ] as const;
 
-  assert.deepStrictEqual(routeMatchState(match("sample-role", "sample-role")), {
-    ...unavailable,
-    indexable: true,
-    robots: INDEXABLE_ROBOTS,
-  });
+  assert.deepStrictEqual(routeMatchState(match("sample-role", "sample-role")), { ...unavailable, indexable: true });
   for (const matches of [match("sample-role", "other-role"), match("sample-role", undefined), match("sample-role", 42), match("\uD800", "\uD800")]) {
     assert.deepStrictEqual(routeMatchState(matches), unavailable);
   }

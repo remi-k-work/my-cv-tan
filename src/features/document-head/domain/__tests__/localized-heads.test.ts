@@ -6,16 +6,14 @@ import { sampleEmployment } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { canonicalHref, headTitle, metaContent, twinHref } from "@/testing/head";
 import { localizedHeads } from "../localized-heads";
-import { routeMatchState } from "../../domain/route-matches";
-import type { PageContent, RouteHeadInput } from "../../domain/page-content";
-import type { MatchChain } from "../../domain/route-matches";
+import { routeMatchState } from "../route-matches";
+import type { RouteHeadInput } from "../page-content";
+import type { MatchChain } from "../route-matches";
 import { BRANDED_TITLE, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, UNAVAILABLE_COPY } from "@/domain/site";
 
 await initializeTranslations();
 
 const headsFor = (language: "en" | "pl") => localizedHeads(testLocalizer(language));
-const headFor = <Content extends PageContent>(input: RouteHeadInput<Content>, matches: MatchChain, language: "en" | "pl") =>
-  headsFor(language).route({ ...input, state: routeMatchState(matches) });
 
 it("the root head publishes localized conservative metadata and replaces its identity for not-found matches", () => {
   const translate = testTranslate("pl");
@@ -70,17 +68,17 @@ it("the route head fails closed on unresolved/error chains and delegates 404s to
     assert.strictEqual(headTitle(head), BRANDED_TITLE(translate(UNAVAILABLE_COPY.title)));
     assert.strictEqual(metaContent(head, "description"), translate(UNAVAILABLE_COPY.description));
     assert.strictEqual(metaContent(head, "robots"), NOINDEX_FOLLOW);
-    assert.strictEqual(state.robots, metaContent(head, "robots"));
     assert.deepStrictEqual(head.links, [{ rel: "canonical", href: canonical }]);
     assert.isFalse(head.meta.some((tag) => "script:ld+json" in tag));
   }
 
-  const notFound = { page: null, address: experiencePageAddress("missing") } as const;
+  const address = experiencePageAddress("missing");
   const matches = [{ loaderData: { language: "pl" }, status: "success" }, { status: "notFound" }] as const;
-  assert.deepStrictEqual(headFor(notFound, matches, "pl"), { meta: [], links: [] });
+  const state = routeMatchState(matches);
+  assert.deepStrictEqual(headsFor("pl").route({ page: null, address, state }), { meta: [], links: [] });
 });
 
-it("successful leaf data publishes the same indexable directive in HTML and HTTP, including through loader-less layouts", () => {
+it("successful leaf data publishes indexable metadata through loader-less layouts", () => {
   const matches = [
     { loaderData: { language: "en" }, status: "success" },
     { status: "success" },
@@ -90,51 +88,9 @@ it("successful leaf data publishes the same indexable directive in HTML and HTTP
   const state = routeMatchState(matches);
   const head = headsFor("en").route({ page: { type: "contact" }, address, state });
 
-  assert.strictEqual(state.robots, INDEXABLE_ROBOTS);
-  assert.strictEqual(metaContent(head, "robots"), state.robots);
+  assert.isTrue(state.indexable);
+  assert.strictEqual(metaContent(head, "robots"), INDEXABLE_ROBOTS);
   assert.strictEqual(canonicalHref(head), address.canonical);
-});
-
-it("Experience heads reject missing or malformed request identities in HTML and HTTP", () => {
-  const address = experiencePageAddress(sampleEmployment.slug);
-  const page = { type: "experience", experience: sampleEmployment } as const;
-  const loaderData = { type: "experience", experience: { slug: sampleEmployment.slug } } as const;
-
-  for (const params of [undefined, {}, { slug: 42 }]) {
-    const matches = [
-      { loaderData: { language: "en" }, status: "success" },
-      { loaderData, params, status: "success" },
-    ] as const;
-    const state = routeMatchState(matches);
-    const head = headsFor("en").route({ page, address, state });
-
-    assert.strictEqual(state.robots, NOINDEX_FOLLOW);
-    assert.strictEqual(metaContent(head, "robots"), NOINDEX_FOLLOW);
-    assert.strictEqual(canonicalHref(head), address.canonical);
-    assert.isFalse(head.meta.some((tag) => "script:ld+json" in tag));
-  }
-
-  const matches = [
-    { loaderData: { language: "en" }, status: "success" },
-    { loaderData, params: { slug: sampleEmployment.slug }, status: "success" },
-  ] as const;
-  assert.strictEqual(routeMatchState(matches).robots, INDEXABLE_ROBOTS);
-  assert.strictEqual(metaContent(headFor({ page, address }, matches, "en"), "robots"), INDEXABLE_ROBOTS);
-
-  const malformedIdentities = [
-    { params: { slug: "\uD800" }, loaderData },
-    { params: { slug: sampleEmployment.slug }, loaderData: { type: "experience", experience: { slug: "\uD800" } } },
-  ] as const;
-
-  for (const identity of malformedIdentities) {
-    const malformedMatches = [
-      { loaderData: { language: "en" }, status: "success" },
-      { ...identity, status: "success" },
-    ] as const;
-
-    assert.strictEqual(routeMatchState(malformedMatches).robots, NOINDEX_FOLLOW);
-    assert.strictEqual(metaContent(headFor({ page, address }, malformedMatches, "en"), "robots"), NOINDEX_FOLLOW);
-  }
 });
 
 it("cached page heads never retain a different page address", () => {

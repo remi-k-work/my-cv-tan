@@ -1,14 +1,14 @@
 // services, features, and other libraries
 import { canonicalLink } from "@/domain/links";
-import { identityMeta, pageHead } from "../domain/page-head";
+import { identityMeta, pageHead } from "./page-head";
 
 // types
 import type { LinkTag } from "@/domain/links";
 import type { Localizer } from "@/domain/models";
 import type { PageAddress } from "@/domain/page-addresses";
-import type { RouteMatchState } from "../domain/route-matches";
-import type { MetaTag, PageHead } from "../domain/page-head";
-import type { PageContent, PageHeadInput, RouteHeadInput } from "../domain/page-content";
+import type { RouteMatchState } from "./route-matches";
+import type { MetaTag, PageHead } from "./page-head";
+import type { PageContent, PageHeadInput, RouteHeadInput } from "./page-content";
 
 // constants
 import { AI_INDEX_LINK, SITEMAP_URL } from "@/domain/links";

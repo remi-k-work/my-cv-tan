@@ -4,12 +4,10 @@ import { STATIC_PAGES, staticPageAddress } from "@/domain/pages";
 import { HOME_URL, SITE_NAME } from "@/domain/site";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 import { samplePortfolio } from "@/testing/fixtures";
-import { graphOf, metaContent } from "@/testing/head";
+import { graphOf, metaContent, metaContents } from "@/testing/head";
 import { GLOBAL_SOCIAL_IMAGE_ALT, pageHead } from "../page-head";
 import type { PageHead } from "../page-head";
 import type { Translate } from "@/domain/models";
-
-const metaContents = (head: PageHead, property: string) => head.meta.flatMap((tag) => ("property" in tag && tag.property === property ? [tag.content] : []));
 
 it("a Static page keeps its accessible Open Graph image description without article-only or duplicate X image metadata", () => {
   const head = pageHead(SOURCE_LOCALIZER)({ type: "contact", address: staticPageAddress("/contact") });

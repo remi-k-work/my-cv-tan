@@ -7,7 +7,7 @@ import { experiencePageAddress } from "@/domain/experience-address";
 import { SITE_URL } from "@/domain/site";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 import { pageHead } from "@/features/document-head/domain/page-head";
-import { localizedHeads } from "@/features/document-head/services/localized-heads";
+import { localizedHeads } from "@/features/document-head/domain/localized-heads";
 import { routeMatchState } from "@/features/document-head/domain/route-matches";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { buildAiIndex } from "@/features/discovery/domain/ai-index";

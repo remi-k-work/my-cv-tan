@@ -3,7 +3,7 @@ import { Context, Effect, Layer, Record } from "effect";
 import { resolveLocalizer } from "@/lib/gt-translations";
 import { cacheSuccessful } from "@/lib/cache";
 import { routeMatchState } from "../domain/route-matches";
-import { localizedHeads } from "./localized-heads";
+import { localizedHeads } from "../domain/localized-heads";
 
 // types
 import type { MatchChain, RouteMatchState } from "../domain/route-matches";

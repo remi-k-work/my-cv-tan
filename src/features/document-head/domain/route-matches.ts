@@ -3,7 +3,6 @@ import { Option, Schema } from "effect";
 import { SiteLanguage } from "@/domain/language";
 
 // constants
-import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { FALLBACK_LANGUAGE } from "@/domain/language";
 
 type RouteStatus = "pending" | "success" | "error" | "notFound";
@@ -16,10 +15,11 @@ export type MatchChain = ReadonlyArray<{
   readonly _notFound?: boolean;
 }>;
 
-export type RouteMatchState = {
+export interface RouteMatchState {
   readonly language: SiteLanguage;
   readonly notFound: boolean;
-} & ({ readonly indexable: true; readonly robots: typeof INDEXABLE_ROBOTS } | { readonly indexable: false; readonly robots: typeof NOINDEX_FOLLOW });
+  readonly indexable: boolean;
+}
 
 const decodeRootLoaderData = Schema.decodeUnknownOption(Schema.Struct({ language: SiteLanguage }));
 const decodePageLoaderData = Schema.decodeUnknownOption(
@@ -47,7 +47,7 @@ const hasIndexablePageIdentity = (leaf: MatchChain[number] | undefined): boolean
   return loadedSlug.isWellFormed() && requestedSlug !== undefined && requestedSlug.isWellFormed() && loadedSlug === requestedSlug;
 };
 
-// Project one chain's language, 404 state, and fail-closed indexing directive
+// Project one chain's language, 404 state, and fail-closed indexing decision
 export const routeMatchState = (matches: MatchChain): RouteMatchState => {
   const language = Option.getOrUndefined(decodeRootLoaderData(matches[0]?.loaderData))?.language ?? FALLBACK_LANGUAGE;
   // A root-only chain has no Page leaf, even if malformed root data resembles Page content
@@ -60,9 +60,5 @@ export const routeMatchState = (matches: MatchChain): RouteMatchState => {
     succeeded &&= match.status === "success";
   }
 
-  const indexing =
-    succeeded && !notFound && hasIndexablePageIdentity(leaf)
-      ? ({ indexable: true, robots: INDEXABLE_ROBOTS } as const)
-      : ({ indexable: false, robots: NOINDEX_FOLLOW } as const);
-  return { language, notFound, ...indexing };
+  return { language, notFound, indexable: succeeded && !notFound && hasIndexablePageIdentity(leaf) };
 };
