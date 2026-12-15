@@ -1,7 +1,7 @@
 import { AI_INDEX, ROBOTS_URL } from "@/domain/links";
 import type { MachineDocument } from "../machine-documents";
 
-const EMPTY_CACHE_ENTRY = { body: new Uint8Array(), contentLength: 0 } as const;
+const EMPTY_CACHE_ENTRY = { body: new Uint8Array() } as const;
 
 // A served Twin names both the page it describes and its own location
 export const servedTwin: MachineDocument = {

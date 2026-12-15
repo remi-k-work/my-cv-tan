@@ -4,7 +4,6 @@ import { DiscoveryCatalog } from "@/features/discovery/services/discovery-catalo
 import { buildAiIndex } from "@/features/discovery/domain/ai-index";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
-import { serveMachineDocument } from "@/lib/http/machine-documents";
 
 // constants
 import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
@@ -24,10 +23,10 @@ export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("m
     const dataDocument = (kind: keyof typeof DOCUMENTS) => {
       const { contentLocation, unavailableBody, build } = DOCUMENTS[kind];
 
-      return Effect.map(cache.cacheResponse(catalog.read, build, { kind, contentLocation }), (response) => {
-        const serve = serveMachineDocument(response, { kind, outcome: "unavailable", body: unavailableBody, contentLocation });
-        return (request: Request) => serve(request).pipe(Effect.withSpan(`DiscoveryDocuments.${kind}`));
-      });
+      return Effect.map(
+        cache.serveCached(catalog.read, build, { kind, contentLocation }, unavailableBody),
+        (serve) => (request: Request) => serve(request).pipe(Effect.withSpan(`DiscoveryDocuments.${kind}`))
+      );
     };
 
     // Each representation is built on demand from the same cached catalog snapshot

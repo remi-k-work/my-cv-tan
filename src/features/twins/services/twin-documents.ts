@@ -8,13 +8,13 @@ import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "@/features/
 import { buildExperienceTwin } from "@/features/twins/domain/experience-twin";
 import { twinDocument } from "@/features/twins/domain/twin-document";
 import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
-import { machineDocumentResponse, serveMachineDocument } from "@/lib/http/machine-documents";
+import { machineDocumentResponse } from "@/lib/http/machine-documents";
 import { staticPageAddress } from "@/domain/pages";
 
 // types
 import type { PageAddress } from "@/domain/page-addresses";
-import type { RequiredDataError } from "@/domain/errors";
-import type { MachineDocumentIdentity, MachineDocumentResponder } from "@/lib/http/machine-documents";
+import type { MachineDocumentIdentity } from "@/lib/http/machine-documents";
+import type { MachineDocumentHandler } from "@/lib/http/machine-document-cache";
 
 // constants
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/pages";
@@ -23,7 +23,10 @@ import { NOT_FOUND_TWIN_BODY, UNAVAILABLE_TWIN_BODY } from "@/features/twins/dom
 const NOT_FOUND_DOCUMENT = { kind: "twin", outcome: "notFound", body: NOT_FOUND_TWIN_BODY } as const;
 const NOT_FOUND_RESPONSE = machineDocumentResponse(NOT_FOUND_DOCUMENT);
 
-const twinResponseIdentity = ({ canonical, twinUrl }: Pick<PageAddress, "canonical" | "twinUrl">): MachineDocumentIdentity => ({
+const twinResponseIdentity = ({
+  canonical,
+  twinUrl,
+}: Pick<PageAddress, "canonical" | "twinUrl">): Extract<MachineDocumentIdentity, { readonly kind: "twin" }> => ({
   kind: "twin",
   canonical,
   contentLocation: twinUrl,
@@ -38,25 +41,29 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     const catalog = yield* DiscoveryCatalog;
     const cache = yield* MachineDocumentCache;
 
-    const recoverableTwin = (address: PageAddress, response: Effect.Effect<MachineDocumentResponder, RequiredDataError>) => {
-      const serve = serveMachineDocument(response, unavailableTwin(address));
-      return (request: Request) => serve(request).pipe(Effect.withSpan("TwinDocuments.staticPage", { attributes: { path: address.path } }));
-    };
+    const staticTwin = (address: PageAddress, serve: MachineDocumentHandler) => (request: Request) =>
+      serve(request).pipe(Effect.withSpan("TwinDocuments.staticPage", { attributes: { path: address.path } }));
 
     const homeAddress = staticPageAddress(HOME_PATH);
-    const homeResponse = yield* cache.cacheResponse(catalog.read, (discovery) => twinDocument(buildHomeTwin(discovery)), twinResponseIdentity(homeAddress));
+    const homeResponse = yield* cache.serveCached(
+      catalog.read,
+      (discovery) => twinDocument(buildHomeTwin(discovery)),
+      twinResponseIdentity(homeAddress),
+      UNAVAILABLE_TWIN_BODY
+    );
     const educationAddress = staticPageAddress(EDUCATION_PATH);
-    const educationResponse = yield* cache.cacheResponse(
+    const educationResponse = yield* cache.serveCached(
       source.educationList,
       (educationList) => twinDocument(buildEducationTwin(educationList)),
-      twinResponseIdentity(educationAddress)
+      twinResponseIdentity(educationAddress),
+      UNAVAILABLE_TWIN_BODY
     );
     // The invariant contact body needs one encoding, hash and response envelope, not a memoized Effect around an already-succeeding value
     const contactAddress = staticPageAddress(CONTACT_PATH);
     const contactResponse = yield* cache.prepareResponse(twinDocument(buildContactTwin()), twinResponseIdentity(contactAddress));
 
-    const home = recoverableTwin(homeAddress, homeResponse);
-    const education = recoverableTwin(educationAddress, educationResponse);
+    const home = staticTwin(homeAddress, homeResponse);
+    const education = staticTwin(educationAddress, educationResponse);
     // Contact has no data read, so its requests need neither a memoized Effect nor unavailable recovery
     const contact = (request: Request) =>
       Effect.sync(() => contactResponse(request)).pipe(Effect.withSpan("TwinDocuments.staticPage", { attributes: { path: contactAddress.path } }));
@@ -96,7 +103,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
               })
             );
 
-            return serveMachineDocument(response, unavailableTwin(address))(request);
+            return cache.serve(response, unavailableTwin(address))(request);
           },
         }),
         Effect.withSpan("TwinDocuments.experience")

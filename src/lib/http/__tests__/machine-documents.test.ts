@@ -1,12 +1,10 @@
 import { assert, it } from "@effect/vitest";
-import { Effect } from "effect";
 import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { HOME_URL } from "@/domain/site";
-import { RequiredDataError } from "@/domain/errors";
-import { machineDocumentResponse, serveMachineDocument } from "../machine-documents";
+import { machineDocumentResponse } from "../machine-documents";
 
-import type { MachineDocument, UnavailableDocument } from "../machine-documents";
+import type { MachineDocument } from "../machine-documents";
 
 const CACHEABLE = "public, max-age=3600, stale-while-revalidate=86400";
 const ETAG = '"test-etag"';
@@ -14,7 +12,7 @@ const TEXT_ENCODER = new TextEncoder();
 const TEXT_DECODER = new TextDecoder();
 const encoded = (text: string) => {
   const body = TEXT_ENCODER.encode(text);
-  return { body, contentLength: body.byteLength, etag: ETAG } as const;
+  return { body, etag: ETAG } as const;
 };
 
 const cases: ReadonlyArray<{
@@ -106,7 +104,7 @@ it("machine responses derive their complete HTTP envelope from document kind and
     assert.strictEqual(response.headers.get("Retry-After"), retryAfter ?? null, name);
     assert.strictEqual(response.headers.get("Content-Location"), document.contentLocation ?? null, name);
     assert.strictEqual(response.headers.get("ETag"), document.outcome === "ok" ? document.etag : null, name);
-    assert.strictEqual(response.headers.get("Content-Length"), document.outcome === "ok" ? `${document.contentLength}` : null, name);
+    assert.strictEqual(response.headers.get("Content-Length"), document.outcome === "ok" ? `${document.body.byteLength}` : null, name);
     assert.isNull(response.headers.get("Vary"), name);
     assert.strictEqual(await response.text(), typeof document.body === "string" ? document.body : TEXT_DECODER.decode(document.body), name);
 
@@ -120,9 +118,8 @@ it("machine responses derive their complete HTTP envelope from document kind and
   }
 });
 
-it("a prepared responder builds metadata once and keeps HEAD and revalidation body-free", async () => {
+it("a prepared responder captures its body and metadata once and keeps HEAD and revalidation body-free", async () => {
   let bodyReads = 0;
-  let contentLengthReads = 0;
   const body = TEXT_ENCODER.encode("Rémi 👋");
   const document: MachineDocument = {
     kind: "robots",
@@ -131,14 +128,11 @@ it("a prepared responder builds metadata once and keeps HEAD and revalidation bo
       bodyReads++;
       return body;
     },
-    get contentLength() {
-      contentLengthReads++;
-      return body.byteLength;
-    },
     etag: ETAG,
     contentLocation: ROBOTS_URL,
   };
   const respond = machineDocumentResponse(document);
+  assert.strictEqual(bodyReads, 1, "the encoded body and its length are captured together");
 
   const head = respond(new Request(ROBOTS_URL, { method: "HEAD" }));
   assert.strictEqual(head.status, 200);
@@ -153,53 +147,11 @@ it("a prepared responder builds metadata once and keeps HEAD and revalidation bo
   assert.strictEqual(notModified.headers.get("Content-Location"), ROBOTS_URL);
   assert.strictEqual(notModified.headers.get("Cache-Control"), CACHEABLE);
   assert.strictEqual(notModified.headers.get("Content-Length"), `${body.byteLength}`);
-  assert.strictEqual(bodyReads, 0);
+  assert.strictEqual(bodyReads, 1, "HEAD and 304 responses do not reread the body");
 
   const changed = respond(new Request(ROBOTS_URL, { headers: { "If-None-Match": '"outdated"' } }));
   assert.strictEqual(changed.status, 200);
   assert.strictEqual(changed.headers.get("Content-Length"), `${body.byteLength}`);
   assert.strictEqual(await changed.text(), "Rémi 👋");
-  assert.strictEqual(bodyReads, 1);
-  assert.strictEqual(contentLengthReads, 1, "response metadata is prepared once, not once per request");
+  assert.strictEqual(bodyReads, 1, "GET responses reuse the captured body");
 });
-
-it.effect("data-backed handlers prepare unavailable envelopes only on failure and return independent responses", () =>
-  Effect.gen(function* () {
-    let contentLocationReads = 0;
-    const fallback: UnavailableDocument = {
-      kind: "sitemap",
-      outcome: "unavailable",
-      body: "unavailable",
-      get contentLocation() {
-        contentLocationReads++;
-        return SITEMAP_URL;
-      },
-    };
-    const request = new Request(SITEMAP_URL);
-    const read = Effect.fail(new RequiredDataError({ dataset: "test", message: "missing" }));
-    const serve = serveMachineDocument(read, fallback);
-
-    const succeeded = yield* serveMachineDocument(
-      Effect.succeed((request) => new Response(new URL(request.url).pathname)),
-      fallback
-    )(request);
-    assert.strictEqual(yield* Effect.promise(() => succeeded.text()), new URL(SITEMAP_URL).pathname);
-    assert.strictEqual(contentLocationReads, 0, "a successful read performs no fallback work");
-
-    const first = yield* serve(new Request(SITEMAP_URL, { headers: { "If-None-Match": "*" } }));
-    const preparedContentLocationReads = contentLocationReads;
-    const second = yield* serve(request);
-
-    assert.isAbove(preparedContentLocationReads, 0);
-    assert.strictEqual(contentLocationReads, preparedContentLocationReads, "later failures reuse the prepared envelope");
-    assert.notStrictEqual(first, second);
-    assert.strictEqual(first.status, 503, "a stale validator cannot turn an unavailable fallback into a 304");
-    assert.strictEqual(first.headers.get("Cache-Control"), "no-store");
-    assert.isNull(first.headers.get("ETag"));
-    for (const response of [first, second]) {
-      assert.strictEqual(response.status, 503);
-      assert.strictEqual(response.headers.get("Content-Location"), SITEMAP_URL);
-      assert.strictEqual(yield* Effect.promise(() => response.text()), "unavailable");
-    }
-  })
-);

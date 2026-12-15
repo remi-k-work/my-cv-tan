@@ -1,14 +1,9 @@
 // services, features, and other libraries
-import { Effect } from "effect";
 import { canonicalLink } from "@/domain/links";
 import { joinLinkHeader } from "./link-header";
 
-// types
-import type { RequiredDataError } from "@/domain/errors";
-
 interface EncodedMachineDocument {
   readonly body: Uint8Array<ArrayBuffer>;
-  readonly contentLength: number;
   readonly etag: string;
 }
 
@@ -68,6 +63,9 @@ const ifNoneMatch = (request: Request, etag: string) =>
 // The one response envelope for Machine documents: the caller names the document, and the envelope follows from its kind and outcome
 // Immutable headers are prepared with the cached document; every request still receives a fresh Response
 export const machineDocumentResponse = (document: MachineDocument): MachineDocumentResponder => {
+  const { body } = document;
+  const contentLength = typeof body === "string" ? undefined : body.byteLength;
+
   // Discovery documents advertise the AI index; the index never advertises itself; a served Twin names its canonical page first
   const link =
     document.kind === "aiIndex"
@@ -84,7 +82,7 @@ export const machineDocumentResponse = (document: MachineDocument): MachineDocum
         ? NO_STORE_HEADERS
         : {
             ...CACHEABLE_HEADERS,
-            "Content-Length": `${document.contentLength}`,
+            "Content-Length": `${contentLength}`,
             ETag: document.etag,
             ...(document.kind === "twin" ? { "X-Robots-Tag": INDEXABLE_ROBOTS } : NOINDEX_HEADERS),
           };
@@ -98,36 +96,14 @@ export const machineDocumentResponse = (document: MachineDocument): MachineDocum
     ...(document.contentLocation ? { "Content-Location": document.contentLocation } : {}),
   };
 
-  // Conditional and HEAD responses are selected before the cached body is read or attached to a Response
+  // Conditional and HEAD responses reuse the prepared body and metadata without transferring a payload
   return (request) => {
     const head = request.method === "HEAD";
     const notModified = (request.method === "GET" || head) && document.outcome === "ok" && ifNoneMatch(request, document.etag);
 
-    return new Response(head || notModified ? null : document.body, {
+    return new Response(head || notModified ? null : body, {
       status: notModified ? 304 : STATUSES[document.outcome],
       headers,
     });
   };
-};
-
-// Data-backed documents share request adaptation and 503 recovery; callers only supply their cached responder and fallback
-export const serveMachineDocument = <R>(
-  response: Effect.Effect<MachineDocumentResponder, RequiredDataError, R>,
-  fallback: UnavailableDocument
-): ((request: Request) => Effect.Effect<Response, never, R>) => {
-  const prepare = () => {
-    const contentLocation = fallback.contentLocation;
-    return { contentLocation, respond: machineDocumentResponse({ ...fallback, contentLocation }) };
-  };
-  // Build the fallback on its first failure, never speculatively for successful requests
-  let unavailable: ReturnType<typeof prepare> | undefined;
-
-  return (request) =>
-    response.pipe(
-      Effect.map((respond) => respond(request)),
-      Effect.catchTag("RequiredDataError", (error) => {
-        const { contentLocation, respond } = (unavailable ??= prepare());
-        return Effect.logError(`[${contentLocation}]: ${error.message}`).pipe(Effect.as(respond(request)));
-      })
-    );
 };
