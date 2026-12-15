@@ -2,17 +2,14 @@ import { assert, it } from "@effect/vitest";
 import { buildSitemapXml, SITEMAP_UNAVAILABLE_XML } from "../sitemap";
 import { discoveryCatalog } from "../catalog";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
+import { countPropertyReads } from "@/testing/property-reads";
 import { experiencePageAddress } from "@/domain/experience-address";
 
 it("the catalog defers screenshot projection until the sitemap needs it", () => {
   let imageReads = 0;
-  const experience = {
-    ...sampleExperience,
-    get imageName() {
-      imageReads++;
-      return sampleExperience.imageName;
-    },
-  };
+  const experience = countPropertyReads(sampleExperience, ["imageName"], () => {
+    imageReads++;
+  });
   const catalog = discoveryCatalog([experience]);
 
   assert.strictEqual(imageReads, 0);
@@ -38,9 +35,7 @@ it("sitemap shares canonical path encoding and never leaks raw XML syntax", () =
   }
 });
 
-it("the unavailable sitemap is an empty sitemap rather than a different XML document type", () => {
-  assert.match(SITEMAP_UNAVAILABLE_XML, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset /);
-  assert.match(SITEMAP_UNAVAILABLE_XML, /\n<\/urlset>$/);
-  assert.notInclude(SITEMAP_UNAVAILABLE_XML, "<url>");
+it("the unavailable sitemap is the same empty document as an empty catalog", () => {
+  assert.strictEqual(SITEMAP_UNAVAILABLE_XML, buildSitemapXml({ ...discoveryCatalog([]), pages: [], documents: [] }));
   assert.notInclude(SITEMAP_UNAVAILABLE_XML, "<error>");
 });

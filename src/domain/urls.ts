@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Option, Schema, pipe } from "effect";
+import { Option, Schema, String, pipe } from "effect";
 
 // constants
 import { SITE_URL } from "./site";
@@ -16,5 +16,11 @@ export const httpUrlOption = (value: string) =>
 
 // Filters optional authored links so only valid HTTP(S) links are published
 export const validatedHref = (value: string | undefined) => pipe(Option.fromNullishOr(value), Option.flatMap(httpUrlOption));
+
+// Authored paths contain raw segments; encode each segment without encoding the slashes that separate them
+// Parentheses are escaped too so the same published URL is safe inside a Markdown link destination
+export const encodeUrlSegment = (segment: string) =>
+  pipe(encodeURIComponent(segment.toWellFormed()), String.replaceAll("(", "%28"), String.replaceAll(")", "%29"));
+export const encodeUrlPath = (path: string) => path.split("/").map(encodeUrlSegment).join("/");
 
 export const absoluteUrl = (path: string) => `${SITE_URL}${path}`;

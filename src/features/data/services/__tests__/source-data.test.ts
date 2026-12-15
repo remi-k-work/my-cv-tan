@@ -5,18 +5,15 @@ import { DiscoveryDocuments } from "@/features/discovery/services/discovery-docu
 import { DiscoveryCatalog } from "@/features/discovery/services/discovery-catalog";
 import { TwinDocuments } from "@/features/twins/services/twin-documents";
 import { sampleEducation, sampleEmployment } from "@/testing/fixtures";
+import { countPropertyReads } from "@/testing/property-reads";
 
 it.effect("Machine document families share each required English dataset read and the Discovery catalog", () => {
   let experienceReads = 0;
   let educationReads = 0;
   let catalogImageReads = 0;
-  const experience = {
-    ...sampleEmployment,
-    get imageName() {
-      catalogImageReads++;
-      return sampleEmployment.imageName;
-    },
-  };
+  const experience = countPropertyReads(sampleEmployment, ["imageName"], () => {
+    catalogImageReads++;
+  });
   const data: Data["Service"] = {
     randomPageHighlights: () => Effect.succeedNone,
     experienceList: (language) =>

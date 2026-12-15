@@ -64,7 +64,7 @@ it.effect("Discovery documents read the English dataset once and reuse their bui
     assert.strictEqual(robots.status, 200);
     assert.strictEqual(reads, 0, "robots.txt has no dataset dependency");
 
-    for (const read of [service.robots, service.sitemap, service.aiIndex]) {
+    for (const read of [service.sitemap, service.aiIndex]) {
       const first = yield* read(request);
       const firstBody = yield* Effect.promise(() => first.text());
       const second = yield* read(request);

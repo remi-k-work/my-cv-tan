@@ -6,6 +6,7 @@ import { buildAiIndex } from "../ai-index";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { staticPageAddress } from "@/domain/pages";
 import { sampleEmployment } from "@/testing/fixtures";
+import { countPropertyReads } from "@/testing/property-reads";
 
 it("the Crawl policy owns what robots.txt disallows and what a Discovery document may advertise", () => {
   assert.include(ROBOTS_TXT, `Allow: ${CRAWL_ALLOW}`);
@@ -46,18 +47,9 @@ it("a Discovery page is crawlable only when both its HTML and Twin addresses are
 it("Discovery rejects encoded and normalized disallowed Experiences before projecting their content", () => {
   for (const slug of ["api/rpc/data", "./api/rpc/data"]) {
     let projectionReads = 0;
-    const disallowed = {
-      ...sampleEmployment,
-      slug,
-      get txt() {
-        projectionReads++;
-        return sampleEmployment.txt;
-      },
-      get imageName() {
-        projectionReads++;
-        return sampleEmployment.imageName;
-      },
-    };
+    const disallowed = countPropertyReads({ ...sampleEmployment, slug }, ["txt", "imageName"], () => {
+      projectionReads++;
+    });
     const catalog = discoveryCatalog([disallowed]);
     const { canonical, twinUrl } = experiencePageAddress(slug);
 

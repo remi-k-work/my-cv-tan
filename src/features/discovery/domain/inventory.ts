@@ -1,6 +1,6 @@
 // services, features, and other libraries
 import { Array, Result } from "effect";
-import { absoluteUrl } from "@/domain/urls";
+import { absoluteUrl, encodeUrlPath } from "@/domain/urls";
 import { staticPageAddress } from "@/domain/pages";
 import { isCrawlableAddress, isCrawlablePath } from "./crawl-policy";
 
@@ -32,7 +32,7 @@ const pages: ReadonlyArray<DiscoveryEntry> = Array.filterMap(STATIC_PAGE_PATHS, 
 });
 
 const documents = Array.filterMap(DOWNLOADABLE_DOCUMENTS, ({ label, path }) =>
-  isCrawlablePath(path) ? Result.succeed({ canonical: absoluteUrl(path), label: SOURCE_LOCALIZER.translate(label) }) : Result.failVoid
+  isCrawlablePath(path) ? Result.succeed({ canonical: absoluteUrl(encodeUrlPath(path)), label: SOURCE_LOCALIZER.translate(label) }) : Result.failVoid
 );
 
 export const DISCOVERY_INVENTORY = { pages, documents } as const;

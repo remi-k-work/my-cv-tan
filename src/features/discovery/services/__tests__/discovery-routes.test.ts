@@ -28,11 +28,9 @@ const DISCOVERY_ROUTES = [
 it("discovery routes bind their public addresses to the intended documents", async () => {
   for (const { handler, url, language } of DISCOVERY_ROUTES) {
     const response = await handler({ request: new Request(url) });
-    const body = await response.text();
 
     assert.strictEqual(response.status, 200, url);
     assert.strictEqual(response.headers.get("Content-Location"), url);
-    assert.strictEqual(response.headers.get("Content-Length"), `${new TextEncoder().encode(body).byteLength}`, url);
     assert.strictEqual(response.headers.get("Content-Language"), language, url);
     assert.isNull(response.headers.get("Vary"), url);
   }

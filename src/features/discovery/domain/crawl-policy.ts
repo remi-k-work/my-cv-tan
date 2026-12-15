@@ -29,9 +29,12 @@ export const ROBOTS_TXT = Array.join(
 
 const decodePath = Option.liftThrowable(decodeURIComponent);
 
-// Normalize dot segments without letting URL parsing decode again or treat encoded ?/# characters as delimiters
+// Normalize separators and dot segments without letting URL parsing decode again or treat encoded ?/# characters as delimiters
 const normalizePath = (path: string) =>
-  new URL(`.${path.replaceAll("%", "%25").replaceAll("?", "%3F").replaceAll("#", "%23")}`, "https://crawl.invalid").pathname.replace(/^\/+/, "/");
+  new URL(`.${path.replaceAll("\\", "/").replaceAll("%", "%25").replaceAll("?", "%3F").replaceAll("#", "%23")}`, "https://crawl.invalid").pathname.replace(
+    /^\/+/,
+    "/"
+  );
 
 // A published document may advertise only a path crawlers are allowed to fetch.
 // Disallow entries are literal path prefixes: "/api/" blocks its descendants, not "/api" itself.

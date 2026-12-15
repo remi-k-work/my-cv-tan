@@ -4,6 +4,7 @@ import { Data } from "@/features/data/services/data";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { sampleEducation, sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 import { unavailableData } from "@/testing/data";
+import { countPropertyReads } from "@/testing/property-reads";
 import { TwinDocuments } from "../twin-documents";
 import { DiscoveryCatalog } from "@/features/discovery/services/discovery-catalog";
 
@@ -42,14 +43,9 @@ it.effect("the education Twin does not depend on Experience content", () => {
 
 it.effect("a disallowed Experience is neither built nor served as a Twin", () => {
   let projectionReads = 0;
-  const disallowed = {
-    ...sampleEmployment,
-    slug: "api/rpc/data",
-    get txt() {
-      projectionReads++;
-      return sampleEmployment.txt;
-    },
-  };
+  const disallowed = countPropertyReads({ ...sampleEmployment, slug: "api/rpc/data" }, ["txt"], () => {
+    projectionReads++;
+  });
   const data: Data["Service"] = {
     randomPageHighlights: () => Effect.succeedNone,
     experienceList: () => Effect.succeedSome([disallowed]),
@@ -59,7 +55,7 @@ it.effect("a disallowed Experience is neither built nor served as a Twin", () =>
   return Effect.gen(function* () {
     const twins = yield* TwinDocuments;
     const address = experiencePageAddress(disallowed.slug);
-    const response = yield* twins.experience(new Request(address.twinUrl));
+    const response = yield* twins.experience(new Request("https://www.remiforge.dev/api%2Frpc%2Fdata.md"));
     const home = yield* twins.home(new Request(address.twinUrl));
 
     assert.strictEqual(response.status, 404);
@@ -71,13 +67,9 @@ it.effect("a disallowed Experience is neither built nor served as a Twin", () =>
 
 it.effect("an Experience Twin reuses the Discovery catalog's record and page reference", () => {
   let roleReads = 0;
-  const experience = {
-    ...sampleEmployment,
-    get role() {
-      roleReads++;
-      return sampleEmployment.role;
-    },
-  };
+  const experience = countPropertyReads(sampleEmployment, ["role"], () => {
+    roleReads++;
+  });
   const data: Data["Service"] = {
     randomPageHighlights: () => Effect.succeedNone,
     experienceList: () => Effect.succeedSome([experience]),
@@ -96,21 +88,12 @@ it.effect("an Experience Twin reuses the Discovery catalog's record and page ref
 it.effect("an Experience Twin builds and caches only its requested catalog record", () => {
   let requestedProjections = 0;
   let unrelatedProjections = 0;
-  const requested = {
-    ...sampleEmployment,
-    get gitHubLink() {
-      requestedProjections++;
-      return sampleEmployment.gitHubLink;
-    },
-  };
-  const unrelated = {
-    ...samplePortfolio,
-    slug: "unrelated-project",
-    get gitHubLink() {
-      unrelatedProjections++;
-      return samplePortfolio.gitHubLink;
-    },
-  };
+  const requested = countPropertyReads(sampleEmployment, ["gitHubLink"], () => {
+    requestedProjections++;
+  });
+  const unrelated = countPropertyReads({ ...samplePortfolio, slug: "unrelated-project" }, ["gitHubLink"], () => {
+    unrelatedProjections++;
+  });
   const data: Data["Service"] = {
     randomPageHighlights: () => Effect.succeedNone,
     experienceList: () => Effect.succeedSome([requested, unrelated]),
