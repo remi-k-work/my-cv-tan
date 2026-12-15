@@ -2,7 +2,7 @@
 import { Array, Record, pipe } from "effect";
 import { escapeMd, escapeMdInline, mdBody, mdBulletList, mdDocument, mdHeading, mdLink, mdTitledSection } from "@/domain/markdown";
 import { staticPageAddress } from "@/domain/pages";
-import { DISCOVERY_PAGES } from "@/features/discovery/domain/catalog";
+import { DISCOVERY_INVENTORY } from "@/features/discovery/domain/inventory";
 
 // types
 import type { PageIdentity } from "@/domain/models";
@@ -50,7 +50,7 @@ export const staticTwinNavigation = (pagePath: StaticPagePath) => {
   return navigationSection(
     mdBulletList([
       ...Array.map(
-        Array.filter(DISCOVERY_PAGES, ({ twinUrl }) => twinUrl !== currentTwinUrl),
+        Array.filter(DISCOVERY_INVENTORY.pages, ({ twinUrl }) => twinUrl !== currentTwinUrl),
         ({ title, twinUrl }) => mdLink(title, twinUrl)
       ),
       AI_INDEX_NAVIGATION,

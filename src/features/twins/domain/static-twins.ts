@@ -19,17 +19,21 @@ import { canonicalSourceLink, staticTwinNavigation, twinFrontmatter } from "./tw
 // types
 import type { StaticPagePath, StaticPageProjection } from "@/domain/pages";
 import type { EducationList } from "@/features/education/domain/models";
-import type { DiscoveryCatalog, DiscoveryExperience } from "@/features/discovery/domain/catalog";
+import type { DiscoveryCatalog } from "@/features/discovery/domain/catalog";
+import type { DiscoveryEntry } from "@/features/discovery/domain/inventory";
 import type { Twin } from "./twin-document";
 
 // constants
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/pages";
 import { CONTACT_EMAIL, HOME_LOCATION, SOCIAL_PROFILES } from "@/domain/site";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
-import { DISCOVERY_DOCUMENTS } from "@/features/discovery/domain/catalog";
+import { DISCOVERY_INVENTORY } from "@/features/discovery/domain/inventory";
 
 const MD_EMPTY_MARKER = "_No entries._";
-const DOCUMENTS_SECTION = mdTitledSection("Documents", mdBulletList(Array.map(DISCOVERY_DOCUMENTS, ({ label, canonical }) => mdLink(label, canonical))));
+const DOCUMENTS_SECTION = mdTitledSection(
+  "Documents",
+  mdBulletList(Array.map(DISCOVERY_INVENTORY.documents, ({ label, canonical }) => mdLink(label, canonical)))
+);
 const CONTACT_DETAILS = [...mdProfileLinks(SOCIAL_PROFILES), mdFact("Base", HOME_LOCATION)];
 
 const staticTwinDocument = (pagePath: StaticPagePath, sections: (copy: StaticPageProjection) => ReadonlyArray<string>): Twin => {
@@ -48,9 +52,9 @@ const staticTwinDocument = (pagePath: StaticPagePath, sections: (copy: StaticPag
   };
 };
 
-const twinListing = ({ title, twinUrl, summary }: DiscoveryExperience): string => mdLinkedEntry(title, twinUrl, summary);
+const twinListing = ({ title, twinUrl, summary }: DiscoveryEntry): string => mdLinkedEntry(title, twinUrl, summary);
 
-const experienceListMarkdown = (experiences: ReadonlyArray<DiscoveryExperience>) =>
+const experienceListMarkdown = (experiences: ReadonlyArray<DiscoveryEntry>) =>
   Array.match(experiences, {
     onEmpty: () => MD_EMPTY_MARKER,
     onNonEmpty: (entries) => mdBulletList(Array.map(entries, twinListing)),

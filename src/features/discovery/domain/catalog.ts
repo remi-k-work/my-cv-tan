@@ -1,37 +1,15 @@
 // services, features, and other libraries
-import { Array, Result } from "effect";
-import { absoluteUrl } from "@/domain/urls";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { experienceListing } from "@/features/experience/domain/page-projection";
-import { staticPageAddress } from "@/domain/pages";
-import { isCrawlableAddress, isCrawlablePath } from "./crawl-policy";
+import { isCrawlableAddress } from "./crawl-policy";
 
 // types
 import type { PageAddress } from "@/domain/page-addresses";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 
 // constants
-import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
-import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
-
-// Every advertised fixed entry passes the same crawl policy rendered by robots.txt
-export const DISCOVERY_PAGES = Array.filterMap(STATIC_PAGE_PATHS, (path) => {
-  const address = staticPageAddress(path);
-  if (!isCrawlableAddress(address)) return Result.failVoid;
-
-  const { label, indexSummary } = STATIC_PAGES[path];
-  return Result.succeed({
-    canonical: address.canonical,
-    twinUrl: address.twinUrl,
-    title: SOURCE_LOCALIZER.translate(label),
-    summary: indexSummary,
-  });
-});
-
-export const DISCOVERY_DOCUMENTS = Array.filterMap(DOWNLOADABLE_DOCUMENTS, ({ label, path }) =>
-  isCrawlablePath(path) ? Result.succeed({ canonical: absoluteUrl(path), label: SOURCE_LOCALIZER.translate(label) }) : Result.failVoid
-);
+import { DISCOVERY_INVENTORY } from "./inventory";
 
 const discoveryExperience = (experience: Experience, address: PageAddress) => ({
   experience,
@@ -59,8 +37,7 @@ export const discoveryCatalog = (experienceList: ExperienceList) => {
   }
 
   return {
-    pages: DISCOVERY_PAGES,
-    documents: DISCOVERY_DOCUMENTS,
+    ...DISCOVERY_INVENTORY,
     experiences,
     employment,
     projects,

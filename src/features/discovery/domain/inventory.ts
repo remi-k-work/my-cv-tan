@@ -1,0 +1,38 @@
+// services, features, and other libraries
+import { Array, Result } from "effect";
+import { absoluteUrl } from "@/domain/urls";
+import { staticPageAddress } from "@/domain/pages";
+import { isCrawlableAddress, isCrawlablePath } from "./crawl-policy";
+
+// types
+export interface DiscoveryEntry {
+  readonly canonical: string;
+  readonly twinUrl: string;
+  readonly title: string;
+  readonly summary: string;
+}
+
+// constants
+import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
+import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
+import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
+
+// Fixed public entries are projected once; every advertised address passes the policy rendered by robots.txt
+const pages: ReadonlyArray<DiscoveryEntry> = Array.filterMap(STATIC_PAGE_PATHS, (path) => {
+  const address = staticPageAddress(path);
+  if (!isCrawlableAddress(address)) return Result.failVoid;
+
+  const { label, indexSummary } = STATIC_PAGES[path];
+  return Result.succeed({
+    canonical: address.canonical,
+    twinUrl: address.twinUrl,
+    title: SOURCE_LOCALIZER.translate(label),
+    summary: indexSummary,
+  });
+});
+
+const documents = Array.filterMap(DOWNLOADABLE_DOCUMENTS, ({ label, path }) =>
+  isCrawlablePath(path) ? Result.succeed({ canonical: absoluteUrl(path), label: SOURCE_LOCALIZER.translate(label) }) : Result.failVoid
+);
+
+export const DISCOVERY_INVENTORY = { pages, documents } as const;

@@ -3,7 +3,8 @@ import { Array, Record, pipe } from "effect";
 import { escapeMd, mdBulletList, mdDocument, mdFact, mdHeading, mdLink, mdLinkedEntry, mdProfileLinks, mdQuote, mdTitledSection } from "@/domain/markdown";
 
 // types
-import type { DiscoveryCatalog, DiscoveryExperience } from "./catalog";
+import type { DiscoveryCatalog } from "./catalog";
+import type { DiscoveryEntry } from "./inventory";
 
 // constants
 import { SITE_LANGUAGE_NAMES } from "@/domain/language";
@@ -26,11 +27,11 @@ import { CONTENT_SIGNAL } from "./crawl-policy";
 const { translate } = SOURCE_LOCALIZER;
 
 // Retrieval links lead to Markdown; the canonical HTML URL remains the citation source
-const aiIndexEntry = ({ title, canonical, twinUrl, summary }: Pick<DiscoveryExperience, "title" | "canonical" | "twinUrl" | "summary">) =>
-  `${mdLinkedEntry(title, twinUrl, summary)} ${mdLink("HTML", canonical)}`;
+const aiIndexEntry = ({ title, canonical, twinUrl, summary }: DiscoveryEntry) => `${mdLinkedEntry(title, twinUrl, summary)} ${mdLink("HTML", canonical)}`;
 
+const AI_REUSE_NOTE = `Reuse is permitted for search, AI input and AI training (\`Content-Signal: ${CONTENT_SIGNAL}\`).`;
 const AI_NOTES = [
-  `Reuse is permitted for search, AI input and AI training (\`Content-Signal: ${CONTENT_SIGNAL}\`).`,
+  AI_REUSE_NOTE,
   "Every Twin is an English source document; it does not change with the request's language preferences.",
   "Always cite the clean canonical HTML URL from each Twin's frontmatter (`canonical:`), not the `.md` URL.",
 ] as const;
@@ -79,4 +80,4 @@ export const buildAiIndex = ({ pages, documents, employment, projects }: Discove
     ),
   ]);
 
-export const AI_INDEX_UNAVAILABLE_BODY = `${AI_INDEX.name} is temporarily unavailable because required portfolio content could not be loaded. Please try again shortly.\n\n${AI_NOTES[0]}\n`;
+export const AI_INDEX_UNAVAILABLE_BODY = `${AI_INDEX.name} is temporarily unavailable because required portfolio content could not be loaded. Please try again shortly.\n\n${AI_REUSE_NOTE}\n`;
