@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { experiencePageAddress } from "@/domain/experience-address";
-import { staticPageAddress } from "@/domain/pages";
+import { STATIC_PAGES, staticPageAddress } from "@/domain/pages";
 import { HOME_URL, SITE_NAME } from "@/domain/site";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 import { samplePortfolio } from "@/testing/fixtures";
@@ -48,18 +48,26 @@ it("an Experience article derives shared social and JSON-LD metadata once", () =
   assert.strictEqual(imageReads, 1, "the social card and JSON-LD share the projected image name");
 });
 
-it("one localized builder translates site entities once without leaking page-specific person relationships", () => {
+it("one localized builder translates site entities and shared breadcrumb copy once without leaking page relationships", () => {
   let siteNameReads = 0;
+  let homeLabelReads = 0;
   const translate: Translate = (source, variables) => {
     if (source === SITE_NAME) siteNameReads++;
+    if (source === STATIC_PAGES["/"].label) homeLabelReads++;
     return SOURCE_LOCALIZER.translate(source, variables);
   };
   const buildHead = pageHead({ ...SOURCE_LOCALIZER, translate });
   const home = graphOf(buildHead({ type: "overview", experienceList: [], address: staticPageAddress("/") }));
   const detail = graphOf(buildHead({ type: "experience", experience: samplePortfolio, address: experiencePageAddress(samplePortfolio.slug) }));
   const contact = graphOf(buildHead({ type: "contact", address: staticPageAddress("/contact") }));
+  const homeCrumb = (graph: ReturnType<typeof graphOf>) => {
+    const items = graph.find((node) => node["@type"] === "BreadcrumbList")?.itemListElement;
+    return Array.isArray(items) ? items[0] : undefined;
+  };
 
   assert.strictEqual(siteNameReads, 1);
+  assert.strictEqual(homeLabelReads, 1);
+  assert.strictEqual(homeCrumb(detail), homeCrumb(contact));
   assert.strictEqual(home[1]?.["@id"], contact[1]?.["@id"]);
   assert.isUndefined(home[1]?.["contactPoint"]);
   assert.isUndefined(detail[1]?.["contactPoint"]);

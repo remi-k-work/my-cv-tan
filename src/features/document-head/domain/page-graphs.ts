@@ -1,33 +1,18 @@
 // services, features, and other libraries
-import { Array, Option, Predicate, Record, pipe } from "effect";
+import { Array, Option, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { partitionExperiences } from "@/features/experience/domain/helpers";
 import { experiencePageReference } from "@/features/experience/domain/page-projection";
 import { inlineText } from "@/domain/helpers";
+import { entityReferences, imageObject } from "./json-ld";
+import { PERSON_REFERENCE, siteGraph, WEBSITE_REFERENCE } from "./site-graph";
 
 // types
-import type { ImageFacts, PageIdentity, Localizer, Translate } from "@/domain/models";
+import type { PageIdentity, Localizer, Translate } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
 import type { Experience, ExperienceList, ExperiencePageMetadata } from "@/features/experience/domain/models";
+import type { JsonLdEntities, JsonLdEntity, JsonLdNode, JsonLdObject } from "./json-ld";
 import type { PageContent } from "./page-content";
-
-type JsonLdValue = string | number | boolean | null | JsonLdObject | ReadonlyArray<JsonLdValue>;
-
-export interface JsonLdObject {
-  readonly [property: string]: JsonLdValue | undefined;
-}
-
-interface JsonLdNode extends JsonLdObject {
-  readonly "@type"?: string;
-  readonly "@id"?: string;
-}
-
-interface JsonLdEntity extends JsonLdNode {
-  readonly "@id": string;
-}
-
-type JsonLdEntities = ReadonlyArray<JsonLdEntity>;
-type SiteEntities = readonly [JsonLdEntity, JsonLdEntity];
 
 interface PageContentGraph {
   readonly entities: JsonLdEntities;
@@ -52,107 +37,53 @@ interface PageNodeInput extends PageIdentity {
   readonly relatedLinks?: ReadonlyArray<string>;
 }
 
+type PageEntities = (input: PageNodeInput) => JsonLdEntities;
+
 // constants
-import {
-  AVATAR,
-  CONTACT_EMAIL,
-  HOME_COUNTRY,
-  HOME_LOCALITY,
-  HOME_LOCATION,
-  HOME_URL,
-  JOB_TITLE,
-  KNOWS_ABOUT,
-  PERSON_DESCRIPTION,
-  SITE_DESCRIPTION,
-  SITE_NAME,
-  SOCIAL_LINKS,
-} from "@/domain/site";
+import { CONTACT_EMAIL, HOME_URL } from "@/domain/site";
 import { SITE_LANGUAGES } from "@/domain/language";
 import { HOME_PATH, STATIC_PAGES } from "@/domain/pages";
 
-const WEBSITE_ID = `${HOME_URL}#website`;
-const PERSON_ID = `${HOME_URL}#person`;
-// Cached graphs share immutable references instead of allocating the same site relationships for every page
-const WEBSITE_REFERENCE = { "@id": WEBSITE_ID } as const;
-const PERSON_REFERENCE = { "@id": PERSON_ID } as const;
 // The two overview collection fragments, owned beside the collections that name them
 const EXPERIENCE_LIST_ID = `${HOME_URL}#experience-list`;
 const PORTFOLIO_LIST_ID = `${HOME_URL}#portfolio-list`;
-// The address is protocol data: locality and country code stay as authored
-const POSTAL_ADDRESS = { "@type": "PostalAddress", addressLocality: HOME_LOCALITY, addressCountry: HOME_COUNTRY } as const;
 
-// Preserve the required identity while omitting optional fields a builder did not publish
-const definedEntity = ({ "@id": id, ...fields }: JsonLdEntity): JsonLdEntity => ({ "@id": id, ...Record.filter(fields, Predicate.isNotUndefined) });
+// Builds page nodes without retaining undefined optional fields; the localized home crumb is shared by every trail
+const pageEntityBuilder = (translate: Translate): PageEntities => {
+  let homeListItem: JsonLdNode | undefined;
 
-const imageObject = ({ src, width, height }: Pick<ImageFacts, "src" | "width" | "height">) => ({ "@type": "ImageObject", url: src, width, height }) as const;
-const AVATAR_IMAGE = imageObject(AVATAR);
+  return ({ nodeType, canonical, title, description, language, breadcrumb: trail = true, mainEntity, primaryImageOfPage, hasPart, relatedLinks }) => {
+    const breadcrumbId = trail ? `${canonical}#breadcrumb` : undefined;
+    const page: JsonLdEntity = {
+      "@type": nodeType,
+      "@id": canonical,
+      url: canonical,
+      name: title,
+      description,
+      inLanguage: language,
+      isPartOf: WEBSITE_REFERENCE,
+      ...(breadcrumbId === undefined ? {} : { breadcrumb: { "@id": breadcrumbId } }),
+      ...(mainEntity === undefined ? {} : { mainEntity }),
+      ...(primaryImageOfPage === undefined ? {} : { primaryImageOfPage }),
+      ...(hasPart?.length ? { hasPart } : {}),
+      ...(relatedLinks?.length ? { relatedLink: relatedLinks } : {}),
+    };
 
-// Page-specific relationships join the site Person directly instead of allocating a duplicate entity and merging the graph
-const buildSiteEntities = (translate: Translate): SiteEntities => {
-  const name = translate(SITE_NAME);
+    if (breadcrumbId === undefined) return [page];
 
-  return [
-    {
-      "@type": "WebSite",
-      "@id": WEBSITE_ID,
-      name,
-      description: translate(SITE_DESCRIPTION),
-      url: HOME_URL,
-      inLanguage: SITE_LANGUAGES,
-      mainEntity: PERSON_REFERENCE,
-      author: PERSON_REFERENCE,
-      publisher: PERSON_REFERENCE,
-    },
-    {
-      "@type": "Person",
-      "@id": PERSON_ID,
-      name,
-      description: translate(PERSON_DESCRIPTION),
-      url: HOME_URL,
-      image: AVATAR_IMAGE,
-      email: CONTACT_EMAIL,
-      jobTitle: translate(JOB_TITLE),
-      knowsAbout: Array.map(KNOWS_ABOUT, (topic) => translate(topic)),
-      knowsLanguage: SITE_LANGUAGES,
-      address: POSTAL_ADDRESS,
-      homeLocation: { "@type": "Place", name: translate(HOME_LOCATION), address: POSTAL_ADDRESS },
-      sameAs: SOCIAL_LINKS,
-    },
-  ];
+    return [
+      page,
+      {
+        "@type": "BreadcrumbList",
+        "@id": breadcrumbId,
+        itemListElement: [
+          (homeListItem ??= { "@type": "ListItem", position: 1, name: translate(STATIC_PAGES[HOME_PATH].label), item: HOME_URL }),
+          { "@type": "ListItem", position: 2, name: title, item: canonical },
+        ],
+      },
+    ];
+  };
 };
-
-const breadcrumb = (translate: Translate, url: string, name: string): JsonLdEntity => ({
-  "@type": "BreadcrumbList",
-  "@id": `${url}#breadcrumb`,
-  itemListElement: [
-    { "@type": "ListItem", position: 1, name: translate(STATIC_PAGES[HOME_PATH].label), item: HOME_URL },
-    { "@type": "ListItem", position: 2, name, item: url },
-  ],
-});
-
-const entityReferences = (entities: JsonLdEntities): ReadonlyArray<JsonLdNode> => Array.map(entities, ({ "@id": id }) => ({ "@id": id }));
-
-// Builds the page node and its breadcrumb trail from the canonical identity every other surface cites
-const pageEntities = (
-  translate: Translate,
-  { nodeType, canonical, title, description, language, breadcrumb: trail = true, mainEntity, primaryImageOfPage, hasPart, relatedLinks }: PageNodeInput
-): JsonLdEntities => [
-  definedEntity({
-    "@type": nodeType,
-    "@id": canonical,
-    url: canonical,
-    name: title,
-    description,
-    inLanguage: language,
-    isPartOf: WEBSITE_REFERENCE,
-    breadcrumb: trail ? { "@id": `${canonical}#breadcrumb` } : undefined,
-    mainEntity,
-    primaryImageOfPage,
-    hasPart: hasPart?.length ? hasPart : undefined,
-    relatedLink: relatedLinks?.length ? relatedLinks : undefined,
-  }),
-  ...(trail ? [breadcrumb(translate, canonical, title)] : []),
-];
 
 const experienceCollections = (localizer: Localizer, experienceList: ExperienceList): JsonLdEntities => {
   const { translate } = localizer;
@@ -182,12 +113,12 @@ const experienceCollections = (localizer: Localizer, experienceList: ExperienceL
   );
 };
 
-const overviewGraph = (localizer: Localizer, identity: PageIdentity, experienceList: ExperienceList): PageContentGraph => {
+const overviewGraph = (localizer: Localizer, pageEntities: PageEntities, identity: PageIdentity, experienceList: ExperienceList): PageContentGraph => {
   const collections = experienceCollections(localizer, experienceList);
 
   return {
     entities: [
-      ...pageEntities(localizer.translate, {
+      ...pageEntities({
         ...identity,
         nodeType: "ProfilePage",
         breadcrumb: false,
@@ -199,7 +130,7 @@ const overviewGraph = (localizer: Localizer, identity: PageIdentity, experienceL
   };
 };
 
-const educationGraph = (localizer: Localizer, identity: PageIdentity, educationList: EducationList): PageContentGraph => {
+const educationGraph = (pageEntities: PageEntities, identity: PageIdentity, educationList: EducationList): PageContentGraph => {
   const schoolEntities: JsonLdEntities = Array.map(educationList, ({ name, info, location }, index) => ({
     "@type": "EducationalOrganization",
     "@id": `${identity.canonical}#school-${index + 1}`,
@@ -213,7 +144,7 @@ const educationGraph = (localizer: Localizer, identity: PageIdentity, educationL
 
   return {
     entities: [
-      ...pageEntities(localizer.translate, {
+      ...pageEntities({
         ...identity,
         nodeType: "CollectionPage",
         mainEntity: hasSchools ? schoolReferences : undefined,
@@ -224,12 +155,12 @@ const educationGraph = (localizer: Localizer, identity: PageIdentity, educationL
   };
 };
 
-const contactGraph = (localizer: Localizer, identity: PageIdentity): PageContentGraph => {
+const contactGraph = (pageEntities: PageEntities, identity: PageIdentity): PageContentGraph => {
   const contactPointId = `${identity.canonical}#contact-point`;
 
   return {
     entities: [
-      ...pageEntities(localizer.translate, {
+      ...pageEntities({
         ...identity,
         nodeType: "ContactPage",
         mainEntity: PERSON_REFERENCE,
@@ -247,7 +178,7 @@ const contactGraph = (localizer: Localizer, identity: PageIdentity): PageContent
   };
 };
 
-const experienceGraph = (localizer: Localizer, identity: ExperienceGraphIdentity, experience: Experience): PageContentGraph => {
+const experienceGraph = (pageEntities: PageEntities, identity: ExperienceGraphIdentity, experience: Experience): PageContentGraph => {
   const { canonical, description, screenshot, imageAlt, keywords, links } = identity;
   const { role, company } = experience;
   const employment = experience.kind === "employment";
@@ -275,7 +206,7 @@ const experienceGraph = (localizer: Localizer, identity: ExperienceGraphIdentity
         member: PERSON_REFERENCE,
         mainEntityOfPage: pageReference,
       }
-    : definedEntity({
+    : {
         "@type": repository === undefined ? "CreativeWork" : "SoftwareSourceCode",
         "@id": subjectId,
         name: inlineText(role),
@@ -287,8 +218,8 @@ const experienceGraph = (localizer: Localizer, identity: ExperienceGraphIdentity
         creator: PERSON_REFERENCE,
         publisher: PERSON_REFERENCE,
         keywords: Array.join(keywords, ", "),
-        codeRepository: repository,
-      });
+        ...(repository === undefined ? {} : { codeRepository: repository }),
+      };
 
   const employerEntities: JsonLdEntities = employment
     ? [{ "@type": "Organization", "@id": `${canonical}#organization`, name: inlineText(company), member: subjectReference }]
@@ -296,7 +227,7 @@ const experienceGraph = (localizer: Localizer, identity: ExperienceGraphIdentity
 
   return {
     entities: [
-      ...pageEntities(localizer.translate, {
+      ...pageEntities({
         ...identity,
         nodeType: "WebPage",
         mainEntity: subjectReference,
@@ -310,33 +241,26 @@ const experienceGraph = (localizer: Localizer, identity: ExperienceGraphIdentity
   };
 };
 
-const pageContentGraph = (localizer: Localizer, input: PageGraphInput): PageContentGraph => {
+const pageContentGraph = (localizer: Localizer, pageEntities: PageEntities, input: PageGraphInput): PageContentGraph => {
   switch (input.type) {
     case "overview":
-      return overviewGraph(localizer, input.identity, input.experienceList);
+      return overviewGraph(localizer, pageEntities, input.identity, input.experienceList);
     case "education":
-      return educationGraph(localizer, input.identity, input.educationList);
+      return educationGraph(pageEntities, input.identity, input.educationList);
     case "contact":
-      return contactGraph(localizer, input.identity);
+      return contactGraph(pageEntities, input.identity);
     case "experience":
-      return experienceGraph(localizer, input.identity, input.experience);
+      return experienceGraph(pageEntities, input.identity, input.experience);
   }
 };
 
-// One localized builder shares the invariant site entities across every page it projects
+// One localized builder shares invariant site entities and breadcrumb copy across every page it projects
 export const pageGraph = (localizer: Localizer) => {
-  let site: SiteEntities | undefined;
-
-  const siteEntities = (person?: JsonLdObject): JsonLdEntities => {
-    const entities = (site ??= buildSiteEntities(localizer.translate));
-    if (person === undefined) return entities;
-
-    const [website, basePerson] = entities;
-    return [website, { ...basePerson, ...person }];
-  };
+  const siteEntities = siteGraph(localizer.translate);
+  const pageEntities = pageEntityBuilder(localizer.translate);
 
   return (input: PageGraphInput): JsonLdObject => {
-    const { entities, person } = pageContentGraph(localizer, input);
+    const { entities, person } = pageContentGraph(localizer, pageEntities, input);
 
     return {
       "@context": "https://schema.org",

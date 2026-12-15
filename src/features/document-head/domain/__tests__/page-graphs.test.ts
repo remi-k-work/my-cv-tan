@@ -144,6 +144,25 @@ it("empty collections leave no empty JSON-LD arrays, collection nodes or mislead
   assert.isUndefined(nodeOf(education, "CollectionPage")?.mainEntity);
 });
 
+it("page graphs omit absent optional fields instead of retaining undefined values", () => {
+  const graphs = [
+    graphFor({ type: "overview", experienceList: [] }),
+    graphFor({ type: "education", educationList: [] }),
+    graphFor({ type: "contact" }),
+    experienceGraphFor({ ...sampleExperience, gitHubLink: undefined, liveLink: undefined, videoLink: undefined }),
+  ];
+  const assertDefined = (value: unknown): void => {
+    assert.notStrictEqual(value, undefined);
+    if (Array.isArray(value)) {
+      for (const item of value) assertDefined(item);
+    } else if (typeof value === "object" && value !== null) {
+      for (const field of Object.values(value)) assertDefined(field);
+    }
+  };
+
+  for (const graph of graphs) assertDefined(graph);
+});
+
 it("uses the authored person as publisher and keeps real employer organizations", () => {
   const home = graphFor({ type: "overview", experienceList: [] });
   const personId = nodeOf(home, "Person")?.["@id"];
