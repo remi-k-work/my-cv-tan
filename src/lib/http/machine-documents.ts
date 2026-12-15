@@ -112,15 +112,17 @@ export const machineDocumentResponse = (document: MachineDocument): MachineDocum
 
 // Build each fallback on its first failure, never speculatively for successful requests; every request still receives a fresh Response
 export const recoverUnavailableDocument = (fallback: UnavailableDocument) => {
-  let contentLocation: string | undefined;
-  let respond: MachineDocumentResponder | undefined;
+  const prepare = () => {
+    const contentLocation = fallback.contentLocation;
+    return { contentLocation, respond: machineDocumentResponse({ ...fallback, contentLocation }) };
+  };
+  let unavailable: ReturnType<typeof prepare> | undefined;
 
   return (request: Request) =>
     <R>(document: Effect.Effect<Response, RequiredDataError, R>): Effect.Effect<Response, never, R> =>
       document.pipe(
         Effect.catchTag("RequiredDataError", (error) => {
-          contentLocation ??= fallback.contentLocation;
-          respond ??= machineDocumentResponse({ ...fallback, contentLocation });
+          const { contentLocation, respond } = (unavailable ??= prepare());
           return Effect.logError(`[${contentLocation}]: ${error.message}`).pipe(Effect.as(respond(request)));
         })
       );

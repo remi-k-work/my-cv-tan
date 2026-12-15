@@ -183,13 +183,16 @@ it.effect("unavailable recovery prepares its envelope only on failure and return
     assert.strictEqual(yield* Effect.promise(() => succeeded.text()), "available");
     assert.strictEqual(contentLocationReads, 0, "a successful read performs no fallback work");
 
-    const first = yield* read.pipe(recover(request));
+    const first = yield* read.pipe(recover(new Request(SITEMAP_URL, { headers: { "If-None-Match": "*" } })));
     const preparedContentLocationReads = contentLocationReads;
     const second = yield* read.pipe(recover(request));
 
     assert.isAbove(preparedContentLocationReads, 0);
     assert.strictEqual(contentLocationReads, preparedContentLocationReads, "later failures reuse the prepared envelope");
     assert.notStrictEqual(first, second);
+    assert.strictEqual(first.status, 503, "a stale validator cannot turn an unavailable fallback into a 304");
+    assert.strictEqual(first.headers.get("Cache-Control"), "no-store");
+    assert.isNull(first.headers.get("ETag"));
     for (const response of [first, second]) {
       assert.strictEqual(response.status, 503);
       assert.strictEqual(response.headers.get("Content-Location"), SITEMAP_URL);
