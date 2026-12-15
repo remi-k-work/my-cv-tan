@@ -53,16 +53,23 @@ it("escapeMd neutralizes structure-building characters everywhere", () => {
   assert.strictEqual(escapeMd("Sub\n--"), "Sub\n\\--");
 });
 
-it("escapeMdInline flattens newlines before escaping", () => {
-  assert.strictEqual(escapeMdInline("Design\n- Systems"), "Design - Systems");
-  assert.strictEqual(escapeMdInline("Design\r\n- Systems"), "Design - Systems");
-  assert.strictEqual(escapeMdInline("Design\r- Systems"), "Design - Systems");
+it("escapeMdInline flattens newlines and preserves single-line structural escaping without block parsing", () => {
+  for (const newline of ["\n", "\r\n", "\r"]) assert.strictEqual(escapeMdInline(`Design${newline}- Systems`), "Design - Systems");
   assert.strictEqual(escapeMdInline("  spaced   out\nvalue  "), "spaced   out value");
+
+  const structuralCases = [
+    ["# heading", "\\# heading"],
+    ["- item", "\\- item"],
+    ["1. item", "1\\. item"],
+    ["| --- |", "| \\--- |"],
+  ] as const;
+  for (const [source, expected] of structuralCases) assert.strictEqual(escapeMdInline(source), expected, source);
 });
 
 it("escapeMd preserves literal backslashes while escaping adjacent Markdown punctuation", () => {
   assert.strictEqual(escapeMd(String.raw`C:\src\test`), String.raw`C:\\src\\test`);
   assert.strictEqual(escapeMdInline(String.raw`literal \* text`), String.raw`literal \\\* text`);
+  assert.strictEqual(escapeMdInline(String.raw`\![alt](url) <b>&`), String.raw`\\\!\[alt\](url) \<b>\&`);
 });
 
 it("escapeMd leaves markers that cannot build structure at their indentation untouched", () => {

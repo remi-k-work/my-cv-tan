@@ -4,9 +4,7 @@ import { httpUrlOption } from "./urls";
 
 // constants
 const TEXT_RULES: ReadonlyArray<readonly [RegExp, string]> = [
-  [/\\/g, "\\\\"],
-  [/!(?=\[)/g, "\\!"],
-  [/([`*[\]<&])/g, "\\$1"],
+  [/\\|!(?=\[)|[`*[\]<&]/g, "\\$&"],
   [/(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu, "\\$&"],
   [/~(?=~)|(?<=~)~/gu, "\\~"],
   [/(?<!\\)~([^~\n]+)(?<!\\)~/g, "\\~$1\\~"],
@@ -37,20 +35,19 @@ const escapeBlocks = (text: string) => {
 export const escapeMd = (text: string) =>
   pipe(text, String.replace(/\r\n?/g, "\n"), String.trimStart, escapeBlocks, String.replace(/\n{3,}/g, "\n\n"), String.trim);
 
-// Escapes inline markdown text, collapsing newlines into spaces
-export const escapeMdInline = (text: string) => escapeMd(text.replace(/[\r\n]+/g, " "));
+const normalizeInline = (text: string) => pipe(text, String.replace(/[\r\n]+/g, " "), String.trim);
+
+// Inline text is already one line, so it needs neither the block classifier nor blank-line normalization
+export const escapeMdInline = (text: string) => escapeTextLine(normalizeInline(text));
 
 const isBlank = flow(String.trim, String.isEmpty);
 const nonBlank = Predicate.not(isBlank);
 
-// Shared inline prefix formatter: drops blank values so headings and blockquotes never emit stray markers
-const prefixedInline = (prefix: string, text: string) =>
-  pipe(
-    text,
-    Option.liftPredicate(nonBlank),
-    Option.map((value) => `${prefix} ${escapeMdInline(value)}`),
-    Option.getOrElse(() => "")
-  );
+// Normalize once before both the blank check and escaping; empty headings and quotes leave no stray marker
+const prefixedInline = (prefix: string, text: string) => {
+  const value = normalizeInline(text);
+  return String.isEmpty(value) ? "" : `${prefix} ${escapeTextLine(value)}`;
+};
 
 export const mdHeading = (level: 1 | 2 | 3, text: string) => prefixedInline("#".repeat(level), text);
 export const mdQuote = (text: string) => prefixedInline(">", text);
