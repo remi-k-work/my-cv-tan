@@ -7,9 +7,14 @@ import { ROBOTS_TXT } from "@/features/discovery/domain/crawl-policy";
 import { unavailableData } from "@/testing/data";
 import { DiscoveryDocuments } from "../discovery-documents";
 import { DiscoveryCatalog } from "../discovery-catalog";
+import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
 
 const discoveryLayer = (data: Data["Service"]) =>
-  DiscoveryDocuments.layer.pipe(Layer.provideMerge(DiscoveryCatalog.layer), Layer.provide(Layer.succeed(Data, data)));
+  DiscoveryDocuments.layer.pipe(
+    Layer.provideMerge(DiscoveryCatalog.layer),
+    Layer.provide(MachineDocumentCache.layer),
+    Layer.provide(Layer.succeed(Data, data))
+  );
 
 const unavailableExperienceData = (onRead: () => void): Data["Service"] => ({
   ...unavailableData,

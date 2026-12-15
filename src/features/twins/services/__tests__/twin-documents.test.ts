@@ -7,8 +7,10 @@ import { unavailableData } from "@/testing/data";
 import { countPropertyReads } from "@/testing/property-reads";
 import { TwinDocuments } from "../twin-documents";
 import { DiscoveryCatalog } from "@/features/discovery/services/discovery-catalog";
+import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
 
-const testLayer = (data: Data["Service"]) => TwinDocuments.layer.pipe(Layer.provideMerge(DiscoveryCatalog.layer), Layer.provide(Layer.succeed(Data, data)));
+const testLayer = (data: Data["Service"]) =>
+  TwinDocuments.layer.pipe(Layer.provideMerge(DiscoveryCatalog.layer), Layer.provide(MachineDocumentCache.layer), Layer.provide(Layer.succeed(Data, data)));
 
 it.effect("data-backed Twins recover required-data failures while the contact Twin stays available", () =>
   Effect.gen(function* () {

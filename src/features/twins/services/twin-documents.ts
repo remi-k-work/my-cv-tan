@@ -71,5 +71,5 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     return { home, education, contact, experience } as const;
   }),
 }) {
-  static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(MachineDocumentCache.layer));
+  static readonly layer = Layer.effect(this, this.make);
 }

@@ -8,7 +8,7 @@ import { machineDocumentResponse } from "./machine-documents";
 import type { RequiredDataError } from "@/domain/errors";
 import type { MachineDocumentIdentity, MachineDocumentResponder, UnavailableDocument } from "./machine-documents";
 
-export type MachineDocumentHandler<R = never> = (request: Request) => Effect.Effect<Response, never, R>;
+type MachineDocumentHandler<R = never> = (request: Request) => Effect.Effect<Response, never, R>;
 type DataBackedIdentity = MachineDocumentIdentity & { readonly kind: UnavailableDocument["kind"] };
 
 // constants

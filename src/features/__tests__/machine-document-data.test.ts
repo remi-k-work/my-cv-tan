@@ -6,6 +6,7 @@ import { DiscoveryCatalog } from "@/features/discovery/services/discovery-catalo
 import { TwinDocuments } from "@/features/twins/services/twin-documents";
 import { sampleEducation, sampleEmployment } from "@/testing/fixtures";
 import { countPropertyReads } from "@/testing/property-reads";
+import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
 
 it.effect("Machine document families cache required English reads and share the Discovery catalog", () => {
   let experienceReads = 0;
@@ -31,6 +32,7 @@ it.effect("Machine document families cache required English reads and share the 
   };
   const documentsLayer = Layer.mergeAll(TwinDocuments.layer, DiscoveryDocuments.layer).pipe(
     Layer.provideMerge(DiscoveryCatalog.layer),
+    Layer.provide(MachineDocumentCache.layer),
     Layer.provide(Layer.succeed(Data, data))
   );
 
