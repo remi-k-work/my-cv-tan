@@ -13,7 +13,7 @@ import type { PageContent } from "@/features/document-head/domain/page-content";
 export type DocumentHeadInput<Content extends PageContent> = Omit<RouteHeadInput<Content>, "state"> & { readonly matches: MatchChain };
 
 // constants
-import { SITE_LANGUAGE_NAMES } from "@/domain/language";
+import { SITE_LANGUAGE_NAMES, SOURCE_LANGUAGE } from "@/domain/language";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 
 // Resolves the negotiated Localizer and composes each Root head or Page head
@@ -31,16 +31,19 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
     };
 
     const source = localizedHeads(SOURCE_LOCALIZER);
-    // Create one lazy success-only cache and fallback per supported language; failed lookups are retried on the next head
+    const sourceProjection = Effect.succeed(source);
+    // Source copy needs no dictionary lookup; other languages share a lazy success-only cache and retry failed lookups
     const localized = yield* Effect.all(
       Record.map(SITE_LANGUAGE_NAMES, (_, language) =>
-        Effect.map(cacheSuccessful(Effect.map(resolveLocalizer(language), localizedHeads)), (projection) =>
-          projection.pipe(
-            Effect.catchTag("LocalizerResolutionError", (error) =>
-              Effect.logWarning(`Failed to resolve translations for "${language}"; falling back to source`, error).pipe(Effect.as(source))
+        language === SOURCE_LANGUAGE
+          ? Effect.succeed(sourceProjection)
+          : Effect.map(cacheSuccessful(Effect.map(resolveLocalizer(language), localizedHeads)), (projection) =>
+              projection.pipe(
+                Effect.catchTag("LocalizerResolutionError", (error) =>
+                  Effect.logWarning(`Failed to resolve translations for "${language}"; falling back to source`, error).pipe(Effect.as(source))
+                )
+              )
             )
-          )
-        )
       )
     );
 

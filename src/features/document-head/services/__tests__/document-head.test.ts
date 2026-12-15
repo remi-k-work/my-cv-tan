@@ -25,6 +25,20 @@ it.effect("one match chain reuses its immutable route state", () => {
   }).pipe(Effect.provide(DocumentHead.layer));
 });
 
+it.effect("source-language heads bypass dictionary resolution", () => {
+  const matches = [{ loaderData: { language: "en" }, status: "success" }] as const;
+
+  return Effect.gen(function* () {
+    const documentHead = yield* DocumentHead;
+    const first = yield* documentHead.root(matches);
+    const second = yield* documentHead.root(matches);
+
+    assert.strictEqual(second, first);
+    assert.strictEqual(headTitle(first), BRANDED_TITLE(HOME_TITLE));
+    assert.strictEqual(vi.mocked(getGTInternal).mock.calls.length, 0);
+  }).pipe(Effect.provide(DocumentHead.layer));
+});
+
 it.effect("translation failures use source copy without caching the failed lookup", () => {
   vi.mocked(getGTInternal).mockRejectedValueOnce(new Error("First dictionary failure")).mockRejectedValueOnce(new Error("Second dictionary failure"));
   const matches = [{ loaderData: { language: "pl" }, status: "success" }] as const;
