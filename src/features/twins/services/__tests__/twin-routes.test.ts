@@ -6,7 +6,7 @@ import { Route as ContactMdRoute } from "@/routes/contact[.]md";
 import { Route as EducationMdRoute } from "@/routes/education[.]md";
 import { Route as ExperienceMdRoute } from "@/routes/{$slug}[.]md";
 import { Route as HomeMdRoute } from "@/routes/index[.]md";
-import { machineDocumentRouteHandler } from "@/testing/machine-document-route";
+import { machineDocumentRouteHandlers } from "@/testing/machine-document-route";
 import { pageHead } from "@/features/document-head/domain/page-head";
 import { canonicalHref, twinHref } from "@/testing/head";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
@@ -15,10 +15,10 @@ import experienceEn from "@/assets/data/en/experience.json";
 await initializeTranslations();
 
 // The routes are the public surface; read the handler each one actually binds
-const homeHandler = machineDocumentRouteHandler(HomeMdRoute);
-const educationHandler = machineDocumentRouteHandler(EducationMdRoute);
-const contactHandler = machineDocumentRouteHandler(ContactMdRoute);
-const experienceHandler = machineDocumentRouteHandler(ExperienceMdRoute);
+const { GET: homeHandler } = machineDocumentRouteHandlers(HomeMdRoute);
+const { GET: educationHandler } = machineDocumentRouteHandlers(EducationMdRoute);
+const { GET: contactHandler } = machineDocumentRouteHandlers(ContactMdRoute);
+const { GET: experienceHandler } = machineDocumentRouteHandlers(ExperienceMdRoute);
 
 const firstSlug = experienceEn[0]!.slug;
 

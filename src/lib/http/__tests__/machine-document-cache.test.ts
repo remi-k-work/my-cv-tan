@@ -101,3 +101,26 @@ it.effect("direct and cached handlers prepare fallbacks only on failure and retu
     assert.strictEqual(bodyReads, 1, "direct and cached handlers share one prepared fallback per document location");
   }).pipe(Effect.provide(MachineDocumentCache.layer))
 );
+
+it.effect("fallback eviction retains recently used document locations", () =>
+  Effect.gen(function* () {
+    const cache = yield* MachineDocumentCache;
+    const readFallback = Effect.fnUntraced(function* (index: number, body: string) {
+      const contentLocation = `https://www.remiforge.dev/fallback-${index}.md`;
+      const response = yield* cache.serve(
+        Effect.fail(new RequiredDataError({ dataset: "test", message: "missing" })),
+        { kind: "twin", outcome: "unavailable", body, contentLocation },
+        new Request(contentLocation)
+      );
+      return yield* Effect.promise(() => response.text());
+    });
+
+    for (let index = 0; index < 100; index++) yield* readFallback(index, `old-${index}`);
+    assert.strictEqual(yield* readFallback(0, "new-0"), "old-0", "a cache hit refreshes recency");
+
+    yield* readFallback(100, "old-100");
+
+    assert.strictEqual(yield* readFallback(1, "new-1"), "new-1", "the least recently used location is evicted");
+    assert.strictEqual(yield* readFallback(0, "latest-0"), "old-0", "the recently used location survives eviction");
+  }).pipe(Effect.provide(MachineDocumentCache.layer))
+);

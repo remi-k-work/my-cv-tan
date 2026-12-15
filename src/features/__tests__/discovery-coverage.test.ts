@@ -2,7 +2,6 @@ import { existsSync } from "node:fs";
 import { assert, it } from "@effect/vitest";
 import { Schema } from "effect";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
-import { absoluteUrl } from "@/domain/urls";
 import { STATIC_PAGE_PATHS, staticPageAddress } from "@/domain/pages";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { SITE_URL } from "@/domain/site";
@@ -30,8 +29,9 @@ it("every advertised download is published by the sitemap, the AI index and the 
   const index = buildAiIndex(catalog);
   const twin = twinDocument(buildEducationTwin([]));
 
-  for (const document of DOWNLOADABLE_DOCUMENTS) {
-    const url = absoluteUrl(document.path);
+  assert.strictEqual(catalog.documents.length, DOWNLOADABLE_DOCUMENTS.length);
+  for (const [documentIndex, document] of DOWNLOADABLE_DOCUMENTS.entries()) {
+    const url = catalog.documents[documentIndex]!.canonical;
 
     assert.isTrue(existsSync(new URL(`../../../public${document.path}`, import.meta.url)), `${document.path} must be published`);
     assert.include(sitemap, `<loc>${url}</loc>`);
@@ -55,7 +55,7 @@ it("every authored experience reaches the sitemap, the AI index and the home twi
   const sitemapLocations = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => match[1]!);
   const nonExperienceLocations = new Set([
     ...STATIC_PAGE_PATHS.map((path) => staticPageAddress(path).canonical),
-    ...DOWNLOADABLE_DOCUMENTS.map(({ path }) => absoluteUrl(path)),
+    ...catalog.documents.map(({ canonical }) => canonical),
   ]);
   assert.deepStrictEqual(new Set(sitemapLocations.filter((location) => !nonExperienceLocations.has(location))), expectedCanonicals);
   for (const canonical of expectedCanonicals) assert.strictEqual(occurrences(sitemap, `<loc>${canonical}</loc>`), 1, canonical);

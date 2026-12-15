@@ -12,13 +12,16 @@ interface ServerRoute {
   };
 }
 
-// Returns the GET handler the public route actually registered
-export const machineDocumentRouteHandler = (route: ServerRoute): MachineDocumentHandler => {
+// Returns the GET and HEAD handlers the public route actually registered
+export const machineDocumentRouteHandlers = (route: ServerRoute) => {
   const handlers = route.options.server?.handlers;
-  if (!Predicate.isObject(handlers) || !("GET" in handlers)) throw new Error("route must bind a GET handler");
+  if (!Predicate.isObject(handlers)) throw new Error("route must bind server handlers");
 
-  const handler: unknown = handlers.GET;
-  if (!Predicate.isFunction(handler)) throw new Error("route GET handler must be a function");
+  const handler = (method: "GET" | "HEAD"): MachineDocumentHandler => {
+    const candidate: unknown = handlers[method];
+    if (!Predicate.isFunction(candidate)) throw new Error(`route ${method} handler must be a function`);
+    return candidate as MachineDocumentHandler;
+  };
 
-  return handler as MachineDocumentHandler;
+  return { GET: handler("GET"), HEAD: handler("HEAD") } as const;
 };

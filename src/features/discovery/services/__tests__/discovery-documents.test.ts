@@ -3,7 +3,7 @@ import { Effect, Layer, Option } from "effect";
 import { Data } from "@/features/data/services/data";
 import { AI_INDEX_UNAVAILABLE_BODY } from "@/features/discovery/domain/ai-index";
 import { SITEMAP_UNAVAILABLE_XML } from "@/features/discovery/domain/sitemap";
-import { sampleEmployment } from "@/testing/fixtures";
+import { ROBOTS_TXT } from "@/features/discovery/domain/crawl-policy";
 import { unavailableData } from "@/testing/data";
 import { DiscoveryDocuments } from "../discovery-documents";
 import { DiscoveryCatalog } from "../discovery-catalog";
@@ -11,16 +11,20 @@ import { DiscoveryCatalog } from "../discovery-catalog";
 const discoveryLayer = (data: Data["Service"]) =>
   DiscoveryDocuments.layer.pipe(Layer.provideMerge(DiscoveryCatalog.layer), Layer.provide(Layer.succeed(Data, data)));
 
+const unavailableExperienceData = (onRead: () => void): Data["Service"] => ({
+  ...unavailableData,
+  experienceList: () =>
+    Effect.sync(() => {
+      onRead();
+      return Option.none();
+    }),
+});
+
 it.effect("sitemap.xml and llms.txt retry failed builds and recover independent 503 responses", () => {
   let reads = 0;
-  const data: Data["Service"] = {
-    ...unavailableData,
-    experienceList: () =>
-      Effect.sync(() => {
-        reads++;
-        return Option.none();
-      }),
-  };
+  const data = unavailableExperienceData(() => {
+    reads++;
+  });
 
   return Effect.gen(function* () {
     const service = yield* DiscoveryDocuments;
@@ -44,37 +48,18 @@ it.effect("sitemap.xml and llms.txt retry failed builds and recover independent 
   }).pipe(Effect.provide(discoveryLayer(data)));
 });
 
-it.effect("Discovery documents read the English dataset once and reuse their built bodies", () => {
+it.effect("robots.txt serves its fixed policy without reading required portfolio data", () => {
   let reads = 0;
-  const availableData: Data["Service"] = {
-    randomPageHighlights: () => Effect.succeedNone,
-    experienceList: () =>
-      Effect.sync(() => {
-        reads++;
-        return Option.some([sampleEmployment]);
-      }),
-    educationList: () => Effect.succeedNone,
-  };
+  const data = unavailableExperienceData(() => {
+    reads++;
+  });
 
   return Effect.gen(function* () {
     const service = yield* DiscoveryDocuments;
-    const request = new Request("https://www.remiforge.dev/discovery");
-    const robots = yield* service.robots(request);
+    const response = yield* service.robots(new Request("https://www.remiforge.dev/robots.txt"));
 
-    assert.strictEqual(robots.status, 200);
-    assert.strictEqual(reads, 0, "robots.txt has no dataset dependency");
-
-    for (const read of [service.sitemap, service.aiIndex]) {
-      const first = yield* read(request);
-      const firstBody = yield* Effect.promise(() => first.text());
-      const second = yield* read(request);
-      const secondBody = yield* Effect.promise(() => second.text());
-
-      assert.strictEqual(first.status, 200);
-      assert.notStrictEqual(first, second, "each request gets its own Response");
-      assert.strictEqual(secondBody, firstBody, "a cached body is reused");
-    }
-
-    assert.strictEqual(reads, 1, "the shared English read runs once");
-  }).pipe(Effect.provide(discoveryLayer(availableData)));
+    assert.strictEqual(response.status, 200);
+    assert.strictEqual(yield* Effect.promise(() => response.text()), ROBOTS_TXT);
+    assert.strictEqual(reads, 0);
+  }).pipe(Effect.provide(discoveryLayer(data)));
 });

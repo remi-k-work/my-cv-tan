@@ -4,12 +4,15 @@ import { discoveryCatalog } from "../catalog";
 import { buildSitemapXml } from "../sitemap";
 import { buildAiIndex } from "../ai-index";
 import { experiencePageAddress } from "@/domain/experience-address";
+import { AI_INDEX, SITEMAP_URL } from "@/domain/links";
 import { staticPageAddress } from "@/domain/pages";
 import { sampleEmployment } from "@/testing/fixtures";
 import { countPropertyReads } from "@/testing/property-reads";
 
 it("the Crawl policy owns what robots.txt disallows and what a Discovery document may advertise", () => {
   assert.include(ROBOTS_TXT, `Allow: ${CRAWL_ALLOW}`);
+  assert.include(ROBOTS_TXT, `Sitemap: ${SITEMAP_URL}`);
+  assert.include(ROBOTS_TXT, `# AI index: ${AI_INDEX.url}`);
   // The fixture is a disallowed path so the predicate's whole job is under test, not a public path it would keep anyway
   for (const prefix of CRAWL_DISALLOW) {
     assert.include(ROBOTS_TXT, `Disallow: ${prefix}`, prefix);

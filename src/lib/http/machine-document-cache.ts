@@ -19,11 +19,15 @@ const FALLBACK_CAPACITY = 100;
 export class MachineDocumentCache extends Context.Service<MachineDocumentCache>()("my-cv-v4-tan/lib/http/MachineDocumentCache", {
   make: Effect.gen(function* () {
     const digest = yield* Digest.Digest;
-    // Bound arbitrary dynamic URLs during an outage; fixed documents share the same lazy response cache
+    // Bound arbitrary dynamic URLs during an outage; cache hits keep recently used fallbacks resident
     const fallbackResponses = new Map<string, MachineDocumentResponder>();
     const prepareFallback = (fallback: UnavailableDocument): MachineDocumentResponder => {
       const cached = fallbackResponses.get(fallback.contentLocation);
-      if (cached !== undefined) return cached;
+      if (cached !== undefined) {
+        fallbackResponses.delete(fallback.contentLocation);
+        fallbackResponses.set(fallback.contentLocation, cached);
+        return cached;
+      }
 
       const prepared = machineDocumentResponse(fallback);
       if (fallbackResponses.size === FALLBACK_CAPACITY) {
