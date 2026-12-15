@@ -69,40 +69,27 @@ it.effect("a disallowed Experience is neither built nor served as a Twin", () =>
   }).pipe(Effect.provide(testLayer(data)));
 });
 
-it.effect("an Experience Twin reuses the Discovery catalog's deduped record and page reference", () => {
-  let acceptedRoleReads = 0;
-  let duplicateProjectionReads = 0;
-  const accepted = {
+it.effect("an Experience Twin reuses the Discovery catalog's record and page reference", () => {
+  let roleReads = 0;
+  const experience = {
     ...sampleEmployment,
-    txt: "Accepted source.",
     get role() {
-      acceptedRoleReads++;
+      roleReads++;
       return sampleEmployment.role;
-    },
-  };
-  const duplicate = {
-    ...sampleEmployment,
-    get txt() {
-      duplicateProjectionReads++;
-      return "Rejected duplicate.";
     },
   };
   const data: Data["Service"] = {
     randomPageHighlights: () => Effect.succeedNone,
-    experienceList: () => Effect.succeedSome([accepted, duplicate]),
+    experienceList: () => Effect.succeedSome([experience]),
     educationList: () => Effect.succeedNone,
   };
 
   return Effect.gen(function* () {
     const twins = yield* TwinDocuments;
-    const response = yield* twins.experience(new Request(experiencePageAddress(accepted.slug).twinUrl));
-    const body = yield* Effect.promise(() => response.text());
+    const response = yield* twins.experience(new Request(experiencePageAddress(experience.slug).twinUrl));
 
     assert.strictEqual(response.status, 200);
-    assert.include(body, "Accepted source.");
-    assert.notInclude(body, "Rejected duplicate.");
-    assert.strictEqual(acceptedRoleReads, 2, "the catalog headline and Twin details do not repeat the page-reference title projection");
-    assert.strictEqual(duplicateProjectionReads, 0, "the rejected record is never projected into a Twin");
+    assert.strictEqual(roleReads, 2, "the catalog headline and Twin details do not repeat the page-reference title projection");
   }).pipe(Effect.provide(testLayer(data)));
 });
 

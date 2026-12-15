@@ -12,7 +12,6 @@ import type { Experience, ExperienceList } from "@/features/experience/domain/mo
 
 // constants
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
-import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
 import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 
@@ -34,24 +33,6 @@ export const DISCOVERY_DOCUMENTS = Array.filterMap(DOWNLOADABLE_DOCUMENTS, ({ la
   isCrawlablePath(path) ? Result.succeed({ canonical: absoluteUrl(path), label: SOURCE_LOCALIZER.translate(label) }) : Result.failVoid
 );
 
-// URL parsing removes dot segments, so raw string comparison would let "." and ".." alias the home page
-const publishedUrl = (url: string) => new URL(url).href;
-
-// Reserve both representations of every fixed page, plus the legacy route whose redirect must never become an Experience canonical
-const FIXED_PUBLISHED_URLS = new Set(
-  Array.map(
-    [
-      ...Array.flatMap(DISCOVERY_PAGES, ({ canonical, twinUrl }) => [canonical, twinUrl]),
-      ...Array.map(DISCOVERY_DOCUMENTS, ({ canonical }) => canonical),
-      absoluteUrl("/exp"),
-      ROBOTS_URL,
-      SITEMAP_URL,
-      AI_INDEX.url,
-    ],
-    publishedUrl
-  )
-);
-
 const discoveryExperience = (experience: Experience, address: PageAddress) => ({
   experience,
   ...experienceListing(experience, SOURCE_LOCALIZER, address),
@@ -59,25 +40,18 @@ const discoveryExperience = (experience: Experience, address: PageAddress) => ({
 
 export type DiscoveryExperience = ReturnType<typeof discoveryExperience>;
 
-// One collision-free source projection feeds Discovery formats and detail Twins from the same accepted records
+// One crawl-policy-checked Source projection feeds Discovery formats and detail Twins
 export const discoveryCatalog = (experienceList: ExperienceList) => {
-  const publishedUrls = new Set(FIXED_PUBLISHED_URLS);
   // Preserve publication order for lists while giving detail Twins constant-time lookup
   const experiencesBySlug = new Map<string, DiscoveryExperience>();
   const employment: DiscoveryExperience[] = [];
   const projects: DiscoveryExperience[] = [];
   const experiences: DiscoveryExperience[] = [];
   for (const experience of experienceList) {
-    // Reject noncrawlable addresses and either Surface's collisions before translating or summarizing
+    // Validated Experience assets already have unique slugs that exclude fixed routes and dotted public files
     const address = experiencePageAddress(experience.slug);
     if (!isCrawlableAddress(address)) continue;
 
-    const canonical = publishedUrl(address.canonical);
-    const twinUrl = publishedUrl(address.twinUrl);
-    if (publishedUrls.has(canonical) || publishedUrls.has(twinUrl)) continue;
-
-    publishedUrls.add(canonical);
-    publishedUrls.add(twinUrl);
     const entry = discoveryExperience(experience, address);
     experiences.push(entry);
     experiencesBySlug.set(experience.slug, entry);
