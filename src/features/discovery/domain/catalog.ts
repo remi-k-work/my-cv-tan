@@ -26,7 +26,10 @@ export const discoveryCatalog = (experienceList: ExperienceList) => {
   const projects: DiscoveryExperience[] = [];
   const experiences: DiscoveryExperience[] = [];
   for (const experience of experienceList) {
-    // Validated Experience assets already have unique slugs that exclude fixed routes and dotted public files
+    // The first occurrence owns its canonical across lists and lookup; duplicates need no address or content projection
+    if (experiencesBySlug.has(experience.slug)) continue;
+
+    // Validated slugs exclude fixed routes and dotted public files
     const address = experiencePageAddress(experience.slug);
     if (!isCrawlableAddress(address)) continue;
 

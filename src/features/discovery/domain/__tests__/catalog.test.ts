@@ -3,6 +3,9 @@ import { vi } from "vite-plus/test";
 import { buildAiIndex } from "../ai-index";
 import { discoveryCatalog } from "../catalog";
 import { buildSitemapXml } from "../sitemap";
+import { experiencePageAddress } from "@/domain/experience-address";
+import { sampleEmployment } from "@/testing/fixtures";
+import { countPropertyReads } from "@/testing/property-reads";
 
 vi.mock("@/domain/downloads", () => ({
   DOWNLOADABLE_DOCUMENTS: [
@@ -25,4 +28,22 @@ it("sitemap.xml and llms.txt share the catalog's encoded document address", () =
 
   assert.include(buildSitemapXml(catalog), `<loc>${canonical}</loc>`);
   assert.include(buildAiIndex(catalog), `[Encoded CV](${canonical})`);
+});
+
+it("the first authored Experience owns a duplicate slug across every Discovery projection", () => {
+  let duplicateProjectionReads = 0;
+  const duplicate = countPropertyReads({ ...sampleEmployment, kind: "portfolio" as const, role: "Conflicting Duplicate" }, ["txt", "imageName"], () => {
+    duplicateProjectionReads++;
+  });
+  const catalog = discoveryCatalog([sampleEmployment, duplicate]);
+  const { canonical } = experiencePageAddress(sampleEmployment.slug);
+  const sitemap = buildSitemapXml(catalog);
+  const index = buildAiIndex(catalog);
+
+  assert.deepStrictEqual(catalog.experiences, catalog.employment);
+  assert.isEmpty(catalog.projects);
+  assert.strictEqual(catalog.experiencesBySlug.get(sampleEmployment.slug), catalog.experiences[0]);
+  assert.strictEqual(sitemap.split(`<loc>${canonical}</loc>`).length - 1, 1);
+  assert.notInclude(index, duplicate.role);
+  assert.strictEqual(duplicateProjectionReads, 0);
 });
