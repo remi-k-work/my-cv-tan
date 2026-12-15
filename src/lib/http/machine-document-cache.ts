@@ -13,24 +13,24 @@ type DataBackedIdentity = MachineDocumentIdentity & { readonly kind: Unavailable
 
 // constants
 const TEXT_ENCODER = new TextEncoder();
-const DYNAMIC_FALLBACK_CAPACITY = 100;
+const FALLBACK_CAPACITY = 100;
 
 // Owns successful body caching, response preparation and required-data recovery for the runtime lifetime
 export class MachineDocumentCache extends Context.Service<MachineDocumentCache>()("my-cv-v4-tan/lib/http/MachineDocumentCache", {
   make: Effect.gen(function* () {
     const digest = yield* Digest.Digest;
-    // Bound arbitrary dynamic URLs during an outage; repeated slugs still reuse their encoded 503 envelope
-    const dynamicFallbacks = new Map<string, MachineDocumentResponder>();
-    const prepareDynamicFallback = (fallback: UnavailableDocument): MachineDocumentResponder => {
-      const cached = dynamicFallbacks.get(fallback.contentLocation);
+    // Bound arbitrary dynamic URLs during an outage; fixed documents share the same lazy response cache
+    const fallbackResponses = new Map<string, MachineDocumentResponder>();
+    const prepareFallback = (fallback: UnavailableDocument): MachineDocumentResponder => {
+      const cached = fallbackResponses.get(fallback.contentLocation);
       if (cached !== undefined) return cached;
 
       const prepared = machineDocumentResponse(fallback);
-      if (dynamicFallbacks.size === DYNAMIC_FALLBACK_CAPACITY) {
-        const oldest = dynamicFallbacks.keys().next().value;
-        if (oldest !== undefined) dynamicFallbacks.delete(oldest);
+      if (fallbackResponses.size === FALLBACK_CAPACITY) {
+        const oldest = fallbackResponses.keys().next().value;
+        if (oldest !== undefined) fallbackResponses.delete(oldest);
       }
-      dynamicFallbacks.set(fallback.contentLocation, prepared);
+      fallbackResponses.set(fallback.contentLocation, prepared);
       return prepared;
     };
 
@@ -39,11 +39,10 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
       return Effect.map(digest.digestHex(Digest.sha256, body), (hash) => machineDocumentResponse({ ...identity, body, etag: `"${hash}"`, outcome: "ok" }));
     };
 
-    const serveWith = <R>(
+    const serve = <R>(
       response: Effect.Effect<MachineDocumentResponder, RequiredDataError, R>,
-      request: Request,
       fallback: UnavailableDocument,
-      prepareFallback: (fallback: UnavailableDocument) => MachineDocumentResponder
+      request: Request
     ): Effect.Effect<Response, never, R> =>
       response.pipe(
         Effect.map((respond) => respond(request)),
@@ -51,9 +50,6 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
           Effect.logError(`[${fallback.contentLocation}]: ${error.message}`).pipe(Effect.as(prepareFallback(fallback)(request)))
         )
       );
-
-    const serve = <R>(response: Effect.Effect<MachineDocumentResponder, RequiredDataError, R>, fallback: UnavailableDocument, request: Request) =>
-      serveWith(response, request, fallback, prepareDynamicFallback);
 
     const serveFixed = (text: string, identity: MachineDocumentIdentity): Effect.Effect<MachineDocumentHandler> =>
       Effect.map(prepareResponse(text, identity), (respond) => (request) => Effect.sync(() => respond(request)));
@@ -78,9 +74,7 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
             body: unavailableBody,
             contentLocation: identity.contentLocation,
           };
-          let unavailable: MachineDocumentResponder | undefined;
-          const prepareFallback = () => (unavailable ??= machineDocumentResponse(fallback));
-          return (request) => serveWith(response, request, fallback, prepareFallback);
+          return (request) => serve(response, fallback, request);
         }
       );
 

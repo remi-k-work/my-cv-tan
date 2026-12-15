@@ -98,5 +98,6 @@ it.effect("direct and cached handlers prepare fallbacks only on failure and retu
       assert.strictEqual(response.headers.get("Content-Location"), SITEMAP_URL);
       assert.strictEqual(yield* Effect.promise(() => response.text()), "unavailable");
     }
+    assert.strictEqual(bodyReads, 1, "direct and cached handlers share one prepared fallback per document location");
   }).pipe(Effect.provide(MachineDocumentCache.layer))
 );

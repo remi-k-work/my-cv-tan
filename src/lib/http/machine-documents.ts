@@ -15,7 +15,7 @@ export type MachineDocumentIdentity =
   | { readonly kind: "aiIndex" | "robots" | "sitemap"; readonly contentLocation: string };
 
 type ServedMachineDocument = MachineDocumentIdentity & EncodedMachineDocument & { readonly outcome: "ok" };
-export type MachineDocumentResponder = (request: Request) => Response;
+export type MachineDocumentResponder = (request: Request, contentLocation?: string) => Response;
 
 // A Twin can 404 (an unknown slug); Discovery documents and Twins share the 503 Unavailable fallback
 export interface UnavailableDocument {
@@ -89,25 +89,37 @@ export const machineDocumentResponse = (document: MachineDocument): MachineDocum
             ETag: document.etag,
             ...(document.kind === "twin" ? { "X-Robots-Tag": INDEXABLE_ROBOTS } : NOINDEX_HEADERS),
           };
-  const headers = {
+  // Payload headers are absent from 304 responses; representation metadata and validators stay intact
+  const metadataHeaders = {
     ...BASE_HEADERS,
-    "Content-Type": CONTENT_TYPES[document.kind],
-    "Content-Length": contentLength,
     // Markdown is authored English prose; robots.txt and sitemap.xml contain language-neutral protocol data
     ...(document.kind === "twin" || document.kind === "aiIndex" ? { "Content-Language": SOURCE_LANGUAGE } : {}),
     ...outcomeHeaders,
     ...(link === undefined ? {} : { Link: link }),
-    ...(document.contentLocation ? { "Content-Location": document.contentLocation } : {}),
+    ...(document.contentLocation === undefined ? {} : { "Content-Location": document.contentLocation }),
+  };
+  const headers = {
+    ...metadataHeaders,
+    "Content-Type": CONTENT_TYPES[document.kind],
+    "Content-Length": contentLength,
   };
 
   // Conditional and HEAD responses reuse the prepared body and metadata without transferring a payload
-  return (request) => {
+  return (request, contentLocation = document.contentLocation) => {
     const head = request.method === "HEAD";
     const notModified = (request.method === "GET" || head) && document.outcome === "ok" && ifNoneMatch(request, document.etag);
+    const relocated = contentLocation !== document.contentLocation;
+    const responseMetadata = relocated
+      ? { ...metadataHeaders, ...(contentLocation === undefined ? {} : { "Content-Location": contentLocation }) }
+      : metadataHeaders;
 
     return new Response(head || notModified ? null : body, {
       status: notModified ? 304 : STATUSES[document.outcome],
-      headers,
+      headers: notModified
+        ? responseMetadata
+        : relocated
+          ? { ...responseMetadata, "Content-Type": CONTENT_TYPES[document.kind], "Content-Length": contentLength }
+          : headers,
     });
   };
 };

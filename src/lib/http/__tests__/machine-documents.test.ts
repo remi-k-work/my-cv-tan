@@ -147,7 +147,8 @@ it("a prepared responder captures its body and metadata once and keeps HEAD and 
   assert.strictEqual(notModified.headers.get("ETag"), ETAG);
   assert.strictEqual(notModified.headers.get("Content-Location"), ROBOTS_URL);
   assert.strictEqual(notModified.headers.get("Cache-Control"), CACHEABLE);
-  assert.strictEqual(notModified.headers.get("Content-Length"), `${body.byteLength}`);
+  assert.isNull(notModified.headers.get("Content-Type"));
+  assert.isNull(notModified.headers.get("Content-Length"));
   assert.strictEqual(bodyReads, 1, "HEAD and 304 responses do not reread the body");
 
   const changed = respond(new Request(ROBOTS_URL, { headers: { "If-None-Match": '"outdated"' } }));
@@ -155,4 +156,16 @@ it("a prepared responder captures its body and metadata once and keeps HEAD and 
   assert.strictEqual(changed.headers.get("Content-Length"), `${body.byteLength}`);
   assert.strictEqual(await changed.text(), "Rémi 👋");
   assert.strictEqual(bodyReads, 1, "GET responses reuse the captured body");
+});
+
+it("a shared not-found responder varies Content-Location without retaining request state", async () => {
+  const respond = machineDocumentResponse({ kind: "twin", outcome: "notFound", body: "missing" });
+  const locatedUrl = "https://www.remiforge.dev/missing.md";
+  const located = respond(new Request(locatedUrl), locatedUrl);
+  const unlocated = respond(new Request("https://www.remiforge.dev/parent/child.md"));
+
+  assert.strictEqual(located.headers.get("Content-Location"), locatedUrl);
+  assert.isNull(unlocated.headers.get("Content-Location"));
+  assert.strictEqual(await located.text(), "missing");
+  assert.strictEqual(await unlocated.text(), "missing");
 });
