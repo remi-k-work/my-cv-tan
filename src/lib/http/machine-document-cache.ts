@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Context, Effect, Layer } from "effect";
+import { Cache, Context, Duration, Effect, Exit, Layer, Option } from "effect";
 import { Digest } from "effect/crypto";
 import { cacheSuccessful } from "@/lib/cache";
 import { machineDocumentResponse } from "./machine-documents";
@@ -13,7 +13,7 @@ type DataBackedIdentity = MachineDocumentIdentity & { readonly kind: Unavailable
 
 // constants
 const TEXT_ENCODER = new TextEncoder();
-const FALLBACK_CAPACITY = 100;
+const RESPONSE_CAPACITY = 100;
 
 // Owns successful body caching, response preparation and required-data recovery for the runtime lifetime
 export class MachineDocumentCache extends Context.Service<MachineDocumentCache>()("my-cv-v4-tan/lib/http/MachineDocumentCache", {
@@ -30,7 +30,7 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
       }
 
       const prepared = machineDocumentResponse(fallback);
-      if (fallbackResponses.size === FALLBACK_CAPACITY) {
+      if (fallbackResponses.size === RESPONSE_CAPACITY) {
         const oldest = fallbackResponses.keys().next().value;
         if (oldest !== undefined) fallbackResponses.delete(oldest);
       }
@@ -82,7 +82,45 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
         }
       );
 
-    return { prepareResponse, serve, serveFixed, serveCached } as const;
+    const serveKeyed = <Key, A, R>(
+      source: (key: Key) => Effect.Effect<Option.Option<A>, RequiredDataError, R>,
+      render: (value: A) => { readonly text: string; readonly identity: DataBackedIdentity },
+      fallback: (key: Key) => UnavailableDocument,
+      notFound: MachineDocumentResponder
+    ): Effect.Effect<(key: Key) => MachineDocumentHandler<R>> =>
+      Effect.map(
+        Cache.makeWith(
+          (key: Key) =>
+            Effect.flatMap(
+              source(key),
+              Option.match({
+                onNone: () => Effect.succeedNone,
+                onSome: (value) => {
+                  const { text, identity } = render(value);
+                  return Effect.asSome(prepareResponse(text, identity));
+                },
+              })
+            ),
+          {
+            capacity: RESPONSE_CAPACITY,
+            timeToLive: (exit) => (Exit.isSuccess(exit) && Option.isSome(exit.value) ? Duration.infinity : Duration.zero),
+            requireServicesAt: "lookup",
+          }
+        ),
+        (responses) => (key) => {
+          const unavailable = fallback(key);
+          const response = Effect.map(
+            Cache.get(responses, key),
+            Option.match({
+              onNone: () => (request: Request) => notFound(request, unavailable.contentLocation),
+              onSome: (respond) => respond,
+            })
+          );
+          return (request) => serve(response, unavailable, request);
+        }
+      );
+
+    return { serveFixed, serveCached, serveKeyed } as const;
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(Digest.layerWebCrypto));

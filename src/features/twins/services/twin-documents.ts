@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Cache, Context, Duration, Effect, Exit, Layer, Option } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 import { Data } from "@/features/data/services/data";
 import { requireData } from "@/features/data/domain/required";
 import { DiscoveryCatalog } from "@/features/discovery/services/discovery-catalog";
@@ -33,9 +33,6 @@ const twinResponseIdentity = ({
   contentLocation: twinUrl,
 });
 
-const unavailableTwin = (address: PageAddress) =>
-  ({ kind: "twin", outcome: "unavailable", body: UNAVAILABLE_TWIN_BODY, contentLocation: address.twinUrl }) as const;
-
 export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-tan/features/twins/services/TwinDocuments", {
   make: Effect.gen(function* () {
     const data = yield* Data;
@@ -57,41 +54,18 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     // Contact has no data read, so it needs neither a memoized Effect nor unavailable recovery
     const contact = yield* cache.serveFixed(twinDocument(buildContactTwin()), twinResponseIdentity(staticPageAddress(CONTACT_PATH)));
 
-    // Cache only requested responses by slug; immediate miss expiry and bounded capacity limit arbitrary URL state
-    const experienceResponses = yield* Cache.makeWith(
-      (slug: string) =>
-        catalog.read.pipe(
-          Effect.map(({ experiencesBySlug }) => Option.fromNullishOr(experiencesBySlug.get(slug))),
-          Effect.flatMap(
-            Option.match({
-              onNone: () => Effect.succeedNone,
-              onSome: (entry) =>
-                cache.prepareResponse(twinDocument(buildExperienceTwin(entry.experience, entry)), twinResponseIdentity(entry)).pipe(Effect.asSome),
-            })
-          )
-        ),
-      {
-        capacity: 100,
-        timeToLive: (exit) => (Exit.isSuccess(exit) && Option.isSome(exit.value) ? Duration.infinity : Duration.zero),
-      }
+    const experienceBySlug = yield* cache.serveKeyed(
+      (slug: string) => Effect.map(catalog.read, ({ experiencesBySlug }) => Option.fromNullishOr(experiencesBySlug.get(slug))),
+      (entry) => ({ text: twinDocument(buildExperienceTwin(entry.experience, entry)), identity: twinResponseIdentity(entry) }),
+      (slug) => ({ kind: "twin", outcome: "unavailable", body: UNAVAILABLE_TWIN_BODY, contentLocation: experiencePageAddress(slug).twinUrl }),
+      respondNotFound
     );
 
     const experience = (request: Request): Effect.Effect<Response> =>
       Option.match(slugFromTwinUrl(request.url), {
         onNone: () => Effect.succeed(respondNotFound(request)),
         // The accepted catalog record and request share the same authored slug and identity address
-        onSome: (slug) => {
-          const address = experiencePageAddress(slug);
-          const response = Effect.map(
-            Cache.get(experienceResponses, slug),
-            Option.match({
-              onNone: () => (request: Request) => respondNotFound(request, address.twinUrl),
-              onSome: (respond) => respond,
-            })
-          );
-
-          return cache.serve(response, unavailableTwin(address), request);
-        },
+        onSome: (slug) => experienceBySlug(slug)(request),
       });
 
     return { home, education, contact, experience } as const;

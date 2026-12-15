@@ -40,7 +40,7 @@ it.effect("cached text is encoded, hashed and prepared once, then served repeate
   }).pipe(Effect.provide(MachineDocumentCache.layer))
 );
 
-it.effect("direct and cached handlers prepare fallbacks only on failure and return independent responses", () =>
+it.effect("keyed and cached handlers prepare fallbacks only on failure and return independent responses", () =>
   Effect.gen(function* () {
     const cache = yield* MachineDocumentCache;
     let bodyReads = 0;
@@ -54,22 +54,24 @@ it.effect("direct and cached handlers prepare fallbacks only on failure and retu
       contentLocation: SITEMAP_URL,
     };
     const request = new Request(SITEMAP_URL);
-    const succeeded = yield* cache.serve(
-      Effect.succeed((request) => new Response(new URL(request.url).pathname)),
-      fallback,
-      request
+    const serveKeyed = yield* cache.serveKeyed(
+      (key: string) =>
+        key === "available" ? Effect.succeedSome(new URL(SITEMAP_URL).pathname) : Effect.fail(new RequiredDataError({ dataset: "test", message: "missing" })),
+      (text) => ({ text, identity: { kind: "sitemap", contentLocation: SITEMAP_URL } }),
+      () => fallback,
+      () => new Response(null, { status: 404 })
     );
+    const succeeded = yield* serveKeyed("available")(request);
 
     assert.strictEqual(yield* Effect.promise(() => succeeded.text()), new URL(SITEMAP_URL).pathname);
-    assert.strictEqual(bodyReads, 0, "a successful direct read performs no fallback work");
+    assert.strictEqual(bodyReads, 0, "a successful keyed read performs no fallback work");
 
-    const failure = Effect.fail(new RequiredDataError({ dataset: "test", message: "missing" }));
-    const firstDirectFallback = yield* cache.serve(failure, fallback, request);
-    const secondDirectFallback = yield* cache.serve(failure, fallback, request);
+    const firstKeyedFallback = yield* serveKeyed("unavailable")(request);
+    const secondKeyedFallback = yield* serveKeyed("unavailable")(request);
 
-    assert.strictEqual(bodyReads, 1, "repeated direct failures reuse the prepared fallback");
-    assert.notStrictEqual(secondDirectFallback, firstDirectFallback);
-    for (const response of [firstDirectFallback, secondDirectFallback]) {
+    assert.strictEqual(bodyReads, 1, "repeated keyed failures reuse the prepared fallback");
+    assert.notStrictEqual(secondKeyedFallback, firstKeyedFallback);
+    for (const response of [firstKeyedFallback, secondKeyedFallback]) {
       assert.strictEqual(response.status, 503);
       assert.strictEqual(response.headers.get("Content-Location"), SITEMAP_URL);
       assert.strictEqual(yield* Effect.promise(() => response.text()), "unavailable");
@@ -98,7 +100,7 @@ it.effect("direct and cached handlers prepare fallbacks only on failure and retu
       assert.strictEqual(response.headers.get("Content-Location"), SITEMAP_URL);
       assert.strictEqual(yield* Effect.promise(() => response.text()), "unavailable");
     }
-    assert.strictEqual(bodyReads, 1, "direct and cached handlers share one prepared fallback per document location");
+    assert.strictEqual(bodyReads, 1, "keyed and cached handlers share one prepared fallback per document location");
   }).pipe(Effect.provide(MachineDocumentCache.layer))
 );
 
@@ -106,12 +108,14 @@ it.effect("fallback eviction retains recently used document locations", () =>
   Effect.gen(function* () {
     const cache = yield* MachineDocumentCache;
     const readFallback = Effect.fnUntraced(function* (index: number, body: string) {
-      const contentLocation = `https://www.remiforge.dev/fallback-${index}.md`;
-      const response = yield* cache.serve(
+      const contentLocation = `https://www.remiforge.dev/fallback-${index}.xml`;
+      const serve = yield* cache.serveCached(
         Effect.fail(new RequiredDataError({ dataset: "test", message: "missing" })),
-        { kind: "twin", outcome: "unavailable", body, contentLocation },
-        new Request(contentLocation)
+        String,
+        { kind: "sitemap", contentLocation },
+        body
       );
+      const response = yield* serve(new Request(contentLocation));
       return yield* Effect.promise(() => response.text());
     });
 
