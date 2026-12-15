@@ -25,18 +25,14 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
     };
 
     const serve = <R>(response: Effect.Effect<MachineDocumentResponder, RequiredDataError, R>, fallback: UnavailableDocument): MachineDocumentHandler<R> => {
-      const prepareUnavailable = () => {
-        const contentLocation = fallback.contentLocation;
-        return { contentLocation, respond: machineDocumentResponse({ ...fallback, contentLocation }) };
-      };
-      let unavailable: ReturnType<typeof prepareUnavailable> | undefined;
+      let unavailable: MachineDocumentResponder | undefined;
 
       return (request) =>
         response.pipe(
           Effect.map((respond) => respond(request)),
           Effect.catchTag("RequiredDataError", (error) => {
-            const { contentLocation, respond } = (unavailable ??= prepareUnavailable());
-            return Effect.logError(`[${contentLocation}]: ${error.message}`).pipe(Effect.as(respond(request)));
+            const respond = (unavailable ??= machineDocumentResponse(fallback));
+            return Effect.logError(`[${fallback.contentLocation}]: ${error.message}`).pipe(Effect.as(respond(request)));
           })
         );
     };

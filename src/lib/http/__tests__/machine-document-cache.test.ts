@@ -43,15 +43,15 @@ it.effect("cached text is encoded, hashed and prepared once, then served repeate
 it.effect("data-backed handlers prepare unavailable envelopes only on failure and return independent responses", () =>
   Effect.gen(function* () {
     const cache = yield* MachineDocumentCache;
-    let contentLocationReads = 0;
+    let bodyReads = 0;
     const fallback: UnavailableDocument = {
       kind: "sitemap",
       outcome: "unavailable",
-      body: "unavailable",
-      get contentLocation() {
-        contentLocationReads++;
-        return SITEMAP_URL;
+      get body() {
+        bodyReads++;
+        return "unavailable";
       },
+      contentLocation: SITEMAP_URL,
     };
     const request = new Request(SITEMAP_URL);
     const read = Effect.fail(new RequiredDataError({ dataset: "test", message: "missing" }));
@@ -62,14 +62,13 @@ it.effect("data-backed handlers prepare unavailable envelopes only on failure an
       fallback
     )(request);
     assert.strictEqual(yield* Effect.promise(() => succeeded.text()), new URL(SITEMAP_URL).pathname);
-    assert.strictEqual(contentLocationReads, 0, "a successful read performs no fallback work");
+    assert.strictEqual(bodyReads, 0, "a successful read performs no fallback work");
 
     const first = yield* serve(new Request(SITEMAP_URL, { headers: { "If-None-Match": "*" } }));
-    const preparedContentLocationReads = contentLocationReads;
+    assert.strictEqual(bodyReads, 1, "the first failure prepares and encodes its fallback once");
     const second = yield* serve(request);
 
-    assert.isAbove(preparedContentLocationReads, 0);
-    assert.strictEqual(contentLocationReads, preparedContentLocationReads, "later failures reuse the prepared envelope");
+    assert.strictEqual(bodyReads, 1, "later failures reuse the prepared envelope and encoded body");
     assert.notStrictEqual(first, second);
     assert.strictEqual(first.status, 503, "a stale validator cannot turn an unavailable fallback into a 304");
     assert.strictEqual(first.headers.get("Cache-Control"), "no-store");

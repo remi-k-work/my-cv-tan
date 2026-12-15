@@ -104,7 +104,8 @@ it("machine responses derive their complete HTTP envelope from document kind and
     assert.strictEqual(response.headers.get("Retry-After"), retryAfter ?? null, name);
     assert.strictEqual(response.headers.get("Content-Location"), document.contentLocation ?? null, name);
     assert.strictEqual(response.headers.get("ETag"), document.outcome === "ok" ? document.etag : null, name);
-    assert.strictEqual(response.headers.get("Content-Length"), document.outcome === "ok" ? `${document.body.byteLength}` : null, name);
+    const contentLength = typeof document.body === "string" ? TEXT_ENCODER.encode(document.body).byteLength : document.body.byteLength;
+    assert.strictEqual(response.headers.get("Content-Length"), `${contentLength}`, name);
     assert.isNull(response.headers.get("Vary"), name);
     assert.strictEqual(await response.text(), typeof document.body === "string" ? document.body : TEXT_DECODER.decode(document.body), name);
 

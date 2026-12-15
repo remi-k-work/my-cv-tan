@@ -42,6 +42,7 @@ import { AI_INDEX_LINK, MARKDOWN_MEDIA_TYPE } from "@/domain/links";
 import { AI_INDEX_LINK_HEADER, BASE_HEADERS, NOINDEX_HEADERS, NO_STORE_HEADERS, UNAVAILABLE_HEADERS } from "./headers";
 
 const CACHEABLE_HEADERS = { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" } as const;
+const TEXT_ENCODER = new TextEncoder();
 
 const MARKDOWN_CONTENT_TYPE = `${MARKDOWN_MEDIA_TYPE}; charset=utf-8`;
 const CONTENT_TYPES: Readonly<Record<MachineDocument["kind"], string>> = {
@@ -64,8 +65,10 @@ const ifNoneMatch = (request: Request, etag: string) =>
 // The one response envelope for Machine documents: the caller names the document, and the envelope follows from its kind and outcome
 // Immutable headers are prepared with the cached document; every request still receives a fresh Response
 export const machineDocumentResponse = (document: MachineDocument): MachineDocumentResponder => {
-  const { body } = document;
-  const contentLength = typeof body === "string" ? undefined : body.byteLength;
+  // Prepared responders own encoded bytes for successes and fallbacks alike; requests never repeat text encoding
+  const { body: content } = document;
+  const body = typeof content === "string" ? TEXT_ENCODER.encode(content) : content;
+  const contentLength = `${body.byteLength}`;
 
   // Discovery documents advertise the AI index; the index never advertises itself; a served Twin names its canonical page first
   const link =
@@ -83,13 +86,13 @@ export const machineDocumentResponse = (document: MachineDocument): MachineDocum
         ? NO_STORE_HEADERS
         : {
             ...CACHEABLE_HEADERS,
-            "Content-Length": `${contentLength}`,
             ETag: document.etag,
             ...(document.kind === "twin" ? { "X-Robots-Tag": INDEXABLE_ROBOTS } : NOINDEX_HEADERS),
           };
   const headers = {
     ...BASE_HEADERS,
     "Content-Type": CONTENT_TYPES[document.kind],
+    "Content-Length": contentLength,
     // Markdown is authored English prose; robots.txt and sitemap.xml contain language-neutral protocol data
     ...(document.kind === "twin" || document.kind === "aiIndex" ? { "Content-Language": SOURCE_LANGUAGE } : {}),
     ...outcomeHeaders,
