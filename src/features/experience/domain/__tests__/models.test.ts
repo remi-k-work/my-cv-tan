@@ -27,8 +27,8 @@ it("accepts lowercase kebab-case route slugs", () => {
   }
 });
 
-it("rejects every root-level route name a slug could shadow", () => {
-  for (const slug of ["education", "contact", "index", "exp"]) {
+it("rejects every root-level route name or namespace a slug could shadow", () => {
+  for (const slug of ["education", "contact", "index", "exp", "api"]) {
     assert.deepStrictEqual(decodeExperience(experience(slug)), Option.none(), `${slug} is reserved`);
   }
 });
@@ -39,15 +39,13 @@ it("rejects slugs the grammar excludes: dotted assets, suffixes, uppercase, spac
   }
 });
 
-it("rejects every root file in public/, since a slug may not shadow a published asset", () => {
-  const rootFiles = readdirSync(join(process.cwd(), "public"), { withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => entry.name);
+it("rejects every root file and asset namespace in public/, since a slug may not shadow published assets", () => {
+  const publicNames = readdirSync(join(process.cwd(), "public"), { withFileTypes: true }).map((entry) => entry.name);
 
-  assert.isAbove(rootFiles.length, 0, "public/ has root files to reserve");
+  assert.isAbove(publicNames.length, 0, "public/ has root assets to reserve");
 
-  for (const file of rootFiles) {
-    assert.deepStrictEqual(decodeExperience(experience(file)), Option.none(), `${file} must not be an experience slug`);
+  for (const name of publicNames) {
+    assert.deepStrictEqual(decodeExperience(experience(name)), Option.none(), `${name} must not be an experience slug`);
   }
 });
 

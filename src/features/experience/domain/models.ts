@@ -28,19 +28,21 @@ export interface ExperiencePageMetadata {
 }
 
 // constants
-import { HOME_PATH, STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
+import { STATIC_PAGE_PATHS } from "@/domain/pages";
 
-// The grammar rejects every dotted asset, download, machine document, and the `.md` suffix; only the dotless root names need an explicit reservation
+// The grammar rejects dotted routes and assets; dotless route and asset namespaces need explicit reservations
 const RESERVED_ROOT_SLUGS = new Set(
   [
     ...STATIC_PAGE_PATHS.map((path) => path.replace(/^\//, "")),
-    STATIC_PAGES[HOME_PATH].twinPath.replace(/^\//, "").replace(/\.md$/, ""),
-    "exp", // legacy redirect prefix
+    "index", // home Twin
+    "exp", // legacy redirect namespace
+    "api", // RPC route namespace
+    "images", // public asset namespace
   ].filter(Boolean)
 );
 
-// Root-level route names cannot be experience slugs; the grammar also rejects the `.md` suffix and every name URL encoding cannot represent
-const ExperienceSlug = Schema.Trim.check(
+// Route and asset names cannot be Experience slugs; the grammar also rejects suffixes and names URL encoding cannot represent
+export const ExperienceSlug = Schema.Trim.check(
   Schema.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   Schema.makeFilter((slug: string) => !RESERVED_ROOT_SLUGS.has(slug), { title: "non-reserved experience slug" })
 );

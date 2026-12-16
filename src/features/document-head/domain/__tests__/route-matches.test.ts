@@ -35,7 +35,7 @@ it("only a successful chain with a recognizable Page leaf authorizes indexing", 
   for (const { matches, expected } of cases) assert.deepStrictEqual(routeMatchState(matches), expected);
 });
 
-it("Experience indexing requires matching, well-formed, crawlable slug identities", () => {
+it("Experience indexing requires valid, matching, crawlable slug identities", () => {
   const experience = (slug: unknown) => ({ type: "experience", experience: { slug } });
   const match = (loadedSlug: unknown, requestedSlug: unknown) =>
     [
@@ -55,6 +55,12 @@ it("Experience indexing requires matching, well-formed, crawlable slug identitie
     match("\uD800", "\uD800"),
     match("api/rpc/data", "api/rpc/data"),
     match("./api/rpc/data", "./api/rpc/data"),
+    match("api", "api"),
+    match("images", "images"),
+    match("UPPERCASE", "UPPERCASE"),
+    match("sample role", "sample role"),
+    match("sample_role", "sample_role"),
+    match("", ""),
   ]) {
     assert.deepStrictEqual(routeMatchState(matches), unavailable);
   }

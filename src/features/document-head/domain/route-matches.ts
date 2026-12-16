@@ -3,6 +3,7 @@ import { Option, Schema } from "effect";
 import { isCrawlableAddress } from "@/domain/crawl-policy";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { SiteLanguage } from "@/domain/language";
+import { ExperienceSlug } from "@/features/experience/domain/models";
 
 // constants
 import { FALLBACK_LANGUAGE } from "@/domain/language";
@@ -28,7 +29,7 @@ const PageLoaderData = Schema.Union([
   Schema.Struct({ type: Schema.Literal("overview"), experienceList: Schema.Array(Schema.Unknown) }),
   Schema.Struct({ type: Schema.Literal("education"), educationList: Schema.Array(Schema.Unknown) }),
   Schema.Struct({ type: Schema.Literal("contact") }),
-  Schema.Struct({ type: Schema.Literal("experience"), experience: Schema.Struct({ slug: Schema.String }) }),
+  Schema.Struct({ type: Schema.Literal("experience"), experience: Schema.Struct({ slug: ExperienceSlug }) }),
 ]);
 export type PageLoaderData = typeof PageLoaderData.Type;
 const decodePageLoaderData = Schema.decodeUnknownOption(PageLoaderData);
@@ -47,7 +48,7 @@ const hasIndexablePageIdentity = (leaf: MatchChain[number] | undefined): boolean
 
   const loadedSlug = page.experience.slug;
   const requestedSlug = params.value?.slug;
-  return requestedSlug !== undefined && loadedSlug === requestedSlug && loadedSlug.isWellFormed() && isCrawlableAddress(experiencePageAddress(loadedSlug));
+  return requestedSlug !== undefined && loadedSlug === requestedSlug && isCrawlableAddress(experiencePageAddress(loadedSlug));
 };
 
 // Project one chain's language, 404 state, and fail-closed indexing decision
