@@ -16,7 +16,7 @@ import { BRANDED_TITLE, HOME_URL } from "@/domain/site";
 import { HOME_PATH, STATIC_PAGES } from "@/domain/pages";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { pageHighlights, sampleEducation, sampleEmployment, samplePortfolio } from "@/testing/fixtures";
-import { loadIndex, type PageData } from "@/loaders/pages";
+import { loadContact, loadEducation, loadIndex, type PageData } from "@/loaders/pages";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { pageHead } from "@/features/document-head/domain/page-head";
 import { experiencePageAddress } from "@/domain/experience-address";
@@ -27,6 +27,12 @@ import type { MatchChain } from "@/features/document-head/domain/route-matches";
 import type { PageHead } from "@/features/document-head/domain/page-head";
 
 await initializeTranslations();
+
+const availableSource: PageData = {
+  randomPageHighlights: Effect.succeedSome(pageHighlights),
+  experienceList: Effect.succeedSome([sampleEmployment, samplePortfolio]),
+  educationList: Effect.succeedSome(sampleEducation),
+};
 
 interface HeadRoute {
   readonly options: {
@@ -73,13 +79,8 @@ const renderRoute = async (route: ComponentRoute, loaderData: unknown, locale: "
 };
 
 it("the index loader's Page state publishes home and Experience heads through the route", async () => {
-  const source: PageData = {
-    randomPageHighlights: Effect.succeedSome(pageHighlights),
-    experienceList: Effect.succeedSome([sampleEmployment, samplePortfolio]),
-    educationList: Effect.succeedSome(sampleEducation),
-  };
-  const homeState = await Effect.runPromise(loadIndex(source, Option.none()));
-  const detailState = await Effect.runPromise(loadIndex(source, Option.some(sampleEmployment.slug)));
+  const homeState = await Effect.runPromise(loadIndex(availableSource, Option.none()));
+  const detailState = await Effect.runPromise(loadIndex(availableSource, Option.some(sampleEmployment.slug)));
 
   const home = await headOf(IndexRoute, { loaderData: homeState });
   const detail = await headOf(IndexRoute, { loaderData: detailState, params: { slug: sampleEmployment.slug } });
@@ -97,7 +98,7 @@ it("the index loader's Page state publishes home and Experience heads through th
 
 it("the education route binds its loader data to the localized page head", async () => {
   const head = await headOf(EducationRoute, {
-    loaderData: { type: "education", randomPageHighlights: pageHighlights, educationList: sampleEducation },
+    loaderData: await Effect.runPromise(loadEducation(availableSource)),
   });
 
   assert.strictEqual(metaContent(head, "og:locale"), "pl_PL");
@@ -114,7 +115,7 @@ it("TanStack's merged document head lets the page replace conservative root meta
   const contact = createRoute({
     getParentRoute: () => root,
     path: "/contact",
-    loader: () => ({ type: "contact", randomPageHighlights: pageHighlights }),
+    loader: () => Effect.runPromise(loadContact(availableSource)),
     head: (context) => ContactRoute.options.head!(context as never),
   });
   const router = createRouter({

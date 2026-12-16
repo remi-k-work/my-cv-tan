@@ -22,14 +22,14 @@ export interface RouteMatchState {
 }
 
 const decodeRootLoaderData = Schema.decodeUnknownOption(Schema.Struct({ language: SiteLanguage }));
-const decodePageLoaderData = Schema.decodeUnknownOption(
-  Schema.Union([
-    Schema.Struct({ type: Schema.Literal("overview"), experienceList: Schema.Array(Schema.Unknown) }),
-    Schema.Struct({ type: Schema.Literal("education"), educationList: Schema.Array(Schema.Unknown) }),
-    Schema.Struct({ type: Schema.Literal("contact") }),
-    Schema.Struct({ type: Schema.Literal("experience"), experience: Schema.Struct({ slug: Schema.String }) }),
-  ])
-);
+const PageLoaderData = Schema.Union([
+  Schema.Struct({ type: Schema.Literal("overview"), experienceList: Schema.Array(Schema.Unknown) }),
+  Schema.Struct({ type: Schema.Literal("education"), educationList: Schema.Array(Schema.Unknown) }),
+  Schema.Struct({ type: Schema.Literal("contact") }),
+  Schema.Struct({ type: Schema.Literal("experience"), experience: Schema.Struct({ slug: Schema.String }) }),
+]);
+export type PageLoaderData = typeof PageLoaderData.Type;
+const decodePageLoaderData = Schema.decodeUnknownOption(PageLoaderData);
 const decodePageParams = Schema.decodeUnknownOption(Schema.UndefinedOr(Schema.Struct({ slug: Schema.optionalKey(Schema.String) })));
 
 // Only recognizable Page content authorizes indexing; Experience requests must also agree with the loaded identity
