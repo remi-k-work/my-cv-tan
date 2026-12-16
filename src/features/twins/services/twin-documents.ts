@@ -21,8 +21,9 @@ import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/pages";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { NOT_FOUND_TWIN_BODY, UNAVAILABLE_TWIN_BODY } from "@/features/twins/domain/twin-document";
 
-// Unknown slugs stay uncached; the encoded body and base envelope are shared while the queried location varies
-const respondNotFound = machineDocumentResponse({ kind: "twin", outcome: "notFound", body: NOT_FOUND_TWIN_BODY });
+const NOT_FOUND_TWIN = { kind: "twin", outcome: "notFound", body: NOT_FOUND_TWIN_BODY } as const;
+// Paths outside the Experience Twin route have no Content-Location to publish
+const respondNotFound = machineDocumentResponse(NOT_FOUND_TWIN);
 
 const twinResponseIdentity = ({
   canonical,
@@ -58,7 +59,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
       (slug: string) => Effect.map(catalog.read, ({ experienceBySlug }) => Option.fromNullishOr(experienceBySlug(slug))),
       (entry) => ({ text: twinDocument(buildExperienceTwin(entry.experience, entry)), identity: twinResponseIdentity(entry) }),
       (slug) => ({ kind: "twin", outcome: "unavailable", body: UNAVAILABLE_TWIN_BODY, contentLocation: experiencePageAddress(slug).twinUrl }),
-      respondNotFound
+      (slug) => ({ ...NOT_FOUND_TWIN, contentLocation: experiencePageAddress(slug).twinUrl })
     );
 
     const experience = (request: Request): Effect.Effect<Response> =>

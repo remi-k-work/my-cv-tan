@@ -6,7 +6,7 @@ import { machineDocumentResponse } from "./machine-documents";
 
 // types
 import type { RequiredDataError } from "@/domain/errors";
-import type { MachineDocumentIdentity, MachineDocumentResponder, UnavailableDocument } from "./machine-documents";
+import type { MachineDocumentIdentity, MachineDocumentResponder, NotFoundDocument, UnavailableDocument } from "./machine-documents";
 
 type MachineDocumentHandler<R = never> = (request: Request) => Effect.Effect<Response, never, R>;
 type DataBackedIdentity = MachineDocumentIdentity & { readonly kind: UnavailableDocument["kind"] };
@@ -19,22 +19,23 @@ const RESPONSE_CAPACITY = 100;
 export class MachineDocumentCache extends Context.Service<MachineDocumentCache>()("my-cv-v4-tan/lib/http/MachineDocumentCache", {
   make: Effect.gen(function* () {
     const digest = yield* Digest.Digest;
-    // Bound arbitrary dynamic URLs during an outage; cache hits keep recently used fallbacks resident
-    const fallbackResponses = new Map<string, MachineDocumentResponder>();
-    const prepareFallback = (fallback: UnavailableDocument): MachineDocumentResponder => {
-      const cached = fallbackResponses.get(fallback.contentLocation);
+    // Bound arbitrary dynamic URLs during recovery; outcomes at one location need distinct envelopes
+    const recoveryResponses = new Map<string, MachineDocumentResponder>();
+    const prepareRecovery = (document: UnavailableDocument | NotFoundDocument): MachineDocumentResponder => {
+      const key = `${document.outcome}:${document.contentLocation ?? ""}`;
+      const cached = recoveryResponses.get(key);
       if (cached !== undefined) {
-        fallbackResponses.delete(fallback.contentLocation);
-        fallbackResponses.set(fallback.contentLocation, cached);
+        recoveryResponses.delete(key);
+        recoveryResponses.set(key, cached);
         return cached;
       }
 
-      const prepared = machineDocumentResponse(fallback);
-      if (fallbackResponses.size === RESPONSE_CAPACITY) {
-        const oldest = fallbackResponses.keys().next().value;
-        if (oldest !== undefined) fallbackResponses.delete(oldest);
+      const prepared = machineDocumentResponse(document);
+      if (recoveryResponses.size === RESPONSE_CAPACITY) {
+        const oldest = recoveryResponses.keys().next().value;
+        if (oldest !== undefined) recoveryResponses.delete(oldest);
       }
-      fallbackResponses.set(fallback.contentLocation, prepared);
+      recoveryResponses.set(key, prepared);
       return prepared;
     };
 
@@ -54,7 +55,7 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
           Effect.gen(function* () {
             const unavailable = fallback();
             yield* Effect.logError(`[${unavailable.contentLocation}]: ${error.message}`);
-            return prepareFallback(unavailable)(request);
+            return prepareRecovery(unavailable)(request);
           })
         )
       );
@@ -89,8 +90,8 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
     const serveKeyed = <Key, A, R>(
       source: (key: Key) => Effect.Effect<Option.Option<A>, RequiredDataError, R>,
       render: (value: A) => { readonly text: string; readonly identity: DataBackedIdentity },
-      fallback: (key: Key) => UnavailableDocument,
-      notFound: MachineDocumentResponder
+      unavailable: (key: Key) => UnavailableDocument,
+      notFound: (key: Key) => NotFoundDocument
     ): Effect.Effect<(key: Key) => MachineDocumentHandler<R>> =>
       Effect.map(
         Cache.makeWith(
@@ -115,11 +116,11 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
           const response = Effect.map(
             Cache.get(responses, key),
             Option.match({
-              onNone: () => (request: Request) => notFound(request, fallback(key).contentLocation),
+              onNone: () => prepareRecovery(notFound(key)),
               onSome: (respond) => respond,
             })
           );
-          return (request) => serve(response, () => fallback(key), request);
+          return (request) => serve(response, () => unavailable(key), request);
         }
       );
 

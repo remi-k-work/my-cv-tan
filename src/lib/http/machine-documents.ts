@@ -15,7 +15,7 @@ export type MachineDocumentIdentity =
   | { readonly kind: "aiIndex" | "robots" | "sitemap"; readonly contentLocation: string };
 
 type ServedMachineDocument = MachineDocumentIdentity & EncodedMachineDocument & { readonly outcome: "ok" };
-export type MachineDocumentResponder = (request: Request, contentLocation?: string) => Response;
+export type MachineDocumentResponder = (request: Request) => Response;
 
 // A Twin can 404 (an unknown slug); Discovery documents and Twins share the 503 Unavailable fallback
 export interface UnavailableDocument {
@@ -25,7 +25,7 @@ export interface UnavailableDocument {
   readonly contentLocation: string;
 }
 
-interface NotFoundDocument {
+export interface NotFoundDocument {
   readonly kind: "twin";
   readonly outcome: "notFound";
   readonly body: string;
@@ -105,19 +105,14 @@ export const machineDocumentResponse = (document: MachineDocument): MachineDocum
   const payloadHeaders = { "Content-Type": CONTENT_TYPES[document.kind], "Content-Length": contentLength };
   const headers = { ...metadataHeaders, ...payloadHeaders };
 
-  // Conditional and HEAD responses reuse the prepared body and metadata without transferring a payload
-  return (request, contentLocation = document.contentLocation) => {
+  // Conditional and HEAD responses reuse the prepared body and fixed metadata without transferring a payload
+  return (request) => {
     const head = request.method === "HEAD";
     const notModified = (request.method === "GET" || head) && document.outcome === "ok" && ifNoneMatch(request, document.etag);
-    const relocated = contentLocation !== document.contentLocation;
-    const responseMetadata = relocated
-      ? { ...metadataHeaders, ...(contentLocation === undefined ? {} : { "Content-Location": contentLocation }) }
-      : metadataHeaders;
-    const responseHeaders = notModified ? responseMetadata : relocated ? { ...responseMetadata, ...payloadHeaders } : headers;
 
     return new Response(head || notModified ? null : body, {
       status: notModified ? 304 : STATUSES[document.outcome],
-      headers: responseHeaders,
+      headers: notModified ? metadataHeaders : headers,
     });
   };
 };

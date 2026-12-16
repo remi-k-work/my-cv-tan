@@ -180,21 +180,3 @@ it("revalidation compares complete entity tags, including quoted commas", async 
     assert.strictEqual(await response.text(), "robots");
   }
 });
-
-it("a shared not-found responder varies Content-Location without retaining request state", async () => {
-  const respond = machineDocumentResponse({ kind: "twin", outcome: "notFound", body: "missing" });
-  const locatedUrl = "https://www.remiforge.dev/missing.md";
-  const located = respond(new Request(locatedUrl), locatedUrl);
-  const unlocated = respond(new Request("https://www.remiforge.dev/parent/child.md"));
-
-  assert.strictEqual(located.headers.get("Content-Location"), locatedUrl);
-  assert.isNull(unlocated.headers.get("Content-Location"));
-
-  const locatedHeaders = Object.fromEntries(located.headers);
-  const unlocatedHeaders = Object.fromEntries(unlocated.headers);
-  delete locatedHeaders["content-location"];
-  delete unlocatedHeaders["content-location"];
-  assert.deepStrictEqual(locatedHeaders, unlocatedHeaders, "relocation changes only Content-Location");
-  assert.strictEqual(await located.text(), "missing");
-  assert.strictEqual(await unlocated.text(), "missing");
-});

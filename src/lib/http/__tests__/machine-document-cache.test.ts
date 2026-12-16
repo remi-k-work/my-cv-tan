@@ -40,11 +40,12 @@ it.effect("cached text is encoded, hashed and prepared once, then served repeate
   }).pipe(Effect.provide(MachineDocumentCache.layer))
 );
 
-it.effect("keyed and cached handlers prepare fallbacks only on failure and return independent responses", () =>
+it.effect("keyed and cached handlers reuse outcome-specific recovery envelopes without caching failed reads", () =>
   Effect.gen(function* () {
     const cache = yield* MachineDocumentCache;
     let bodyReads = 0;
     let fallbackBuilds = 0;
+    let notFoundBodyReads = 0;
     const fallback: UnavailableDocument = {
       kind: "sitemap",
       outcome: "unavailable",
@@ -57,13 +58,25 @@ it.effect("keyed and cached handlers prepare fallbacks only on failure and retur
     const request = new Request(SITEMAP_URL);
     const serveKeyed = yield* cache.serveKeyed(
       (key: string) =>
-        key === "available" ? Effect.succeedSome(new URL(SITEMAP_URL).pathname) : Effect.fail(new RequiredDataError({ dataset: "test", message: "missing" })),
+        key === "available"
+          ? Effect.succeedSome(new URL(SITEMAP_URL).pathname)
+          : key === "missing"
+            ? Effect.succeedNone
+            : Effect.fail(new RequiredDataError({ dataset: "test", message: "missing" })),
       (text) => ({ text, identity: { kind: "sitemap", contentLocation: SITEMAP_URL } }),
       () => {
         fallbackBuilds++;
         return fallback;
       },
-      () => new Response(null, { status: 404 })
+      () => ({
+        kind: "twin",
+        outcome: "notFound",
+        get body() {
+          notFoundBodyReads++;
+          return "missing";
+        },
+        contentLocation: SITEMAP_URL,
+      })
     );
     const succeeded = yield* serveKeyed("available")(request);
     const cachedSuccess = yield* serveKeyed("available")(request);
@@ -72,6 +85,19 @@ it.effect("keyed and cached handlers prepare fallbacks only on failure and retur
     assert.strictEqual(cachedSuccess.status, 200);
     assert.strictEqual(fallbackBuilds, 0, "successful keyed reads do not construct their fallback");
     assert.strictEqual(bodyReads, 0, "a successful keyed read performs no fallback work");
+
+    const firstNotFound = yield* serveKeyed("missing")(request);
+    const secondNotFound = yield* serveKeyed("missing")(request);
+
+    assert.notStrictEqual(secondNotFound, firstNotFound);
+    assert.strictEqual(notFoundBodyReads, 1, "repeated misses reuse the prepared not-found envelope");
+    assert.strictEqual(fallbackBuilds, 0, "a miss never constructs an unavailable fallback");
+    assert.strictEqual(bodyReads, 0, "not-found and unavailable envelopes at one location stay independent");
+    for (const response of [firstNotFound, secondNotFound]) {
+      assert.strictEqual(response.status, 404);
+      assert.strictEqual(response.headers.get("Content-Location"), SITEMAP_URL);
+      assert.strictEqual(yield* Effect.promise(() => response.text()), "missing");
+    }
 
     const firstKeyedFallback = yield* serveKeyed("unavailable")(request);
     const secondKeyedFallback = yield* serveKeyed("unavailable")(request);
