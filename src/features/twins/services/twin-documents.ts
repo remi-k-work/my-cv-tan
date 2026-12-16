@@ -55,7 +55,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     // Contact has no data read, so it needs neither a memoized Effect nor unavailable recovery
     const contact = yield* cache.serveFixed(twinDocument(buildContactTwin()), twinResponseIdentity(staticPageAddress(CONTACT_PATH)));
 
-    const experienceBySlug = yield* cache.serveKeyed(
+    const experienceResponse = yield* cache.serveKeyed(
       (slug: string) => Effect.map(catalog.read, ({ experienceBySlug }) => Option.fromNullishOr(experienceBySlug(slug))),
       (entry) => ({
         text: twinDocument(buildExperienceTwin(entry.experience, entry.reference)),
@@ -69,7 +69,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
       Option.match(slugFromTwinUrl(request.url), {
         onNone: () => Effect.succeed(respondNotFound(request)),
         // The accepted catalog record and request share the same authored slug and identity address
-        onSome: (slug) => experienceBySlug(slug)(request),
+        onSome: (slug) => experienceResponse(slug, request),
       });
 
     return { home, education, contact, experience } as const;

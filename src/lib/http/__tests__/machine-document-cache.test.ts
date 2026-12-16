@@ -40,7 +40,7 @@ it.effect("cached text is encoded, hashed and prepared once, then served repeate
   }).pipe(Effect.provide(MachineDocumentCache.layer))
 );
 
-it.effect("keyed and cached handlers reuse outcome-specific recovery envelopes without caching failed reads", () =>
+it.effect("keyed and cached responders reuse outcome-specific recovery envelopes without caching failed reads", () =>
   Effect.gen(function* () {
     const cache = yield* MachineDocumentCache;
     let bodyReads = 0;
@@ -78,16 +78,16 @@ it.effect("keyed and cached handlers reuse outcome-specific recovery envelopes w
         contentLocation: SITEMAP_URL,
       })
     );
-    const succeeded = yield* serveKeyed("available")(request);
-    const cachedSuccess = yield* serveKeyed("available")(request);
+    const succeeded = yield* serveKeyed("available", request);
+    const cachedSuccess = yield* serveKeyed("available", request);
 
     assert.strictEqual(yield* Effect.promise(() => succeeded.text()), new URL(SITEMAP_URL).pathname);
     assert.strictEqual(cachedSuccess.status, 200);
     assert.strictEqual(fallbackBuilds, 0, "successful keyed reads do not construct their fallback");
     assert.strictEqual(bodyReads, 0, "a successful keyed read performs no fallback work");
 
-    const firstNotFound = yield* serveKeyed("missing")(request);
-    const secondNotFound = yield* serveKeyed("missing")(request);
+    const firstNotFound = yield* serveKeyed("missing", request);
+    const secondNotFound = yield* serveKeyed("missing", request);
 
     assert.notStrictEqual(secondNotFound, firstNotFound);
     assert.strictEqual(notFoundBodyReads, 1, "repeated misses reuse the prepared not-found envelope");
@@ -99,8 +99,8 @@ it.effect("keyed and cached handlers reuse outcome-specific recovery envelopes w
       assert.strictEqual(yield* Effect.promise(() => response.text()), "missing");
     }
 
-    const firstKeyedFallback = yield* serveKeyed("unavailable")(request);
-    const secondKeyedFallback = yield* serveKeyed("unavailable")(request);
+    const firstKeyedFallback = yield* serveKeyed("unavailable", request);
+    const secondKeyedFallback = yield* serveKeyed("unavailable", request);
 
     assert.strictEqual(fallbackBuilds, 2, "only the two failed reads construct a fallback");
     assert.strictEqual(bodyReads, 1, "repeated keyed failures reuse the prepared fallback");

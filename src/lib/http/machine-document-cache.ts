@@ -91,7 +91,7 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
       render: (value: A) => { readonly text: string; readonly identity: DataBackedIdentity },
       unavailable: (key: Key) => UnavailableDocument,
       notFound: (key: Key) => NotFoundDocument
-    ): Effect.Effect<(key: Key) => MachineDocumentHandler<R>> =>
+    ): Effect.Effect<(key: Key, request: Request) => Effect.Effect<Response, never, R>> =>
       Effect.map(
         Cache.makeWith(
           (key: Key) =>
@@ -111,7 +111,7 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
             requireServicesAt: "lookup",
           }
         ),
-        (responses) => (key) => {
+        (responses) => (key, request) => {
           const response = Effect.map(
             Cache.get(responses, key),
             Option.match({
@@ -119,7 +119,7 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
               onSome: (respond) => respond,
             })
           );
-          return (request) => serve(response, () => unavailable(key), request);
+          return serve(response, () => unavailable(key), request);
         }
       );
 
