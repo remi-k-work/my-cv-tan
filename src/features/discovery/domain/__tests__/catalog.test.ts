@@ -47,3 +47,16 @@ it("the first authored Experience owns a duplicate slug across every Discovery p
   assert.notInclude(index, duplicate.role);
   assert.strictEqual(duplicateProjectionReads, 0);
 });
+
+it("Discovery rejects encoded and normalized disallowed Experiences before projecting their content", () => {
+  for (const slug of ["api/rpc/data", "./api/rpc/data"]) {
+    let projectionReads = 0;
+    const disallowed = countPropertyReads({ ...sampleEmployment, slug }, ["txt", "imageName"], () => {
+      projectionReads++;
+    });
+    const catalog = discoveryCatalog([disallowed]);
+
+    assert.isEmpty(catalog.experiences, slug);
+    assert.strictEqual(projectionReads, 0, slug);
+  }
+});

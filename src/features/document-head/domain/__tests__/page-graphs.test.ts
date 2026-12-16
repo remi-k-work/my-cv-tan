@@ -1,11 +1,13 @@
 import { assert, it } from "@effect/vitest";
 import { experiencePageMetadata } from "@/features/experience/domain/page-projection";
+import { discoveryCatalog } from "@/features/discovery/domain/catalog";
 import { pageGraph } from "../page-graphs";
 import { HOME_URL, PERSON_DESCRIPTION } from "@/domain/site";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { graphOf } from "@/testing/head";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { sampleEmployment, samplePortfolio as sampleExperience } from "@/testing/fixtures";
+import { countPropertyReads } from "@/testing/property-reads";
 import type { Localizer, PageIdentity } from "@/domain/models";
 import type { Experience } from "@/features/experience/domain/models";
 import type { PageContent } from "../page-content";
@@ -126,6 +128,26 @@ it("the overview graph connects its profile to non-empty experience collections"
     assert.strictEqual(page.url, page["@id"]);
     assert.isNotEmpty(page.name);
   }
+});
+
+it("overview and Discovery collections share the Crawl policy before projecting Experience content", () => {
+  let disallowedProjectionReads = 0;
+  const disallowed = countPropertyReads({ ...sampleEmployment, slug: "api/rpc/data" }, ["role", "company"], () => {
+    disallowedProjectionReads++;
+  });
+  const experienceList = [sampleEmployment, disallowed, { ...sampleExperience, slug: "sample-project" }];
+  const graph = graphFor({ type: "overview", experienceList }, { title: "Home", description: "A home page.", canonical: HOME_URL });
+  const listedCanonicals = graph
+    .filter((node) => node["@type"] === "Collection")
+    .flatMap((collection) => collection.hasPart as ReadonlyArray<Record<string, unknown>>)
+    .map((page) => page["@id"]);
+  const catalog = discoveryCatalog(experienceList);
+
+  assert.deepStrictEqual(
+    listedCanonicals,
+    catalog.experiences.map(({ canonical }) => canonical)
+  );
+  assert.strictEqual(disallowedProjectionReads, 0);
 });
 
 it("empty collections leave no empty JSON-LD arrays, collection nodes or misleading main entities", () => {

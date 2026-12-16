@@ -3,7 +3,7 @@ import { Effect, Layer, Option } from "effect";
 import { Data } from "@/features/data/services/data";
 import { AI_INDEX_UNAVAILABLE_BODY } from "@/features/discovery/domain/ai-index";
 import { SITEMAP_UNAVAILABLE_XML } from "@/features/discovery/domain/sitemap";
-import { ROBOTS_TXT } from "@/features/discovery/domain/crawl-policy";
+import { ROBOTS_TXT } from "@/domain/crawl-policy";
 import { unavailableData } from "@/testing/data";
 import { DiscoveryDocuments } from "../discovery-documents";
 import { DiscoveryCatalog } from "../discovery-catalog";

@@ -1,8 +1,9 @@
 // services, features, and other libraries
 import { Array, Option, pipe } from "effect";
 import { msg } from "gt-i18n";
-import { partitionExperiences } from "@/features/experience/domain/helpers";
 import { experiencePageReference } from "@/features/experience/domain/page-projection";
+import { experiencePageAddress } from "@/domain/experience-address";
+import { isCrawlableAddress } from "@/domain/crawl-policy";
 import { inlineText } from "@/domain/helpers";
 import { entityReferences, imageObject } from "./json-ld";
 import { PERSON_REFERENCE, siteGraph, WEBSITE_REFERENCE } from "./site-graph";
@@ -88,27 +89,33 @@ const pageEntityBuilder = (translate: Translate): PageEntities => {
 };
 
 const experienceCollections = (localizer: Localizer, experienceList: ExperienceList): JsonLdEntities => {
-  const { translate } = localizer;
-  const [employment, projects] = partitionExperiences(experienceList);
+  const employment: JsonLdEntity[] = [];
+  const projects: JsonLdEntity[] = [];
+
+  for (const experience of experienceList) {
+    const address = experiencePageAddress(experience.slug);
+    if (!isCrawlableAddress(address)) continue;
+
+    const { canonical, title } = experiencePageReference(experience, localizer, address);
+    const page: JsonLdEntity = { "@type": "WebPage", "@id": canonical, url: canonical, name: title };
+    (experience.kind === "employment" ? employment : projects).push(page);
+  }
 
   return Array.flatMap(
     [
       [EXPERIENCE_LIST_ID, EXPERIENCE_LIST_NAME, employment],
       [PORTFOLIO_LIST_ID, PORTFOLIO_LIST_NAME, projects],
     ] as const,
-    ([id, name, experiences]) =>
-      Array.match(experiences, {
+    ([id, name, hasPart]) =>
+      Array.match(hasPart, {
         onEmpty: () => [],
         onNonEmpty: (entries) => [
           {
             "@type": "Collection",
             "@id": id,
-            name: translate(name),
+            name: localizer.translate(name),
             inLanguage: localizer.language,
-            hasPart: Array.map(entries, (experience) => {
-              const { canonical, title } = experiencePageReference(experience, localizer);
-              return { "@type": "WebPage", "@id": canonical, url: canonical, name: title };
-            }),
+            hasPart: entries,
           },
         ],
       })

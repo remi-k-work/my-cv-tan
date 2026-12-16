@@ -1,7 +1,7 @@
 // services, features, and other libraries
 import { experiencePageAddress } from "@/domain/experience-address";
 import { experienceListing } from "@/features/experience/domain/page-projection";
-import { isCrawlableAddress } from "./crawl-policy";
+import { isCrawlableAddress } from "@/domain/crawl-policy";
 
 // types
 import type { PageAddress } from "@/domain/page-addresses";

@@ -1,10 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import { CRAWL_DISALLOW, ROBOTS_TXT, isCrawlableAddress, isCrawlablePath } from "../crawl-policy";
-import { discoveryCatalog } from "../catalog";
 import { AI_INDEX, SITEMAP_URL } from "@/domain/links";
 import { staticPageAddress } from "@/domain/pages";
-import { sampleEmployment } from "@/testing/fixtures";
-import { countPropertyReads } from "@/testing/property-reads";
 
 it("the Crawl policy owns what robots.txt disallows and what a Discovery document may advertise", () => {
   assert.include(ROBOTS_TXT, "Allow: /");
@@ -42,17 +39,4 @@ it("a Discovery page is crawlable only when both its HTML and Twin addresses are
   assert.isFalse(isCrawlableAddress({ ...address, path: "/api/contact" }));
   assert.isFalse(isCrawlableAddress({ ...address, twinPath: "/api/contact.md" }));
   assert.isFalse(isCrawlableAddress({ ...address, twinPath: "/api%2Fcontact.md" }));
-});
-
-it("Discovery rejects encoded and normalized disallowed Experiences before projecting their content", () => {
-  for (const slug of ["api/rpc/data", "./api/rpc/data"]) {
-    let projectionReads = 0;
-    const disallowed = countPropertyReads({ ...sampleEmployment, slug }, ["txt", "imageName"], () => {
-      projectionReads++;
-    });
-    const catalog = discoveryCatalog([disallowed]);
-
-    assert.isEmpty(catalog.experiences, slug);
-    assert.strictEqual(projectionReads, 0, slug);
-  }
 });

@@ -10,7 +10,7 @@ import { AI_INDEX, SITEMAP_URL } from "@/domain/links";
 export const CRAWL_DISALLOW = ["/api/"] as const;
 export const CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=yes";
 
-// robots.txt renders the same policy that gates every Discovery catalog entry
+// robots.txt renders the same policy that gates Discovery entries and overview graph collections
 export const ROBOTS_TXT = Array.join(
   [
     "# The same public-content and reuse policy applies to current and future crawlers",

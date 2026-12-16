@@ -2,7 +2,7 @@
 import { Array, Result } from "effect";
 import { absoluteUrl, encodeUrlPath } from "@/domain/urls";
 import { staticPageAddress } from "@/domain/pages";
-import { isCrawlableAddress, isCrawlablePath } from "./crawl-policy";
+import { isCrawlableAddress, isCrawlablePath } from "@/domain/crawl-policy";
 
 // types
 export interface DiscoveryPage {

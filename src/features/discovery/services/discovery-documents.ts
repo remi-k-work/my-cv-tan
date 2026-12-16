@@ -7,7 +7,7 @@ import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
 
 // constants
 import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
-import { ROBOTS_TXT } from "@/features/discovery/domain/crawl-policy";
+import { ROBOTS_TXT } from "@/domain/crawl-policy";
 import { AI_INDEX_UNAVAILABLE_BODY } from "@/features/discovery/domain/ai-index";
 import { SITEMAP_UNAVAILABLE_XML } from "@/features/discovery/domain/sitemap";
 
