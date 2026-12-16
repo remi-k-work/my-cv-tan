@@ -227,11 +227,12 @@ it("every HTML route fails closed with its own canonical and no stale content", 
   }
 });
 
-it("successful Experience matches fail closed unless loaded and requested identities agree", async () => {
-  const requestedSlug = "requested-role";
+it("successful Experience matches fail closed without a crawlable, matching loaded identity", async () => {
+  const requestedSlug = "api/rpc/data";
   const params = { slug: requestedSlug } as const;
   const canonical = experiencePageAddress(requestedSlug).canonical;
   const cases = [
+    { name: "disallowed Experience", loaderData: { type: "experience", experience: { ...samplePortfolio, slug: requestedSlug } } },
     { name: "stale Experience", loaderData: { type: "experience", experience: samplePortfolio } },
     { name: "missing loader data", loaderData: null },
     { name: "malformed Experience", loaderData: { type: "experience" } },

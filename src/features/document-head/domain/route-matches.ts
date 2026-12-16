@@ -1,5 +1,7 @@
 // services, features, and other libraries
 import { Option, Schema } from "effect";
+import { isCrawlableAddress } from "@/domain/crawl-policy";
+import { experiencePageAddress } from "@/domain/experience-address";
 import { SiteLanguage } from "@/domain/language";
 
 // constants
@@ -32,7 +34,7 @@ export type PageLoaderData = typeof PageLoaderData.Type;
 const decodePageLoaderData = Schema.decodeUnknownOption(PageLoaderData);
 const decodePageParams = Schema.decodeUnknownOption(Schema.UndefinedOr(Schema.Struct({ slug: Schema.optionalKey(Schema.String) })));
 
-// Only recognizable Page content authorizes indexing; Experience requests must also agree with the loaded identity
+// Only recognizable Page content authorizes indexing; Experience requests must agree with a crawlable loaded identity
 const hasIndexablePageIdentity = (leaf: MatchChain[number] | undefined): boolean => {
   const page = Option.getOrUndefined(decodePageLoaderData(leaf?.loaderData));
   if (page === undefined) return false;
@@ -45,7 +47,7 @@ const hasIndexablePageIdentity = (leaf: MatchChain[number] | undefined): boolean
 
   const loadedSlug = page.experience.slug;
   const requestedSlug = params.value?.slug;
-  return requestedSlug !== undefined && loadedSlug === requestedSlug && loadedSlug.isWellFormed();
+  return requestedSlug !== undefined && loadedSlug === requestedSlug && loadedSlug.isWellFormed() && isCrawlableAddress(experiencePageAddress(loadedSlug));
 };
 
 // Project one chain's language, 404 state, and fail-closed indexing decision
