@@ -43,11 +43,8 @@ export const discoveryCatalog = (experienceList: ExperienceList) => {
   const published = projectPublishedExperiences(experienceList, discoveryExperience);
   const experiences = published.all;
 
-  let experiencesBySlug: ReadonlyMap<string, DiscoveryExperience> | undefined;
-  const experienceBySlug = (slug: string): DiscoveryExperience | undefined => {
-    experiencesBySlug ??= new Map(experiences.map((entry) => [entry.experience.slug, entry]));
-    return experiencesBySlug.get(slug);
-  };
+  const experiencesBySlug = new Map(experiences.map((entry) => [entry.experience.slug, entry]));
+  const experienceBySlug = (slug: string): DiscoveryExperience | undefined => experiencesBySlug.get(slug);
 
   let listings: DiscoveryListings | undefined;
   const experienceListings = (): DiscoveryListings =>
@@ -64,4 +61,4 @@ export const discoveryCatalog = (experienceList: ExperienceList) => {
   };
 };
 
-export type DiscoveryCatalog = ReturnType<typeof discoveryCatalog>;
+export type DiscoveryProjection = ReturnType<typeof discoveryCatalog>;

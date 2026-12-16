@@ -29,10 +29,19 @@ it("sitemap shares canonical path encoding and never leaks raw XML syntax", () =
     const xml = buildSitemapXml(discoveryCatalog([{ ...sampleExperience, slug }]));
     const { canonical } = experiencePageAddress(slug);
 
-    const escaped = canonical.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
-    assert.include(xml, `<loc>${escaped}</loc>`, slug);
+    assert.include(xml, `<loc>${canonical}</loc>`, slug);
     assert.notInclude(xml, raw, slug);
   }
+});
+
+it("sitemap escapes XML markup without over-escaping location text", () => {
+  const canonical = `https://www.remiforge.dev/<unsafe>&"'`;
+  const xml = buildSitemapXml({
+    ...discoveryCatalog([]),
+    pages: [{ canonical, twinUrl: canonical, title: "Unsafe", summary: "Unsafe" }],
+  });
+
+  assert.include(xml, `<loc>https://www.remiforge.dev/&lt;unsafe&gt;&amp;"'</loc>`);
 });
 
 it("the unavailable sitemap is the same empty document as an empty catalog", () => {

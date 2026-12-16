@@ -20,7 +20,7 @@ import { canonicalSourceLink, staticTwinNavigation, twinFrontmatter } from "./tw
 import type { StaticPagePath, StaticPageProjection } from "@/domain/pages";
 import type { EducationList } from "@/features/education/domain/models";
 import type { ExperienceListing } from "@/features/experience/domain/page-projection";
-import type { DiscoveryCatalog } from "@/features/discovery/domain/catalog";
+import type { DiscoveryProjection } from "@/features/discovery/domain/catalog";
 import type { Twin } from "./twin-document";
 
 // constants
@@ -60,7 +60,7 @@ const experienceListMarkdown = (experiences: ReadonlyArray<ExperienceListing>) =
     onNonEmpty: (entries) => mdBulletList(Array.map(entries, twinListing)),
   });
 
-export const buildHomeTwin = ({ experienceListings }: DiscoveryCatalog): Twin => {
+export const buildHomeTwin = ({ experienceListings }: DiscoveryProjection): Twin => {
   const { employment, projects } = experienceListings();
 
   return staticTwinDocument(HOME_PATH, () => [

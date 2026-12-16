@@ -1,7 +1,7 @@
 // services, features, and other libraries
 import { Array, Result } from "effect";
 import { absoluteUrl, encodeUrlPath } from "@/domain/urls";
-import { staticPageAddress } from "@/domain/pages";
+import { STATIC_PAGES, STATIC_PAGE_PATHS, staticPageAddress } from "@/domain/pages";
 import { isCrawlableAddress, isCrawlablePath } from "@/domain/crawl-policy";
 
 // types
@@ -14,7 +14,6 @@ export interface DiscoveryPage {
 
 // constants
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
-import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 
 // Fixed public entries are projected once; every advertised address passes the policy rendered by robots.txt

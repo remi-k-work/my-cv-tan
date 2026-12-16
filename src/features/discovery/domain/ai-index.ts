@@ -3,7 +3,7 @@ import { Array, Record, pipe } from "effect";
 import { escapeMd, mdBulletList, mdDocument, mdFact, mdHeading, mdLink, mdLinkedEntry, mdProfileLinks, mdQuote, mdTitledSection } from "@/domain/markdown";
 
 // types
-import type { DiscoveryCatalog } from "./catalog";
+import type { DiscoveryProjection } from "./catalog";
 import type { DiscoveryPage } from "./inventory";
 
 type AiIndexEntry = Pick<DiscoveryPage, "title" | "canonical" | "twinUrl" | "summary">;
@@ -66,7 +66,7 @@ const indexSection = (title: string, entries: ReadonlyArray<string>) =>
     onNonEmpty: (values) => mdTitledSection(title, mdBulletList(values)),
   });
 
-export const buildAiIndex = ({ pages, documents, experienceListings }: DiscoveryCatalog) => {
+export const buildAiIndex = ({ pages, documents, experienceListings }: DiscoveryProjection) => {
   const { employment, projects } = experienceListings();
 
   // Background and guidance precede the H2 file lists required by llms.txt

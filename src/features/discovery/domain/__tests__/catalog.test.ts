@@ -47,35 +47,19 @@ it("Discovery rejects encoded and normalized disallowed Experiences before proje
   }
 });
 
-it("address-only reads defer Experience titles and list documents share one reference", () => {
-  let titleReads = 0;
-  const experience = countPropertyReads(sampleEmployment, ["role"], () => {
-    titleReads++;
+it("only list documents project Experience copy and share one listing pass", () => {
+  const reads = { role: 0, txt: 0 };
+  const experience = countPropertyReads(sampleEmployment, ["role", "txt"], (property) => {
+    reads[property]++;
   });
   const catalog = discoveryCatalog([experience]);
 
   buildSitemapXml(catalog);
   catalog.experienceBySlug(experience.slug);
-  assert.strictEqual(titleReads, 0, "neither the sitemap nor slug lookup projects a title");
+  assert.deepStrictEqual(reads, { role: 0, txt: 0 }, "address-only consumers do not project titles or summaries");
 
   buildAiIndex(catalog);
   buildHomeTwin(catalog);
 
-  assert.strictEqual(titleReads, 1, "the AI index and home Twin reuse the same title projection");
-});
-
-it("only list documents project Experience summaries and share one listing pass", () => {
-  let summaryReads = 0;
-  const experience = countPropertyReads(sampleEmployment, ["txt"], () => {
-    summaryReads++;
-  });
-  const catalog = discoveryCatalog([experience]);
-
-  buildSitemapXml(catalog);
-  assert.strictEqual(summaryReads, 0, "the sitemap does not read unused listing copy");
-
-  buildAiIndex(catalog);
-  buildHomeTwin(catalog);
-
-  assert.strictEqual(summaryReads, 1, "the AI index and home Twin reuse the same listing projection");
+  assert.deepStrictEqual(reads, { role: 1, txt: 1 }, "the AI index and home Twin share one listing projection");
 });

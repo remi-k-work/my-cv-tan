@@ -4,6 +4,7 @@ import { Schema } from "effect";
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { STATIC_PAGE_PATHS, staticPageAddress } from "@/domain/pages";
 import { experiencePageAddress } from "@/domain/experience-address";
+import { absoluteUrl, encodeUrlPath } from "@/domain/urls";
 import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { buildAiIndex } from "@/features/discovery/domain/ai-index";
 import { discoveryCatalog } from "@/features/discovery/domain/catalog";
@@ -22,8 +23,8 @@ it("every advertised download is published by the sitemap, the AI index and the 
   const twin = twinDocument(buildEducationTwin([]));
 
   assert.strictEqual(catalog.documents.length, DOWNLOADABLE_DOCUMENTS.length);
-  for (const [documentIndex, document] of DOWNLOADABLE_DOCUMENTS.entries()) {
-    const url = catalog.documents[documentIndex]!.canonical;
+  for (const document of DOWNLOADABLE_DOCUMENTS) {
+    const url = absoluteUrl(encodeUrlPath(document.path));
 
     assert.isTrue(existsSync(new URL(`../../../public${document.path}`, import.meta.url)), `${document.path} must be published`);
     assert.include(sitemap, `<loc>${url}</loc>`);
