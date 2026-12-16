@@ -22,7 +22,7 @@ import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/
 import { pageHead } from "@/features/document-head/domain/page-head";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { experiencePageReference } from "@/features/experience/domain/page-projection";
-import { canonicalHref, headTitle, metaContent } from "@/testing/head";
+import { canonicalHref, graphOf, headTitle, metaContent, twinHref } from "@/testing/head";
 import { AtomRegistryProvider } from "@/ui/atom-registry-provider";
 import type { MatchChain } from "@/features/document-head/domain/route-matches";
 import type { PageHead } from "@/features/document-head/domain/page-head";
@@ -53,16 +53,23 @@ interface HeadInput {
   readonly language?: unknown;
 }
 
-const headOf = async (route: HeadRoute, { loaderData, params = {}, matchStatus = "success", language = "pl" }: HeadInput): Promise<PageHead> => {
+const matchesOf = ({ loaderData, params = {}, matchStatus = "success", language = "pl" }: HeadInput): MatchChain => [
+  { loaderData: { language }, status: "success" },
+  { loaderData, params, status: matchStatus },
+];
+
+const headOf = async (route: HeadRoute, input: HeadInput): Promise<PageHead> => {
   const head = route.options.head;
   if (head === undefined) throw new Error("Route must declare head()");
 
-  const matches: MatchChain = [
-    { loaderData: { language }, status: "success" },
-    { loaderData, params, status: matchStatus },
-  ];
+  const { loaderData, params = {} } = input;
+  return (await head({ loaderData, matches: matchesOf(input), params } as never)) as PageHead;
+};
 
-  return (await head({ loaderData, matches, params } as never)) as PageHead;
+const headersOf = (input: HeadInput) => {
+  const headers = RootRoute.options.headers;
+  if (headers === undefined) throw new Error("Root route must declare headers()");
+  return headers({ matches: matchesOf(input) } as never);
 };
 
 const renderRoute = async (route: ComponentRoute, loaderData: unknown, locale: "en" | "pl"): Promise<string> => {
@@ -79,22 +86,38 @@ const renderRoute = async (route: ComponentRoute, loaderData: unknown, locale: "
   }
 };
 
-it("the index loader's Page state publishes home and Experience heads through the route", async () => {
+it("healthy home and Experience routes publish one indexable identity in their head and response headers", async () => {
   const homeState = await Effect.runPromise(loadIndex(availableSource, Option.none()));
   const detailState = await Effect.runPromise(loadIndex(availableSource, Option.some(sampleEmployment.slug)));
-
-  const home = await headOf(IndexRoute, { loaderData: homeState });
-  const detail = await headOf(IndexRoute, { loaderData: detailState, params: { slug: sampleEmployment.slug } });
+  const detailInput = { loaderData: detailState, params: { slug: sampleEmployment.slug } } as const;
+  const homeInput = { loaderData: homeState } as const;
+  const home = await headOf(IndexRoute, homeInput);
+  const detail = await headOf(IndexRoute, detailInput);
+  const detailAddress = experiencePageAddress(sampleEmployment.slug);
 
   assert.strictEqual(headTitle(home), BRANDED_TITLE(testTranslate("pl")(STATIC_PAGES[HOME_PATH].title)));
   assert.strictEqual(metaContent(home, "og:type"), "website");
-  assert.strictEqual(canonicalHref(home), HOME_URL);
-  assert.strictEqual(
-    headTitle(detail),
-    BRANDED_TITLE(experiencePageReference(sampleEmployment, testLocalizer("pl"), experiencePageAddress(sampleEmployment.slug)).title)
-  );
+  assert.strictEqual(headTitle(detail), BRANDED_TITLE(experiencePageReference(sampleEmployment, testLocalizer("pl"), detailAddress).title));
   assert.strictEqual(metaContent(detail, "og:type"), "article");
-  assert.strictEqual(canonicalHref(detail), experiencePageAddress(sampleEmployment.slug).canonical);
+
+  for (const { name, head, input, canonical, twin } of [
+    { name: "home", head: home, input: homeInput, canonical: HOME_URL, twin: absoluteUrl("/index.md") },
+    { name: "Experience", head: detail, input: detailInput, canonical: detailAddress.canonical, twin: detailAddress.twinUrl },
+  ] as const) {
+    const headers = await headersOf(input);
+
+    assert.strictEqual(metaContent(head, "robots"), INDEXABLE_ROBOTS, name);
+    assert.strictEqual(headers?.["X-Robots-Tag"], INDEXABLE_ROBOTS, name);
+    assert.strictEqual(headers?.["Content-Language"], "pl", name);
+    assert.strictEqual(canonicalHref(head), canonical, name);
+    assert.strictEqual(twinHref(head), twin, name);
+    assert.strictEqual(head.links.filter(({ rel }) => rel === "canonical").length, 1, name);
+    assert.strictEqual(head.meta.filter((tag) => "script:ld+json" in tag).length, 1, name);
+    assert.isTrue(
+      graphOf(head).some((node) => node["@id"] === canonical),
+      `${name} graph names its canonical page`
+    );
+  }
 });
 
 it("the education route binds its loader data to the localized page head", async () => {
@@ -240,12 +263,9 @@ it("successful Experience matches fail closed without a crawlable, matching load
   ] as const;
 
   for (const { name, loaderData } of cases) {
-    const head = await headOf(IndexRoute, { loaderData, params });
-    const matches: MatchChain = [
-      { loaderData: { language: "pl" }, status: "success" },
-      { loaderData, params, status: "success" },
-    ];
-    const headers = await RootRoute.options.headers!({ matches } as never);
+    const input = { loaderData, params };
+    const head = await headOf(IndexRoute, input);
+    const headers = await headersOf(input);
 
     assert.strictEqual(canonicalHref(head), canonical, name);
     assert.strictEqual(metaContent(head, "robots"), NOINDEX_FOLLOW, name);
@@ -265,13 +285,9 @@ it("successful routes fail closed when loader data cannot produce their Page hea
   ] as const;
 
   for (const { name, route, loaderData, canonical } of cases) {
-    const params = {};
-    const head = await headOf(route, { loaderData, params });
-    const matches: MatchChain = [
-      { loaderData: { language: "pl" }, status: "success" },
-      { loaderData, params, status: "success" },
-    ];
-    const headers = await RootRoute.options.headers!({ matches } as never);
+    const input = { loaderData, params: {} };
+    const head = await headOf(route, input);
+    const headers = await headersOf(input);
 
     assert.strictEqual(canonicalHref(head), canonical, name);
     assert.strictEqual(metaContent(head, "robots"), NOINDEX_FOLLOW, name);
@@ -306,15 +322,7 @@ it("legacy experience routes permanently redirect to the canonical home URL", ()
 });
 
 it("the root route publishes response headers for the language negotiated by its loader", async () => {
-  const headers = RootRoute.options.headers;
-  if (headers === undefined) throw new Error("Root route must declare headers()");
-
-  const result = await headers({
-    matches: [
-      { loaderData: { language: "pl" }, status: "success" },
-      { loaderData: { type: "contact" }, status: "success" },
-    ],
-  } as never);
+  const result = await headersOf({ loaderData: { type: "contact" } });
 
   assert.strictEqual(result?.["Content-Language"], "pl");
   assert.strictEqual(result?.["Cache-Control"], "private, no-cache");
