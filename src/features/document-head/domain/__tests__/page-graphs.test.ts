@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { experiencePageMetadata } from "@/features/experience/domain/page-projection";
+import { experiencePageProjection, experiencePageReference } from "@/features/experience/domain/page-projection";
 import { discoveryCatalog } from "@/features/discovery/domain/catalog";
 import { pageGraph } from "../page-graphs";
 import { HOME_URL, PERSON_DESCRIPTION } from "@/domain/site";
@@ -33,8 +33,9 @@ const graphFor = (content: StaticPageContent, overrides: Partial<PageIdentity> =
 
 const experienceGraphFor = (experience: Experience) => {
   const localizer = testLocalizer("en");
-  const page = pageIdentity();
-  const identity = { ...page, ...experiencePageMetadata(experience, page.title, localizer) };
+  const address = experiencePageAddress(experience.slug);
+  const reference = experiencePageReference(experience, localizer, address);
+  const identity = experiencePageProjection(experience, localizer, reference);
   const document = pageGraph(localizer)({ type: "experience", experience, identity });
   return graphOf({ meta: [{ "script:ld+json": document }], links: [] });
 };

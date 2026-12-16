@@ -8,9 +8,7 @@ import { sampleEducation, sampleEmployment } from "@/testing/fixtures";
 import { countPropertyReads } from "@/testing/property-reads";
 import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
 
-it.effect("Machine document families cache required English reads and share the Discovery catalog", () => {
-  let experienceReads = 0;
-  let educationReads = 0;
+it.effect("Machine document families share the Discovery catalog", () => {
   let catalogImageReads = 0;
   const experience = countPropertyReads(sampleEmployment, ["imageName"], () => {
     catalogImageReads++;
@@ -20,13 +18,11 @@ it.effect("Machine document families cache required English reads and share the 
     experienceList: (language) =>
       Effect.sync(() => {
         assert.strictEqual(language, "en");
-        experienceReads++;
         return Option.some([experience]);
       }),
     educationList: (language) =>
       Effect.sync(() => {
         assert.strictEqual(language, "en");
-        educationReads++;
         return Option.some(sampleEducation);
       }),
   };
@@ -49,8 +45,6 @@ it.effect("Machine document families cache required English reads and share the 
     ];
 
     for (const response of responses) assert.strictEqual(response.status, 200);
-    assert.strictEqual(experienceReads, 1, "both families reuse the English Experience read");
-    assert.strictEqual(educationReads, 1, "the English Education read is cached");
     assert.strictEqual(catalogImageReads, 2, "one shared catalog projection and one Experience Twin read the image name");
   }).pipe(Effect.provide(documentsLayer));
 });

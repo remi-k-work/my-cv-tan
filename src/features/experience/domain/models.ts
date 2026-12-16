@@ -27,10 +27,6 @@ export interface ExperiencePageMetadata {
   };
 }
 
-export interface ExperiencePageProjection extends ExperiencePageReference, ExperiencePageMetadata {
-  readonly description: string;
-}
-
 // constants
 import { HOME_PATH, STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 

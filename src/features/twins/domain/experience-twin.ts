@@ -2,7 +2,8 @@
 import { Array, Option, Record, pipe } from "effect";
 import { escapeMd, escapeMdInline, mdBody, mdBulletList, mdFact, mdHeading, mdLink, mdQuote, mdTitledSection } from "@/domain/markdown";
 import { inlineText } from "@/domain/helpers";
-import { experiencePageProjection } from "@/features/experience/domain/page-projection";
+import { experiencePageAddress } from "@/domain/experience-address";
+import { experiencePageProjection, experiencePageReference } from "@/features/experience/domain/page-projection";
 import { canonicalSourceLink, twinFrontmatter } from "./twin-document";
 
 // types
@@ -14,7 +15,8 @@ import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 import { EXPERIENCE_TWIN_NAVIGATION } from "./twin-document";
 
 export const buildExperienceTwin = (experience: Experience, reference?: ExperiencePageReference): Twin => {
-  const projection = experiencePageProjection(experience, SOURCE_LOCALIZER, reference);
+  const pageReference = reference ?? experiencePageReference(experience, SOURCE_LOCALIZER, experiencePageAddress(experience.slug));
+  const projection = experiencePageProjection(experience, SOURCE_LOCALIZER, pageReference);
   const {
     canonical,
     title,

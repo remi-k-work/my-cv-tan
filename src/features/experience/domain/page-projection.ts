@@ -1,13 +1,12 @@
 // services, features, and other libraries
 import { inlineText } from "@/domain/helpers";
-import { experiencePageAddress } from "@/domain/experience-address";
 import { excerpt, experienceHeadline, experienceKeywords, experienceLinks } from "./helpers";
 import { experienceImageAlt, experienceScreenshot, experienceSocialImage } from "./images";
 
 // types
 import type { Localizer } from "@/domain/models";
 import type { PageAddress } from "@/domain/page-addresses";
-import type { Experience, ExperiencePageMetadata, ExperiencePageProjection, ExperiencePageReference } from "./models";
+import type { Experience, ExperiencePageMetadata, ExperiencePageReference } from "./models";
 
 // constants
 const META_DESCRIPTION_LENGTH = 160;
@@ -18,11 +17,7 @@ const FIRST_SENTENCE = /^[\s\S]*?[.!?](?=\s|$)/;
 
 const experiencePageTitle = (experience: Experience, localizer: Localizer) => inlineText(experienceHeadline(experience, localizer.translate));
 
-export const experiencePageReference = (
-  experience: Experience,
-  localizer: Localizer,
-  address: PageAddress = experiencePageAddress(experience.slug)
-): ExperiencePageReference => ({
+export const experiencePageReference = (experience: Experience, localizer: Localizer, address: PageAddress): ExperiencePageReference => ({
   ...address,
   language: localizer.language,
   title: experiencePageTitle(experience, localizer),
@@ -39,7 +34,7 @@ const experienceSummary = ({ txt }: Pick<Experience, "txt">) => {
 };
 
 // Social metadata, JSON-LD and the Twin consume these facts from one projection
-export const experiencePageMetadata = (experience: Experience, title: string, { translate }: Localizer): ExperiencePageMetadata => {
+const experiencePageMetadata = (experience: Experience, title: string, { translate }: Localizer): ExperiencePageMetadata => {
   const { imageName } = experience;
 
   return {
@@ -51,28 +46,14 @@ export const experiencePageMetadata = (experience: Experience, title: string, { 
   };
 };
 
-export const experiencePageProjection = (
-  experience: Experience,
-  localizer: Localizer,
-  reference: PageAddress | ExperiencePageReference = experiencePageAddress(experience.slug)
-): ExperiencePageProjection => {
-  // Machine surfaces can pass the catalog's resolved reference instead of projecting its title and address again
-  const pageReference = "title" in reference ? reference : experiencePageReference(experience, localizer, reference);
+export const experiencePageProjection = (experience: Experience, localizer: Localizer, reference: ExperiencePageReference) => ({
+  ...reference,
+  description: experienceDescription(experience),
+  ...experiencePageMetadata(experience, reference.title, localizer),
+});
 
-  return {
-    ...pageReference,
-    description: experienceDescription(experience),
-    ...experiencePageMetadata(experience, pageReference.title, localizer),
-  };
-};
-
-// List surfaces can pass the catalog's accepted Page reference instead of projecting its title and address again
-export const experienceListing = (
-  experience: Experience,
-  localizer: Localizer,
-  reference: PageAddress | ExperiencePageReference = experiencePageAddress(experience.slug)
-) => ({
-  ...("title" in reference ? reference : experiencePageReference(experience, localizer, reference)),
+export const experienceListing = (experience: Experience, reference: ExperiencePageReference) => ({
+  ...reference,
   summary: `${experienceSummary(experience)} (${inlineText(experience.year)})`,
 });
 

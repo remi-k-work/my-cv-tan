@@ -4,7 +4,7 @@ import { msg } from "gt-i18n";
 import { canonicalLink } from "@/domain/links";
 import { absoluteUrl } from "@/domain/urls";
 import { staticPageIdentity } from "@/domain/pages";
-import { experiencePageProjection } from "@/features/experience/domain/page-projection";
+import { experiencePageProjection, experiencePageReference } from "@/features/experience/domain/page-projection";
 import { pageGraph } from "./page-graphs";
 
 // types
@@ -110,7 +110,8 @@ export const pageHead = (localizer: Localizer) => {
   return (input: PageHeadInput): PageHead => {
     // The pair narrows the Page content and the Page address together, so each arm reads its own route-owned address
     if (input.type === "experience") {
-      const projection = experiencePageProjection(input.experience, localizer, input.address);
+      const reference = experiencePageReference(input.experience, localizer, input.address);
+      const projection = experiencePageProjection(input.experience, localizer, reference);
       return headFromIdentity(input.address, projection, graph({ ...input, identity: projection }), projection);
     }
 

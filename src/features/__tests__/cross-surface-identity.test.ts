@@ -18,7 +18,7 @@ import { sampleEmployment } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { canonicalHref, graphOf, headTitle, metaContent, twinHref } from "@/testing/head";
 import { experiencePageAddress } from "@/domain/experience-address";
-import { experiencePageProjection } from "@/features/experience/domain/page-projection";
+import { experiencePageProjection, experiencePageReference } from "@/features/experience/domain/page-projection";
 import { experienceImageAlt, experienceSocialImage } from "@/features/experience/domain/images";
 import type { Localizer } from "@/domain/models";
 
@@ -26,10 +26,13 @@ await initializeTranslations();
 
 it("the head, Structured-data graph, Twin and visible detail heading share one Page identity", () => {
   const language = "pl";
-  const projection = experiencePageProjection(sampleEmployment, testLocalizer(language));
-  const source = experiencePageProjection(sampleEmployment, SOURCE_LOCALIZER);
+  const localizer = testLocalizer(language);
   const address = experiencePageAddress(sampleEmployment.slug);
-  const head = pageHead(testLocalizer(language))({ type: "experience", experience: sampleEmployment, address });
+  const reference = experiencePageReference(sampleEmployment, localizer, address);
+  const sourceReference = experiencePageReference(sampleEmployment, SOURCE_LOCALIZER, address);
+  const projection = experiencePageProjection(sampleEmployment, localizer, reference);
+  const source = experiencePageProjection(sampleEmployment, SOURCE_LOCALIZER, sourceReference);
+  const head = pageHead(localizer)({ type: "experience", experience: sampleEmployment, address });
   const sourceHead = pageHead(SOURCE_LOCALIZER)({ type: "experience", experience: sampleEmployment, address });
   const graph = graphOf(head);
   const webPage = graph.find((node) => node["@type"] === "WebPage");

@@ -20,7 +20,7 @@ import { loadIndex, type PageData } from "@/loaders/pages";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { pageHead } from "@/features/document-head/domain/page-head";
 import { experiencePageAddress } from "@/domain/experience-address";
-import { experiencePageProjection } from "@/features/experience/domain/page-projection";
+import { experiencePageReference } from "@/features/experience/domain/page-projection";
 import { canonicalHref, headTitle, metaContent } from "@/testing/head";
 import { AtomRegistryProvider } from "@/ui/atom-registry-provider";
 import type { MatchChain } from "@/features/document-head/domain/route-matches";
@@ -87,7 +87,10 @@ it("the index loader's Page state publishes home and Experience heads through th
   assert.strictEqual(headTitle(home), BRANDED_TITLE(testTranslate("pl")(STATIC_PAGES[HOME_PATH].title)));
   assert.strictEqual(metaContent(home, "og:type"), "website");
   assert.strictEqual(canonicalHref(home), HOME_URL);
-  assert.strictEqual(headTitle(detail), BRANDED_TITLE(experiencePageProjection(sampleEmployment, testLocalizer("pl")).title));
+  assert.strictEqual(
+    headTitle(detail),
+    BRANDED_TITLE(experiencePageReference(sampleEmployment, testLocalizer("pl"), experiencePageAddress(sampleEmployment.slug)).title)
+  );
   assert.strictEqual(metaContent(detail, "og:type"), "article");
   assert.strictEqual(canonicalHref(detail), experiencePageAddress(sampleEmployment.slug).canonical);
 });

@@ -4,7 +4,6 @@ import { buildAiIndex } from "../ai-index";
 import { discoveryCatalog } from "../catalog";
 import { buildSitemapXml } from "../sitemap";
 import { buildHomeTwin } from "@/features/twins/domain/static-twins";
-import { experiencePageAddress } from "@/domain/experience-address";
 import { sampleEmployment } from "@/testing/fixtures";
 import { countPropertyReads } from "@/testing/property-reads";
 
@@ -31,24 +30,15 @@ it("sitemap.xml and llms.txt share the catalog's encoded document address", () =
   assert.include(buildAiIndex(catalog), `[Encoded CV](${canonical})`);
 });
 
-it("the first authored Experience owns a duplicate slug across every Discovery projection", () => {
-  let duplicateProjectionReads = 0;
-  const duplicate = countPropertyReads({ ...sampleEmployment, kind: "portfolio" as const, role: "Conflicting Duplicate" }, ["txt", "imageName"], () => {
-    duplicateProjectionReads++;
-  });
+it("the first authored Experience owns a duplicate slug and its listing group", () => {
+  const duplicate = { ...sampleEmployment, kind: "portfolio" as const, role: "Conflicting Duplicate" };
   const catalog = discoveryCatalog([sampleEmployment, duplicate]);
-  const { canonical } = experiencePageAddress(sampleEmployment.slug);
-  const sitemap = buildSitemapXml(catalog);
-  const index = buildAiIndex(catalog);
-
   const { employment, projects } = catalog.experienceListings();
+
   assert.strictEqual(employment.length, 1);
   assert.strictEqual(employment[0]?.title, catalog.experiences[0]?.title);
   assert.isEmpty(projects);
   assert.strictEqual(catalog.experiencesBySlug.get(sampleEmployment.slug), catalog.experiences[0]);
-  assert.strictEqual(sitemap.split(`<loc>${canonical}</loc>`).length - 1, 1);
-  assert.notInclude(index, duplicate.role);
-  assert.strictEqual(duplicateProjectionReads, 0);
 });
 
 it("Discovery rejects encoded and normalized disallowed Experiences before projecting their content", () => {

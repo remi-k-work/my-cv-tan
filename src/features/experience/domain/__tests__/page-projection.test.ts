@@ -3,14 +3,24 @@ import { SOCIAL_IMAGE_SIZE } from "@/domain/site";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { excerpt } from "../helpers";
 import { experienceImagePath, experienceSocialImage, SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "../images";
-import { experienceListing, experiencePageProjection } from "../page-projection";
+import { experienceListing, experiencePageProjection, experiencePageReference } from "../page-projection";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
+import type { Localizer } from "@/domain/models";
+import type { Experience } from "../models";
 
 await initializeTranslations();
 
+const project = (experience: Experience, localizer: Localizer) =>
+  experiencePageProjection(experience, localizer, experiencePageReference(experience, localizer, experiencePageAddress(experience.slug)));
+
+const list = (experience: Experience) => {
+  const localizer = testLocalizer("en");
+  return experienceListing(experience, experiencePageReference(experience, localizer, experiencePageAddress(experience.slug)));
+};
+
 it("normalizes authored layout whitespace before publishing snippet metadata", () => {
-  const projection = experiencePageProjection(
+  const projection = project(
     {
       ...sampleExperience,
       role: "  Full-Stack\nDeveloper  ",
@@ -32,8 +42,9 @@ it("keeps the route-owned address in complete and listing Experience projections
     twinUrl: "https://www.remiforge.dev/alternate-role.md",
   };
   const localizer = testLocalizer("en");
-  const projection = experiencePageProjection(sampleExperience, localizer, address);
-  const listing = experienceListing(sampleExperience, localizer, address);
+  const reference = experiencePageReference(sampleExperience, localizer, address);
+  const projection = experiencePageProjection(sampleExperience, localizer, reference);
+  const listing = experienceListing(sampleExperience, reference);
 
   for (const projected of [projection, listing]) {
     assert.strictEqual(projected.canonical, address.canonical);
@@ -42,7 +53,7 @@ it("keeps the route-owned address in complete and listing Experience projections
 });
 
 it("image projections share one encoded path segment and their published dimensions", () => {
-  const screenshotFor = (imageName: string) => experiencePageProjection({ ...sampleExperience, imageName }, testLocalizer("en")).screenshot;
+  const screenshotFor = (imageName: string) => project({ ...sampleExperience, imageName }, testLocalizer("en")).screenshot;
   const published = {
     src: "https://www.remiforge.dev/images/01-a.webp",
     mime: "image/webp",
@@ -67,23 +78,23 @@ it("experience listings summarize with the whole first sentence, not the SERP sn
     year: "2026",
     txt: "Built the platform end to end with care. A second sentence long enough that the one-hundred-and-sixty character snippet budget would otherwise continue past the first sentence.",
   };
-  const { summary } = experienceListing(experience, testLocalizer("en"));
+  const { summary } = list(experience);
 
   assert.strictEqual(summary, "Built the platform end to end with care. (2026)");
-  assert.notStrictEqual(experiencePageProjection(experience, testLocalizer("en")).description, summary.replace(" (2026)", ""));
+  assert.notStrictEqual(project(experience, testLocalizer("en")).description, summary.replace(" (2026)", ""));
 });
 
 it("experience listings never split a sentence at a product name or version", () => {
   const experience = { ...sampleExperience, year: "2008", txt: "Engineered an ASP.NET 2.0 portal. Later details stay out." };
 
-  assert.strictEqual(experienceListing(experience, testLocalizer("en")).summary, "Engineered an ASP.NET 2.0 portal. (2008)");
+  assert.strictEqual(list(experience).summary, "Engineered an ASP.NET 2.0 portal. (2008)");
 });
 
 it("experience listings word-bound over-long punctuated and unpunctuated first sentences", () => {
   const prefix = `Built ${"the ".repeat(100)}end`;
 
   for (const text of [`${prefix}. Later details stay out.`, `${prefix} without any terminator`]) {
-    const { summary } = experienceListing({ ...sampleExperience, year: "2026", txt: text }, testLocalizer("en"));
+    const { summary } = list({ ...sampleExperience, year: "2026", txt: text });
 
     assert.strictEqual(summary, `${excerpt(text, 320)} (2026)`);
     assert.match(summary, /… \(2026\)$/);

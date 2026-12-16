@@ -40,7 +40,7 @@ export const discoveryCatalog = (experienceList: ExperienceList) => {
     const employment: ExperienceListing[] = [];
     const projects: ExperienceListing[] = [];
     for (const entry of experiences) {
-      const listing = experienceListing(entry.experience, SOURCE_LOCALIZER, entry);
+      const listing = experienceListing(entry.experience, entry);
       (entry.experience.kind === "employment" ? employment : projects).push(listing);
     }
 
