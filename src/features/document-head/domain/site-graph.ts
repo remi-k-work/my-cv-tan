@@ -67,15 +67,10 @@ const buildSiteEntities = (translate: Translate): SiteEntities => {
   ];
 };
 
-// Each localized builder shares site entities while keeping page-specific Person relationships isolated
-export const siteGraph = (translate: Translate) => {
-  let site: SiteEntities | undefined;
+export const siteGraph = (translate: Translate, person?: JsonLdObject): JsonLdEntities => {
+  const entities = buildSiteEntities(translate);
+  if (person === undefined) return entities;
 
-  return (person?: JsonLdObject): JsonLdEntities => {
-    const entities = (site ??= buildSiteEntities(translate));
-    if (person === undefined) return entities;
-
-    const [website, basePerson] = entities;
-    return [website, { ...basePerson, ...person }];
-  };
+  const [website, basePerson] = entities;
+  return [website, { ...basePerson, ...person }];
 };

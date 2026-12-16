@@ -62,60 +62,57 @@ const socialImageMeta = (image: ImageFacts, imageAlt: string): ReadonlyArray<Met
   { property: "og:image:height", content: `${image.height}` },
 ];
 
-const socialCardMeta = ({ translate }: Localizer) => {
-  let defaultImageMeta: ReadonlyArray<MetaTag> | undefined;
+const socialCardMeta = (localizer: Localizer, identity: PageIdentity, metadata: ExperiencePageMetadata | undefined): ReadonlyArray<MetaTag> => {
+  const imageMeta =
+    metadata === undefined
+      ? socialImageMeta(GLOBAL_SOCIAL_IMAGE, localizer.translate(GLOBAL_SOCIAL_IMAGE_ALT))
+      : socialImageMeta(metadata.socialImage, metadata.imageAlt);
+  const locale = OPEN_GRAPH_LOCALES[identity.language];
 
-  return (identity: PageIdentity, metadata: ExperiencePageMetadata | undefined): ReadonlyArray<MetaTag> => {
-    const imageMeta =
-      metadata === undefined
-        ? (defaultImageMeta ??= socialImageMeta(GLOBAL_SOCIAL_IMAGE, translate(GLOBAL_SOCIAL_IMAGE_ALT)))
-        : socialImageMeta(metadata.socialImage, metadata.imageAlt);
-    const locale = OPEN_GRAPH_LOCALES[identity.language];
-
-    return [
-      { property: "og:title", content: identity.title },
-      { property: "og:description", content: identity.description },
-      ...imageMeta,
-      { property: "og:type", content: metadata === undefined ? "website" : "article" },
-      { property: "og:url", content: identity.canonical },
-      { property: "og:site_name", content: SITE_NAME },
-      { property: "og:locale", content: locale.current },
-      locale.alternate,
-      // Article details apply only to Experience pages; a Static page remains a website in the social graph
-      ...(metadata === undefined
-        ? []
-        : [
-            { property: "article:author", content: HOME_URL },
-            ...Array.map(metadata.keywords, (keyword): MetaTag => ({ property: "article:tag", content: keyword })),
-          ]),
-      // X inherits the shared identity and image from Open Graph; only its non-inherited fields need explicit tags
-      { name: "twitter:card", content: "summary_large_image" },
-    ];
-  };
+  return [
+    { property: "og:title", content: identity.title },
+    { property: "og:description", content: identity.description },
+    ...imageMeta,
+    { property: "og:type", content: metadata === undefined ? "website" : "article" },
+    { property: "og:url", content: identity.canonical },
+    { property: "og:site_name", content: SITE_NAME },
+    { property: "og:locale", content: locale.current },
+    locale.alternate,
+    // Article details apply only to Experience pages; a Static page remains a website in the social graph
+    ...(metadata === undefined
+      ? []
+      : [
+          { property: "article:author", content: HOME_URL },
+          ...Array.map(metadata.keywords, (keyword): MetaTag => ({ property: "article:tag", content: keyword })),
+        ]),
+    // X inherits the shared identity and image from Open Graph; only its non-inherited fields need explicit tags
+    { name: "twitter:card", content: "summary_large_image" },
+  ];
 };
 
-export const pageHead = (localizer: Localizer) => {
-  const graph = pageGraph(localizer);
-  const socialMeta = socialCardMeta(localizer);
-  const headFromIdentity = (
-    address: PageHeadInput["address"],
-    identity: PageIdentity,
-    document: JsonLdObject,
-    metadata?: ExperiencePageMetadata
-  ): PageHead => ({
-    meta: [...identityMeta(identity.title, identity.description, INDEXABLE_ROBOTS), ...socialMeta(identity, metadata), { "script:ld+json": document }],
-    links: [canonicalLink(address.canonical), twinLink(address.twinUrl)],
-  });
+const headFromIdentity = (
+  localizer: Localizer,
+  address: PageHeadInput["address"],
+  identity: PageIdentity,
+  document: JsonLdObject,
+  metadata?: ExperiencePageMetadata
+): PageHead => ({
+  meta: [
+    ...identityMeta(identity.title, identity.description, INDEXABLE_ROBOTS),
+    ...socialCardMeta(localizer, identity, metadata),
+    { "script:ld+json": document },
+  ],
+  links: [canonicalLink(address.canonical), twinLink(address.twinUrl)],
+});
 
-  return (input: PageHeadInput): PageHead => {
-    // The pair narrows the Page content and the Page address together, so each arm reads its own route-owned address
-    if (input.type === "experience") {
-      const reference = experiencePageReference(input.experience, localizer, input.address);
-      const projection = experiencePageProjection(input.experience, localizer, reference);
-      return headFromIdentity(input.address, projection, graph({ ...input, identity: projection }), projection);
-    }
+export const pageHead = (localizer: Localizer, input: PageHeadInput): PageHead => {
+  // The pair narrows the Page content and the Page address together, so each arm reads its own route-owned address
+  if (input.type === "experience") {
+    const reference = experiencePageReference(input.experience, localizer, input.address);
+    const projection = experiencePageProjection(input.experience, localizer, reference);
+    return headFromIdentity(localizer, input.address, projection, pageGraph(localizer, { ...input, identity: projection }), projection);
+  }
 
-    const identity = staticPageIdentity(input.address, localizer);
-    return headFromIdentity(input.address, identity, graph({ ...input, identity }));
-  };
+  const identity = staticPageIdentity(input.address, localizer);
+  return headFromIdentity(localizer, input.address, identity, pageGraph(localizer, { ...input, identity }));
 };

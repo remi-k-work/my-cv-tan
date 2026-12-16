@@ -36,7 +36,6 @@ const NOT_FOUND_ROUTE_HEAD: PageHead = { meta: [], links: [] };
 // DocumentHead retains one projection per resolved localizer; immutable metadata is built lazily and shared by its requests
 export const localizedHeads = (localizer: Localizer) => {
   const { translate } = localizer;
-  const buildPageHead = pageHead(localizer);
   let defaultRoot: PageHead | undefined;
   let notFoundRoot: PageHead | undefined;
   let unavailableMeta: ReadonlyArray<MetaTag> | undefined;
@@ -68,7 +67,7 @@ export const localizedHeads = (localizer: Localizer) => {
     if (cached?.canonical === address.canonical && cached.twinUrl === address.twinUrl) return cached.head;
 
     // Allocate the paired input only on a miss; the generic route seam preserves the content/address relationship
-    const head = buildPageHead({ ...page, address } as PageHeadInput);
+    const head = pageHead(localizer, { ...page, address } as PageHeadInput);
     pageHeads.set(key, { canonical: address.canonical, twinUrl: address.twinUrl, head });
     return head;
   };

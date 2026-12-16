@@ -145,7 +145,7 @@ it("TanStack safely renders native JSON-LD entries without losing structured con
     getParentRoute: () => root,
     path: "/sample-role",
     head: () =>
-      pageHead(testLocalizer("en"))({
+      pageHead(testLocalizer("en"), {
         type: "experience",
         experience: { ...sampleEmployment, txt: maliciousText },
         address: experiencePageAddress(sampleEmployment.slug),
