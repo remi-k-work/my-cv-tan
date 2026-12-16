@@ -1,6 +1,7 @@
 // services, features, and other libraries
+import { Array } from "effect";
 import { experienceListing, experiencePageReference } from "@/features/experience/domain/page-projection";
-import { crawlableExperiences } from "@/features/experience/domain/publication";
+import { projectPublishedExperiences } from "@/features/experience/domain/publication";
 
 // types
 import type { Experience, ExperienceList, ExperiencePageReference } from "@/features/experience/domain/models";
@@ -34,13 +35,13 @@ interface DiscoveryListings {
   readonly projects: ReadonlyArray<ExperienceListing>;
 }
 
+const discoveryListing = ({ experience, reference }: DiscoveryExperience) => experienceListing(experience, reference);
+
 // One crawl-policy-checked Source projection feeds Discovery formats and detail Twins
 export const discoveryCatalog = (experienceList: ExperienceList) => {
-  // Preserve publication order without projecting titles that address-only documents never read
-  const experiences: DiscoveryExperience[] = [];
-  for (const { experience, address } of crawlableExperiences(experienceList)) {
-    experiences.push(discoveryExperience(experience, address));
-  }
+  // Address-only documents never project titles; list documents reuse the entries grouped by this publication pass
+  const published = projectPublishedExperiences(experienceList, discoveryExperience);
+  const experiences = published.all;
 
   let experiencesBySlug: ReadonlyMap<string, DiscoveryExperience> | undefined;
   const experienceBySlug = (slug: string): DiscoveryExperience | undefined => {
@@ -49,18 +50,11 @@ export const discoveryCatalog = (experienceList: ExperienceList) => {
   };
 
   let listings: DiscoveryListings | undefined;
-  const experienceListings = (): DiscoveryListings => {
-    if (listings !== undefined) return listings;
-
-    const employment: ExperienceListing[] = [];
-    const projects: ExperienceListing[] = [];
-    for (const entry of experiences) {
-      const listing = experienceListing(entry.experience, entry.reference);
-      (entry.experience.kind === "employment" ? employment : projects).push(listing);
-    }
-
-    return (listings = { employment, projects });
-  };
+  const experienceListings = (): DiscoveryListings =>
+    (listings ??= {
+      employment: Array.map(published.employment, discoveryListing),
+      projects: Array.map(published.portfolio, discoveryListing),
+    });
 
   return {
     ...DISCOVERY_INVENTORY,

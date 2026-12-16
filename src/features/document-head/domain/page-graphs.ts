@@ -2,7 +2,7 @@
 import { Array, Option, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { experiencePageReference } from "@/features/experience/domain/page-projection";
-import { crawlableExperiences } from "@/features/experience/domain/publication";
+import { projectPublishedExperiences } from "@/features/experience/domain/publication";
 import { inlineText } from "@/domain/helpers";
 import { entityReferences, imageObject } from "./json-ld";
 import { PERSON_REFERENCE, siteGraph, WEBSITE_REFERENCE } from "./site-graph";
@@ -88,19 +88,15 @@ const pageEntityBuilder = (translate: Translate): PageEntities => {
 };
 
 const experienceCollections = (localizer: Localizer, experienceList: ExperienceList): JsonLdEntities => {
-  const employment: JsonLdEntity[] = [];
-  const projects: JsonLdEntity[] = [];
-
-  for (const { experience, address } of crawlableExperiences(experienceList)) {
+  const published = projectPublishedExperiences(experienceList, (experience, address): JsonLdEntity => {
     const { canonical, title } = experiencePageReference(experience, localizer, address);
-    const page: JsonLdEntity = { "@type": "WebPage", "@id": canonical, url: canonical, name: title };
-    (experience.kind === "employment" ? employment : projects).push(page);
-  }
+    return { "@type": "WebPage", "@id": canonical, url: canonical, name: title };
+  });
 
   return Array.flatMap(
     [
-      [EXPERIENCE_LIST_ID, EXPERIENCE_LIST_NAME, employment],
-      [PORTFOLIO_LIST_ID, PORTFOLIO_LIST_NAME, projects],
+      [EXPERIENCE_LIST_ID, EXPERIENCE_LIST_NAME, published.employment],
+      [PORTFOLIO_LIST_ID, PORTFOLIO_LIST_NAME, published.portfolio],
     ] as const,
     ([id, name, hasPart]) =>
       Array.match(hasPart, {

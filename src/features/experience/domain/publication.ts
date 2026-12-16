@@ -3,10 +3,23 @@ import { isCrawlableAddress } from "@/domain/crawl-policy";
 import { experiencePageAddress } from "@/domain/experience-address";
 
 // types
-import type { ExperienceList } from "./models";
+import type { PageAddress } from "@/domain/page-addresses";
+import type { Experience, ExperienceList } from "./models";
 
-// Every public Experience surface accepts the same first occurrence and resolves its address only once
-export const crawlableExperiences = function* (experienceList: ExperienceList) {
+export interface ExperiencePublication<Entry> {
+  readonly all: ReadonlyArray<Entry>;
+  readonly employment: ReadonlyArray<Entry>;
+  readonly portfolio: ReadonlyArray<Entry>;
+}
+
+// One publication pass owns deduplication, Crawl policy, authored order and kind grouping for every public Experience surface
+export const projectPublishedExperiences = <Entry>(
+  experienceList: ExperienceList,
+  project: (experience: Experience, address: PageAddress) => Entry
+): ExperiencePublication<Entry> => {
+  const all: Entry[] = [];
+  const employment: Entry[] = [];
+  const portfolio: Entry[] = [];
   const slugs = new Set<string>();
 
   for (const experience of experienceList) {
@@ -16,6 +29,10 @@ export const crawlableExperiences = function* (experienceList: ExperienceList) {
     if (!isCrawlableAddress(address)) continue;
 
     slugs.add(experience.slug);
-    yield { experience, address } as const;
+    const entry = project(experience, address);
+    all.push(entry);
+    (experience.kind === "employment" ? employment : portfolio).push(entry);
   }
+
+  return { all, employment, portfolio };
 };
