@@ -148,6 +148,7 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     assert.notInclude(sitemapEntry, "<image:loc>", `${path} social card is not a page-content sitemap image`);
     const indexEntry = index.split("\n").find((line) => line.includes(`](${address.twinUrl})`));
     assert.isDefined(indexEntry, `${path} AI index entry`);
+    assert.isTrue(indexEntry?.startsWith(`- [${escapeMdInline(source.title)}](${address.twinUrl})`), `${path} AI index title`);
     assert.include(indexEntry ?? "", `[HTML](${address.canonical})`, `${path} AI index canonical`);
     assert.include(indexEntry ?? "", STATIC_PAGES[path].indexSummary, `${path} AI index summary`);
     assert.strictEqual(headTitle(head), BRANDED_TITLE(socialTitle ?? ""));

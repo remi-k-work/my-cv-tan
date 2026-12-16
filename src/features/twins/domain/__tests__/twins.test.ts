@@ -4,6 +4,7 @@ import { buildExperienceTwin } from "../experience-twin";
 import { twinDocument } from "../twin-document";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH, STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { CONTACT_EMAIL } from "@/domain/site";
+import { escapeMdInline } from "@/domain/markdown";
 import { sampleEmployment } from "@/testing/fixtures";
 import { discoveryCatalog } from "@/features/discovery/domain/catalog";
 import type { ExperienceList } from "@/features/experience/domain/models";
@@ -92,6 +93,7 @@ it("every static twin enumerates its siblings and the AI index from the one decl
     assert.include(links, "[llms.txt](https://www.remiforge.dev/llms.txt)");
     assert.notInclude(links, STATIC_PAGES[path].twinPath);
     for (const sibling of STATIC_PAGE_PATHS.filter((other) => other !== path)) {
+      assert.include(links, `[${escapeMdInline(STATIC_PAGES[sibling].label)}]`);
       assert.include(links, STATIC_PAGES[sibling].twinPath);
     }
   }

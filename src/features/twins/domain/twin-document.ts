@@ -14,10 +14,9 @@ export interface Twin {
 
 // constants
 import { AI_INDEX } from "@/domain/links";
-import { HOME_PATH, STATIC_PAGES } from "@/domain/pages";
+import { HOME_PATH, STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { BRANDED_TITLE, NOT_FOUND_COPY, SITE_NAME } from "@/domain/site";
-import { DISCOVERY_INVENTORY } from "@/features/discovery/domain/inventory";
 
 const YAML_UNSAFE_CHARACTERS = /[\u007f-\u009f\u2028\u2029]/g;
 const yamlValue = (value: string) => JSON.stringify(value).replace(YAML_UNSAFE_CHARACTERS, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
@@ -44,19 +43,16 @@ const staticTwinLink = (path: StaticPagePath) => mdLink(STATIC_PAGES[path].label
 const AI_INDEX_NAVIGATION = mdLink(AI_INDEX.name, AI_INDEX.url);
 const navigationSection = (links: string) => mdTitledSection("Related documents", links);
 
-export const staticTwinNavigation = (pagePath: StaticPagePath) => {
-  const currentTwinUrl = staticPageAddress(pagePath).twinUrl;
-
-  return navigationSection(
+export const staticTwinNavigation = (pagePath: StaticPagePath) =>
+  navigationSection(
     mdBulletList([
       ...Array.map(
-        Array.filter(DISCOVERY_INVENTORY.pages, ({ twinUrl }) => twinUrl !== currentTwinUrl),
-        ({ title, twinUrl }) => mdLink(title, twinUrl)
+        Array.filter(STATIC_PAGE_PATHS, (path) => path !== pagePath),
+        staticTwinLink
       ),
       AI_INDEX_NAVIGATION,
     ])
   );
-};
 
 export const EXPERIENCE_TWIN_NAVIGATION = navigationSection(mdBulletList([staticTwinLink(HOME_PATH), AI_INDEX_NAVIGATION]));
 const FALLBACK_NAVIGATION = `${escapeMdInline("See")} ${staticTwinLink(HOME_PATH)} ${escapeMdInline("or")} ${AI_INDEX_NAVIGATION}.`;

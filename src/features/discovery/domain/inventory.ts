@@ -22,11 +22,11 @@ const pages: ReadonlyArray<DiscoveryPage> = Array.filterMap(STATIC_PAGE_PATHS, (
   const address = staticPageAddress(path);
   if (!isCrawlableAddress(address)) return Result.failVoid;
 
-  const { label, indexSummary } = STATIC_PAGES[path];
+  const { title, indexSummary } = STATIC_PAGES[path];
   return Result.succeed({
     canonical: address.canonical,
     twinUrl: address.twinUrl,
-    title: SOURCE_LOCALIZER.translate(label),
+    title: SOURCE_LOCALIZER.translate(title),
     summary: indexSummary,
   });
 });
