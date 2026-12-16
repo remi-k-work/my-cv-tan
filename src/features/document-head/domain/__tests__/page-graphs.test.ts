@@ -67,19 +67,27 @@ it("the experience page graph publishes SoftwareSourceCode only for a valid repo
   }
 });
 
-it("portfolio project pages share one identified primary image between the page and creative work", () => {
-  const graph = experienceGraphFor(sampleExperience);
-  const page = nodeOf(graph, "WebPage");
-  const work = nodeOf(graph, "SoftwareSourceCode");
-  const image = nodeOf(graph, "ImageObject");
-  const reference = { "@id": image?.["@id"] };
+it("every Experience subject shares its page identity and one identified primary image", () => {
+  for (const [experience, subjectType] of [
+    [sampleEmployment, "EmployeeRole"],
+    [sampleExperience, "SoftwareSourceCode"],
+  ] as const) {
+    const graph = experienceGraphFor(experience);
+    const page = nodeOf(graph, "WebPage");
+    const subject = nodeOf(graph, subjectType);
+    const image = nodeOf(graph, "ImageObject");
+    const imageReference = { "@id": image?.["@id"] };
 
-  assert.isDefined(image?.["@id"]);
-  assert.isNotEmpty(image?.url);
-  assert.isNotEmpty(image?.caption);
-  assert.deepStrictEqual(page?.primaryImageOfPage, reference);
-  assert.deepStrictEqual(work?.image, reference);
-  assert.strictEqual(graph.filter((node) => node["@type"] === "ImageObject").length, 1);
+    assert.isDefined(image?.["@id"]);
+    assert.isNotEmpty(image?.url);
+    assert.isNotEmpty(image?.caption);
+    assert.strictEqual(subject?.url, page?.url);
+    assert.strictEqual(subject?.description, page?.description);
+    assert.deepStrictEqual(subject?.mainEntityOfPage, { "@id": page?.["@id"] });
+    assert.deepStrictEqual(page?.primaryImageOfPage, imageReference);
+    assert.deepStrictEqual(subject?.image, imageReference);
+    assert.strictEqual(graph.filter((node) => node["@type"] === "ImageObject").length, 1);
+  }
 });
 
 it("the experience page graph publishes only validated, distinct page resources", () => {

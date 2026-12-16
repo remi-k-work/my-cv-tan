@@ -24,9 +24,7 @@ type ExperienceGraphIdentity = PageIdentity & ExperiencePageMetadata;
 
 type StaticPageContent = Exclude<PageContent, { readonly type: "experience" }>;
 type ExperiencePageContent = Extract<PageContent, { readonly type: "experience" }>;
-type PageGraphInput =
-  | (StaticPageContent & { readonly identity: PageIdentity })
-  | (ExperiencePageContent & { readonly identity: PageIdentity & ExperiencePageMetadata });
+type PageGraphInput = (StaticPageContent & { readonly identity: PageIdentity }) | (ExperiencePageContent & { readonly identity: ExperienceGraphIdentity });
 
 interface PageNodeInput extends PageIdentity {
   readonly nodeType: PageNodeType;
@@ -195,23 +193,24 @@ const experienceGraph = (localizer: Localizer, identity: ExperienceGraphIdentity
   const relatedSources = employment ? [links.repository, links.live, links.video] : [links.live, links.video];
   const relatedLinks = pipe(relatedSources, Array.getSomes, Array.dedupe);
 
+  const subjectFacts = {
+    "@id": subjectId,
+    description,
+    image: primaryImageReference,
+    url: canonical,
+    mainEntityOfPage: pageReference,
+  } as const;
   const subject: JsonLdEntity = employment
     ? {
+        ...subjectFacts,
         "@type": "EmployeeRole",
-        "@id": subjectId,
         roleName: inlineText(role),
-        description,
         member: PERSON_REFERENCE,
-        mainEntityOfPage: pageReference,
       }
     : {
+        ...subjectFacts,
         "@type": repository === undefined ? "CreativeWork" : "SoftwareSourceCode",
-        "@id": subjectId,
         name: inlineText(role),
-        description,
-        image: primaryImageReference,
-        url: canonical,
-        mainEntityOfPage: pageReference,
         inLanguage: identity.language,
         creator: PERSON_REFERENCE,
         publisher: PERSON_REFERENCE,
