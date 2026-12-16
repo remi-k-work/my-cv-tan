@@ -35,6 +35,27 @@ it("normalizes authored layout whitespace before publishing snippet metadata", (
   assert.strictEqual(projection.description, "Built things with care.");
 });
 
+it("projects only unambiguous employment labels into ISO machine dates", () => {
+  const localizer = testLocalizer("en");
+  for (const [year, startDate, endDate] of [
+    ["Mar 2026", "2026-03", undefined],
+    ["2005", "2005", undefined],
+    ["2005 — 2007", "2005", "2007"],
+    ["2008, 2009", undefined, undefined],
+    ["Too Long", undefined, undefined],
+    ["2007 — 2005", undefined, undefined],
+  ] as const) {
+    const projection = project({ ...sampleExperience, kind: "employment", year }, localizer);
+
+    assert.strictEqual(projection.startDate, startDate, year);
+    assert.strictEqual(projection.endDate, endDate, year);
+  }
+
+  const portfolio = project({ ...sampleExperience, kind: "portfolio", year: "Mar 2026" }, localizer);
+  assert.isUndefined(portfolio.startDate);
+  assert.isUndefined(portfolio.endDate);
+});
+
 it("keeps the route-owned address in complete and listing Experience projections", () => {
   const address = {
     ...experiencePageAddress(sampleExperience.slug),

@@ -202,8 +202,15 @@ it("uses the authored person as publisher and keeps real employer organizations"
   assert.strictEqual(employer?.name, "Sample Co");
   assert.deepStrictEqual(employer?.member, { "@id": role?.["@id"] });
   assert.deepStrictEqual(role?.member, { "@id": personId });
-  assert.isUndefined(role?.startDate);
+  assert.strictEqual(role?.startDate, "2026-03");
   assert.isUndefined(role?.endDate);
+
+  const rangedRole = nodeOf(experienceGraphFor({ ...sampleEmployment, year: "2005 — 2007" }), "EmployeeRole");
+  assert.strictEqual(rangedRole?.startDate, "2005");
+  assert.strictEqual(rangedRole?.endDate, "2007");
+  const ambiguousRole = nodeOf(experienceGraphFor({ ...sampleEmployment, year: "2008, 2009" }), "EmployeeRole");
+  assert.isUndefined(ambiguousRole?.startDate);
+  assert.isUndefined(ambiguousRole?.endDate);
 });
 
 it("the experience page graph normalizes role names", () => {

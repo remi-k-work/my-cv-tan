@@ -142,6 +142,8 @@ it("buildExperienceTwin normalizes single-line facts and deduplicates skills in 
   assert.strictEqual(twin.facts.company, "Sample Co");
   assert.strictEqual(twin.facts.year, "Mar 2026");
   assert.include(md, `type: "work-experience"`);
+  assert.include(md, `start_date: "2026-03"`);
+  assert.notInclude(md, "end_date");
   assert.include(md, `skills: "TypeScript, React"`);
   assert.strictEqual((md.match(/^- TypeScript$/gm) ?? []).length, 1);
 });

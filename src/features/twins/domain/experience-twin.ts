@@ -23,6 +23,8 @@ export const buildExperienceTwin = (experience: Experience, reference?: Experien
     description,
     screenshot,
     imageAlt,
+    startDate,
+    endDate,
     keywords: skills,
     links: { repository, live, video },
   } = projection;
@@ -45,6 +47,8 @@ export const buildExperienceTwin = (experience: Experience, reference?: Experien
       role: inlineText(role),
       company: inlineText(company),
       year: inlineText(year),
+      ...(startDate === undefined ? {} : { start_date: startDate }),
+      ...(endDate === undefined ? {} : { end_date: endDate }),
       skills: Array.join(skills, ", "),
       ...Record.fromEntries(Array.map(publishedResources, ({ key, url }) => [key, url] as const)),
       image: screenshot.src,

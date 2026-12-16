@@ -19,6 +19,8 @@ export interface ExperiencePageMetadata {
   readonly screenshot: ImageFacts;
   readonly socialImage: ImageFacts;
   readonly imageAlt: string;
+  readonly startDate?: string;
+  readonly endDate?: string;
   readonly keywords: Array.NonEmptyReadonlyArray<string>;
   readonly links: {
     readonly repository: Option.Option<string>;

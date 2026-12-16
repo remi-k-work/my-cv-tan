@@ -175,7 +175,7 @@ const contactGraph = (localizer: Localizer, identity: PageIdentity): PageContent
 };
 
 const experienceGraph = (localizer: Localizer, identity: ExperienceGraphIdentity, experience: Experience): PageContentGraph => {
-  const { canonical, description, screenshot, imageAlt, keywords, links } = identity;
+  const { canonical, description, screenshot, imageAlt, startDate, endDate, keywords, links } = identity;
   const { role, company } = experience;
   const employment = experience.kind === "employment";
   const subjectId = `${canonical}#${employment ? "organization-role" : "project"}`;
@@ -206,6 +206,8 @@ const experienceGraph = (localizer: Localizer, identity: ExperienceGraphIdentity
         "@type": "EmployeeRole",
         roleName: inlineText(role),
         member: PERSON_REFERENCE,
+        ...(startDate === undefined ? {} : { startDate }),
+        ...(endDate === undefined ? {} : { endDate }),
       }
     : {
         ...subjectFacts,
