@@ -28,10 +28,6 @@ it("the catalog shares each experience family's publication order with llms.txt"
   const firstProject = { ...samplePortfolio, slug: "first-project", role: "First Project" };
   const secondProject = { ...samplePortfolio, slug: "second-project", role: "Second Project" };
   const catalog = discoveryCatalog([firstProject, sampleEmployment, secondProject]);
-
-  assert.deepStrictEqual(catalog.employment, [catalog.experiences[1]]);
-  assert.deepStrictEqual(catalog.projects, [catalog.experiences[0], catalog.experiences[2]]);
-
   const txt = buildAiIndex(catalog);
   const employment = txt.split("## Work Experience\n")[1]?.split("\n## ")[0] ?? "";
   const projects = txt.split("## Portfolio Projects\n")[1]?.split("\n## ")[0] ?? "";

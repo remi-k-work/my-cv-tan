@@ -66,9 +66,13 @@ export const experiencePageProjection = (
   };
 };
 
-// Shared projection for list surfaces; retaining the reference lets a detail Twin reuse the catalog's accepted identity
-export const experienceListing = (experience: Experience, localizer: Localizer, address: PageAddress = experiencePageAddress(experience.slug)) => ({
-  ...experiencePageReference(experience, localizer, address),
+// List surfaces can pass the catalog's accepted Page reference instead of projecting its title and address again
+export const experienceListing = (
+  experience: Experience,
+  localizer: Localizer,
+  reference: PageAddress | ExperiencePageReference = experiencePageAddress(experience.slug)
+) => ({
+  ...("title" in reference ? reference : experiencePageReference(experience, localizer, reference)),
   summary: `${experienceSummary(experience)} (${inlineText(experience.year)})`,
 });
 

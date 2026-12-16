@@ -66,9 +66,11 @@ const indexSection = (title: string, entries: ReadonlyArray<string>) =>
     onNonEmpty: (values) => mdTitledSection(title, mdBulletList(values)),
   });
 
-export const buildAiIndex = ({ pages, documents, employment, projects }: DiscoveryCatalog) =>
+export const buildAiIndex = ({ pages, documents, experienceListings }: DiscoveryCatalog) => {
+  const { employment, projects } = experienceListings();
+
   // Background and guidance precede the H2 file lists required by llms.txt
-  mdDocument([
+  return mdDocument([
     ...SITE_OPENING,
     ABOUT_DETAILS,
     mdBulletList(AI_NOTES),
@@ -81,5 +83,6 @@ export const buildAiIndex = ({ pages, documents, employment, projects }: Discove
       Array.map(documents, ({ label, canonical }) => mdLink(label, canonical))
     ),
   ]);
+};
 
 export const AI_INDEX_UNAVAILABLE_BODY = `${AI_INDEX.name} is temporarily unavailable because required portfolio content could not be loaded. Please try again shortly.\n\n${AI_REUSE_NOTE}\n`;

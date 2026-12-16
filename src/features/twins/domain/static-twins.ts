@@ -60,11 +60,14 @@ const experienceListMarkdown = (experiences: ReadonlyArray<ExperienceListing>) =
     onNonEmpty: (entries) => mdBulletList(Array.map(entries, twinListing)),
   });
 
-export const buildHomeTwin = ({ employment, projects }: DiscoveryCatalog): Twin =>
-  staticTwinDocument(HOME_PATH, () => [
+export const buildHomeTwin = ({ experienceListings }: DiscoveryCatalog): Twin => {
+  const { employment, projects } = experienceListings();
+
+  return staticTwinDocument(HOME_PATH, () => [
     mdTitledSection("Experience", experienceListMarkdown(employment)),
     mdTitledSection("Portfolio Projects", experienceListMarkdown(projects)),
   ]);
+};
 
 export const buildEducationTwin = (educationList: EducationList): Twin =>
   staticTwinDocument(EDUCATION_PATH, () => [

@@ -3,6 +3,7 @@ import { vi } from "vite-plus/test";
 import { buildAiIndex } from "../ai-index";
 import { discoveryCatalog } from "../catalog";
 import { buildSitemapXml } from "../sitemap";
+import { buildHomeTwin } from "@/features/twins/domain/static-twins";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { sampleEmployment } from "@/testing/fixtures";
 import { countPropertyReads } from "@/testing/property-reads";
@@ -40,8 +41,10 @@ it("the first authored Experience owns a duplicate slug across every Discovery p
   const sitemap = buildSitemapXml(catalog);
   const index = buildAiIndex(catalog);
 
-  assert.deepStrictEqual(catalog.experiences, catalog.employment);
-  assert.isEmpty(catalog.projects);
+  const { employment, projects } = catalog.experienceListings();
+  assert.strictEqual(employment.length, 1);
+  assert.strictEqual(employment[0]?.title, catalog.experiences[0]?.title);
+  assert.isEmpty(projects);
   assert.strictEqual(catalog.experiencesBySlug.get(sampleEmployment.slug), catalog.experiences[0]);
   assert.strictEqual(sitemap.split(`<loc>${canonical}</loc>`).length - 1, 1);
   assert.notInclude(index, duplicate.role);
@@ -59,4 +62,20 @@ it("Discovery rejects encoded and normalized disallowed Experiences before proje
     assert.isEmpty(catalog.experiences, slug);
     assert.strictEqual(projectionReads, 0, slug);
   }
+});
+
+it("only list documents project Experience summaries and share one listing pass", () => {
+  let summaryReads = 0;
+  const experience = countPropertyReads(sampleEmployment, ["txt"], () => {
+    summaryReads++;
+  });
+  const catalog = discoveryCatalog([experience]);
+
+  buildSitemapXml(catalog);
+  assert.strictEqual(summaryReads, 0, "the sitemap does not read unused listing copy");
+
+  buildAiIndex(catalog);
+  buildHomeTwin(catalog);
+
+  assert.strictEqual(summaryReads, 1, "the AI index and home Twin reuse the same listing projection");
 });
