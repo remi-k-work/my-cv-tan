@@ -42,7 +42,7 @@ import { AI_INDEX_LINK, MARKDOWN_MEDIA_TYPE } from "@/domain/links";
 import { AI_INDEX_LINK_HEADER, BASE_HEADERS, NOINDEX_HEADERS, NO_STORE_HEADERS, UNAVAILABLE_HEADERS } from "./headers";
 
 const CACHEABLE_HEADERS = { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" } as const;
-const TEXT_ENCODER = new TextEncoder();
+export const TEXT_ENCODER = new TextEncoder();
 
 const MARKDOWN_CONTENT_TYPE = `${MARKDOWN_MEDIA_TYPE}; charset=utf-8`;
 const CONTENT_TYPES: Readonly<Record<MachineDocument["kind"], string>> = {

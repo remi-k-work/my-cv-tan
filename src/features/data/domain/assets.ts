@@ -7,7 +7,7 @@ import type { Experience } from "@/features/experience/domain/models";
 
 // A decoded JSON asset in both supported languages; keeping the variants in one value means a
 // call site selects the bundle, never an (en, pl) pair, so the two languages can't be swapped
-export type LocalizedAsset<A> = Record<SiteLanguage, Option.Option<A>>;
+type LocalizedAsset<A> = Record<SiteLanguage, Option.Option<A>>;
 
 // Localized records share canonical URLs, so every language must publish the same unique slugs
 const slugSet = (experiences: ReadonlyArray<Pick<Experience, "slug">>) => HashSet.fromIterable(Array.map(experiences, ({ slug }) => slug));

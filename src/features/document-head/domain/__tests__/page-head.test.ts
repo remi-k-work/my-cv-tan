@@ -23,7 +23,7 @@ it("a Static page keeps its accessible Open Graph image description without arti
 it("an Experience article publishes the same normalized keywords to social metadata and JSON-LD", () => {
   const experience = {
     ...samplePortfolio,
-    skillsUsed: [" TypeScript ", "TypeScript", "React\nNative", "React Native"] as const,
+    skillsUsed: [" TypeScript ", "TypeScript", "React\nNative", "React Native", "AI, RAG"] as const,
   };
   const head = pageHead(SOURCE_LOCALIZER, { type: "experience", experience, address: experiencePageAddress(experience.slug) });
   const graph = graphOf(head);
@@ -31,7 +31,7 @@ it("an Experience article publishes the same normalized keywords to social metad
 
   assert.strictEqual(metaContent(head, "og:type"), "article");
   assert.strictEqual(metaContent(head, "article:author"), HOME_URL);
-  assert.deepStrictEqual(metaContents(head, "article:tag"), ["TypeScript", "React Native"]);
-  assert.strictEqual(work?.keywords, "TypeScript, React Native");
+  assert.deepStrictEqual(metaContents(head, "article:tag"), ["TypeScript", "React Native", "AI, RAG"]);
+  assert.deepStrictEqual(work?.keywords, ["TypeScript", "React Native", "AI, RAG"]);
   assert.strictEqual(metaContent(head, "twitter:card"), "summary_large_image");
 });

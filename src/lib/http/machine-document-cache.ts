@@ -2,7 +2,7 @@
 import { Cache, Context, Duration, Effect, Exit, Layer, Option } from "effect";
 import { Digest } from "effect/crypto";
 import { cacheSuccessful } from "@/lib/cache";
-import { machineDocumentResponse } from "./machine-documents";
+import { machineDocumentResponse, TEXT_ENCODER } from "./machine-documents";
 
 // types
 import type { RequiredDataError } from "@/domain/errors";
@@ -12,7 +12,6 @@ type MachineDocumentHandler<R = never> = (request: Request) => Effect.Effect<Res
 type DataBackedIdentity = MachineDocumentIdentity & { readonly kind: UnavailableDocument["kind"] };
 
 // constants
-const TEXT_ENCODER = new TextEncoder();
 const RESPONSE_CAPACITY = 100;
 
 // Owns successful body caching, response preparation and required-data recovery for the runtime lifetime

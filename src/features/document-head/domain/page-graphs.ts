@@ -147,7 +147,7 @@ const educationGraph = (localizer: Localizer, identity: PageIdentity, educationL
       }),
       ...schoolEntities,
     ],
-    person: hasSchools ? { alumniOf: schoolReferences } : undefined,
+    ...(hasSchools ? { person: { alumniOf: schoolReferences } } : {}),
   };
 };
 
@@ -214,7 +214,7 @@ const experienceGraph = (localizer: Localizer, identity: ExperienceGraphIdentity
         inLanguage: identity.language,
         creator: PERSON_REFERENCE,
         publisher: PERSON_REFERENCE,
-        keywords: Array.join(keywords, ", "),
+        keywords,
         ...(repository === undefined ? {} : { codeRepository: repository }),
       };
 
