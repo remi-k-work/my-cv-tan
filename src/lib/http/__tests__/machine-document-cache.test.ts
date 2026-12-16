@@ -44,6 +44,7 @@ it.effect("keyed and cached handlers prepare fallbacks only on failure and retur
   Effect.gen(function* () {
     const cache = yield* MachineDocumentCache;
     let bodyReads = 0;
+    let fallbackBuilds = 0;
     const fallback: UnavailableDocument = {
       kind: "sitemap",
       outcome: "unavailable",
@@ -58,17 +59,24 @@ it.effect("keyed and cached handlers prepare fallbacks only on failure and retur
       (key: string) =>
         key === "available" ? Effect.succeedSome(new URL(SITEMAP_URL).pathname) : Effect.fail(new RequiredDataError({ dataset: "test", message: "missing" })),
       (text) => ({ text, identity: { kind: "sitemap", contentLocation: SITEMAP_URL } }),
-      () => fallback,
+      () => {
+        fallbackBuilds++;
+        return fallback;
+      },
       () => new Response(null, { status: 404 })
     );
     const succeeded = yield* serveKeyed("available")(request);
+    const cachedSuccess = yield* serveKeyed("available")(request);
 
     assert.strictEqual(yield* Effect.promise(() => succeeded.text()), new URL(SITEMAP_URL).pathname);
+    assert.strictEqual(cachedSuccess.status, 200);
+    assert.strictEqual(fallbackBuilds, 0, "successful keyed reads do not construct their fallback");
     assert.strictEqual(bodyReads, 0, "a successful keyed read performs no fallback work");
 
     const firstKeyedFallback = yield* serveKeyed("unavailable")(request);
     const secondKeyedFallback = yield* serveKeyed("unavailable")(request);
 
+    assert.strictEqual(fallbackBuilds, 2, "only the two failed reads construct a fallback");
     assert.strictEqual(bodyReads, 1, "repeated keyed failures reuse the prepared fallback");
     assert.notStrictEqual(secondKeyedFallback, firstKeyedFallback);
     for (const response of [firstKeyedFallback, secondKeyedFallback]) {

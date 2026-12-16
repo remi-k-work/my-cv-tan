@@ -45,13 +45,17 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
 
     const serve = <R>(
       response: Effect.Effect<MachineDocumentResponder, RequiredDataError, R>,
-      fallback: UnavailableDocument,
+      fallback: () => UnavailableDocument,
       request: Request
     ): Effect.Effect<Response, never, R> =>
       response.pipe(
         Effect.map((respond) => respond(request)),
         Effect.catchTag("RequiredDataError", (error) =>
-          Effect.logError(`[${fallback.contentLocation}]: ${error.message}`).pipe(Effect.as(prepareFallback(fallback)(request)))
+          Effect.gen(function* () {
+            const unavailable = fallback();
+            yield* Effect.logError(`[${unavailable.contentLocation}]: ${error.message}`);
+            return prepareFallback(unavailable)(request);
+          })
         )
       );
 
@@ -78,7 +82,7 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
             body: unavailableBody,
             contentLocation: identity.contentLocation,
           };
-          return (request) => serve(response, fallback, request);
+          return (request) => serve(response, () => fallback, request);
         }
       );
 
@@ -108,15 +112,14 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
           }
         ),
         (responses) => (key) => {
-          const unavailable = fallback(key);
           const response = Effect.map(
             Cache.get(responses, key),
             Option.match({
-              onNone: () => (request: Request) => notFound(request, unavailable.contentLocation),
+              onNone: () => (request: Request) => notFound(request, fallback(key).contentLocation),
               onSome: (respond) => respond,
             })
           );
-          return (request) => serve(response, unavailable, request);
+          return (request) => serve(response, () => fallback(key), request);
         }
       );
 
