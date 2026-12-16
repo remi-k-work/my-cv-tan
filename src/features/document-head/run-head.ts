@@ -16,12 +16,14 @@ import type { PageHead } from "./domain/page-head";
 
 type TanStackHead = { readonly meta?: AnyRouteMatch["meta"]; readonly links?: AnyRouteMatch["links"] };
 
+// TanStack erases generic call signatures at this framework boundary; both runtime branches preserve the Effect's success type
 const runDocumentHead = createIsomorphicFn()
-  .server((effect: Effect.Effect<unknown, never, DocumentHead>): Promise<unknown> => RuntimeServer.runPromise(effect))
-  .client((effect: Effect.Effect<unknown, never, DocumentHead>): Promise<unknown> => RuntimeClient.runPromise(effect));
+  .server(<A>(effect: Effect.Effect<A, never, DocumentHead>): Promise<A> => RuntimeServer.runPromise(effect))
+  .client(<A>(effect: Effect.Effect<A, never, DocumentHead>): Promise<A> => RuntimeClient.runPromise(effect)) as <A>(
+  effect: Effect.Effect<A, never, DocumentHead>
+) => Promise<A>;
 
-export const runRouteMatchState = (matches: MatchChain): Promise<RouteMatchState> =>
-  runDocumentHead(Effect.map(DocumentHead, (head) => head.state(matches))) as Promise<RouteMatchState>;
+export const runRouteMatchState = (matches: MatchChain): Promise<RouteMatchState> => runDocumentHead(Effect.map(DocumentHead, (head) => head.state(matches)));
 
 // TanStack Start's head() type still exposes rendered meta props, although Router renders native script:ld+json entries
 const runHead = (project: (head: DocumentHead["Service"]) => Effect.Effect<PageHead>): Promise<TanStackHead> =>

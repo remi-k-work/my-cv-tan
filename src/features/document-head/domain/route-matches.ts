@@ -34,17 +34,18 @@ const decodePageParams = Schema.decodeUnknownOption(Schema.UndefinedOr(Schema.St
 
 // Only recognizable Page content authorizes indexing; Experience requests must also agree with the loaded identity
 const hasIndexablePageIdentity = (leaf: MatchChain[number] | undefined): boolean => {
-  const page = decodePageLoaderData(leaf?.loaderData);
-  if (Option.isNone(page)) return false;
+  const page = Option.getOrUndefined(decodePageLoaderData(leaf?.loaderData));
+  if (page === undefined) return false;
 
+  // Undefined params are valid, so retain the Option tag that distinguishes them from malformed params
   const params = decodePageParams(leaf?.params);
   if (Option.isNone(params)) return false;
 
-  if (page.value.type !== "experience") return params.value?.slug === undefined;
+  if (page.type !== "experience") return params.value?.slug === undefined;
 
-  const loadedSlug = page.value.experience.slug;
+  const loadedSlug = page.experience.slug;
   const requestedSlug = params.value?.slug;
-  return loadedSlug.isWellFormed() && requestedSlug !== undefined && requestedSlug.isWellFormed() && loadedSlug === requestedSlug;
+  return requestedSlug !== undefined && loadedSlug === requestedSlug && loadedSlug.isWellFormed();
 };
 
 // Project one chain's language, 404 state, and fail-closed indexing decision
