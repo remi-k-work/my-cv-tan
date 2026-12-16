@@ -53,14 +53,18 @@ const CONTENT_TYPES: Readonly<Record<MachineDocument["kind"], string>> = {
 };
 const STATUSES = { ok: 200, notFound: 404, unavailable: 503 } as const;
 
-const ifNoneMatch = (request: Request, etag: string) =>
-  request.headers
-    .get("If-None-Match")
-    ?.split(",")
-    .some((candidate) => {
-      const value = candidate.trim();
-      return value === "*" || value.replace(/^W\//, "") === etag;
-    }) === true;
+// Entity tags may contain commas, so validate the whole list before extracting candidates
+const ENTITY_TAG_LIST = /^[\s,]*(?:(?:W\/)?"[^"]*"\s*(?:,[\s,]*|$))*$/;
+const ENTITY_TAG = /(?:W\/)?"[^"]*"/g;
+
+const ifNoneMatch = (request: Request, etag: string) => {
+  const header = request.headers.get("If-None-Match");
+  if (header === null) return false;
+  if (header.trim() === "*") return true;
+  if (!ENTITY_TAG_LIST.test(header)) return false;
+
+  return header.match(ENTITY_TAG)?.some((candidate) => candidate.replace(/^W\//, "") === etag) ?? false;
+};
 
 // The one response envelope for Machine documents: the caller names the document, and the envelope follows from its kind and outcome
 // Immutable headers are prepared with the cached document; every request still receives a fresh Response
@@ -98,11 +102,8 @@ export const machineDocumentResponse = (document: MachineDocument): MachineDocum
     ...(link === undefined ? {} : { Link: link }),
     ...(document.contentLocation === undefined ? {} : { "Content-Location": document.contentLocation }),
   };
-  const headers = {
-    ...metadataHeaders,
-    "Content-Type": CONTENT_TYPES[document.kind],
-    "Content-Length": contentLength,
-  };
+  const payloadHeaders = { "Content-Type": CONTENT_TYPES[document.kind], "Content-Length": contentLength };
+  const headers = { ...metadataHeaders, ...payloadHeaders };
 
   // Conditional and HEAD responses reuse the prepared body and metadata without transferring a payload
   return (request, contentLocation = document.contentLocation) => {
@@ -112,14 +113,11 @@ export const machineDocumentResponse = (document: MachineDocument): MachineDocum
     const responseMetadata = relocated
       ? { ...metadataHeaders, ...(contentLocation === undefined ? {} : { "Content-Location": contentLocation }) }
       : metadataHeaders;
+    const responseHeaders = notModified ? responseMetadata : relocated ? { ...responseMetadata, ...payloadHeaders } : headers;
 
     return new Response(head || notModified ? null : body, {
       status: notModified ? 304 : STATUSES[document.outcome],
-      headers: notModified
-        ? responseMetadata
-        : relocated
-          ? { ...responseMetadata, "Content-Type": CONTENT_TYPES[document.kind], "Content-Length": contentLength }
-          : headers,
+      headers: responseHeaders,
     });
   };
 };

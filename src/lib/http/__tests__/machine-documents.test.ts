@@ -158,6 +158,26 @@ it("a prepared responder captures its body and metadata once and keeps HEAD and 
   assert.strictEqual(bodyReads, 1, "GET responses reuse the captured body");
 });
 
+it("revalidation compares complete entity tags, including quoted commas", async () => {
+  const etag = '"hash,with,commas"';
+  const respond = machineDocumentResponse({ kind: "robots", outcome: "ok", ...encoded("robots"), etag, contentLocation: ROBOTS_URL });
+
+  for (const method of ["GET", "HEAD"] as const) {
+    for (const ifNoneMatch of [etag, `W/${etag}`, `"outdated", ${etag}`, "*"]) {
+      const response = respond(new Request(ROBOTS_URL, { method, headers: { "If-None-Match": ifNoneMatch } }));
+      assert.strictEqual(response.status, 304, `${method} ${ifNoneMatch}`);
+      assert.strictEqual(response.headers.get("ETag"), etag);
+      assert.strictEqual(await response.text(), "");
+    }
+  }
+
+  for (const ifNoneMatch of ['"outdated"', '"unterminated, "hash,with,commas"']) {
+    const response = respond(new Request(ROBOTS_URL, { headers: { "If-None-Match": ifNoneMatch } }));
+    assert.strictEqual(response.status, 200, ifNoneMatch);
+    assert.strictEqual(await response.text(), "robots");
+  }
+});
+
 it("a shared not-found responder varies Content-Location without retaining request state", async () => {
   const respond = machineDocumentResponse({ kind: "twin", outcome: "notFound", body: "missing" });
   const locatedUrl = "https://www.remiforge.dev/missing.md";
@@ -166,6 +186,12 @@ it("a shared not-found responder varies Content-Location without retaining reque
 
   assert.strictEqual(located.headers.get("Content-Location"), locatedUrl);
   assert.isNull(unlocated.headers.get("Content-Location"));
+
+  const locatedHeaders = Object.fromEntries(located.headers);
+  const unlocatedHeaders = Object.fromEntries(unlocated.headers);
+  delete locatedHeaders["content-location"];
+  delete unlocatedHeaders["content-location"];
+  assert.deepStrictEqual(locatedHeaders, unlocatedHeaders, "relocation changes only Content-Location");
   assert.strictEqual(await located.text(), "missing");
   assert.strictEqual(await unlocated.text(), "missing");
 });
