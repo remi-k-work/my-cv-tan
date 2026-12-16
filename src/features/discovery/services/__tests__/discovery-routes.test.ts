@@ -13,7 +13,7 @@ const DISCOVERY_ROUTES = [
   { route: LlmsTxtRoute, url: AI_INDEX.url, language: "en" },
 ] as const;
 
-it("discovery routes bind GET and HEAD to their public documents", async () => {
+it("discovery routes serve and revalidate GET and HEAD documents", async () => {
   for (const { route, url, language } of DISCOVERY_ROUTES) {
     const handlers = machineDocumentRouteHandlers(route);
 
@@ -24,7 +24,16 @@ it("discovery routes bind GET and HEAD to their public documents", async () => {
       assert.strictEqual(response.headers.get("Content-Location"), url, `${method} ${url}`);
       assert.strictEqual(response.headers.get("Content-Language"), language, `${method} ${url}`);
       assert.isNull(response.headers.get("Vary"), `${method} ${url}`);
+      const etag = response.headers.get("ETag");
+      assert.match(etag ?? "", /^"[a-f0-9]{64}"$/, `${method} ${url}`);
       if (method === "HEAD") assert.isNull(response.body, url);
+
+      const notModified = await handlers[method]({
+        request: new Request(url, { method, headers: { "If-None-Match": etag ?? "" } }),
+      });
+      assert.strictEqual(notModified.status, 304, `${method} ${url} revalidation`);
+      assert.strictEqual(notModified.headers.get("ETag"), etag, `${method} ${url} revalidation`);
+      assert.isNull(notModified.body, `${method} ${url} revalidation`);
     }
   }
 });

@@ -58,9 +58,10 @@ const ENTITY_TAG_LIST = /^[\s,]*(?:(?:W\/)?"[^"]*"\s*(?:,[\s,]*|$))*$/;
 const ENTITY_TAG = /(?:W\/)?"[^"]*"/g;
 
 const ifNoneMatch = (request: Request, etag: string) => {
-  const header = request.headers.get("If-None-Match");
-  if (header === null) return false;
-  if (header.trim() === "*") return true;
+  const header = request.headers.get("If-None-Match")?.trim();
+  if (header === undefined) return false;
+  // Most revalidations carry one validator; avoid parsing a list for the common exact matches
+  if (header === "*" || header === etag || header === `W/${etag}`) return true;
   if (!ENTITY_TAG_LIST.test(header)) return false;
 
   return header.match(ENTITY_TAG)?.some((candidate) => candidate.replace(/^W\//, "") === etag) ?? false;
