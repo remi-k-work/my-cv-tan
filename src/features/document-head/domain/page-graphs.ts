@@ -136,7 +136,7 @@ const educationGraph = (localizer: Localizer, identity: PageIdentity, educationL
     alumni: PERSON_REFERENCE,
   }));
   const schoolReferences = entityReferences(schoolEntities);
-  const hasSchools = Array.isReadonlyArrayNonEmpty(schoolReferences);
+  const hasSchools = Array.isReadonlyArrayNonEmpty(schoolEntities);
 
   return {
     entities: [
@@ -251,7 +251,7 @@ const pageContentGraph = (localizer: Localizer, input: PageGraphInput): PageCont
   }
 };
 
-export const pageGraph = (localizer: Localizer, input: PageGraphInput): JsonLdObject => {
+export const pageGraph = (localizer: Localizer, input: PageGraphInput) => {
   const { entities, person } = pageContentGraph(localizer, input);
 
   return {

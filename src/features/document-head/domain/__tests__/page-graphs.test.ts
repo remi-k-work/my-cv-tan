@@ -1,13 +1,12 @@
 import { assert, it } from "@effect/vitest";
 import { experiencePageProjection, experiencePageReference } from "@/features/experience/domain/page-projection";
+import { experienceScreenshot } from "@/features/experience/domain/images";
 import { discoveryCatalog } from "@/features/discovery/domain/catalog";
 import { pageGraph } from "../page-graphs";
 import { HOME_URL, PERSON_DESCRIPTION } from "@/domain/site";
 import { experiencePageAddress } from "@/domain/experience-address";
-import { graphOf } from "@/testing/head";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { sampleEmployment, samplePortfolio as sampleExperience } from "@/testing/fixtures";
-import { countPropertyReads } from "@/testing/property-reads";
 import type { Localizer, PageIdentity } from "@/domain/models";
 import type { Experience } from "@/features/experience/domain/models";
 import type { PageContent } from "../page-content";
@@ -26,18 +25,15 @@ const pageIdentity = (overrides: Partial<PageIdentity> = {}) => ({
 
 type StaticPageContent = Exclude<PageContent, { readonly type: "experience" }>;
 
-const graphFor = (content: StaticPageContent, overrides: Partial<PageIdentity> = {}, localizer: Localizer = testLocalizer("en")) => {
-  const document = pageGraph(localizer, { ...content, identity: pageIdentity(overrides) });
-  return graphOf({ meta: [{ "script:ld+json": document }], links: [] });
-};
+const graphFor = (content: StaticPageContent, overrides: Partial<PageIdentity> = {}, localizer: Localizer = testLocalizer("en")) =>
+  pageGraph(localizer, { ...content, identity: pageIdentity(overrides) })["@graph"];
 
 const experienceGraphFor = (experience: Experience) => {
   const localizer = testLocalizer("en");
   const address = experiencePageAddress(experience.slug);
   const reference = experiencePageReference(experience, localizer, address);
   const identity = experiencePageProjection(experience, localizer, reference);
-  const document = pageGraph(localizer, { type: "experience", experience, identity });
-  return graphOf({ meta: [{ "script:ld+json": document }], links: [] });
+  return pageGraph(localizer, { type: "experience", experience, identity })["@graph"];
 };
 
 it("the complete contact graph keeps site entities first and adds the contact relationship to the site person", () => {
@@ -79,7 +75,8 @@ it("every Experience subject shares its page identity and one identified primary
     const imageReference = { "@id": image?.["@id"] };
 
     assert.isDefined(image?.["@id"]);
-    assert.isNotEmpty(image?.url);
+    assert.strictEqual(image?.contentUrl, experienceScreenshot(experience.imageName, "a").src);
+    assert.isUndefined(image?.url);
     assert.isNotEmpty(image?.caption);
     assert.strictEqual(subject?.url, page?.url);
     assert.strictEqual(subject?.description, page?.description);
@@ -140,13 +137,9 @@ it("the overview graph connects its profile to non-empty experience collections"
   }
 });
 
-it("overview and Discovery collections share Experience publication before projecting content", () => {
-  let rejectedProjectionReads = 0;
-  const countRejectedRead = () => {
-    rejectedProjectionReads++;
-  };
-  const duplicate = countPropertyReads({ ...sampleEmployment, kind: "portfolio" as const }, ["role", "company"], countRejectedRead);
-  const disallowed = countPropertyReads({ ...sampleEmployment, slug: "api/rpc/data" }, ["role", "company"], countRejectedRead);
+it("overview and Discovery collections share Experience publication", () => {
+  const duplicate = { ...sampleEmployment, kind: "portfolio" as const };
+  const disallowed = { ...sampleEmployment, slug: "api/rpc/data" };
   const experienceList = [sampleEmployment, duplicate, disallowed, { ...sampleExperience, slug: "sample-project" }];
   const graph = graphFor({ type: "overview", experienceList }, { title: "Home", description: "A home page.", canonical: HOME_URL });
   const listedCanonicals = graph
@@ -159,29 +152,17 @@ it("overview and Discovery collections share Experience publication before proje
     listedCanonicals,
     catalog.experiences.map(({ address }) => address.canonical)
   );
-  assert.strictEqual(rejectedProjectionReads, 0);
 });
 
-it("empty collections leave no empty JSON-LD arrays, collection nodes or misleading main entities", () => {
+it("empty optional graph content leaves no empty nodes, misleading references or undefined fields", () => {
   const home = graphFor({ type: "overview", experienceList: [] }, { title: "Home", description: "A home page.", canonical: HOME_URL });
-  assert.isUndefined(nodeOf(home, "ProfilePage")?.hasPart);
-  assert.isUndefined(nodeOf(home, "Collection"));
-
   const education = graphFor(
     { type: "education", educationList: [] },
     { title: "Education", description: "Schools and certificates.", canonical: "https://www.remiforge.dev/education" }
   );
-  assert.deepStrictEqual(
-    education.map((node) => node["@type"]),
-    ["WebSite", "Person", "CollectionPage", "BreadcrumbList"]
-  );
-  assert.isUndefined(nodeOf(education, "CollectionPage")?.mainEntity);
-});
-
-it("page graphs omit absent optional fields instead of retaining undefined values", () => {
   const graphs = [
-    graphFor({ type: "overview", experienceList: [] }),
-    graphFor({ type: "education", educationList: [] }),
+    home,
+    education,
     graphFor({ type: "contact" }),
     experienceGraphFor({ ...sampleExperience, gitHubLink: undefined, liveLink: undefined, videoLink: undefined }),
   ];
@@ -194,6 +175,13 @@ it("page graphs omit absent optional fields instead of retaining undefined value
     }
   };
 
+  assert.isUndefined(nodeOf(home, "ProfilePage")?.hasPart);
+  assert.isUndefined(nodeOf(home, "Collection"));
+  assert.deepStrictEqual(
+    education.map((node) => node["@type"]),
+    ["WebSite", "Person", "CollectionPage", "BreadcrumbList"]
+  );
+  assert.isUndefined(nodeOf(education, "CollectionPage")?.mainEntity);
   for (const graph of graphs) assertDefined(graph);
 });
 

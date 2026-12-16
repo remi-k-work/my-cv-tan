@@ -65,7 +65,7 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   const primaryImage = graph.find((node) => node["@id"] === primaryImageId);
   assert.isDefined(primaryImageId);
   assert.strictEqual(primaryImage?.["@type"], "ImageObject");
-  assert.strictEqual(primaryImage?.url, projection.screenshot.src);
+  assert.strictEqual(primaryImage?.contentUrl, projection.screenshot.src);
   assert.strictEqual(primaryImage?.caption, experienceImageAlt(projection.title, testTranslate(language)));
   assert.strictEqual(metaContent(head, "og:image"), experienceSocialImage(sampleEmployment.imageName).src);
   assert.strictEqual(metaContent(head, "og:image:alt"), experienceImageAlt(projection.title, testTranslate(language)));

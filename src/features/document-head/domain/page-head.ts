@@ -48,7 +48,7 @@ export const identityMeta = (title: string, description: string, robots: RobotsD
 // The default Social card image every Static page publishes; an Experience publishes its own screenshot card
 export const GLOBAL_SOCIAL_IMAGE = { src: absoluteUrl("/opengraph-image.jpg"), mime: "image/jpeg", ...SOCIAL_IMAGE_SIZE } as const;
 
-export const GLOBAL_SOCIAL_IMAGE_ALT = msg("Portfolio collage showing web development skills and project screenshots");
+const GLOBAL_SOCIAL_IMAGE_ALT = msg("Portfolio collage showing web development skills and project screenshots");
 const OPEN_GRAPH_LOCALES = {
   en: { current: "en_US", alternate: { property: "og:locale:alternate", content: "pl_PL" } },
   pl: { current: "pl_PL", alternate: { property: "og:locale:alternate", content: "en_US" } },

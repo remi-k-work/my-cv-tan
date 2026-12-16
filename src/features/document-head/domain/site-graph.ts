@@ -32,45 +32,35 @@ export const PERSON_REFERENCE = { "@id": PERSON_ID } as const;
 const POSTAL_ADDRESS = { "@type": "PostalAddress", addressLocality: HOME_LOCALITY, addressCountry: HOME_COUNTRY } as const;
 const AVATAR_IMAGE = imageObject(AVATAR);
 
-type SiteEntities = readonly [JsonLdEntity, JsonLdEntity];
-
-const buildSiteEntities = (translate: Translate): SiteEntities => {
-  const name = translate(SITE_NAME);
-
-  return [
-    {
-      "@type": "WebSite",
-      "@id": WEBSITE_ID,
-      name,
-      description: translate(SITE_DESCRIPTION),
-      url: HOME_URL,
-      inLanguage: SITE_LANGUAGES,
-      mainEntity: PERSON_REFERENCE,
-      author: PERSON_REFERENCE,
-      publisher: PERSON_REFERENCE,
-    },
-    {
-      "@type": "Person",
-      "@id": PERSON_ID,
-      name,
-      description: translate(PERSON_DESCRIPTION),
-      url: HOME_URL,
-      image: AVATAR_IMAGE,
-      email: CONTACT_EMAIL,
-      jobTitle: translate(JOB_TITLE),
-      knowsAbout: Array.map(KNOWS_ABOUT, (topic) => translate(topic)),
-      knowsLanguage: SITE_LANGUAGES,
-      address: POSTAL_ADDRESS,
-      homeLocation: { "@type": "Place", name: translate(HOME_LOCATION), address: POSTAL_ADDRESS },
-      sameAs: SOCIAL_LINKS,
-    },
-  ];
-};
-
 export const siteGraph = (translate: Translate, person?: JsonLdObject): JsonLdEntities => {
-  const entities = buildSiteEntities(translate);
-  if (person === undefined) return entities;
+  const name = translate(SITE_NAME);
+  const website: JsonLdEntity = {
+    "@type": "WebSite",
+    "@id": WEBSITE_ID,
+    name,
+    description: translate(SITE_DESCRIPTION),
+    url: HOME_URL,
+    inLanguage: SITE_LANGUAGES,
+    mainEntity: PERSON_REFERENCE,
+    author: PERSON_REFERENCE,
+    publisher: PERSON_REFERENCE,
+  };
+  const sitePerson: JsonLdEntity = {
+    "@type": "Person",
+    "@id": PERSON_ID,
+    name,
+    description: translate(PERSON_DESCRIPTION),
+    url: HOME_URL,
+    image: AVATAR_IMAGE,
+    email: CONTACT_EMAIL,
+    jobTitle: translate(JOB_TITLE),
+    knowsAbout: Array.map(KNOWS_ABOUT, (topic) => translate(topic)),
+    knowsLanguage: SITE_LANGUAGES,
+    address: POSTAL_ADDRESS,
+    homeLocation: { "@type": "Place", name: translate(HOME_LOCATION), address: POSTAL_ADDRESS },
+    sameAs: SOCIAL_LINKS,
+    ...person,
+  };
 
-  const [website, basePerson] = entities;
-  return [website, { ...basePerson, ...person }];
+  return [website, sitePerson];
 };

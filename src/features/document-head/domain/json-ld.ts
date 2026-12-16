@@ -4,7 +4,7 @@ import { Array } from "effect";
 // types
 import type { ImageFacts } from "@/domain/models";
 
-type JsonLdValue = string | number | boolean | null | JsonLdObject | ReadonlyArray<JsonLdValue>;
+type JsonLdValue = string | number | boolean | JsonLdObject | ReadonlyArray<JsonLdValue>;
 
 export interface JsonLdObject {
   readonly [property: string]: JsonLdValue | undefined;
@@ -22,6 +22,6 @@ export interface JsonLdEntity extends JsonLdNode {
 export type JsonLdEntities = ReadonlyArray<JsonLdEntity>;
 
 export const imageObject = ({ src, width, height }: Pick<ImageFacts, "src" | "width" | "height">) =>
-  ({ "@type": "ImageObject", url: src, width, height }) as const;
+  ({ "@type": "ImageObject", contentUrl: src, width, height }) as const;
 
 export const entityReferences = (entities: JsonLdEntities): ReadonlyArray<JsonLdNode> => Array.map(entities, ({ "@id": id }) => ({ "@id": id }));
