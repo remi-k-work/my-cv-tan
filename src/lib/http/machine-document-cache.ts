@@ -43,21 +43,22 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
       return Effect.map(digest.digestHex(Digest.sha256, body), (hash) => machineDocumentResponse({ ...identity, body, etag: `"${hash}"`, outcome: "ok" }));
     };
 
-    const serve = <R>(
+    const recoverUnavailable = <R>(
       response: Effect.Effect<MachineDocumentResponder, RequiredDataError, R>,
-      fallback: () => UnavailableDocument,
-      request: Request
-    ): Effect.Effect<Response, never, R> =>
+      fallback: () => UnavailableDocument
+    ): Effect.Effect<MachineDocumentResponder, never, R> =>
       response.pipe(
-        Effect.map((respond) => respond(request)),
         Effect.catchTag("RequiredDataError", (error) =>
           Effect.gen(function* () {
             const unavailable = fallback();
             yield* Effect.logError(`[${unavailable.contentLocation}]: ${error.message}`);
-            return prepareRecovery(unavailable)(request);
+            return prepareRecovery(unavailable);
           })
         )
       );
+
+    const respond = <R>(response: Effect.Effect<MachineDocumentResponder, never, R>, request: Request): Effect.Effect<Response, never, R> =>
+      Effect.map(response, (responder) => responder(request));
 
     const serveFixed = (text: string, identity: MachineDocumentIdentity): Effect.Effect<MachineDocumentHandler> =>
       Effect.map(prepareResponse(text, identity), (respond) => (request) => Effect.sync(() => respond(request)));
@@ -82,7 +83,9 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
             body: unavailableBody,
             contentLocation: identity.contentLocation,
           };
-          return (request) => serve(response, () => fallback, request);
+          // Fixed-location handlers compose recovery once; requests only select their fresh Response
+          const recovered = recoverUnavailable(response, () => fallback);
+          return (request) => respond(recovered, request);
         }
       );
 
@@ -119,7 +122,10 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
               onSome: (respond) => respond,
             })
           );
-          return serve(response, () => unavailable(key), request);
+          return respond(
+            recoverUnavailable(response, () => unavailable(key)),
+            request
+          );
         }
       );
 

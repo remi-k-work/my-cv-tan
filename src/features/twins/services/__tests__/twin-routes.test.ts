@@ -2,6 +2,7 @@ import { assert, it } from "@effect/vitest";
 import { absoluteUrl } from "@/domain/urls";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH, staticPageAddress } from "@/domain/pages";
+import { INDEXABLE_ROBOTS } from "@/domain/indexing";
 import { Route as ContactMdRoute } from "@/routes/contact[.]md";
 import { Route as EducationMdRoute } from "@/routes/education[.]md";
 import { Route as ExperienceMdRoute } from "@/routes/{$slug}[.]md";
@@ -57,11 +58,20 @@ it("each HTML head's Twin link serves the same canonical identity it advertises"
     assert.strictEqual(response.status, 200);
     assert.strictEqual(response.headers.get("Content-Location"), twinUrl);
     assert.strictEqual(response.headers.get("Content-Language"), "en");
+    assert.strictEqual(response.headers.get("Cache-Control"), "public, max-age=3600, stale-while-revalidate=86400");
+    assert.strictEqual(response.headers.get("X-Robots-Tag"), INDEXABLE_ROBOTS);
     assert.isNull(response.headers.get("Vary"));
     assert.strictEqual(headerCanonical(links), canonical);
     assert.notInclude(links, 'rel="alternate"');
     assert.notInclude(links, "hreflang");
     assert.include(await response.text(), `canonical: ${JSON.stringify(canonical)}`);
+
+    const etag = response.headers.get("ETag");
+    assert.match(etag ?? "", /^"[a-f0-9]{64}"$/);
+    const notModified = await handler({ request: new Request(twinUrl, { headers: { "If-None-Match": etag ?? "" } }) });
+    assert.strictEqual(notModified.status, 304);
+    assert.strictEqual(notModified.headers.get("ETag"), etag);
+    assert.isNull(notModified.body);
   }
 
   const detailAddress = experiencePageAddress(firstSlug);

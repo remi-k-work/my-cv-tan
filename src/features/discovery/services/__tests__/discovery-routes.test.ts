@@ -5,18 +5,15 @@ import { Route as LlmsTxtRoute } from "@/routes/llms[.]txt";
 import { machineDocumentRouteHandlers } from "@/testing/machine-document-route";
 import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
 
-const { GET: llmsTxtHandler } = machineDocumentRouteHandlers(LlmsTxtRoute);
-
 const DISCOVERY_ROUTES = [
-  { route: RobotsTxtRoute, url: ROBOTS_URL, language: null },
-  { route: SitemapXmlRoute, url: SITEMAP_URL, language: null },
-  { route: LlmsTxtRoute, url: AI_INDEX.url, language: "en" },
+  { handlers: machineDocumentRouteHandlers(RobotsTxtRoute), url: ROBOTS_URL, language: null },
+  { handlers: machineDocumentRouteHandlers(SitemapXmlRoute), url: SITEMAP_URL, language: null },
+  { handlers: machineDocumentRouteHandlers(LlmsTxtRoute), url: AI_INDEX.url, language: "en" },
 ] as const;
+const { GET: llmsTxtHandler } = DISCOVERY_ROUTES[2].handlers;
 
 it("discovery routes serve and revalidate GET and HEAD documents", async () => {
-  for (const { route, url, language } of DISCOVERY_ROUTES) {
-    const handlers = machineDocumentRouteHandlers(route);
-
+  for (const { handlers, url, language } of DISCOVERY_ROUTES) {
     for (const method of ["GET", "HEAD"] as const) {
       const response = await handlers[method]({ request: new Request(url, { method }) });
 
