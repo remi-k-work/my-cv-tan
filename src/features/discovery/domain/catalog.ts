@@ -3,20 +3,14 @@ import { experienceListing, experiencePageReference } from "@/features/experienc
 import { crawlableExperiences } from "@/features/experience/domain/publication";
 
 // types
-import type { PageAddress } from "@/domain/page-addresses";
-import type { Experience, ExperienceList } from "@/features/experience/domain/models";
+import type { Experience, ExperienceList, ExperiencePageReference } from "@/features/experience/domain/models";
 import type { ExperienceListing } from "@/features/experience/domain/page-projection";
 
 // constants
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 import { DISCOVERY_INVENTORY } from "./inventory";
 
-const discoveryExperience = (experience: Experience, address: PageAddress) => ({
-  experience,
-  ...experiencePageReference(experience, SOURCE_LOCALIZER, address),
-});
-
-type DiscoveryExperience = ReturnType<typeof discoveryExperience>;
+type DiscoveryExperience = ExperiencePageReference & { readonly experience: Experience };
 interface DiscoveryListings {
   readonly employment: ReadonlyArray<ExperienceListing>;
   readonly projects: ReadonlyArray<ExperienceListing>;
@@ -24,14 +18,17 @@ interface DiscoveryListings {
 
 // One crawl-policy-checked Source projection feeds Discovery formats and detail Twins
 export const discoveryCatalog = (experienceList: ExperienceList) => {
-  // Preserve publication order for the sitemap while giving detail Twins constant-time lookup
-  const experiencesBySlug = new Map<string, DiscoveryExperience>();
+  // Preserve publication order without allocating projections that individual Discovery formats never read
   const experiences: DiscoveryExperience[] = [];
   for (const { experience, address } of crawlableExperiences(experienceList)) {
-    const entry = discoveryExperience(experience, address);
-    experiences.push(entry);
-    experiencesBySlug.set(experience.slug, entry);
+    experiences.push({ experience, ...experiencePageReference(experience, SOURCE_LOCALIZER, address) });
   }
+
+  let experiencesBySlug: ReadonlyMap<string, DiscoveryExperience> | undefined;
+  const experienceBySlug = (slug: string): DiscoveryExperience | undefined => {
+    experiencesBySlug ??= new Map(experiences.map((entry) => [entry.experience.slug, entry]));
+    return experiencesBySlug.get(slug);
+  };
 
   let listings: DiscoveryListings | undefined;
   const experienceListings = (): DiscoveryListings => {
@@ -50,8 +47,8 @@ export const discoveryCatalog = (experienceList: ExperienceList) => {
   return {
     ...DISCOVERY_INVENTORY,
     experiences,
+    experienceBySlug,
     experienceListings,
-    experiencesBySlug: experiencesBySlug as ReadonlyMap<string, DiscoveryExperience>,
   };
 };
 

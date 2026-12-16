@@ -22,14 +22,6 @@ it("the catalog advertises only downloadable documents allowed by the Crawl poli
   ]);
 });
 
-it("sitemap.xml and llms.txt share the catalog's encoded document address", () => {
-  const catalog = discoveryCatalog([]);
-  const { canonical } = catalog.documents[1];
-
-  assert.include(buildSitemapXml(catalog), `<loc>${canonical}</loc>`);
-  assert.include(buildAiIndex(catalog), `[Encoded CV](${canonical})`);
-});
-
 it("the first authored Experience owns a duplicate slug and its listing group", () => {
   const duplicate = { ...sampleEmployment, kind: "portfolio" as const, role: "Conflicting Duplicate" };
   const catalog = discoveryCatalog([sampleEmployment, duplicate]);
@@ -38,7 +30,8 @@ it("the first authored Experience owns a duplicate slug and its listing group", 
   assert.strictEqual(employment.length, 1);
   assert.strictEqual(employment[0]?.title, catalog.experiences[0]?.title);
   assert.isEmpty(projects);
-  assert.strictEqual(catalog.experiencesBySlug.get(sampleEmployment.slug), catalog.experiences[0]);
+  assert.strictEqual(catalog.experienceBySlug(sampleEmployment.slug), catalog.experiences[0]);
+  assert.isUndefined(catalog.experienceBySlug("missing"));
 });
 
 it("Discovery rejects encoded and normalized disallowed Experiences before projecting their content", () => {

@@ -55,7 +55,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
     const contact = yield* cache.serveFixed(twinDocument(buildContactTwin()), twinResponseIdentity(staticPageAddress(CONTACT_PATH)));
 
     const experienceBySlug = yield* cache.serveKeyed(
-      (slug: string) => Effect.map(catalog.read, ({ experiencesBySlug }) => Option.fromNullishOr(experiencesBySlug.get(slug))),
+      (slug: string) => Effect.map(catalog.read, ({ experienceBySlug }) => Option.fromNullishOr(experienceBySlug(slug))),
       (entry) => ({ text: twinDocument(buildExperienceTwin(entry.experience, entry)), identity: twinResponseIdentity(entry) }),
       (slug) => ({ kind: "twin", outcome: "unavailable", body: UNAVAILABLE_TWIN_BODY, contentLocation: experiencePageAddress(slug).twinUrl }),
       respondNotFound
