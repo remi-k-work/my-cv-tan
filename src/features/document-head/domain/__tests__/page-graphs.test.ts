@@ -149,7 +149,7 @@ it("overview and Discovery collections share Experience publication before proje
 
   assert.deepStrictEqual(
     listedCanonicals,
-    catalog.experiences.map(({ canonical }) => canonical)
+    catalog.experiences.map(({ address }) => address.canonical)
   );
   assert.strictEqual(rejectedProjectionReads, 0);
 });

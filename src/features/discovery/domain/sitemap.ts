@@ -25,7 +25,7 @@ export const buildSitemapXml = ({ pages, documents, experiences }: DiscoveryCata
   for (const { canonical } of pages) appendUrl(elements, canonical);
   for (const { canonical } of documents) appendUrl(elements, canonical);
   // Only the sitemap needs every screenshot; Twins and the AI index never pay for this projection
-  for (const { canonical, experience } of experiences) appendUrl(elements, canonical, experienceScreenshotUrls(experience.imageName));
+  for (const { address, experience } of experiences) appendUrl(elements, address.canonical, experienceScreenshotUrls(experience.imageName));
 
   return urlSet(elements);
 };

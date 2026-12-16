@@ -28,7 +28,7 @@ it("the first authored Experience owns a duplicate slug and its listing group", 
   const { employment, projects } = catalog.experienceListings();
 
   assert.strictEqual(employment.length, 1);
-  assert.strictEqual(employment[0]?.title, catalog.experiences[0]?.title);
+  assert.strictEqual(employment[0]?.title, catalog.experiences[0]?.reference.title);
   assert.isEmpty(projects);
   assert.strictEqual(catalog.experienceBySlug(sampleEmployment.slug), catalog.experiences[0]);
   assert.isUndefined(catalog.experienceBySlug("missing"));
@@ -45,6 +45,23 @@ it("Discovery rejects encoded and normalized disallowed Experiences before proje
     assert.isEmpty(catalog.experiences, slug);
     assert.strictEqual(projectionReads, 0, slug);
   }
+});
+
+it("address-only reads defer Experience titles and list documents share one reference", () => {
+  let titleReads = 0;
+  const experience = countPropertyReads(sampleEmployment, ["role"], () => {
+    titleReads++;
+  });
+  const catalog = discoveryCatalog([experience]);
+
+  buildSitemapXml(catalog);
+  catalog.experienceBySlug(experience.slug);
+  assert.strictEqual(titleReads, 0, "neither the sitemap nor slug lookup projects a title");
+
+  buildAiIndex(catalog);
+  buildHomeTwin(catalog);
+
+  assert.strictEqual(titleReads, 1, "the AI index and home Twin reuse the same title projection");
 });
 
 it("only list documents project Experience summaries and share one listing pass", () => {

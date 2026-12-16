@@ -38,7 +38,7 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   const webPage = graph.find((node) => node["@type"] === "WebPage");
   const catalog = discoveryCatalog([sampleEmployment]);
   const catalogExperience = catalog.experienceBySlug(sampleEmployment.slug)!;
-  const twin = twinDocument(buildExperienceTwin(catalogExperience.experience, catalogExperience));
+  const twin = twinDocument(buildExperienceTwin(catalogExperience.experience, catalogExperience.reference));
   const socialTitle = metaContent(head, "og:title");
   const sourceSocialTitle = metaContent(sourceHead, "og:title");
   const twinHeading = /^# (.+)$/m.exec(twin)?.[1];
