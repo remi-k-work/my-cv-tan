@@ -25,9 +25,11 @@ export interface RouteMatchState {
 }
 
 const decodeRootLoaderData = Schema.decodeUnknownOption(Schema.Struct({ language: SiteLanguage }));
+// Indexing checks list shapes without decoding and copying entries that only Page head construction reads
+const UnknownList = Schema.Unknown.pipe(Schema.refine((value): value is ReadonlyArray<unknown> => Array.isArray(value)));
 const PageLoaderData = Schema.Union([
-  Schema.Struct({ type: Schema.Literal("overview"), experienceList: Schema.Array(Schema.Unknown) }),
-  Schema.Struct({ type: Schema.Literal("education"), educationList: Schema.Array(Schema.Unknown) }),
+  Schema.Struct({ type: Schema.Literal("overview"), experienceList: UnknownList }),
+  Schema.Struct({ type: Schema.Literal("education"), educationList: UnknownList }),
   Schema.Struct({ type: Schema.Literal("contact") }),
   Schema.Struct({ type: Schema.Literal("experience"), experience: Schema.Struct({ slug: ExperienceSlug }) }),
 ]);

@@ -35,6 +35,29 @@ it("only a successful chain with a recognizable Page leaf authorizes indexing", 
   for (const { matches, expected } of cases) assert.deepStrictEqual(routeMatchState(matches), expected);
 });
 
+it("Static page indexing checks list shapes without reading their entries", () => {
+  let entryReads = 0;
+  const countedList = () => {
+    const list = [undefined];
+    Object.defineProperty(list, 0, {
+      enumerable: true,
+      get: () => {
+        entryReads++;
+      },
+    });
+    return list;
+  };
+  const experienceList = countedList();
+  const educationList = countedList();
+  const matches = (loaderData: unknown): MatchChain => [root, { loaderData, params: {}, status: "success" }];
+
+  assert.strictEqual(routeMatchState(matches({ type: "overview", experienceList })).indexable, true);
+  assert.strictEqual(routeMatchState(matches({ type: "education", educationList })).indexable, true);
+  assert.strictEqual(routeMatchState(matches({ type: "overview", experienceList: {} })).indexable, false);
+  assert.strictEqual(routeMatchState(matches({ type: "education", educationList: null })).indexable, false);
+  assert.strictEqual(entryReads, 0);
+});
+
 it("Experience indexing requires valid, matching, crawlable slug identities", () => {
   const experience = (slug: unknown) => ({ type: "experience", experience: { slug } });
   const match = (loadedSlug: unknown, requestedSlug: unknown) =>
