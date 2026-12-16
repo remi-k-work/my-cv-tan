@@ -104,8 +104,9 @@ it("the experience page graph publishes only validated, distinct page resources"
 });
 
 it("the overview graph connects its profile to non-empty experience collections", () => {
+  const project = { ...sampleExperience, slug: "sample-project" };
   const graph = graphFor(
-    { type: "overview", experienceList: [sampleEmployment, sampleExperience] },
+    { type: "overview", experienceList: [sampleEmployment, project] },
     { title: "Home", description: "A home page.", canonical: HOME_URL }
   );
   const collections = graph.filter((node) => node["@type"] === "Collection");
@@ -121,7 +122,7 @@ it("the overview graph connects its profile to non-empty experience collections"
   const listedPages = collections.flatMap((collection) => collection.hasPart as ReadonlyArray<Record<string, unknown>>);
   assert.deepStrictEqual(
     listedPages.map((page) => page["@id"]),
-    [sampleEmployment, sampleExperience].map((experience) => experiencePageAddress(experience.slug).canonical)
+    [sampleEmployment, project].map((experience) => experiencePageAddress(experience.slug).canonical)
   );
   for (const page of listedPages) {
     assert.strictEqual(page["@type"], "WebPage");
@@ -130,12 +131,14 @@ it("the overview graph connects its profile to non-empty experience collections"
   }
 });
 
-it("overview and Discovery collections share the Crawl policy before projecting Experience content", () => {
-  let disallowedProjectionReads = 0;
-  const disallowed = countPropertyReads({ ...sampleEmployment, slug: "api/rpc/data" }, ["role", "company"], () => {
-    disallowedProjectionReads++;
-  });
-  const experienceList = [sampleEmployment, disallowed, { ...sampleExperience, slug: "sample-project" }];
+it("overview and Discovery collections share Experience publication before projecting content", () => {
+  let rejectedProjectionReads = 0;
+  const countRejectedRead = () => {
+    rejectedProjectionReads++;
+  };
+  const duplicate = countPropertyReads({ ...sampleEmployment, kind: "portfolio" as const }, ["role", "company"], countRejectedRead);
+  const disallowed = countPropertyReads({ ...sampleEmployment, slug: "api/rpc/data" }, ["role", "company"], countRejectedRead);
+  const experienceList = [sampleEmployment, duplicate, disallowed, { ...sampleExperience, slug: "sample-project" }];
   const graph = graphFor({ type: "overview", experienceList }, { title: "Home", description: "A home page.", canonical: HOME_URL });
   const listedCanonicals = graph
     .filter((node) => node["@type"] === "Collection")
@@ -147,7 +150,7 @@ it("overview and Discovery collections share the Crawl policy before projecting 
     listedCanonicals,
     catalog.experiences.map(({ canonical }) => canonical)
   );
-  assert.strictEqual(disallowedProjectionReads, 0);
+  assert.strictEqual(rejectedProjectionReads, 0);
 });
 
 it("empty collections leave no empty JSON-LD arrays, collection nodes or misleading main entities", () => {

@@ -1,7 +1,6 @@
 // services, features, and other libraries
-import { experiencePageAddress } from "@/domain/experience-address";
 import { experienceListing } from "@/features/experience/domain/page-projection";
-import { isCrawlableAddress } from "@/domain/crawl-policy";
+import { crawlableExperiences } from "@/features/experience/domain/publication";
 
 // types
 import type { PageAddress } from "@/domain/page-addresses";
@@ -25,14 +24,7 @@ export const discoveryCatalog = (experienceList: ExperienceList) => {
   const employment: DiscoveryExperience[] = [];
   const projects: DiscoveryExperience[] = [];
   const experiences: DiscoveryExperience[] = [];
-  for (const experience of experienceList) {
-    // The first occurrence owns its canonical across lists and lookup; duplicates need no address or content projection
-    if (experiencesBySlug.has(experience.slug)) continue;
-
-    // Validated slugs exclude fixed routes and dotted public files
-    const address = experiencePageAddress(experience.slug);
-    if (!isCrawlableAddress(address)) continue;
-
+  for (const { experience, address } of crawlableExperiences(experienceList)) {
     const entry = discoveryExperience(experience, address);
     experiences.push(entry);
     experiencesBySlug.set(experience.slug, entry);

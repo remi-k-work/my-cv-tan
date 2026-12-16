@@ -2,8 +2,7 @@
 import { Array, Option, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { experiencePageReference } from "@/features/experience/domain/page-projection";
-import { experiencePageAddress } from "@/domain/experience-address";
-import { isCrawlableAddress } from "@/domain/crawl-policy";
+import { crawlableExperiences } from "@/features/experience/domain/publication";
 import { inlineText } from "@/domain/helpers";
 import { entityReferences, imageObject } from "./json-ld";
 import { PERSON_REFERENCE, siteGraph, WEBSITE_REFERENCE } from "./site-graph";
@@ -92,10 +91,7 @@ const experienceCollections = (localizer: Localizer, experienceList: ExperienceL
   const employment: JsonLdEntity[] = [];
   const projects: JsonLdEntity[] = [];
 
-  for (const experience of experienceList) {
-    const address = experiencePageAddress(experience.slug);
-    if (!isCrawlableAddress(address)) continue;
-
+  for (const { experience, address } of crawlableExperiences(experienceList)) {
     const { canonical, title } = experiencePageReference(experience, localizer, address);
     const page: JsonLdEntity = { "@type": "WebPage", "@id": canonical, url: canonical, name: title };
     (experience.kind === "employment" ? employment : projects).push(page);
