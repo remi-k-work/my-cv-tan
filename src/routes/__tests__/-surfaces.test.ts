@@ -14,6 +14,7 @@ import { Route as LegacyExperienceIndexRoute } from "@/routes/exp.index";
 import { absoluteUrl } from "@/domain/urls";
 import { BRANDED_TITLE, HOME_URL } from "@/domain/site";
 import { HOME_PATH, STATIC_PAGES } from "@/domain/pages";
+import { CONTENT_SIGNAL } from "@/domain/crawl-policy";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { pageHighlights, sampleEducation, sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 import { loadContact, loadEducation, loadIndex, type PageData } from "@/loaders/pages";
@@ -318,6 +319,7 @@ it("the root route publishes response headers for the language negotiated by its
   assert.strictEqual(result?.["Cache-Control"], "private, no-cache");
   assert.strictEqual(result?.Vary, "Cookie, Accept-Language");
   assert.strictEqual(result?.["X-Content-Type-Options"], "nosniff");
+  assert.strictEqual(result?.["Content-Signal"], CONTENT_SIGNAL);
   assert.strictEqual(result?.["X-Robots-Tag"], INDEXABLE_ROBOTS);
   assert.include(result?.Link ?? "", "https://www.remiforge.dev/llms.txt");
 });

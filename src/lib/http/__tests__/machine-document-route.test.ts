@@ -2,13 +2,6 @@ import { createServerEntry, getResponseHeader, setCookie } from "@tanstack/react
 import { assert, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { machineDocumentHandlers } from "../machine-document-route.server";
-import { machineDocumentResponse } from "../machine-documents";
-import { ROBOTS_URL } from "@/domain/links";
-
-const ETAG = `"${"a".repeat(64)}"`;
-const BODY = new TextEncoder().encode("document");
-const cacheableDocument = (request: Request) =>
-  Effect.sync(() => machineDocumentResponse({ kind: "robots", outcome: "ok", body: BODY, etag: ETAG, contentLocation: ROBOTS_URL })(request));
 
 const cookieStateAfter = async (
   document: Parameters<typeof machineDocumentHandlers>[0] = () => Effect.sync(() => new Response("document")),
@@ -30,17 +23,6 @@ const cookieStateAfter = async (
 
   return entry.fetch(new Request("https://www.remiforge.dev/robots.txt", { signal }));
 };
-
-it("HEAD preserves GET metadata without transferring the body", async () => {
-  const handlers = machineDocumentHandlers(cacheableDocument);
-  const getResponse = await handlers.GET({ request: new Request("https://www.remiforge.dev/robots.txt") });
-  const headResponse = await handlers.HEAD({ request: new Request("https://www.remiforge.dev/robots.txt", { method: "HEAD" }) });
-
-  assert.strictEqual(headResponse.status, getResponse.status);
-  assert.deepStrictEqual(Object.fromEntries(headResponse.headers), Object.fromEntries(getResponse.headers));
-  assert.strictEqual(await headResponse.text(), "");
-  assert.strictEqual(await getResponse.text(), "document");
-});
 
 it("a document removes middleware cookie state inside the Effect runtime", async () => {
   const response = await cookieStateAfter();

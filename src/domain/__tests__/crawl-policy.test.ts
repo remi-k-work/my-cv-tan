@@ -1,10 +1,11 @@
 import { assert, it } from "@effect/vitest";
-import { CRAWL_DISALLOW, ROBOTS_TXT, isCrawlableAddress, isCrawlablePath } from "../crawl-policy";
+import { CONTENT_SIGNAL, CRAWL_DISALLOW, ROBOTS_TXT, isCrawlableAddress, isCrawlablePath } from "../crawl-policy";
 import { AI_INDEX, SITEMAP_URL } from "@/domain/links";
 import { staticPageAddress } from "@/domain/pages";
 
 it("the Crawl policy owns what robots.txt disallows and what a Discovery document may advertise", () => {
   assert.include(ROBOTS_TXT, "Allow: /");
+  assert.include(ROBOTS_TXT, `Content-Signal: ${CONTENT_SIGNAL}`);
   assert.include(ROBOTS_TXT, `Sitemap: ${SITEMAP_URL}`);
   assert.include(ROBOTS_TXT, `# AI index: ${AI_INDEX.url}`);
   // The fixture is a disallowed path so the predicate's whole job is under test, not a public path it would keep anyway

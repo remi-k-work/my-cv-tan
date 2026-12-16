@@ -1,5 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
+import { CONTENT_SIGNAL } from "@/domain/crawl-policy";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { HOME_URL } from "@/domain/site";
 import { machineDocumentResponse } from "../machine-documents";
@@ -99,6 +100,7 @@ it("machine responses derive their complete HTTP envelope from document kind and
     assert.strictEqual(response.headers.get("Content-Type"), type, name);
     assert.strictEqual(response.headers.get("Content-Language"), language ?? null, name);
     assert.strictEqual(response.headers.get("X-Content-Type-Options"), "nosniff", name);
+    assert.strictEqual(response.headers.get("Content-Signal"), CONTENT_SIGNAL, name);
     assert.strictEqual(response.headers.get("Cache-Control"), cache, name);
     assert.strictEqual(response.headers.get("X-Robots-Tag"), robots, name);
     assert.strictEqual(response.headers.get("Retry-After"), retryAfter ?? null, name);
@@ -147,6 +149,7 @@ it("a prepared responder captures its body and metadata once and keeps HEAD and 
   assert.strictEqual(notModified.headers.get("ETag"), ETAG);
   assert.strictEqual(notModified.headers.get("Content-Location"), ROBOTS_URL);
   assert.strictEqual(notModified.headers.get("Cache-Control"), CACHEABLE);
+  assert.strictEqual(notModified.headers.get("Content-Signal"), CONTENT_SIGNAL);
   assert.isNull(notModified.headers.get("Content-Type"));
   assert.isNull(notModified.headers.get("Content-Length"));
   assert.strictEqual(bodyReads, 1, "HEAD and 304 responses do not reread the body");

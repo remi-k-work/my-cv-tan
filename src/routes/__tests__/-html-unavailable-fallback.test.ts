@@ -10,6 +10,7 @@ import { HtmlUnavailableFallback } from "@/features/html-unavailable-fallback/se
 import { loadEducation } from "@/loaders/pages";
 import { runServerPageLoader } from "@/loaders/pages.server";
 import { EDUCATION_PATH } from "@/domain/pages";
+import { CONTENT_SIGNAL } from "@/domain/crawl-policy";
 import { NOINDEX_FOLLOW } from "@/domain/indexing";
 import { BRANDED_TITLE, UNAVAILABLE_COPY } from "@/domain/site";
 import { absoluteUrl } from "@/domain/urls";
@@ -55,6 +56,7 @@ it("a required-data failure produces the complete unavailable HTML fallback", as
     assert.strictEqual(response.headers.get("Cache-Control"), "no-store");
     assert.strictEqual(response.headers.get("Retry-After"), "300");
     assert.strictEqual(response.headers.get("X-Robots-Tag"), NOINDEX_FOLLOW);
+    assert.strictEqual(response.headers.get("Content-Signal"), CONTENT_SIGNAL);
     assert.strictEqual(response.headers.get("Content-Language"), "pl");
     assert.strictEqual(response.headers.get("Vary"), "Cookie, Accept-Language");
     assert.include(response.headers.get("Link") ?? "", "llms.txt");
