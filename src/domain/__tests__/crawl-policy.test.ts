@@ -22,6 +22,10 @@ it("the Crawl policy owns what robots.txt disallows and what a Discovery documen
     "/%2e%2e/api/rpc/data",
     "//api/rpc/data",
     "/\\api/rpc/data",
+    "api/rpc/data",
+    "./api/rpc/data",
+    "../api/rpc/data",
+    "api\\rpc\\data",
   ]) {
     assert.isFalse(isCrawlablePath(path), path);
   }
