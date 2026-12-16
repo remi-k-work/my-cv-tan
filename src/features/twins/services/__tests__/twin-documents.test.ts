@@ -43,14 +43,19 @@ it.effect("the education Twin does not depend on Experience content", () => {
   }).pipe(Effect.provide(testLayer(data)));
 });
 
-it.effect("a disallowed Experience is neither built nor served as a Twin", () => {
+it.effect("an invalid Experience Twin URL skips the catalog and its slug is never advertised", () => {
+  let experienceReads = 0;
   let projectionReads = 0;
   const disallowed = countPropertyReads({ ...sampleEmployment, slug: "api/rpc/data" }, ["txt"], () => {
     projectionReads++;
   });
   const data: Data["Service"] = {
     randomPageHighlights: () => Effect.succeedNone,
-    experienceList: () => Effect.succeedSome([disallowed]),
+    experienceList: () =>
+      Effect.sync(() => {
+        experienceReads++;
+        return Option.some([disallowed]);
+      }),
     educationList: () => Effect.succeedNone,
   };
 
@@ -58,11 +63,14 @@ it.effect("a disallowed Experience is neither built nor served as a Twin", () =>
     const twins = yield* TwinDocuments;
     const address = experiencePageAddress(disallowed.slug);
     const response = yield* twins.experience(new Request("https://www.remiforge.dev/api%2Frpc%2Fdata.md"));
-    const home = yield* twins.home(new Request(address.twinUrl));
 
     assert.strictEqual(response.status, 404);
-    assert.strictEqual(response.headers.get("Content-Location"), address.twinUrl);
+    assert.isNull(response.headers.get("Content-Location"));
+    assert.strictEqual(experienceReads, 0, "an unpublishable URL needs no catalog lookup");
+
+    const home = yield* twins.home(new Request(address.twinUrl));
     assert.notInclude(yield* Effect.promise(() => home.text()), address.twinUrl);
+    assert.strictEqual(experienceReads, 1);
     assert.strictEqual(projectionReads, 0);
   }).pipe(Effect.provide(testLayer(data)));
 });
