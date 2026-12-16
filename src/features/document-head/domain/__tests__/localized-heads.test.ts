@@ -93,7 +93,7 @@ it("successful leaf data publishes indexable metadata through loader-less layout
   assert.strictEqual(canonicalHref(head), address.canonical);
 });
 
-it("cached page heads never retain a different page address", () => {
+it("cached page heads reuse loaded content without retaining a different page address", () => {
   const heads = headsFor("en");
   const address = experiencePageAddress(sampleEmployment.slug);
   const page = { type: "experience", experience: sampleEmployment } as const;
@@ -102,6 +102,8 @@ it("cached page heads never retain a different page address", () => {
     { loaderData: { type: "experience", experience: { slug: sampleEmployment.slug } }, params: { slug: sampleEmployment.slug }, status: "success" },
   ]);
   const detail = heads.route({ page, address, state });
+  assert.strictEqual(heads.route({ page, address, state }), detail);
+
   const alternateAddress = {
     ...address,
     canonical: "https://www.remiforge.dev/alternate-role",
@@ -112,4 +114,5 @@ it("cached page heads never retain a different page address", () => {
   assert.strictEqual(canonicalHref(detail), address.canonical);
   assert.strictEqual(canonicalHref(alternate), alternateAddress.canonical);
   assert.strictEqual(twinHref(alternate), alternateAddress.twinUrl);
+  assert.strictEqual(heads.route({ page, address: alternateAddress, state }), alternate);
 });

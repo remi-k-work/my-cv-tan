@@ -57,30 +57,20 @@ export const localizedHeads = (localizer: Localizer) => {
     links: [canonicalLink(address.canonical)],
   });
 
-  // Weak keys retain each graph only while its loaded content or fixed route address is live
-  const indexable = (input: PageHeadInput): PageHead => {
-    const key =
-      input.type === "contact"
-        ? input.address
-        : input.type === "overview"
-          ? input.experienceList
-          : input.type === "education"
-            ? input.educationList
-            : input.experience;
-    const cached = pageHeads.get(key);
-    if (cached?.canonical === input.address.canonical && cached.twinUrl === input.address.twinUrl) return cached.head;
-
-    const head = buildPageHead(input);
-    pageHeads.set(key, { canonical: input.address.canonical, twinUrl: input.address.twinUrl, head });
-    return head;
-  };
-
   const route = <Content extends PageContent>({ page, address, state }: RouteHeadInput<Content> & { readonly state: RouteMatchState }): PageHead => {
     if (state.notFound) return NOT_FOUND_ROUTE_HEAD;
     if (page === null || page === undefined || !state.indexable) return unavailable(address);
 
-    // The generic route seam pairs the content and address; its concrete callers preserve that relationship
-    return indexable({ ...page, address } as PageHeadInput);
+    // Weak keys retain each graph only while its loaded content or fixed route address is live
+    const key =
+      page.type === "contact" ? address : page.type === "overview" ? page.experienceList : page.type === "education" ? page.educationList : page.experience;
+    const cached = pageHeads.get(key);
+    if (cached?.canonical === address.canonical && cached.twinUrl === address.twinUrl) return cached.head;
+
+    // Allocate the paired input only on a miss; the generic route seam preserves the content/address relationship
+    const head = buildPageHead({ ...page, address } as PageHeadInput);
+    pageHeads.set(key, { canonical: address.canonical, twinUrl: address.twinUrl, head });
+    return head;
   };
 
   return { root, route } as const;
