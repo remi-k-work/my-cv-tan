@@ -138,6 +138,24 @@ it.effect("keyed and cached responders reuse outcome-specific recovery envelopes
   }).pipe(Effect.provide(MachineDocumentCache.layer))
 );
 
+it.effect("recovery responses at one location stay distinct by document kind", () =>
+  Effect.gen(function* () {
+    const cache = yield* MachineDocumentCache;
+    const unavailable = Effect.fail(new RequiredDataError({ dataset: "test", message: "missing" }));
+    const serveSitemap = yield* cache.serveCached(unavailable, String, { kind: "sitemap", contentLocation: SITEMAP_URL }, "sitemap unavailable");
+    const serveAiIndex = yield* cache.serveCached(unavailable, String, { kind: "aiIndex", contentLocation: SITEMAP_URL }, "index unavailable");
+    const request = new Request(SITEMAP_URL);
+
+    const sitemap = yield* serveSitemap(request);
+    const aiIndex = yield* serveAiIndex(request);
+
+    assert.strictEqual(sitemap.headers.get("Content-Type"), "application/xml; charset=utf-8");
+    assert.strictEqual(aiIndex.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+    assert.strictEqual(yield* Effect.promise(() => sitemap.text()), "sitemap unavailable");
+    assert.strictEqual(yield* Effect.promise(() => aiIndex.text()), "index unavailable");
+  }).pipe(Effect.provide(MachineDocumentCache.layer))
+);
+
 it.effect("fallback eviction retains recently used document locations", () =>
   Effect.gen(function* () {
     const cache = yield* MachineDocumentCache;

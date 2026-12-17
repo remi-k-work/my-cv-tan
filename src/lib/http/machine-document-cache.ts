@@ -18,10 +18,10 @@ const RESPONSE_CAPACITY = 100;
 export class MachineDocumentCache extends Context.Service<MachineDocumentCache>()("my-cv-v4-tan/lib/http/MachineDocumentCache", {
   make: Effect.gen(function* () {
     const digest = yield* Digest.Digest;
-    // Bound arbitrary dynamic URLs during recovery; outcomes at one location need distinct envelopes
+    // Bound arbitrary dynamic URLs during recovery; document kinds and outcomes at one location need distinct envelopes
     const recoveryResponses = new Map<string, MachineDocumentResponder>();
     const prepareRecovery = (document: UnavailableDocument | NotFoundDocument): MachineDocumentResponder => {
-      const key = `${document.outcome}:${document.contentLocation ?? ""}`;
+      const key = `${document.kind}:${document.outcome}:${document.contentLocation ?? ""}`;
       const cached = recoveryResponses.get(key);
       if (cached !== undefined) {
         recoveryResponses.delete(key);
@@ -48,17 +48,11 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
       fallback: () => UnavailableDocument
     ): Effect.Effect<MachineDocumentResponder, never, R> =>
       response.pipe(
-        Effect.catchTag("RequiredDataError", (error) =>
-          Effect.gen(function* () {
-            const unavailable = fallback();
-            yield* Effect.logError(`[${unavailable.contentLocation}]: ${error.message}`);
-            return prepareRecovery(unavailable);
-          })
-        )
+        Effect.catchTag("RequiredDataError", (error) => {
+          const unavailable = fallback();
+          return Effect.map(Effect.logError(`[${unavailable.contentLocation}]: ${error.message}`), () => prepareRecovery(unavailable));
+        })
       );
-
-    const respond = <R>(response: Effect.Effect<MachineDocumentResponder, never, R>, request: Request): Effect.Effect<Response, never, R> =>
-      Effect.map(response, (responder) => responder(request));
 
     const serveFixed = (text: string, identity: MachineDocumentIdentity): Effect.Effect<MachineDocumentHandler> =>
       Effect.map(prepareResponse(text, identity), (responder) => (request) => Effect.sync(() => responder(request)));
@@ -85,7 +79,7 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
           };
           // Fixed-location handlers compose recovery once; requests only select their fresh Response
           const recovered = recoverUnavailable(response, () => fallback);
-          return (request) => respond(recovered, request);
+          return (request) => Effect.map(recovered, (responder) => responder(request));
         }
       );
 
@@ -122,9 +116,9 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
               onSome: (respond) => respond,
             })
           );
-          return respond(
+          return Effect.map(
             recoverUnavailable(response, () => unavailable(key)),
-            request
+            (responder) => responder(request)
           );
         }
       );
