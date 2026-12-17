@@ -11,7 +11,7 @@ import { PERSON_REFERENCE, siteGraph, WEBSITE_REFERENCE } from "./site-graph";
 import type { PageIdentity, Localizer, Translate } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
 import type { Experience } from "@/features/experience/domain/models";
-import type { JsonLdEntities, JsonLdEntity, JsonLdNode, JsonLdObject } from "./json-ld";
+import type { JsonLdEntities, JsonLdEntity, JsonLdObject } from "./json-ld";
 import type { PageProjection } from "./page-content";
 
 interface PageContentGraph {
@@ -26,9 +26,9 @@ type OverviewPageContent = Extract<PageProjection, { readonly type: "overview" }
 interface PageNodeInput extends PageIdentity {
   readonly nodeType: PageNodeType;
   readonly breadcrumb?: boolean;
-  readonly mainEntity?: JsonLdNode | ReadonlyArray<JsonLdNode>;
-  readonly primaryImageOfPage?: JsonLdNode;
-  readonly hasPart?: ReadonlyArray<JsonLdNode>;
+  readonly mainEntity?: JsonLdObject | ReadonlyArray<JsonLdObject>;
+  readonly primaryImageOfPage?: JsonLdObject;
+  readonly hasPart?: ReadonlyArray<JsonLdObject>;
   readonly relatedLinks?: ReadonlyArray<string>;
 }
 

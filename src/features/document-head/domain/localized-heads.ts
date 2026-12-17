@@ -1,6 +1,6 @@
 // services, features, and other libraries
 import { canonicalLink } from "@/domain/links";
-import { identityMeta, pageHead } from "./page-head";
+import { identityMeta, indexablePageHead } from "./page-head";
 
 // types
 import type { LinkTag } from "@/domain/links";
@@ -89,7 +89,7 @@ export const localizedHeads = (localizer: Localizer) => {
 
     // The portfolio weak key and employment identity together invalidate either changed overview group
     // Allocate the paired input only on a miss; the generic route seam preserves the content/address relationship
-    const head = pageHead(localizer, { ...page, address } as PageHeadInput);
+    const head = indexablePageHead(localizer, { ...page, address } as PageHeadInput);
     pageHeads.set(key, { canonical: address.canonical, twinUrl: address.twinUrl, overviewEmployment, head });
     return head;
   };

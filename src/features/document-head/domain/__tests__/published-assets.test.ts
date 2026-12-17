@@ -6,7 +6,7 @@ import { SITE_URL } from "@/domain/site";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 import { sampleEmployment } from "@/testing/fixtures";
 import { localizedHeads } from "../localized-heads";
-import { pageHead } from "../page-head";
+import { indexablePageHead } from "../page-head";
 import { routeMatchState } from "../route-matches";
 
 const HEAD_ASSET = /\.(?:ico|svg|jpe?g|png|webp|avif)$/i;
@@ -14,10 +14,10 @@ const HEAD_ASSET = /\.(?:ico|svg|jpe?g|png|webp|avif)$/i;
 it("every static asset the Document head references is published", () => {
   const heads = [
     localizedHeads(SOURCE_LOCALIZER).root(routeMatchState([{ loaderData: { language: "en" }, status: "success" }])),
-    pageHead(SOURCE_LOCALIZER, { type: "overview", employment: [], portfolio: [], address: staticPageAddress("/") }),
-    pageHead(SOURCE_LOCALIZER, { type: "education", educationList: [], address: staticPageAddress("/education") }),
-    pageHead(SOURCE_LOCALIZER, { type: "contact", address: staticPageAddress("/contact") }),
-    pageHead(SOURCE_LOCALIZER, {
+    indexablePageHead(SOURCE_LOCALIZER, { type: "overview", employment: [], portfolio: [], address: staticPageAddress("/") }),
+    indexablePageHead(SOURCE_LOCALIZER, { type: "education", educationList: [], address: staticPageAddress("/education") }),
+    indexablePageHead(SOURCE_LOCALIZER, { type: "contact", address: staticPageAddress("/contact") }),
+    indexablePageHead(SOURCE_LOCALIZER, {
       type: "experience",
       experience: sampleEmployment,
       address: experiencePageAddress(sampleEmployment.slug),

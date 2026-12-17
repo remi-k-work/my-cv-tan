@@ -62,29 +62,28 @@ const socialImageMeta = (image: ImageFacts, imageAlt: string): ReadonlyArray<Met
 ];
 
 const socialCardMeta = (localizer: Localizer, projection: PageProjection): ReadonlyArray<MetaTag> => {
-  const { type, identity } = projection;
-  const imageMeta =
-    type === "experience"
-      ? socialImageMeta(identity.socialImage, identity.imageAlt)
-      : socialImageMeta(GLOBAL_SOCIAL_IMAGE, localizer.translate(GLOBAL_SOCIAL_IMAGE_ALT));
+  const { identity } = projection;
+  const experience = projection.type === "experience" ? projection : undefined;
+  const image = experience?.identity.socialImage ?? GLOBAL_SOCIAL_IMAGE;
+  const imageAlt = experience?.identity.imageAlt ?? localizer.translate(GLOBAL_SOCIAL_IMAGE_ALT);
   const locale = OPEN_GRAPH_LOCALES[identity.language];
 
   return [
     { property: "og:title", content: identity.title },
     { property: "og:description", content: identity.description },
-    ...imageMeta,
-    { property: "og:type", content: type === "experience" ? "article" : "website" },
+    ...socialImageMeta(image, imageAlt),
+    { property: "og:type", content: experience === undefined ? "website" : "article" },
     { property: "og:url", content: identity.canonical },
     { property: "og:site_name", content: SITE_NAME },
     { property: "og:locale", content: locale.current },
     locale.alternate,
     // Article details apply only to Experience pages; a Static page remains a website in the social graph
-    ...(type === "experience"
-      ? [
+    ...(experience === undefined
+      ? []
+      : [
           { property: "article:author", content: HOME_URL },
-          ...Array.map(identity.keywords, (keyword): MetaTag => ({ property: "article:tag", content: keyword })),
-        ]
-      : []),
+          ...Array.map(experience.identity.keywords, (keyword): MetaTag => ({ property: "article:tag", content: keyword })),
+        ]),
     // X inherits the shared identity and image from Open Graph; only its non-inherited fields need explicit tags
     { name: "twitter:card", content: "summary_large_image" },
   ];
@@ -100,7 +99,8 @@ const identifyPage = (localizer: Localizer, input: PageHeadInput): PageProjectio
   return { ...input, identity: staticPageIdentity(input.address, localizer) };
 };
 
-export const pageHead = (localizer: Localizer, input: PageHeadInput): PageHead => {
+// Only the resolved indexable route branch may publish this head; all other states use conservative fallback metadata
+export const indexablePageHead = (localizer: Localizer, input: PageHeadInput): PageHead => {
   const projection = identifyPage(localizer, input);
   const { identity } = projection;
 

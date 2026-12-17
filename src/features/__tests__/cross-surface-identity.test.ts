@@ -1,7 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { GLOBAL_SOCIAL_IMAGE, pageHead } from "@/features/document-head/domain/page-head";
+import { GLOBAL_SOCIAL_IMAGE, indexablePageHead } from "@/features/document-head/domain/page-head";
 import { STATIC_PAGES, staticPage, staticPageAddress } from "@/domain/pages";
 import { ExperienceHeader } from "@/features/experience/ui/experience-header";
 import { BRANDED_TITLE } from "@/domain/site";
@@ -31,8 +31,8 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   const sourceReference = experiencePageReference(sampleEmployment, SOURCE_LOCALIZER, address);
   const projection = experiencePageProjection(sampleEmployment, localizer, reference);
   const source = experiencePageProjection(sampleEmployment, SOURCE_LOCALIZER, sourceReference);
-  const head = pageHead(localizer, { type: "experience", experience: sampleEmployment, address });
-  const sourceHead = pageHead(SOURCE_LOCALIZER, { type: "experience", experience: sampleEmployment, address });
+  const head = indexablePageHead(localizer, { type: "experience", experience: sampleEmployment, address });
+  const sourceHead = indexablePageHead(SOURCE_LOCALIZER, { type: "experience", experience: sampleEmployment, address });
   const graph = graphOf(head);
   const webPage = graph.find((node) => node["@type"] === "WebPage");
   const twin = twinDocument(buildExperienceTwin(sampleEmployment, address));
@@ -82,19 +82,19 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     {
       path: "/",
       nodeType: "ProfilePage",
-      page: (localizer: Localizer) => pageHead(localizer, { type: "overview", employment: [], portfolio: [], address: staticPageAddress("/") }),
+      page: (localizer: Localizer) => indexablePageHead(localizer, { type: "overview", employment: [], portfolio: [], address: staticPageAddress("/") }),
       twin: () => buildHomeTwin(catalog),
     },
     {
       path: "/education",
       nodeType: "CollectionPage",
-      page: (localizer: Localizer) => pageHead(localizer, { type: "education", educationList: [], address: staticPageAddress("/education") }),
+      page: (localizer: Localizer) => indexablePageHead(localizer, { type: "education", educationList: [], address: staticPageAddress("/education") }),
       twin: () => buildEducationTwin([]),
     },
     {
       path: "/contact",
       nodeType: "ContactPage",
-      page: (localizer: Localizer) => pageHead(localizer, { type: "contact", address: staticPageAddress("/contact") }),
+      page: (localizer: Localizer) => indexablePageHead(localizer, { type: "contact", address: staticPageAddress("/contact") }),
       twin: buildContactTwin,
     },
   ] as const;

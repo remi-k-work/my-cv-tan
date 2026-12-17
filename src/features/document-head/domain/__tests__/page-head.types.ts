@@ -1,13 +1,13 @@
 import { runRouteHead } from "../../run-head";
 import { pageGraph } from "../page-graphs";
-import { pageHead } from "../page-head";
+import { indexablePageHead } from "../page-head";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { staticPageAddress } from "@/domain/pages";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 import { samplePortfolio } from "@/testing/fixtures";
 
 // @ts-expect-error overview content cannot carry an Experience Page address
-export const mismatchedPageHead = pageHead(SOURCE_LOCALIZER, {
+export const mismatchedPageHead = indexablePageHead(SOURCE_LOCALIZER, {
   type: "overview",
   employment: [],
   portfolio: [],

@@ -10,12 +10,7 @@ export interface JsonLdObject {
   readonly [property: string]: JsonLdValue | undefined;
 }
 
-export interface JsonLdNode extends JsonLdObject {
-  readonly "@type"?: string;
-  readonly "@id"?: string;
-}
-
-export interface JsonLdEntity extends JsonLdNode {
+export interface JsonLdEntity extends JsonLdObject {
   readonly "@id": string;
 }
 
@@ -24,4 +19,4 @@ export type JsonLdEntities = ReadonlyArray<JsonLdEntity>;
 export const imageObject = ({ src, width, height }: Pick<ImageFacts, "src" | "width" | "height">) =>
   ({ "@type": "ImageObject", contentUrl: src, width, height }) as const;
 
-export const entityReferences = (entities: JsonLdEntities): ReadonlyArray<JsonLdNode> => Array.map(entities, ({ "@id": id }) => ({ "@id": id }));
+export const entityReferences = (entities: JsonLdEntities): ReadonlyArray<JsonLdObject> => Array.map(entities, ({ "@id": id }) => ({ "@id": id }));

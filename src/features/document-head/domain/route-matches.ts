@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Option, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { SiteLanguage } from "@/domain/language";
 import { ExperienceSlug } from "@/features/experience/domain/models";
 
@@ -55,14 +55,10 @@ const hasIndexablePageIdentity = (leaf: MatchChain[number] | undefined): boolean
 export const routeMatchState = (matches: MatchChain): RouteMatchState => {
   const language = Option.getOrUndefined(decodeRootLoaderData(matches[0]?.loaderData))?.language ?? FALLBACK_LANGUAGE;
   // A root-only chain has no Page leaf, even if malformed root data resembles Page content
-  const leaf = matches.length > 1 ? matches[matches.length - 1] : undefined;
-  let notFound = false;
-  let succeeded = matches.length > 1;
-
-  for (const match of matches) {
-    notFound ||= match.status === "notFound" || match._notFound === true;
-    succeeded &&= match.status === "success";
-  }
+  const hasPageLeaf = matches.length > 1;
+  const leaf = hasPageLeaf ? matches[matches.length - 1] : undefined;
+  const notFound = Array.some(matches, (match) => match.status === "notFound" || match._notFound === true);
+  const succeeded = hasPageLeaf && Array.every(matches, (match) => match.status === "success");
 
   return { language, notFound, indexable: succeeded && !notFound && hasIndexablePageIdentity(leaf) };
 };

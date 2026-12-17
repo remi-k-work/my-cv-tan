@@ -19,7 +19,7 @@ import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { pageHighlights, sampleEducation, sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 import { loadContact, loadEducation, loadIndex, type PageData } from "@/loaders/pages";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
-import { pageHead } from "@/features/document-head/domain/page-head";
+import { indexablePageHead } from "@/features/document-head/domain/page-head";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { experiencePageReference } from "@/features/experience/domain/page-projection";
 import { ExperiencePublication } from "@/features/experience/services/publication";
@@ -169,7 +169,7 @@ it("TanStack safely renders native JSON-LD entries without losing structured con
     getParentRoute: () => root,
     path: "/sample-role",
     head: () =>
-      pageHead(testLocalizer("en"), {
+      indexablePageHead(testLocalizer("en"), {
         type: "experience",
         experience: { ...sampleEmployment, txt: maliciousText },
         address: experiencePageAddress(sampleEmployment.slug),

@@ -8,7 +8,7 @@ import { Route as EducationMdRoute } from "@/routes/education[.]md";
 import { Route as ExperienceMdRoute } from "@/routes/{$slug}[.]md";
 import { Route as HomeMdRoute } from "@/routes/index[.]md";
 import { machineDocumentRouteHandlers } from "@/testing/machine-document-route";
-import { pageHead } from "@/features/document-head/domain/page-head";
+import { indexablePageHead } from "@/features/document-head/domain/page-head";
 import { canonicalHref, twinHref } from "@/testing/head";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import experienceEn from "@/assets/data/en/experience.json";
@@ -42,9 +42,9 @@ const headerCanonical = (header: string | null) =>
 it("each HTML head's Twin link serves the same canonical identity it advertises", async () => {
   const localizer = testLocalizer("pl");
   const pages = [
-    [homeHandler, pageHead(localizer, { type: "overview", employment: [], portfolio: [], address: staticPageAddress(HOME_PATH) })],
-    [educationHandler, pageHead(localizer, { type: "education", educationList: [], address: staticPageAddress(EDUCATION_PATH) })],
-    [contactHandler, pageHead(localizer, { type: "contact", address: staticPageAddress(CONTACT_PATH) })],
+    [homeHandler, indexablePageHead(localizer, { type: "overview", employment: [], portfolio: [], address: staticPageAddress(HOME_PATH) })],
+    [educationHandler, indexablePageHead(localizer, { type: "education", educationList: [], address: staticPageAddress(EDUCATION_PATH) })],
+    [contactHandler, indexablePageHead(localizer, { type: "contact", address: staticPageAddress(CONTACT_PATH) })],
   ] as const;
 
   for (const [handler, head] of pages) {
