@@ -8,7 +8,7 @@ import type { Localizer } from "@/domain/models";
 import type { PageAddress } from "@/domain/page-addresses";
 import type { RouteMatchState } from "./route-matches";
 import type { MetaTag, PageHead } from "./page-head";
-import type { PageContent, PageHeadInput, RouteHeadInput } from "./page-content";
+import type { PageContent, RouteHeadInput } from "./page-content";
 import type { ExperienceList } from "@/features/experience/domain/models";
 
 // constants
@@ -89,7 +89,7 @@ export const localizedHeads = (localizer: Localizer) => {
 
     // The portfolio weak key and employment identity together invalidate either changed overview group
     // Allocate the paired input only on a miss; the generic route seam preserves the content/address relationship
-    const head = indexablePageHead(localizer, { ...page, address } as PageHeadInput);
+    const head = indexablePageHead<Content>(localizer, { ...page, address });
     pageHeads.set(key, { canonical: address.canonical, twinUrl: address.twinUrl, overviewEmployment, head });
     return head;
   };

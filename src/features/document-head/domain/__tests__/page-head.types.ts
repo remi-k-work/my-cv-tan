@@ -6,11 +6,11 @@ import { staticPageAddress } from "@/domain/pages";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 import { samplePortfolio } from "@/testing/fixtures";
 
-// @ts-expect-error overview content cannot carry an Experience Page address
 export const mismatchedPageHead = indexablePageHead(SOURCE_LOCALIZER, {
   type: "overview",
   employment: [],
   portfolio: [],
+  // @ts-expect-error overview content cannot carry an Experience Page address
   address: experiencePageAddress("sample-role"),
 });
 

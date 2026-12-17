@@ -11,7 +11,7 @@ import { pageGraph } from "./page-graphs";
 import type { SiteLanguage } from "@/domain/language";
 import type { LinkTag } from "@/domain/links";
 import type { ImageFacts, Localizer } from "@/domain/models";
-import type { PageHeadInput, PageProjection } from "./page-content";
+import type { PageContent, PageHeadInput, PageHeadInputFor, PageProjection } from "./page-content";
 import type { JsonLdObject } from "./json-ld";
 import type { RobotsDirective } from "@/domain/indexing";
 
@@ -100,7 +100,8 @@ const identifyPage = (localizer: Localizer, input: PageHeadInput): PageProjectio
 };
 
 // Only the resolved indexable route branch may publish this head; all other states use conservative fallback metadata
-export const indexablePageHead = (localizer: Localizer, input: PageHeadInput): PageHead => {
+export function indexablePageHead<Content extends PageContent>(localizer: Localizer, input: PageHeadInputFor<Content>): PageHead;
+export function indexablePageHead(localizer: Localizer, input: PageHeadInput): PageHead {
   const projection = identifyPage(localizer, input);
   const { identity } = projection;
 
@@ -112,4 +113,4 @@ export const indexablePageHead = (localizer: Localizer, input: PageHeadInput): P
     ],
     links: [canonicalLink(input.address.canonical), twinLink(input.address.twinUrl)],
   };
-};
+}

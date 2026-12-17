@@ -20,10 +20,9 @@ type PageAddressFor<Content extends PageContent> = Content extends { readonly ty
       [Path in StaticPagePath]: Content extends { readonly type: StaticPageTypeOfPath<Path> } ? PageAddress<Path> : never;
     }[StaticPagePath];
 
-// The Page content arm carries the Page address its Page type owns, so the head seam narrows both from one discriminant
-export type PageHeadInput<Content extends PageContent = PageContent> = Content extends unknown
-  ? Content & { readonly address: PageAddressFor<Content> }
-  : never;
+// Generic callers preserve Content without distributing it; the public input then distributes into correlated arms
+export type PageHeadInputFor<Content extends PageContent> = Content & { readonly address: PageAddressFor<Content> };
+export type PageHeadInput<Content extends PageContent = PageContent> = Content extends unknown ? PageHeadInputFor<Content> : never;
 
 // Social metadata and Structured data consume one identified projection; only Experience content carries article metadata
 export type PageProjection =
