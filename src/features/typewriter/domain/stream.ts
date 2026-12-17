@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Duration, Effect, Match, Number, Option, Random, Stream, pipe } from "effect";
+import { Array, Duration, Effect, Match, Number, Random, Stream, pipe } from "effect";
 import { planScript } from "./actions";
 
 // types
@@ -48,19 +48,7 @@ export const run = (script: ReadonlyArray<TypewriterOp>) =>
   Stream.fromIterable(script).pipe(
     Stream.mapAccumEffect(
       () => "",
-      (currText, typewriterOp) =>
-        Effect.map(
-          expandOp(currText, typewriterOp),
-          (frames) =>
-            [
-              pipe(
-                Array.last(frames),
-                Option.map((frame) => frame.text),
-                Option.getOrElse(() => currText)
-              ),
-              frames,
-            ] as const
-        )
+      (currText, typewriterOp) => Effect.map(expandOp(currText, typewriterOp), (frames) => [frames.at(-1)?.text ?? currText, frames] as const)
     ),
     Stream.mapEffect((frame) => Effect.as(Effect.sleep(Duration.millis(frame.holdMillis)), frame.text))
   );
