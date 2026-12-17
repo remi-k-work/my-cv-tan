@@ -31,21 +31,21 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
 
     // Headers, the root head and the leaf head share one resolution per immutable render lane, including its fallback decision.
     const resolutions = new WeakMap<MatchChain, HeadResolution>();
-    const resolve = (matches: MatchChain): Effect.Effect<HeadResolution> =>
-      Effect.suspend(() => {
-        const cached = resolutions.get(matches);
-        if (cached !== undefined) return Effect.succeed(cached);
+    const resolve = Effect.fnUntraced(function* (matches: MatchChain) {
+      const cached = resolutions.get(matches);
+      if (cached !== undefined) return cached;
 
-        const matchState = routeMatchState(matches);
-        return Effect.map(localized[matchState.language], (heads): HeadResolution => ({ heads, state: matchState })).pipe(
-          Effect.catchTag("LocalizerResolutionError", (error) =>
-            Effect.logWarning(`Failed to resolve translations for "${matchState.language}"; serving noindex source metadata`, error).pipe(
-              Effect.as<HeadResolution>({ heads: source, state: { ...matchState, indexable: false } })
-            )
-          ),
-          Effect.tap((resolution) => Effect.sync(() => resolutions.set(matches, resolution)))
-        );
-      });
+      const matchState = routeMatchState(matches);
+      const resolution = yield* Effect.map(localized[matchState.language], (heads): HeadResolution => ({ heads, state: matchState })).pipe(
+        Effect.catchTag("LocalizerResolutionError", (error) =>
+          Effect.logWarning(`Failed to resolve translations for "${matchState.language}"; serving noindex source metadata`, error).pipe(
+            Effect.as<HeadResolution>({ heads: source, state: { ...matchState, indexable: false } })
+          )
+        )
+      );
+      resolutions.set(matches, resolution);
+      return resolution;
+    });
 
     const state = (matches: MatchChain) => Effect.map(resolve(matches), ({ state }) => state);
     const root = (matches: MatchChain) => Effect.map(resolve(matches), ({ heads, state }) => heads.root(state));
