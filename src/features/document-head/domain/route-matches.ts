@@ -59,7 +59,7 @@ export const routeMatchState = (matches: MatchChain): RouteMatchState => {
   // A root-only chain has no Page leaf, even if malformed root data resembles Page content
   const leaf = matches.length > 1 ? matches[matches.length - 1] : undefined;
   let notFound = false;
-  let succeeded = true;
+  let succeeded = matches.length > 1;
 
   for (const match of matches) {
     notFound ||= match.status === "notFound" || match._notFound === true;
