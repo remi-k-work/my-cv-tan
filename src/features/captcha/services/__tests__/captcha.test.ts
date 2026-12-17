@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, ConfigProvider, Effect, Layer } from "effect";
+import { Array, ConfigProvider, Effect, Layer, Result } from "effect";
 import { Base64Url } from "effect/encoding";
 import { SecureRandom } from "effect/crypto";
 import { Headers } from "effect/http";
@@ -104,10 +104,17 @@ describe("Captcha", () => {
 
       const { svg, cookie } = yield* issue;
       const captcha = captchaFromSvg(svg);
-      const [salt, tag] = cookie.value.split(".") as [string, string];
-      const tagBytes = Base64Url.decode(tag);
-      const truncated = `${salt}.${Base64Url.encode(tagBytes instanceof Uint8Array ? tagBytes.slice(0, -1) : new Uint8Array(0))}`;
-      const padded = `${salt}.${Base64Url.encode(new Uint8Array((tagBytes instanceof Uint8Array ? tagBytes.length : 32) + 1))}`;
+      const segments = cookie.value.split(".");
+      if (segments.length !== 2) return assert.fail("an issued commitment must contain salt and tag segments");
+      const [salt, tag] = segments;
+      const decodedTag = Base64Url.decode(tag);
+      if (Result.isFailure(decodedTag)) return assert.fail("an issued commitment tag must be valid base64url");
+
+      const tagBytes = decodedTag.success;
+      const paddedTag = new Uint8Array(tagBytes.length + 1);
+      paddedTag.set(tagBytes);
+      const truncated = `${salt}.${Base64Url.encode(tagBytes.slice(0, -1))}`;
+      const padded = `${salt}.${Base64Url.encode(paddedTag)}`;
 
       const unreadable: ReadonlyArray<Headers.Headers> = [
         Headers.fromInput({}),
