@@ -8,7 +8,7 @@ $TotalRuns = 100
 # # $Model = "nvidia/deepseek-ai/deepseek-v4.1-flash#max"
 # # $Model = "nvidia/mistralai/mistral-large-4-1t-a52b#high"
 $Model = "nvidia/moonshotai/kimi-k3.1-pro#high"
-$PromptFile = "_scratchpad\seo-geo-short-matt.md"
+$PromptFile = "_scratchpad\prompt-2.md"
 $ContinuePrompt = "Continue where you left off from the previous attempt. Check your in-progress edits, complete the current step, and verify your changes."
 
 # Retry & pacing settings
