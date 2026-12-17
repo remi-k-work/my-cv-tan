@@ -24,6 +24,18 @@ it.effect("one match chain reuses its immutable route state", () => {
   }).pipe(Effect.provide(DocumentHead.layer));
 });
 
+it.effect("deferred reads observe a resolution cached before they execute", () => {
+  const matches = [{ loaderData: { language: "en" }, status: "success" }] as const;
+
+  return Effect.gen(function* () {
+    const documentHead = yield* DocumentHead;
+    const deferred = documentHead.state(matches);
+    const resolved = yield* documentHead.state(matches);
+
+    assert.strictEqual(yield* deferred, resolved);
+  }).pipe(Effect.provide(DocumentHead.layer));
+});
+
 it.effect("source-language heads bypass dictionary resolution", () => {
   const matches = [{ loaderData: { language: "en" }, status: "success" }] as const;
 
