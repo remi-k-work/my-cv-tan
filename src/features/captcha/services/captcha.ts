@@ -1,6 +1,6 @@
 // services, features, and other libraries
 import { Array, Bytes, Config, Context, Effect, Layer, Option, pipe, Record, Redacted, Schema, String } from "effect";
-import { CryptoError, Mac, SecureRandom } from "effect/crypto";
+import { Mac, SecureRandom } from "effect/crypto";
 import { Base64Url } from "effect/encoding";
 import { Cookies, Headers } from "effect/http";
 import { BrowserCrypto } from "@effect/platform-browser";
@@ -54,29 +54,26 @@ export class Captcha extends Context.Service<Captcha>()("my-cv-v4-tan/features/c
       return { svg, cookie } as const;
     }).pipe(Effect.mapError((error) => new CaptchaError({ cause: error })));
 
-    const verifyCommitment = (sealed: string, captchaInput: string): Effect.Effect<boolean, CryptoError.CryptoError> =>
-      pipe(
-        decodeSealed(String.split(sealed, ".")),
-        Option.match({
-          // A malformed seal is a failed verification, not an error: there is no commitment to compare against
-          onNone: () => Effect.succeed(false),
-          onSome: ([salt, expected]) => mac.verify(key, expected, captchaMessage(salt, captchaInput)),
-        })
-      );
+    const verifyCommitment = Effect.fnUntraced(function* (sealed: string, captchaInput: string) {
+      const decoded = decodeSealed(String.split(sealed, "."));
+      // A malformed seal is a failed verification, not an error: there is no commitment to compare against
+      if (Option.isNone(decoded)) return false;
 
-    const verify = (headers: Headers.Headers, captchaInput: string): Effect.Effect<boolean, CaptchaError> =>
-      pipe(
-        Headers.get(headers, "cookie"),
-        Option.map(Cookies.parseHeader),
-        Option.flatMap(Record.get(CAPTCHA_COOKIE_NAME)),
-        Option.match({
-          // A missing captcha cookie is a failed verification, not an error: there is no sealed
-          // commitment to compare against
-          onNone: (): Effect.Effect<boolean, CryptoError.CryptoError> => Effect.succeed(false),
-          onSome: (sealedValue) => verifyCommitment(sealedValue, captchaInput),
-        }),
-        Effect.mapError((error) => new CaptchaError({ cause: error }))
-      );
+      const [salt, expected] = decoded.value;
+      return yield* mac.verify(key, expected, captchaMessage(salt, captchaInput));
+    });
+
+    const verify = Effect.fnUntraced(
+      function* (headers: Headers.Headers, captchaInput: string) {
+        const sealedValue = pipe(Headers.get(headers, "cookie"), Option.map(Cookies.parseHeader), Option.flatMap(Record.get(CAPTCHA_COOKIE_NAME)));
+        // A missing captcha cookie is a failed verification, not an error: there is no sealed
+        // commitment to compare against
+        if (Option.isNone(sealedValue)) return false;
+
+        return yield* verifyCommitment(sealedValue.value, captchaInput);
+      },
+      Effect.mapError((error) => new CaptchaError({ cause: error }))
+    );
 
     return { issue, verify } as const;
   }),
