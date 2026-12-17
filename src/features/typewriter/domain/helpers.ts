@@ -1,8 +1,5 @@
 // services, features, and other libraries
-import { Array, Iterable, pipe, Random, String } from "effect";
-
-// types
-import type { ChunkAcc } from "./models";
+import { Array, Iterable, pipe, Random, Result, String } from "effect";
 
 // constants
 import { LOWERCASE_LETTERS } from "./constants";
@@ -12,27 +9,19 @@ export const chunkTextByWords = (text: string, maxLength: number) => {
   // Sanitize input and split into non-empty words
   const words = pipe(text, String.split(/\s+/), Array.filter(String.isNonEmpty));
 
-  // Reduce words into immutable chunks
-  const initialState: ChunkAcc = { chunks: [], current: "" };
-
-  // Reduce words into chunks
-  const { chunks, current } = pipe(
+  // Thread the active chunk through the words, emitting it only when the next word does not fit
+  const [current, completed] = pipe(
     words,
-    Array.reduce(initialState, (acc, word) => {
-      // If no active chunk, start one with the current word
-      if (String.isEmpty(acc.current)) return { ...acc, current: word };
+    Array.mapAccum("", (current, word): readonly [string, Result.Result<string, void>] => {
+      if (String.isEmpty(current)) return [word, Result.failVoid];
 
-      const nextCandidate = `${acc.current} ${word}`;
-
-      // Append word if it fits within maxLength
-      if (String.length(nextCandidate) <= maxLength) return { ...acc, current: nextCandidate };
-
-      // Otherwise push current chunk and start a new chunk
-      return { chunks: Array.append(acc.chunks, acc.current), current: word };
+      const candidate = `${current} ${word}`;
+      return String.length(candidate) <= maxLength ? [candidate, Result.failVoid] : [word, Result.succeed(current)];
     })
   );
 
-  // Flush the final chunk into the array and return the completed array
+  // The active chunk has no following word to flush it, so append it after the completed chunks
+  const chunks = Array.filterMap(completed, (chunk) => chunk);
   return String.isEmpty(current) ? chunks : Array.append(chunks, current);
 };
 

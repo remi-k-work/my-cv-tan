@@ -2,11 +2,6 @@
 import { Data } from "effect";
 
 // types
-export interface ChunkAcc {
-  readonly chunks: ReadonlyArray<string>;
-  readonly current: string;
-}
-
 export type TypewriterOp = Data.TaggedEnum<{
   readonly TypeChars: { readonly text: string };
   readonly DeleteChars: { readonly count: number };
