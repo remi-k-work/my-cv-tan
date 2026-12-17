@@ -1,6 +1,7 @@
 import { isNotFound } from "@tanstack/react-router";
 import { assert, it } from "@effect/vitest";
-import { Cause, Effect, Exit, Layer, Option, Result } from "effect";
+import { Cause, Deferred, Effect, Exit, Fiber, Layer, Option, Result } from "effect";
+import { TestClock } from "effect/testing";
 import { Data } from "@/features/data/services/data";
 import { HtmlUnavailableFallback } from "@/features/html-unavailable-fallback/services/html-unavailable-fallback";
 import { pageHighlights, sampleEducation, sampleEmployment, samplePortfolio } from "@/testing/fixtures";
@@ -24,6 +25,43 @@ const availableDataLayer = Layer.succeed(Data, {
   experienceList: () => availableSource.experienceList,
   educationList: () => availableSource.educationList,
 });
+
+const expectConcurrentReads = Effect.fnUntraced(function* <A, E>(
+  load: (source: PageData) => Effect.Effect<A, E, ExperiencePublication>,
+  otherRead: "experienceList" | "educationList"
+) {
+  const highlightsStarted = yield* Deferred.make<void>();
+  const otherStarted = yield* Deferred.make<void>();
+  const release = yield* Deferred.make<void>();
+  const gated = <T>(started: Deferred.Deferred<void>, value: T) =>
+    Deferred.succeed(started, undefined).pipe(Effect.andThen(Deferred.await(release)), Effect.as(Option.some(value)));
+  const source: PageData = {
+    randomPageHighlights: gated(highlightsStarted, pageHighlights),
+    experienceList: otherRead === "experienceList" ? gated(otherStarted, [sampleEmployment, sampleProject]) : availableSource.experienceList,
+    educationList: otherRead === "educationList" ? gated(otherStarted, sampleEducation) : availableSource.educationList,
+  };
+
+  const running = yield* Effect.forkChild(load(source));
+  const started = yield* Effect.forkChild(
+    Effect.all([Deferred.await(highlightsStarted), Deferred.await(otherStarted)], { concurrency: "unbounded" }).pipe(Effect.timeoutOption("1 second"))
+  );
+  yield* TestClock.adjust("1 second");
+
+  if (Option.isNone(yield* Fiber.join(started))) {
+    yield* Fiber.interrupt(running);
+    return assert.fail(`${otherRead} did not start until randomPageHighlights completed`);
+  }
+
+  yield* Deferred.succeed(release, undefined);
+  yield* Fiber.join(running);
+});
+
+it.effect("overview and education loaders start their independent reads concurrently", () =>
+  Effect.gen(function* () {
+    yield* expectConcurrentReads((source) => loadIndex(source, Option.none()), "experienceList");
+    yield* expectConcurrentReads(loadEducation, "educationList");
+  }).pipe(Effect.provide(ExperiencePublication.layer))
+);
 
 it("abandoning a client loader interrupts its in-flight Effect", async () => {
   const abortController = new AbortController();

@@ -37,20 +37,26 @@ export const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, sl
     );
   }
 
-  const { randomPageHighlights, experienceList } = yield* Effect.all({
-    randomPageHighlights: requireData(source.randomPageHighlights, "random page highlights"),
-    experienceList: requireData(source.experienceList, "experience list"),
-  });
+  const { randomPageHighlights, experienceList } = yield* Effect.all(
+    {
+      randomPageHighlights: requireData(source.randomPageHighlights, "random page highlights"),
+      experienceList: requireData(source.experienceList, "experience list"),
+    },
+    { concurrency: "unbounded" }
+  );
   const { employment, portfolio } = publication.publish(experienceList);
   return { type: "overview" as const, randomPageHighlights, employment, portfolio };
 });
 
 export const loadEducation = <E>(source: PageData<E>) =>
   Effect.map(
-    Effect.all({
-      randomPageHighlights: requireData(source.randomPageHighlights, "random page highlights"),
-      educationList: requireData(source.educationList, "education list"),
-    }),
+    Effect.all(
+      {
+        randomPageHighlights: requireData(source.randomPageHighlights, "random page highlights"),
+        educationList: requireData(source.educationList, "education list"),
+      },
+      { concurrency: "unbounded" }
+    ),
     ({ randomPageHighlights, educationList }) => ({ type: "education" as const, randomPageHighlights, educationList })
   );
 
