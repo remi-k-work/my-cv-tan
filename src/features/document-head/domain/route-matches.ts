@@ -1,7 +1,5 @@
 // services, features, and other libraries
 import { Option, Schema } from "effect";
-import { isCrawlableAddress } from "@/domain/crawl-policy";
-import { experiencePageAddress } from "@/domain/experience-address";
 import { SiteLanguage } from "@/domain/language";
 import { ExperienceSlug } from "@/features/experience/domain/models";
 
@@ -37,7 +35,8 @@ export type PageLoaderData = typeof PageLoaderData.Type;
 const decodePageLoaderData = Schema.decodeUnknownOption(PageLoaderData);
 const decodePageParams = Schema.decodeUnknownOption(Schema.UndefinedOr(Schema.Struct({ slug: Schema.optionalKey(Schema.String) })));
 
-// Only recognizable Page content authorizes indexing; Experience requests must agree with a crawlable loaded identity
+// Only recognizable Page content authorizes indexing. Publication applies Crawl policy before loaders expose an
+// Experience, and its decoded slug grammar excludes reserved route namespaces; this seam verifies identity agreement.
 const hasIndexablePageIdentity = (leaf: MatchChain[number] | undefined): boolean => {
   const page = Option.getOrUndefined(decodePageLoaderData(leaf?.loaderData));
   if (page === undefined) return false;
@@ -48,9 +47,8 @@ const hasIndexablePageIdentity = (leaf: MatchChain[number] | undefined): boolean
 
   if (page.type !== "experience") return params.value?.slug === undefined;
 
-  const loadedSlug = page.experience.slug;
   const requestedSlug = params.value?.slug;
-  return requestedSlug !== undefined && loadedSlug === requestedSlug && isCrawlableAddress(experiencePageAddress(loadedSlug));
+  return requestedSlug !== undefined && page.experience.slug === requestedSlug;
 };
 
 // Project one chain's language, 404 state, and fail-closed indexing decision

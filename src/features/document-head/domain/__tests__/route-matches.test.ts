@@ -60,7 +60,7 @@ it("Static page indexing checks list shapes without reading their entries", () =
   assert.strictEqual(entryReads, 0);
 });
 
-it("Experience indexing requires valid, matching, crawlable slug identities", () => {
+it("Experience indexing requires valid, matching slug identities", () => {
   const experience = (slug: unknown) => ({ type: "experience", experience: { slug } });
   const match = (loadedSlug: unknown, requestedSlug: unknown) =>
     [
