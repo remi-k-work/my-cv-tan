@@ -16,18 +16,36 @@ const TEXT_RULES: ReadonlyArray<readonly [RegExp, string]> = [
   [/^(?! {4})([ \t|:]*)(-)(?=[ \t|:-]*$)/gm, "$1\\$2"],
 ];
 const CODE_INDENT = /^(?: {4}|\t)/;
+// A superset of every construct TEXT_RULES can escape; ordinary prose skips all ten regex passes
+const TEXT_CANDIDATE = /[\\`*[\]<&_~]|!(?=\[)|^(?: {0,3}[#>+\-=]| {0,3}\d+[.)](?=\s|$)|[ \t|:]*-(?=[ \t|:-]*$))/;
 
-const escapeTextLine = (line: string) =>
-  Array.reduce(TEXT_RULES, line, (escaped, [pattern, replacement]) => pipe(escaped, String.replace(pattern, replacement)));
+const escapeTextLine = (line: string) => {
+  if (!TEXT_CANDIDATE.test(line)) return line;
+
+  let escaped = line;
+  for (const [pattern, replacement] of TEXT_RULES) escaped = escaped.replace(pattern, replacement);
+  return escaped;
+};
 
 const escapeBlocks = (text: string) => {
-  const [, lines] = Array.mapAccum(String.split(text, "\n"), { inCode: false, afterBlank: true }, ({ inCode, afterBlank }, line) => {
-    if (String.isEmpty(String.trim(line))) return [{ inCode, afterBlank: true }, line];
+  const lines = String.split(text, "\n");
+  let inCode = false;
+  let afterBlank = true;
+
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    if (String.isEmpty(String.trim(line))) {
+      afterBlank = true;
+      continue;
+    }
 
     // An indented line continues code only after a blank line or another code line; otherwise it is a lazy continuation
-    const isCode = CODE_INDENT.test(line) && (inCode || afterBlank);
-    return [{ inCode: isCode, afterBlank: false }, isCode ? line : escapeTextLine(line)];
-  });
+    const isCode: boolean = CODE_INDENT.test(line) && (inCode || afterBlank);
+    inCode = isCode;
+    afterBlank = false;
+    if (!isCode) lines[index] = escapeTextLine(line);
+  }
+
   return Array.join(lines, "\n");
 };
 

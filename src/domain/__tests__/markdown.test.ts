@@ -62,8 +62,18 @@ it("escapeMdInline flattens newlines and preserves single-line structural escapi
     ["- item", "\\- item"],
     ["1. item", "1\\. item"],
     ["| --- |", "| \\--- |"],
+    ["_emphasis_ and intra_word", "\\_emphasis\\_ and intra_word"],
+    ["~~gone~~ and ~30%~", "\\~\\~gone\\~\\~ and \\~30%\\~"],
   ] as const;
   for (const [source, expected] of structuralCases) assert.strictEqual(escapeMdInline(source), expected, source);
+});
+
+it("Markdown escaping leaves ordinary prose byte-identical", () => {
+  const source = "Built ASP.NET APIs in C# for the STOP! initiative; version 1.5 shipped in 2026.";
+  const paragraphs = `${source}\n\nDostarczono dwujęzyczną platformę, bez zbędnych elementów.`;
+
+  assert.strictEqual(escapeMdInline(source), source);
+  assert.strictEqual(escapeMd(paragraphs), paragraphs);
 });
 
 it("escapeMd preserves literal backslashes while escaping adjacent Markdown punctuation", () => {
