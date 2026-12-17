@@ -14,22 +14,21 @@ import type { SiteLanguage } from "@/domain/language";
 import type { PageData } from "./pages";
 
 // Runs a server page loader against Data, tracking RequiredDataError for the Unavailable fallback before rejecting
-export const runServerPageLoader = <A, E, R>(
+export const runServerPageLoader = Effect.fnUntraced(function* <A, E, R>(
   request: Request,
   language: SiteLanguage,
   use: (source: PageData) => Effect.Effect<A, E, R>
-): Effect.Effect<A, E, Data | HtmlUnavailableFallback | R> =>
-  Effect.gen(function* () {
-    const data = yield* Data;
-    const unavailable = yield* HtmlUnavailableFallback;
-    const source: PageData = {
-      randomPageHighlights: data.randomPageHighlights(language),
-      experienceList: data.experienceList(language),
-      educationList: data.educationList(language),
-    };
+) {
+  const data = yield* Data;
+  const unavailable = yield* HtmlUnavailableFallback;
+  const source: PageData = {
+    randomPageHighlights: data.randomPageHighlights(language),
+    experienceList: data.experienceList(language),
+    educationList: data.educationList(language),
+  };
 
-    return yield* use(source).pipe(unavailable.track(request));
-  });
+  return yield* use(source).pipe(unavailable.track(request));
+});
 
 export const serverLoader = <A, E>(use: (source: PageData) => Effect.Effect<A, E, ExperiencePublication>, signal?: AbortSignal) =>
   RuntimeServer.runPromise(runServerPageLoader(getRequest(), requestLanguage(), use), { signal });
