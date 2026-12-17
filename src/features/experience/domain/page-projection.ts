@@ -14,29 +14,54 @@ const LIST_SUMMARY_LENGTH = 320;
 
 // A sentence boundary is a terminator followed by whitespace, so ASP.NET, 2.0, C# and 1.5 stay intact
 const FIRST_SENTENCE = /^[\s\S]*?[.!?](?=\s|$)/;
-const MONTHS = { Jan: "01", Feb: "02", Mar: "03", Apr: "04", May: "05", Jun: "06", Jul: "07", Aug: "08", Sep: "09", Oct: "10", Nov: "11", Dec: "12" } as const;
-const DATE = String.raw`(?:(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) )?(\d{4})`;
-const SINGLE_DATE = new RegExp(`^${DATE}$`);
-const DATE_RANGE = new RegExp(`^${DATE} — ${DATE}$`);
+const MONTHS = {
+  Jan: "01",
+  Feb: "02",
+  Mar: "03",
+  Apr: "04",
+  May: "05",
+  Jun: "06",
+  Jul: "07",
+  Aug: "08",
+  Sep: "09",
+  Oct: "10",
+  Nov: "11",
+  Dec: "12",
+  Styczeń: "01",
+  Luty: "02",
+  Marzec: "03",
+  Kwiecień: "04",
+  Maj: "05",
+  Czerwiec: "06",
+  Lipiec: "07",
+  Sierpień: "08",
+  Wrzesień: "09",
+  Październik: "10",
+  Listopad: "11",
+  Grudzień: "12",
+} as const satisfies Readonly<Record<string, string>>;
+const EMPLOYMENT_DATE = /^(?:(?<startMonth>\p{L}+) )?(?<startYear>\d{4})(?: — (?:(?<endMonth>\p{L}+) )?(?<endYear>\d{4}))?$/u;
 
-const isoDate = (month: string | undefined, year: string | undefined) =>
-  year === undefined ? undefined : month === undefined ? year : `${year}-${MONTHS[month as keyof typeof MONTHS]}`;
+const isoDate = (month: string | undefined, year: string | undefined) => {
+  if (year === undefined) return undefined;
+  if (month === undefined) return year;
+  const monthNumber = MONTHS[month as keyof typeof MONTHS];
+  return monthNumber === undefined ? undefined : `${year}-${monthNumber}`;
+};
 
-// Employment labels use a single start date or an explicit range; ambiguous lists and prose stay human-readable only
+// Both authored languages produce the same language-invariant dates; ambiguous lists and prose stay human-readable only
 const employmentDates = ({ kind, year }: Pick<Experience, "kind" | "year">): Pick<ExperiencePageMetadata, "startDate" | "endDate"> => {
   if (kind !== "employment") return {};
 
-  const label = inlineText(year);
-  const range = DATE_RANGE.exec(label);
-  if (range !== null) {
-    const startDate = isoDate(range[1], range[2]);
-    const endDate = isoDate(range[3], range[4]);
-    return startDate === undefined || endDate === undefined || startDate > endDate ? {} : { startDate, endDate };
-  }
+  const match = EMPLOYMENT_DATE.exec(inlineText(year))?.groups;
+  if (match === undefined) return {};
 
-  const single = SINGLE_DATE.exec(label);
-  const startDate = single === null ? undefined : isoDate(single[1], single[2]);
-  return startDate === undefined ? {} : { startDate };
+  const startDate = isoDate(match.startMonth, match.startYear);
+  if (startDate === undefined) return {};
+  if (match.endYear === undefined) return { startDate };
+
+  const endDate = isoDate(match.endMonth, match.endYear);
+  return endDate === undefined || startDate > endDate ? {} : { startDate, endDate };
 };
 
 const experiencePageTitle = (experience: Experience, localizer: Localizer) => inlineText(experienceHeadline(experience, localizer.translate));

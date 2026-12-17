@@ -1,4 +1,5 @@
 import { assert, it } from "@effect/vitest";
+import { Schema } from "effect";
 import { SOCIAL_IMAGE_SIZE } from "@/domain/site";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { excerpt } from "../helpers";
@@ -6,6 +7,9 @@ import { experienceImagePath, experienceSocialImage, SCREENSHOT_HEIGHT, SCREENSH
 import { experienceListing, experiencePageProjection, experiencePageReference } from "../page-projection";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
+import experienceEn from "@/assets/data/en/experience.json";
+import experiencePl from "@/assets/data/pl/experience.json";
+import { ExperienceList } from "../models";
 import type { Localizer } from "@/domain/models";
 import type { Experience } from "../models";
 
@@ -41,8 +45,10 @@ it("projects only unambiguous employment labels into ISO machine dates", () => {
     ["Mar 2026", "2026-03", undefined],
     ["2005", "2005", undefined],
     ["2005 — 2007", "2005", "2007"],
+    ["Mar 2025 — Apr 2026", "2025-03", "2026-04"],
     ["2008, 2009", undefined, undefined],
     ["Too Long", undefined, undefined],
+    ["Mar 2026 — Bad 2027", undefined, undefined],
     ["2007 — 2005", undefined, undefined],
   ] as const) {
     const projection = project({ ...sampleExperience, kind: "employment", year }, localizer);
@@ -54,6 +60,27 @@ it("projects only unambiguous employment labels into ISO machine dates", () => {
   const portfolio = project({ ...sampleExperience, kind: "portfolio", year: "Mar 2026" }, localizer);
   assert.isUndefined(portfolio.startDate);
   assert.isUndefined(portfolio.endDate);
+});
+
+it("projects the same employment dates from every authored English and Polish label", () => {
+  const english = Schema.decodeUnknownSync(ExperienceList)(experienceEn);
+  const polish = Schema.decodeUnknownSync(ExperienceList)(experiencePl);
+  const polishBySlug = new Map(polish.map((experience) => [experience.slug, experience]));
+  let datedEmployments = 0;
+
+  for (const experience of english) {
+    if (experience.kind !== "employment") continue;
+    const translated = polishBySlug.get(experience.slug);
+    assert.isDefined(translated, experience.slug);
+
+    const source = project(experience, testLocalizer("en"));
+    const localized = project(translated!, testLocalizer("pl"));
+    assert.strictEqual(localized.startDate, source.startDate, `${experience.slug} startDate`);
+    assert.strictEqual(localized.endDate, source.endDate, `${experience.slug} endDate`);
+    if (source.startDate !== undefined) datedEmployments++;
+  }
+
+  assert.isAbove(datedEmployments, 0, "the parity check includes authored month labels");
 });
 
 it("keeps the route-owned address in complete and listing Experience projections", () => {
