@@ -9,7 +9,7 @@ import { RuntimeClient } from "@/lib/runtime-client";
 import { serverLoader } from "./pages.server";
 import { RpcDataClient } from "@/features/data/rpc/client";
 import { requireData } from "@/features/data/domain/required";
-import { projectPublishedExperiences } from "@/features/experience/domain/publication";
+import { ExperiencePublication } from "@/features/experience/services/publication";
 
 // types
 import type { RpcClientError } from "effect/rpc";
@@ -39,8 +39,9 @@ export const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, sl
     randomPageHighlights: requireData(source.randomPageHighlights, "random page highlights"),
     experienceList: requireData(source.experienceList, "experience list"),
   });
+  const publication = yield* ExperiencePublication;
 
-  const { employment, portfolio } = projectPublishedExperiences(experienceList, (experience) => experience);
+  const { employment, portfolio } = publication.publish(experienceList);
   return { type: "overview" as const, randomPageHighlights, employment, portfolio };
 });
 
@@ -60,7 +61,10 @@ export const loadContact = <E>(source: PageData<E>) =>
   }));
 
 // Runs a client loader against the data RPC client, logging failures before rejecting
-export const clientLoader = <A, E>(use: (source: PageData<RpcClientError.RpcClientError>) => Effect.Effect<A, E>, signal?: AbortSignal) =>
+export const clientLoader = <A, E>(
+  use: (source: PageData<RpcClientError.RpcClientError>) => Effect.Effect<A, E, ExperiencePublication>,
+  signal?: AbortSignal
+) =>
   RuntimeClient.runPromise(
     Effect.flatMap(RpcDataClient, (client) =>
       use({
@@ -72,7 +76,7 @@ export const clientLoader = <A, E>(use: (source: PageData<RpcClientError.RpcClie
     { signal }
   );
 
-type PageLoader<Args extends readonly unknown[], A> = <E>(source: PageData<E>, ...args: Args) => Effect.Effect<A, E | RequiredDataError>;
+type PageLoader<Args extends readonly unknown[], A> = <E>(source: PageData<E>, ...args: Args) => Effect.Effect<A, E | RequiredDataError, ExperiencePublication>;
 
 // Selects the server or client branch for a page loader and threads its cancellation signal
 const definePageLoader = <Args extends readonly unknown[], A>(use: PageLoader<Args, A>) =>

@@ -7,6 +7,7 @@ import { DiscoveryDocuments } from "@/features/discovery/services/discovery-docu
 import { DiscoveryCatalog } from "@/features/discovery/services/discovery-catalog";
 import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
 import { DocumentHead } from "@/features/document-head/services/document-head";
+import { ExperiencePublication } from "@/features/experience/services/publication";
 
 const LoggerLayer = Logger.layer([Logger.consolePretty()]);
 
@@ -16,6 +17,6 @@ const DocumentsLayer = Layer.mergeAll(TwinDocuments.layer, DiscoveryDocuments.la
   Layer.provide(MachineDocumentCache.layer),
   Layer.provideMerge(Data.layer)
 );
-const MainLayer = Layer.mergeAll(LoggerLayer, DocumentsLayer, HtmlUnavailableFallback.layer, DocumentHead.layer);
+const MainLayer = Layer.mergeAll(LoggerLayer, DocumentsLayer, HtmlUnavailableFallback.layer, DocumentHead.layer, ExperiencePublication.layer);
 
 export const RuntimeServer = ManagedRuntime.make(MainLayer);

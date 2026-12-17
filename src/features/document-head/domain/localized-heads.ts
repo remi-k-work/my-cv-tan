@@ -61,7 +61,8 @@ export const localizedHeads = (localizer: Localizer) => {
     if (page === null || page === undefined || !state.indexable) return unavailable(address);
 
     // Weak keys retain each graph only while its loaded content or fixed route address is live
-    const key = page.type === "contact" ? address : page.type === "overview" ? page : page.type === "education" ? page.educationList : page.experience;
+    const key =
+      page.type === "contact" ? address : page.type === "overview" ? page.employment : page.type === "education" ? page.educationList : page.experience;
     const cached = pageHeads.get(key);
     if (cached?.canonical === address.canonical && cached.twinUrl === address.twinUrl) return cached.head;
 

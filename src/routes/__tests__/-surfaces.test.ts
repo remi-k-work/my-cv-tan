@@ -22,6 +22,7 @@ import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/
 import { pageHead } from "@/features/document-head/domain/page-head";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { experiencePageReference } from "@/features/experience/domain/page-projection";
+import { ExperiencePublication } from "@/features/experience/services/publication";
 import { canonicalHref, graphOf, headTitle, metaContent, twinHref } from "@/testing/head";
 import { AtomRegistryProvider } from "@/ui/atom-registry-provider";
 import type { MatchChain } from "@/features/document-head/domain/route-matches";
@@ -87,8 +88,8 @@ const renderRoute = async (route: ComponentRoute, loaderData: unknown, locale: "
 };
 
 it("healthy home and Experience routes publish one indexable identity in their head and response headers", async () => {
-  const homeState = await Effect.runPromise(loadIndex(availableSource, Option.none()));
-  const detailState = await Effect.runPromise(loadIndex(availableSource, Option.some(sampleEmployment.slug)));
+  const homeState = await Effect.runPromise(loadIndex(availableSource, Option.none()).pipe(Effect.provide(ExperiencePublication.layer)));
+  const detailState = await Effect.runPromise(loadIndex(availableSource, Option.some(sampleEmployment.slug)).pipe(Effect.provide(ExperiencePublication.layer)));
   const detailInput = { loaderData: detailState, params: { slug: sampleEmployment.slug } } as const;
   const homeInput = { loaderData: homeState } as const;
   const home = await headOf(IndexRoute, homeInput);

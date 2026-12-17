@@ -2,7 +2,7 @@ import { assert, it } from "@effect/vitest";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { staticPageAddress } from "@/domain/pages";
 import { experiencePageAddress } from "@/domain/experience-address";
-import { sampleEmployment } from "@/testing/fixtures";
+import { sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { canonicalHref, headTitle, metaContent, twinHref } from "@/testing/head";
 import { localizedHeads } from "../localized-heads";
@@ -91,6 +91,23 @@ it("successful leaf data publishes indexable metadata through loader-less layout
   assert.isTrue(state.indexable);
   assert.strictEqual(metaContent(head, "robots"), INDEXABLE_ROBOTS);
   assert.strictEqual(canonicalHref(head), address.canonical);
+});
+
+it("cached overview heads reuse stable publication arrays without ignoring changed content", () => {
+  const heads = headsFor("en");
+  const address = staticPageAddress("/");
+  const state = { language: "en", notFound: false, indexable: true } as const;
+  const publication = { employment: [sampleEmployment], portfolio: [samplePortfolio] };
+  const first = heads.route({ page: { type: "overview", ...publication }, address, state });
+  const repeated = heads.route({ page: { type: "overview", ...publication }, address, state });
+  const changed = heads.route({
+    page: { type: "overview", employment: [], portfolio: publication.portfolio },
+    address,
+    state,
+  });
+
+  assert.strictEqual(repeated, first);
+  assert.notStrictEqual(changed, first);
 });
 
 it("cached page heads reuse loaded content without retaining a different page address", () => {

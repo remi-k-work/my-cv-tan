@@ -7,6 +7,7 @@ import { pageHighlights, sampleEducation, sampleEmployment, samplePortfolio } fr
 import { clientLoader, loadContact, loadEducation, loadIndex, type PageData } from "../pages";
 import { runServerPageLoader } from "../pages.server";
 import { discoveryCatalog } from "@/features/discovery/domain/catalog";
+import { ExperiencePublication } from "@/features/experience/services/publication";
 
 const sampleProject = { ...samplePortfolio, slug: "sample-project" };
 const availableSource: PageData = {
@@ -83,8 +84,27 @@ it.effect("loadIndex publishes the same deduplicated, crawlable overview groups 
         publishedSlugs("portfolio")
       );
     }
-  });
+  }).pipe(Effect.provide(ExperiencePublication.layer));
 });
+
+it.effect("loadIndex reuses publication only for the same immutable source list", () =>
+  Effect.gen(function* () {
+    const first = yield* loadIndex(availableSource, Option.none());
+    const repeated = yield* loadIndex(availableSource, Option.none());
+    const changed = yield* loadIndex({ ...availableSource, experienceList: Effect.succeedSome([sampleProject]) }, Option.none());
+
+    assert.strictEqual(first.type, "overview");
+    assert.strictEqual(repeated.type, "overview");
+    assert.strictEqual(changed.type, "overview");
+    if (first.type === "overview" && repeated.type === "overview" && changed.type === "overview") {
+      assert.strictEqual(repeated.employment, first.employment);
+      assert.strictEqual(repeated.portfolio, first.portfolio);
+      assert.notStrictEqual(changed.portfolio, first.portfolio);
+      assert.deepStrictEqual(changed.employment, []);
+      assert.deepStrictEqual(changed.portfolio, [sampleProject]);
+    }
+  }).pipe(Effect.provide(ExperiencePublication.layer))
+);
 
 it.effect("loadIndex returns the matching experience when a known slug is provided", () =>
   Effect.gen(function* () {
@@ -94,7 +114,7 @@ it.effect("loadIndex returns the matching experience when a known slug is provid
     if (result.type === "experience") {
       assert.deepStrictEqual(result.experience, sampleEmployment);
     }
-  })
+  }).pipe(Effect.provide(ExperiencePublication.layer))
 );
 
 it.effect("loadIndex defects with TanStack notFound when a slug is unknown", () =>
@@ -106,7 +126,7 @@ it.effect("loadIndex defects with TanStack notFound when a slug is unknown", () 
       const defect = Cause.findDefect(exit.cause);
       assert.isTrue(Result.isSuccess(defect) && isNotFound(defect.success));
     }
-  })
+  }).pipe(Effect.provide(ExperiencePublication.layer))
 );
 
 it.effect("loadEducation and loadContact return their required datasets", () =>
