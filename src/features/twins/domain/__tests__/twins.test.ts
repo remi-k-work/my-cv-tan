@@ -7,11 +7,13 @@ import { CONTACT_EMAIL } from "@/domain/site";
 import { escapeMdInline } from "@/domain/markdown";
 import { sampleEmployment } from "@/testing/fixtures";
 import { discoveryCatalog } from "@/features/discovery/domain/catalog";
+import { experiencePageAddress } from "@/domain/experience-address";
 import type { ExperienceList } from "@/features/experience/domain/models";
 import type { StaticPagePath } from "@/domain/pages";
 import type { Twin } from "../twin-document";
 
 const EMPTY_CATALOG = discoveryCatalog([]);
+const SAMPLE_EXPERIENCE_ADDRESS = experiencePageAddress(sampleEmployment.slug);
 
 const staticTwins: ReadonlyArray<{
   readonly path: StaticPagePath;
@@ -100,7 +102,7 @@ it("every static twin enumerates its siblings and the AI index from the one decl
 });
 it("experience twins publish only valid optional links, with fixed labels and no empty facts", () => {
   const everyLink = { ...sampleEmployment, liveLink: "https://example.com/live", videoLink: "https://example.com/video" };
-  const linked = twinDocument(buildExperienceTwin(everyLink));
+  const linked = twinDocument(buildExperienceTwin(everyLink, SAMPLE_EXPERIENCE_ADDRESS));
 
   assert.include(linked, "[GitHub Repo](https://github.com/example/repo)");
   assert.include(linked, "[Live Link](https://example.com/live)");
@@ -111,7 +113,7 @@ it("experience twins publish only valid optional links, with fixed labels and no
     { ...sampleEmployment, gitHubLink: "javascript:alert(1)", liveLink: "ftp://example.com/file", videoLink: undefined },
   ];
   for (const experience of withoutLinks) {
-    const { facts, body } = buildExperienceTwin(experience);
+    const { facts, body } = buildExperienceTwin(experience, SAMPLE_EXPERIENCE_ADDRESS);
 
     for (const key of ["repository", "live", "video"]) assert.isFalse(key in facts, `${key} must be absent`);
     assert.notInclude(body, "## Links");
@@ -121,7 +123,7 @@ it("experience twins publish only valid optional links, with fixed labels and no
 });
 
 it("authored prose beginning with an indent cannot revive the marker its indent was hiding", () => {
-  const twin = buildExperienceTwin({ ...sampleEmployment, txt: "    # Injected heading\n\n    - forged bullet" });
+  const twin = buildExperienceTwin({ ...sampleEmployment, txt: "    # Injected heading\n\n    - forged bullet" }, SAMPLE_EXPERIENCE_ADDRESS);
 
   assert.include(twin.body, "\\# Injected heading");
   assert.strictEqual((twin.body.match(/^# /gm) ?? []).length, 1);
@@ -135,7 +137,7 @@ it("buildExperienceTwin normalizes single-line facts and deduplicates skills in 
     year: " Mar\n2026 ",
     skillsUsed: ["TypeScript", "React", "  TypeScript\n "] as [string, ...Array<string>],
   };
-  const twin = buildExperienceTwin(experience);
+  const twin = buildExperienceTwin(experience, SAMPLE_EXPERIENCE_ADDRESS);
   const md = twinDocument(twin);
 
   assert.strictEqual(twin.facts.role, "Full-Stack Developer");

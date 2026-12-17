@@ -2,7 +2,6 @@
 import { Array, Option, Record, pipe } from "effect";
 import { escapeMd, escapeMdInline, mdBody, mdBulletList, mdFact, mdHeading, mdLink, mdQuote, mdTitledSection } from "@/domain/markdown";
 import { inlineText } from "@/domain/helpers";
-import { experiencePageAddress } from "@/domain/experience-address";
 import { experiencePageProjection, experiencePageReference } from "@/features/experience/domain/page-projection";
 import { canonicalSourceLink, twinFrontmatter } from "./twin-document";
 
@@ -15,8 +14,8 @@ import type { Twin } from "./twin-document";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 import { EXPERIENCE_TWIN_NAVIGATION } from "./twin-document";
 
-// English Twins always own their Source reference; callers may share an address, never negotiated-language metadata
-export const buildExperienceTwin = (experience: Experience, address: PageAddress = experiencePageAddress(experience.slug)): Twin => {
+// English Twins use the catalog-owned Page address and Source reference, never negotiated-language metadata
+export const buildExperienceTwin = (experience: Experience, address: PageAddress): Twin => {
   const reference = experiencePageReference(experience, SOURCE_LOCALIZER, address);
   const projection = experiencePageProjection(experience, SOURCE_LOCALIZER, reference);
   const {
