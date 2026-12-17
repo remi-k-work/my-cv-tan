@@ -9,6 +9,7 @@ import { RuntimeClient } from "@/lib/runtime-client";
 import { serverLoader } from "./pages.server";
 import { RpcDataClient } from "@/features/data/rpc/client";
 import { requireData } from "@/features/data/domain/required";
+import { projectPublishedExperiences } from "@/features/experience/domain/publication";
 
 // types
 import type { RpcClientError } from "effect/rpc";
@@ -39,7 +40,8 @@ export const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, sl
     experienceList: requireData(source.experienceList, "experience list"),
   });
 
-  return { type: "overview" as const, randomPageHighlights, experienceList };
+  const { employment, portfolio } = projectPublishedExperiences(experienceList, (experience) => experience);
+  return { type: "overview" as const, randomPageHighlights, employment, portfolio };
 });
 
 export const loadEducation = <E>(source: PageData<E>) =>

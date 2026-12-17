@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Number, Option, pipe, Result, String } from "effect";
+import { Array, Number, Option, pipe, String } from "effect";
 import { msg } from "gt-i18n";
 import { inlineText } from "@/domain/helpers";
 import { validatedHref } from "@/domain/urls";
@@ -16,10 +16,6 @@ const PORTFOLIO_HEADLINE = msg("Portfolio project: {role}");
 
 const graphemes = (text: string) => Array.map(Array.fromIterable(GRAPHEME_SEGMENTER.segment(text)), ({ segment }) => segment);
 const EXCERPT_SUFFIX_LENGTH = graphemes(EXCERPT_SUFFIX).length;
-
-// One-pass split of any experience projection into employment and portfolio projects
-export const partitionExperiences = <A extends Pick<Experience, "kind">>(experiences: ReadonlyArray<A>) =>
-  Array.partition(experiences, (experience) => (experience.kind === "employment" ? Result.succeed(experience) : Result.fail(experience)));
 
 // Keep headlines consistent across route metadata, JSON-LD, UI headings, and Twins; the English
 // source is the same function resolved through SOURCE_LOCALIZER

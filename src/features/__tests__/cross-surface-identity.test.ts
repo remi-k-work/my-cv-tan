@@ -86,7 +86,7 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     {
       path: "/",
       nodeType: "ProfilePage",
-      page: (localizer: Localizer) => pageHead(localizer, { type: "overview", experienceList: [], address: staticPageAddress("/") }),
+      page: (localizer: Localizer) => pageHead(localizer, { type: "overview", employment: [], portfolio: [], address: staticPageAddress("/") }),
       twin: () => buildHomeTwin(catalog),
     },
     {

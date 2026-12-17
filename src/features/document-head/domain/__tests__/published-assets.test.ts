@@ -14,7 +14,7 @@ const HEAD_ASSET = /\.(?:ico|svg|jpe?g|png|webp|avif)$/i;
 it("every static asset the Document head references is published", () => {
   const heads = [
     localizedHeads(SOURCE_LOCALIZER).root(routeMatchState([{ loaderData: { language: "en" }, status: "success" }])),
-    pageHead(SOURCE_LOCALIZER, { type: "overview", experienceList: [], address: staticPageAddress("/") }),
+    pageHead(SOURCE_LOCALIZER, { type: "overview", employment: [], portfolio: [], address: staticPageAddress("/") }),
     pageHead(SOURCE_LOCALIZER, { type: "education", educationList: [], address: staticPageAddress("/education") }),
     pageHead(SOURCE_LOCALIZER, { type: "contact", address: staticPageAddress("/contact") }),
     pageHead(SOURCE_LOCALIZER, {

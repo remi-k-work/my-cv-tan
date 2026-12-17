@@ -47,13 +47,15 @@ it("Static page indexing checks list shapes without reading their entries", () =
     });
     return list;
   };
-  const experienceList = countedList();
+  const employment = countedList();
+  const portfolio = countedList();
   const educationList = countedList();
   const matches = (loaderData: unknown): MatchChain => [root, { loaderData, params: {}, status: "success" }];
 
-  assert.strictEqual(routeMatchState(matches({ type: "overview", experienceList })).indexable, true);
+  assert.strictEqual(routeMatchState(matches({ type: "overview", employment, portfolio })).indexable, true);
   assert.strictEqual(routeMatchState(matches({ type: "education", educationList })).indexable, true);
-  assert.strictEqual(routeMatchState(matches({ type: "overview", experienceList: {} })).indexable, false);
+  assert.strictEqual(routeMatchState(matches({ type: "overview", employment: {}, portfolio })).indexable, false);
+  assert.strictEqual(routeMatchState(matches({ type: "overview", employment, portfolio: null })).indexable, false);
   assert.strictEqual(routeMatchState(matches({ type: "education", educationList: null })).indexable, false);
   assert.strictEqual(entryReads, 0);
 });

@@ -6,10 +6,12 @@ import { HtmlUnavailableFallback } from "@/features/html-unavailable-fallback/se
 import { pageHighlights, sampleEducation, sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 import { clientLoader, loadContact, loadEducation, loadIndex, type PageData } from "../pages";
 import { runServerPageLoader } from "../pages.server";
+import { discoveryCatalog } from "@/features/discovery/domain/catalog";
 
+const sampleProject = { ...samplePortfolio, slug: "sample-project" };
 const availableSource: PageData = {
   randomPageHighlights: Effect.succeedSome(pageHighlights),
-  experienceList: Effect.succeedSome([sampleEmployment, samplePortfolio]),
+  experienceList: Effect.succeedSome([sampleEmployment, sampleProject]),
   educationList: Effect.succeedSome(sampleEducation),
 };
 
@@ -54,17 +56,35 @@ it("abandoning a client loader interrupts its in-flight Effect", async () => {
   assert.isTrue(finalized);
 });
 
-it.effect("loadIndex returns an overview payload when no slug is provided", () =>
-  Effect.gen(function* () {
-    const result = yield* loadIndex(availableSource, Option.none());
+it.effect("loadIndex publishes the same deduplicated, crawlable overview groups as Discovery", () => {
+  const duplicate = { ...samplePortfolio, slug: sampleEmployment.slug, role: "Conflicting duplicate" };
+  const disallowed = { ...samplePortfolio, slug: "api/rpc/data" };
+  const experienceList = [sampleEmployment, duplicate, disallowed, sampleProject];
+  const source: PageData = { ...availableSource, experienceList: Effect.succeedSome(experienceList) };
+
+  return Effect.gen(function* () {
+    const result = yield* loadIndex(source, Option.none());
 
     assert.strictEqual(result.type, "overview");
     if (result.type === "overview") {
+      const catalog = discoveryCatalog(experienceList);
+      const publishedSlugs = (kind: "employment" | "portfolio") =>
+        catalog.experiences.flatMap(({ experience }) => (experience.kind === kind ? [experience.slug] : []));
+
       assert.deepStrictEqual(result.randomPageHighlights, pageHighlights);
-      assert.deepStrictEqual(result.experienceList, [sampleEmployment, samplePortfolio]);
+      assert.deepStrictEqual(result.employment, [sampleEmployment]);
+      assert.deepStrictEqual(result.portfolio, [sampleProject]);
+      assert.deepStrictEqual(
+        result.employment.map(({ slug }) => slug),
+        publishedSlugs("employment")
+      );
+      assert.deepStrictEqual(
+        result.portfolio.map(({ slug }) => slug),
+        publishedSlugs("portfolio")
+      );
     }
-  })
-);
+  });
+});
 
 it.effect("loadIndex returns the matching experience when a known slug is provided", () =>
   Effect.gen(function* () {

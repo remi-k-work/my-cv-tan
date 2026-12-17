@@ -31,7 +31,7 @@ await initializeTranslations();
 
 const availableSource: PageData = {
   randomPageHighlights: Effect.succeedSome(pageHighlights),
-  experienceList: Effect.succeedSome([sampleEmployment, samplePortfolio]),
+  experienceList: Effect.succeedSome([sampleEmployment]),
   educationList: Effect.succeedSome(sampleEducation),
 };
 
@@ -189,7 +189,7 @@ it("static routes render the localized H1 published by their page head", async (
   const cases = [
     {
       route: IndexRoute,
-      input: { loaderData: { type: "overview", randomPageHighlights: pageHighlights, experienceList: [] } },
+      input: { loaderData: { type: "overview", randomPageHighlights: pageHighlights, employment: [], portfolio: [] } },
       eyebrow: pageHighlights[HOME_PATH].eyebrow,
     },
     {
@@ -218,7 +218,7 @@ it("static routes render the localized H1 published by their page head", async (
 
 it("every HTML route fails closed with its own canonical and no stale content", async () => {
   const slug = "role (senior) & more";
-  const homeData = { type: "overview", randomPageHighlights: pageHighlights, experienceList: [samplePortfolio] } as const;
+  const homeData = { type: "overview", randomPageHighlights: pageHighlights, employment: [], portfolio: [samplePortfolio] } as const;
   const cases = [
     { route: IndexRoute, loaderData: homeData, params: {}, canonical: HOME_URL },
     { route: IndexRoute, loaderData: homeData, params: { slug }, canonical: experiencePageAddress(slug).canonical },
@@ -259,7 +259,7 @@ it("successful Experience matches fail closed without a crawlable, matching load
     { name: "stale Experience", loaderData: { type: "experience", experience: samplePortfolio } },
     { name: "missing loader data", loaderData: null },
     { name: "malformed Experience", loaderData: { type: "experience" } },
-    { name: "wrong Page type", loaderData: { type: "overview", randomPageHighlights: pageHighlights, experienceList: [] } },
+    { name: "wrong Page type", loaderData: { type: "overview", randomPageHighlights: pageHighlights, employment: [], portfolio: [] } },
   ] as const;
 
   for (const { name, loaderData } of cases) {

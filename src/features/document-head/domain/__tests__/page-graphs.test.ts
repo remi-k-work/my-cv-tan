@@ -1,7 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { experiencePageProjection, experiencePageReference } from "@/features/experience/domain/page-projection";
 import { experienceScreenshot } from "@/features/experience/domain/images";
-import { discoveryCatalog } from "@/features/discovery/domain/catalog";
 import { pageGraph } from "../page-graphs";
 import { HOME_URL, PERSON_DESCRIPTION } from "@/domain/site";
 import { experiencePageAddress } from "@/domain/experience-address";
@@ -112,7 +111,7 @@ it("the experience page graph publishes only validated, distinct page resources"
 it("the overview graph connects its profile to non-empty experience collections", () => {
   const project = { ...sampleExperience, slug: "sample-project" };
   const graph = graphFor(
-    { type: "overview", experienceList: [sampleEmployment, project] },
+    { type: "overview", employment: [sampleEmployment], portfolio: [project] },
     { title: "Home", description: "A home page.", canonical: HOME_URL }
   );
   const collections = graph.filter((node) => node["@type"] === "Collection");
@@ -137,25 +136,8 @@ it("the overview graph connects its profile to non-empty experience collections"
   }
 });
 
-it("overview and Discovery collections share Experience publication", () => {
-  const duplicate = { ...sampleEmployment, kind: "portfolio" as const };
-  const disallowed = { ...sampleEmployment, slug: "api/rpc/data" };
-  const experienceList = [sampleEmployment, duplicate, disallowed, { ...sampleExperience, slug: "sample-project" }];
-  const graph = graphFor({ type: "overview", experienceList }, { title: "Home", description: "A home page.", canonical: HOME_URL });
-  const listedCanonicals = graph
-    .filter((node) => node["@type"] === "Collection")
-    .flatMap((collection) => collection.hasPart as ReadonlyArray<Record<string, unknown>>)
-    .map((page) => page["@id"]);
-  const catalog = discoveryCatalog(experienceList);
-
-  assert.deepStrictEqual(
-    listedCanonicals,
-    catalog.experiences.map(({ address }) => address.canonical)
-  );
-});
-
 it("empty optional graph content leaves no empty nodes, misleading references or undefined fields", () => {
-  const home = graphFor({ type: "overview", experienceList: [] }, { title: "Home", description: "A home page.", canonical: HOME_URL });
+  const home = graphFor({ type: "overview", employment: [], portfolio: [] }, { title: "Home", description: "A home page.", canonical: HOME_URL });
   const education = graphFor(
     { type: "education", educationList: [] },
     { title: "Education", description: "Schools and certificates.", canonical: "https://www.remiforge.dev/education" }
@@ -186,7 +168,7 @@ it("empty optional graph content leaves no empty nodes, misleading references or
 });
 
 it("uses the authored person as publisher and keeps real employer organizations", () => {
-  const home = graphFor({ type: "overview", experienceList: [] });
+  const home = graphFor({ type: "overview", employment: [], portfolio: [] });
   const personId = nodeOf(home, "Person")?.["@id"];
   assert.isNotEmpty(personId);
   assert.deepStrictEqual(nodeOf(home, "WebSite")?.publisher, { "@id": personId });

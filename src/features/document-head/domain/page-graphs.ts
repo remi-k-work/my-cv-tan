@@ -2,7 +2,7 @@
 import { Array, Option, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { experiencePageReference } from "@/features/experience/domain/page-projection";
-import { projectPublishedExperiences } from "@/features/experience/domain/publication";
+import { experiencePageAddress } from "@/domain/experience-address";
 import { inlineText } from "@/domain/helpers";
 import { entityReferences, imageObject } from "./json-ld";
 import { PERSON_REFERENCE, siteGraph, WEBSITE_REFERENCE } from "./site-graph";
@@ -10,7 +10,7 @@ import { PERSON_REFERENCE, siteGraph, WEBSITE_REFERENCE } from "./site-graph";
 // types
 import type { PageIdentity, Localizer, Translate } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
-import type { Experience, ExperienceList, ExperiencePageMetadata } from "@/features/experience/domain/models";
+import type { Experience, ExperiencePageMetadata } from "@/features/experience/domain/models";
 import type { JsonLdEntities, JsonLdEntity, JsonLdNode, JsonLdObject } from "./json-ld";
 import type { PageContent } from "./page-content";
 
@@ -23,6 +23,7 @@ type PageNodeType = "WebPage" | "ContactPage" | "CollectionPage" | "ProfilePage"
 type ExperienceGraphIdentity = PageIdentity & ExperiencePageMetadata;
 
 type StaticPageContent = Exclude<PageContent, { readonly type: "experience" }>;
+type OverviewPageContent = Extract<PageContent, { readonly type: "overview" }>;
 type ExperiencePageContent = Extract<PageContent, { readonly type: "experience" }>;
 type PageGraphInput = (StaticPageContent & { readonly identity: PageIdentity }) | (ExperiencePageContent & { readonly identity: ExperienceGraphIdentity });
 
@@ -82,19 +83,20 @@ const pageEntities = (
   ];
 };
 
-const experienceCollections = (localizer: Localizer, experienceList: ExperienceList): JsonLdEntities => {
-  const published = projectPublishedExperiences(experienceList, (experience, address): JsonLdEntity => {
-    const { canonical, title } = experiencePageReference(experience, localizer, address);
-    return { "@type": "WebPage", "@id": canonical, url: canonical, name: title };
-  });
-
-  return Array.flatMap(
+const experienceCollections = (localizer: Localizer, { employment, portfolio }: OverviewPageContent): JsonLdEntities =>
+  Array.flatMap(
     [
-      [EXPERIENCE_LIST_ID, EXPERIENCE_LIST_NAME, published.employment],
-      [PORTFOLIO_LIST_ID, PORTFOLIO_LIST_NAME, published.portfolio],
+      [EXPERIENCE_LIST_ID, EXPERIENCE_LIST_NAME, employment],
+      [PORTFOLIO_LIST_ID, PORTFOLIO_LIST_NAME, portfolio],
     ] as const,
-    ([id, name, hasPart]) =>
-      Array.match(hasPart, {
+    ([id, name, experiences]) => {
+      const hasPart = Array.map(experiences, (experience): JsonLdEntity => {
+        const address = experiencePageAddress(experience.slug);
+        const { canonical, title } = experiencePageReference(experience, localizer, address);
+        return { "@type": "WebPage", "@id": canonical, url: canonical, name: title };
+      });
+
+      return Array.match(hasPart, {
         onEmpty: () => [],
         onNonEmpty: (entries) => [
           {
@@ -105,12 +107,12 @@ const experienceCollections = (localizer: Localizer, experienceList: ExperienceL
             hasPart: entries,
           },
         ],
-      })
+      });
+    }
   );
-};
 
-const overviewGraph = (localizer: Localizer, identity: PageIdentity, experienceList: ExperienceList): PageContentGraph => {
-  const collections = experienceCollections(localizer, experienceList);
+const overviewGraph = (localizer: Localizer, identity: PageIdentity, content: OverviewPageContent): PageContentGraph => {
+  const collections = experienceCollections(localizer, content);
 
   return {
     entities: [
@@ -243,7 +245,7 @@ const experienceGraph = (localizer: Localizer, identity: ExperienceGraphIdentity
 const pageContentGraph = (localizer: Localizer, input: PageGraphInput): PageContentGraph => {
   switch (input.type) {
     case "overview":
-      return overviewGraph(localizer, input.identity, input.experienceList);
+      return overviewGraph(localizer, input.identity, input);
     case "education":
       return educationGraph(localizer, input.identity, input.educationList);
     case "contact":

@@ -7,7 +7,7 @@ import { useGT, useMessages } from "gt-tanstack-start";
 import { loaderIndex } from "@/loaders/pages";
 import { runRouteHead } from "@/features/document-head/run-head";
 import { experiencePageAddress } from "@/domain/experience-address";
-import { experienceHeadline, partitionExperiences } from "@/features/experience/domain/helpers";
+import { experienceHeadline } from "@/features/experience/domain/helpers";
 import { staticPageAddress } from "@/domain/pages";
 
 // components
@@ -46,24 +46,24 @@ export const Route = createFileRoute("/{-$slug}")({
 function IndexRoutePage() {
   const loaderData = Route.useLoaderData();
 
-  if (loaderData.type === "overview") return <HomeListPage pageHighlights={loaderData.randomPageHighlights} experienceList={loaderData.experienceList} />;
+  if (loaderData.type === "overview") {
+    return <HomeListPage pageHighlights={loaderData.randomPageHighlights} employment={loaderData.employment} portfolio={loaderData.portfolio} />;
+  }
   return <ExperienceDetailPage experience={loaderData.experience} />;
 }
 
-function HomeListPage({ pageHighlights, experienceList }: { pageHighlights: PageHighlights; experienceList: ExperienceList }) {
+function HomeListPage({ pageHighlights, employment, portfolio }: { pageHighlights: PageHighlights; employment: ExperienceList; portfolio: ExperienceList }) {
   const gt = useGT();
   const m = useMessages();
   const { eyebrow, intro } = pageHighlights[HOME_PATH];
   const heading = m(STATIC_PAGES[HOME_PATH].title);
 
-  const [employmentHistory, portfolioProjects] = partitionExperiences(experienceList);
-
   return (
     <>
       <PageTitle heading={heading} eyebrow={eyebrow} intro={intro} />
       <PageGrid className="auto-rows-fr">
-        <SliderPanel title={gt("Experience")} experienceList={employmentHistory} />
-        <SliderPanel title={gt("Portfolio Projects")} experienceList={portfolioProjects} />
+        <SliderPanel title={gt("Experience")} experienceList={employment} />
+        <SliderPanel title={gt("Portfolio Projects")} experienceList={portfolio} />
       </PageGrid>
       <ExperienceDetailsModal />
     </>

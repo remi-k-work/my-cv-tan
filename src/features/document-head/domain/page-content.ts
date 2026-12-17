@@ -5,9 +5,9 @@ import type { EducationList } from "@/features/education/domain/models";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 import type { MatchChain } from "./route-matches";
 
-// Content loaded for each Page type; heads and graphs select the facts they publish
+// Content loaded for each Page type; overview groups have already passed the shared Experience publication policy
 export type PageContent =
-  | { readonly type: "overview"; readonly experienceList: ExperienceList }
+  | { readonly type: "overview"; readonly employment: ExperienceList; readonly portfolio: ExperienceList }
   | { readonly type: "education"; readonly educationList: EducationList }
   | { readonly type: "contact" }
   | { readonly type: "experience"; readonly experience: Experience };
