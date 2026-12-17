@@ -18,7 +18,6 @@ export const EXPERIENCE_SCREENSHOT_VARIANTS = ["a", "b", "c"] as const;
 const imagePath = (imageName: string, suffix: string) => `/images/${encodeURIComponent(imageName.trim())}-${suffix}`;
 
 export const experienceImagePath = (imageName: string, suffix: ExperienceScreenshotVariant) => imagePath(imageName, `${suffix}.webp`);
-
 const experienceScreenshotUrl = (imageName: string, suffix: ExperienceScreenshotVariant) => absoluteUrl(experienceImagePath(imageName, suffix));
 
 export const experienceScreenshot = (imageName: string, suffix: ExperienceScreenshotVariant): ImageFacts => ({

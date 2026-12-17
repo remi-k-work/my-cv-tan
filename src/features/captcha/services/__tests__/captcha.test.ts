@@ -1,4 +1,3 @@
-// services, features, and other libraries
 import { assert, describe, it } from "@effect/vitest";
 import { Array, ConfigProvider, Effect, Layer } from "effect";
 import { Base64Url } from "effect/encoding";
@@ -7,21 +6,13 @@ import { Headers } from "effect/http";
 import type { Cookies } from "effect/http";
 import { BrowserCrypto } from "@effect/platform-browser";
 import { Captcha } from "../captcha";
-
-// constants
 import { PERMITTED_CHARS, STRENGTH } from "@/features/captcha/domain/constants";
 
-// The service reads its signing secret from Config when it boots, so the tests supply one from a
-// record rather than depending on the ambient environment (or on one being configured)
 const SECRETS = ConfigProvider.layer(ConfigProvider.fromEnvRecord({ SESSION_SECRET: "test-session-secret" }));
 const OTHER_SECRETS = ConfigProvider.layer(ConfigProvider.fromEnvRecord({ SESSION_SECRET: "other-session-secret" }));
-
-// One layer for every case: the captcha service over the secrets it reads at construction
 const CAPTCHA = Captcha.layer.pipe(Layer.provide(SECRETS));
 const OTHER_CAPTCHA = Captcha.layer.pipe(Layer.provide(OTHER_SECRETS));
 
-// Drive every index draw to the upper boundary so the generator proves that the whole alphabet is
-// reachable without relying on a probabilistic test eventually drawing its final character
 const LAST_CHAR_RANDOM = Layer.effect(
   SecureRandom.SecureRandom,
   Effect.map(SecureRandom.SecureRandom, (random) => ({
@@ -31,7 +22,6 @@ const LAST_CHAR_RANDOM = Layer.effect(
 ).pipe(Layer.provide(BrowserCrypto.layerSecureRandom));
 const LAST_CHAR_CAPTCHA = Layer.effect(Captcha, Captcha.make).pipe(Layer.provide([SECRETS, BrowserCrypto.layerMac, LAST_CHAR_RANDOM]));
 
-// Cookie header carrying one commitment, built the way a browser sends it back
 const cookieHeader = (cookie: Cookies.Cookie) => Headers.fromInput({ cookie: `${cookie.name}=${cookie.value}` });
 
 const captchaFromSvg = (svg: string) =>

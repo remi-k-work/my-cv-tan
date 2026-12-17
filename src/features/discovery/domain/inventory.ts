@@ -1,7 +1,7 @@
 // services, features, and other libraries
 import { Array, Result } from "effect";
 import { absoluteUrl, encodeUrlPath } from "@/domain/urls";
-import { STATIC_PAGES, STATIC_PAGE_PATHS, staticPageAddress } from "@/domain/pages";
+import { staticPageAddress } from "@/domain/pages";
 import { isCrawlableAddress, isCrawlablePath } from "@/domain/crawl-policy";
 
 // types
@@ -15,6 +15,7 @@ export interface DiscoveryPage {
 // constants
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
+import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
 
 // Fixed public entries are projected once; every advertised address passes the policy rendered by robots.txt
 const pages: ReadonlyArray<DiscoveryPage> = Array.filterMap(STATIC_PAGE_PATHS, (path) => {

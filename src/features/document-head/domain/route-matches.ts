@@ -3,10 +3,9 @@ import { Array, Option, Schema } from "effect";
 import { SiteLanguage } from "@/domain/language";
 import { ExperienceSlug } from "@/features/experience/domain/models";
 
-// constants
-import { FALLBACK_LANGUAGE } from "@/domain/language";
-
+// types
 type RouteStatus = "pending" | "success" | "error" | "notFound";
+export type PageLoaderData = typeof PageLoaderData.Type;
 
 // SSR can expose the router-private flag before the public status reaches the render boundary
 export type MatchChain = ReadonlyArray<{
@@ -22,21 +21,26 @@ export interface RouteMatchState {
   readonly indexable: boolean;
 }
 
+// constants
+import { FALLBACK_LANGUAGE } from "@/domain/language";
+
 const decodeRootLoaderData = Schema.decodeUnknownOption(Schema.Struct({ language: SiteLanguage }));
+
 // Indexing checks list shapes without decoding and copying entries that only Page head construction reads
 const UnknownList = Schema.Unknown.pipe(Schema.refine((value): value is ReadonlyArray<unknown> => Array.isArray(value)));
+
 const PageLoaderData = Schema.Union([
   Schema.Struct({ type: Schema.Literal("overview"), employment: UnknownList, portfolio: UnknownList }),
   Schema.Struct({ type: Schema.Literal("education"), educationList: UnknownList }),
   Schema.Struct({ type: Schema.Literal("contact") }),
   Schema.Struct({ type: Schema.Literal("experience"), experience: Schema.Struct({ slug: ExperienceSlug }) }),
 ]);
-export type PageLoaderData = typeof PageLoaderData.Type;
+
 const decodePageLoaderData = Schema.decodeUnknownOption(PageLoaderData);
 const decodePageParams = Schema.decodeUnknownOption(Schema.UndefinedOr(Schema.Struct({ slug: Schema.optionalKey(Schema.String) })));
 
-// Only recognizable Page content authorizes indexing. Publication applies Crawl policy before loaders expose an
-// Experience, and its decoded slug grammar excludes reserved route namespaces; this seam verifies identity agreement.
+// Only recognizable Page content authorizes indexing; publication applies Crawl policy before loaders expose an
+// Experience, and its decoded slug grammar excludes reserved route namespaces; this seam verifies identity agreement
 const hasIndexablePageIdentity = (leaf: MatchChain[number] | undefined): boolean => {
   const page = Option.getOrUndefined(decodePageLoaderData(leaf?.loaderData));
   if (page === undefined) return false;

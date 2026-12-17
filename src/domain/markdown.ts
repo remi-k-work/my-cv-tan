@@ -15,7 +15,9 @@ const TEXT_RULES: ReadonlyArray<readonly [RegExp, string]> = [
   [/^( {0,3})([-=])(?=\2*\s*$)/gm, "$1\\$2"],
   [/^(?! {4})([ \t|:]*)(-)(?=[ \t|:-]*$)/gm, "$1\\$2"],
 ];
+
 const CODE_INDENT = /^(?: {4}|\t)/;
+
 // A superset of every construct TEXT_RULES can escape; ordinary prose skips all ten regex passes
 const TEXT_CANDIDATE = /[\\`*[\]<&_~]|!(?=\[)|^(?: {0,3}[#>+\-=]| {0,3}\d+[.)](?=\s|$)|[ \t|:]*-(?=[ \t|:-]*$))/;
 
@@ -76,9 +78,11 @@ export const mdBulletList = (items: ReadonlyArray<string>) =>
     Array.map((item) => `- ${item}`),
     Array.join("\n")
   );
+
 export const mdFact = (label: string, value: string) => `${escapeMdInline(label)}: ${escapeMdInline(value)}`;
 export const mdBody = (blocks: ReadonlyArray<string>) => pipe(blocks, Array.filter(nonBlank), Array.join("\n\n"));
 export const mdTitledSection = (title: string, body: string) => mdBody([mdHeading(2, title), body]);
+
 export const mdDocument = (blocks: ReadonlyArray<string>) => {
   const body = mdBody(blocks);
   return String.isEmpty(body) ? "" : `${body}\n`;

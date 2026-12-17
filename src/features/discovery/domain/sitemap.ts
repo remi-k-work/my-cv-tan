@@ -8,6 +8,7 @@ import type { DiscoveryProjection } from "./catalog";
 const XML_ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;" } as const;
 const XML_DECLARATION = '<?xml version="1.0" encoding="UTF-8"?>';
 const URLSET_OPEN = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">';
+
 // URL locations cannot carry raw C0 controls, including tab, LF and CR that XML itself permits
 // eslint-disable-next-line no-control-regex
 const URL_CONTROL_CHARACTERS = /[\u0000-\u001F]/g;

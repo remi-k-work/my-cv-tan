@@ -94,6 +94,7 @@ export const machineDocumentResponse = (document: MachineDocument): MachineDocum
             ETag: document.etag,
             ...(document.kind === "twin" ? { "X-Robots-Tag": INDEXABLE_ROBOTS } : document.kind === "aiIndex" ? NOINDEX_HEADERS : {}),
           };
+
   // Payload headers are absent from 304 responses; representation metadata and validators stay intact
   const metadataHeaders = {
     ...BASE_HEADERS,
@@ -103,6 +104,7 @@ export const machineDocumentResponse = (document: MachineDocument): MachineDocum
     ...(link === undefined ? {} : { Link: link }),
     ...(document.contentLocation === undefined ? {} : { "Content-Location": document.contentLocation }),
   };
+
   const payloadHeaders = { "Content-Type": CONTENT_TYPES[document.kind], "Content-Length": contentLength };
   const headers = { ...metadataHeaders, ...payloadHeaders };
 

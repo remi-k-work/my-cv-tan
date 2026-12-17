@@ -5,7 +5,7 @@ import { experiencePageReference } from "@/features/experience/domain/page-proje
 import { experiencePageAddress } from "@/domain/experience-address";
 import { inlineText } from "@/domain/helpers";
 import { entityReferences, imageObject } from "./json-ld";
-import { PERSON_REFERENCE, siteGraph, WEBSITE_REFERENCE } from "./site-graph";
+import { siteGraph } from "./site-graph";
 
 // types
 import type { PageIdentity, Localizer, Translate } from "@/domain/models";
@@ -36,6 +36,7 @@ interface PageNodeInput extends PageIdentity {
 import { CONTACT_EMAIL, HOME_URL } from "@/domain/site";
 import { SITE_LANGUAGES } from "@/domain/language";
 import { HOME_PATH, STATIC_PAGES } from "@/domain/pages";
+import { PERSON_REFERENCE, WEBSITE_REFERENCE } from "./site-graph";
 
 // The two overview collection fragments, owned beside the collections that name them
 const EXPERIENCE_LIST_ID = `${HOME_URL}#experience-list`;
