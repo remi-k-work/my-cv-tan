@@ -61,7 +61,7 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
       Effect.map(response, (responder) => responder(request));
 
     const serveFixed = (text: string, identity: MachineDocumentIdentity): Effect.Effect<MachineDocumentHandler> =>
-      Effect.map(prepareResponse(text, identity), (respond) => (request) => Effect.sync(() => respond(request)));
+      Effect.map(prepareResponse(text, identity), (responder) => (request) => Effect.sync(() => responder(request)));
 
     const serveCached = <A, R>(
       source: Effect.Effect<A, RequiredDataError, R>,
