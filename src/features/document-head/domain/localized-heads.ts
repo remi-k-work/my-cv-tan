@@ -9,6 +9,7 @@ import type { PageAddress } from "@/domain/page-addresses";
 import type { RouteMatchState } from "./route-matches";
 import type { MetaTag, PageHead } from "./page-head";
 import type { PageContent, PageHeadInput, RouteHeadInput } from "./page-content";
+import type { ExperienceList } from "@/features/experience/domain/models";
 
 // constants
 import { AI_INDEX_LINK, SITEMAP_URL } from "@/domain/links";
@@ -36,7 +37,7 @@ const NOT_FOUND_ROUTE_HEAD: PageHead = { meta: [], links: [] };
 const pageHeadCacheKey = (page: PageContent, address: PageAddress): object => {
   switch (page.type) {
     case "overview":
-      return page.employment;
+      return page.portfolio;
     case "education":
       return page.educationList;
     case "experience":
@@ -46,13 +47,20 @@ const pageHeadCacheKey = (page: PageContent, address: PageAddress): object => {
   }
 };
 
+interface CachedPageHead {
+  readonly canonical: string;
+  readonly twinUrl: string;
+  readonly overviewEmployment: ExperienceList | undefined;
+  readonly head: PageHead;
+}
+
 // DocumentHead retains one projection per resolved localizer; immutable metadata is built lazily and shared by its requests
 export const localizedHeads = (localizer: Localizer) => {
   const { translate } = localizer;
   let defaultRoot: PageHead | undefined;
   let notFoundRoot: PageHead | undefined;
   let unavailableMeta: ReadonlyArray<MetaTag> | undefined;
-  const pageHeads = new WeakMap<object, { readonly canonical: string; readonly twinUrl: string; readonly head: PageHead }>();
+  const pageHeads = new WeakMap<object, CachedPageHead>();
 
   const buildRoot = (copy: { readonly title: string; readonly description: string }): PageHead => ({
     meta: [...SHELL_META, ...identityMeta(translate(copy.title), translate(copy.description), NOINDEX_FOLLOW)],
@@ -75,12 +83,14 @@ export const localizedHeads = (localizer: Localizer) => {
 
     // Weak keys retain each graph only while its loaded content or fixed route address is live
     const key = pageHeadCacheKey(page, address);
+    const overviewEmployment = page.type === "overview" ? page.employment : undefined;
     const cached = pageHeads.get(key);
-    if (cached?.canonical === address.canonical && cached.twinUrl === address.twinUrl) return cached.head;
+    if (cached?.canonical === address.canonical && cached.twinUrl === address.twinUrl && cached.overviewEmployment === overviewEmployment) return cached.head;
 
+    // The portfolio weak key and employment identity together invalidate either changed overview group
     // Allocate the paired input only on a miss; the generic route seam preserves the content/address relationship
     const head = pageHead(localizer, { ...page, address } as PageHeadInput);
-    pageHeads.set(key, { canonical: address.canonical, twinUrl: address.twinUrl, head });
+    pageHeads.set(key, { canonical: address.canonical, twinUrl: address.twinUrl, overviewEmployment, head });
     return head;
   };
 

@@ -97,17 +97,27 @@ it("cached overview heads reuse stable publication arrays without ignoring chang
   const heads = headsFor("en");
   const address = staticPageAddress("/");
   const state = { language: "en", notFound: false, indexable: true } as const;
-  const publication = { employment: [sampleEmployment], portfolio: [samplePortfolio] };
+  const originalProject = { ...samplePortfolio, slug: "original-project" };
+  const publication = { employment: [sampleEmployment], portfolio: [originalProject] };
   const first = heads.route({ page: { type: "overview", ...publication }, address, state });
   const repeated = heads.route({ page: { type: "overview", ...publication }, address, state });
-  const changed = heads.route({
+  const changedEmployment = heads.route({
     page: { type: "overview", employment: [], portfolio: publication.portfolio },
+    address,
+    state,
+  });
+  const replacement = { ...samplePortfolio, slug: "replacement-project" };
+  const changedPortfolio = heads.route({
+    page: { type: "overview", employment: publication.employment, portfolio: [replacement] },
     address,
     state,
   });
 
   assert.strictEqual(repeated, first);
-  assert.notStrictEqual(changed, first);
+  assert.notStrictEqual(changedEmployment, first);
+  assert.notStrictEqual(changedPortfolio, first);
+  assert.include(JSON.stringify(changedPortfolio.meta), experiencePageAddress(replacement.slug).canonical);
+  assert.notInclude(JSON.stringify(changedPortfolio.meta), experiencePageAddress(originalProject.slug).canonical);
 });
 
 it("cached page heads reuse loaded content without retaining a different page address", () => {
