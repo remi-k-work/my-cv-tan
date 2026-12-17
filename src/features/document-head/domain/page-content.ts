@@ -1,8 +1,9 @@
 // types
 import type { PageAddress } from "@/domain/page-addresses";
 import type { StaticPagePath, StaticPageTypeOfPath } from "@/domain/pages";
+import type { PageIdentity } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
-import type { Experience, ExperienceList } from "@/features/experience/domain/models";
+import type { Experience, ExperienceList, ExperiencePageMetadata } from "@/features/experience/domain/models";
 import type { MatchChain } from "./route-matches";
 
 // Content loaded for each Page type; overview groups have already passed the shared Experience publication policy
@@ -23,6 +24,11 @@ type PageAddressFor<Content extends PageContent> = Content extends { readonly ty
 export type PageHeadInput<Content extends PageContent = PageContent> = Content extends unknown
   ? Content & { readonly address: PageAddressFor<Content> }
   : never;
+
+// Social metadata and Structured data consume one identified projection; only Experience content carries article metadata
+export type PageProjection =
+  | (Exclude<PageContent, { readonly type: "experience" }> & { readonly identity: PageIdentity })
+  | (Extract<PageContent, { readonly type: "experience" }> & { readonly identity: PageIdentity & ExperiencePageMetadata });
 
 // Routes supply possibly unavailable content and its owned address; each runtime adds either match state or the match chain
 export interface RouteHeadInput<Content extends PageContent> {

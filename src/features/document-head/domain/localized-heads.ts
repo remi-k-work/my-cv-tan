@@ -33,6 +33,19 @@ const ROOT_LINKS: ReadonlyArray<LinkTag> = [
 
 const NOT_FOUND_ROUTE_HEAD: PageHead = { meta: [], links: [] };
 
+const pageHeadCacheKey = (page: PageContent, address: PageAddress): object => {
+  switch (page.type) {
+    case "overview":
+      return page.employment;
+    case "education":
+      return page.educationList;
+    case "experience":
+      return page.experience;
+    case "contact":
+      return address;
+  }
+};
+
 // DocumentHead retains one projection per resolved localizer; immutable metadata is built lazily and shared by its requests
 export const localizedHeads = (localizer: Localizer) => {
   const { translate } = localizer;
@@ -61,8 +74,7 @@ export const localizedHeads = (localizer: Localizer) => {
     if (page === null || page === undefined || !state.indexable) return unavailable(address);
 
     // Weak keys retain each graph only while its loaded content or fixed route address is live
-    const key =
-      page.type === "contact" ? address : page.type === "overview" ? page.employment : page.type === "education" ? page.educationList : page.experience;
+    const key = pageHeadCacheKey(page, address);
     const cached = pageHeads.get(key);
     if (cached?.canonical === address.canonical && cached.twinUrl === address.twinUrl) return cached.head;
 

@@ -10,9 +10,9 @@ import { PERSON_REFERENCE, siteGraph, WEBSITE_REFERENCE } from "./site-graph";
 // types
 import type { PageIdentity, Localizer, Translate } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
-import type { Experience, ExperiencePageMetadata } from "@/features/experience/domain/models";
+import type { Experience } from "@/features/experience/domain/models";
 import type { JsonLdEntities, JsonLdEntity, JsonLdNode, JsonLdObject } from "./json-ld";
-import type { PageContent } from "./page-content";
+import type { PageProjection } from "./page-content";
 
 interface PageContentGraph {
   readonly entities: JsonLdEntities;
@@ -20,12 +20,8 @@ interface PageContentGraph {
 }
 
 type PageNodeType = "WebPage" | "ContactPage" | "CollectionPage" | "ProfilePage";
-type ExperienceGraphIdentity = PageIdentity & ExperiencePageMetadata;
-
-type StaticPageContent = Exclude<PageContent, { readonly type: "experience" }>;
-type OverviewPageContent = Extract<PageContent, { readonly type: "overview" }>;
-type ExperiencePageContent = Extract<PageContent, { readonly type: "experience" }>;
-type PageGraphInput = (StaticPageContent & { readonly identity: PageIdentity }) | (ExperiencePageContent & { readonly identity: ExperienceGraphIdentity });
+type ExperienceGraphIdentity = Extract<PageProjection, { readonly type: "experience" }>["identity"];
+type OverviewPageContent = Extract<PageProjection, { readonly type: "overview" }>;
 
 interface PageNodeInput extends PageIdentity {
   readonly nodeType: PageNodeType;
@@ -242,7 +238,7 @@ const experienceGraph = (localizer: Localizer, identity: ExperienceGraphIdentity
   };
 };
 
-const pageContentGraph = (localizer: Localizer, input: PageGraphInput): PageContentGraph => {
+const pageContentGraph = (localizer: Localizer, input: PageProjection): PageContentGraph => {
   switch (input.type) {
     case "overview":
       return overviewGraph(localizer, input.identity, input);
@@ -255,7 +251,7 @@ const pageContentGraph = (localizer: Localizer, input: PageGraphInput): PageCont
   }
 };
 
-export const pageGraph = (localizer: Localizer, input: PageGraphInput) => {
+export const pageGraph = (localizer: Localizer, input: PageProjection) => {
   const { entities, person } = pageContentGraph(localizer, input);
 
   return {

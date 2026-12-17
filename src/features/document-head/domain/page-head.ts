@@ -10,9 +10,8 @@ import { pageGraph } from "./page-graphs";
 // types
 import type { SiteLanguage } from "@/domain/language";
 import type { LinkTag } from "@/domain/links";
-import type { ImageFacts, Localizer, PageIdentity } from "@/domain/models";
-import type { ExperiencePageMetadata } from "@/features/experience/domain/models";
-import type { PageHeadInput } from "./page-content";
+import type { ImageFacts, Localizer } from "@/domain/models";
+import type { PageHeadInput, PageProjection } from "./page-content";
 import type { JsonLdObject } from "./json-ld";
 import type { RobotsDirective } from "@/domain/indexing";
 
@@ -62,57 +61,55 @@ const socialImageMeta = (image: ImageFacts, imageAlt: string): ReadonlyArray<Met
   { property: "og:image:height", content: `${image.height}` },
 ];
 
-const socialCardMeta = (localizer: Localizer, identity: PageIdentity, metadata: ExperiencePageMetadata | undefined): ReadonlyArray<MetaTag> => {
+const socialCardMeta = (localizer: Localizer, projection: PageProjection): ReadonlyArray<MetaTag> => {
+  const { type, identity } = projection;
   const imageMeta =
-    metadata === undefined
-      ? socialImageMeta(GLOBAL_SOCIAL_IMAGE, localizer.translate(GLOBAL_SOCIAL_IMAGE_ALT))
-      : socialImageMeta(metadata.socialImage, metadata.imageAlt);
+    type === "experience"
+      ? socialImageMeta(identity.socialImage, identity.imageAlt)
+      : socialImageMeta(GLOBAL_SOCIAL_IMAGE, localizer.translate(GLOBAL_SOCIAL_IMAGE_ALT));
   const locale = OPEN_GRAPH_LOCALES[identity.language];
 
   return [
     { property: "og:title", content: identity.title },
     { property: "og:description", content: identity.description },
     ...imageMeta,
-    { property: "og:type", content: metadata === undefined ? "website" : "article" },
+    { property: "og:type", content: type === "experience" ? "article" : "website" },
     { property: "og:url", content: identity.canonical },
     { property: "og:site_name", content: SITE_NAME },
     { property: "og:locale", content: locale.current },
     locale.alternate,
     // Article details apply only to Experience pages; a Static page remains a website in the social graph
-    ...(metadata === undefined
-      ? []
-      : [
+    ...(type === "experience"
+      ? [
           { property: "article:author", content: HOME_URL },
-          ...Array.map(metadata.keywords, (keyword): MetaTag => ({ property: "article:tag", content: keyword })),
-        ]),
+          ...Array.map(identity.keywords, (keyword): MetaTag => ({ property: "article:tag", content: keyword })),
+        ]
+      : []),
     // X inherits the shared identity and image from Open Graph; only its non-inherited fields need explicit tags
     { name: "twitter:card", content: "summary_large_image" },
   ];
 };
 
-const headFromIdentity = (
-  localizer: Localizer,
-  address: PageHeadInput["address"],
-  identity: PageIdentity,
-  document: JsonLdObject,
-  metadata?: ExperiencePageMetadata
-): PageHead => ({
-  meta: [
-    ...identityMeta(identity.title, identity.description, INDEXABLE_ROBOTS),
-    ...socialCardMeta(localizer, identity, metadata),
-    { "script:ld+json": document },
-  ],
-  links: [canonicalLink(address.canonical), twinLink(address.twinUrl)],
-});
-
-export const pageHead = (localizer: Localizer, input: PageHeadInput): PageHead => {
+const identifyPage = (localizer: Localizer, input: PageHeadInput): PageProjection => {
   // The pair narrows the Page content and the Page address together, so each arm reads its own route-owned address
   if (input.type === "experience") {
     const reference = experiencePageReference(input.experience, localizer, input.address);
-    const projection = experiencePageProjection(input.experience, localizer, reference);
-    return headFromIdentity(localizer, input.address, projection, pageGraph(localizer, { ...input, identity: projection }), projection);
+    return { ...input, identity: experiencePageProjection(input.experience, localizer, reference) };
   }
 
-  const identity = staticPageIdentity(input.address, localizer);
-  return headFromIdentity(localizer, input.address, identity, pageGraph(localizer, { ...input, identity }));
+  return { ...input, identity: staticPageIdentity(input.address, localizer) };
+};
+
+export const pageHead = (localizer: Localizer, input: PageHeadInput): PageHead => {
+  const projection = identifyPage(localizer, input);
+  const { identity } = projection;
+
+  return {
+    meta: [
+      ...identityMeta(identity.title, identity.description, INDEXABLE_ROBOTS),
+      ...socialCardMeta(localizer, projection),
+      { "script:ld+json": pageGraph(localizer, projection) },
+    ],
+    links: [canonicalLink(input.address.canonical), twinLink(input.address.twinUrl)],
+  };
 };
