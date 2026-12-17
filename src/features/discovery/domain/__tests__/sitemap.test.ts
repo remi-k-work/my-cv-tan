@@ -34,14 +34,14 @@ it("sitemap shares canonical path encoding and never leaks raw XML syntax", () =
   }
 });
 
-it("sitemap escapes XML markup without over-escaping location text", () => {
-  const canonical = `https://www.remiforge.dev/<unsafe>&"'`;
+it("sitemap escapes XML markup and percent-encodes raw URL controls", () => {
+  const canonical = `https://www.remiforge.dev/\0\n\uD800<unsafe>&"'`;
   const xml = buildSitemapXml({
     ...discoveryCatalog([]),
     pages: [{ canonical, twinUrl: canonical, title: "Unsafe", summary: "Unsafe" }],
   });
 
-  assert.include(xml, `<loc>https://www.remiforge.dev/&lt;unsafe&gt;&amp;"'</loc>`);
+  assert.include(xml, `<loc>https://www.remiforge.dev/%00%0A\uFFFD&lt;unsafe&gt;&amp;"'</loc>`);
 });
 
 it("the unavailable sitemap is the same empty document as an empty catalog", () => {

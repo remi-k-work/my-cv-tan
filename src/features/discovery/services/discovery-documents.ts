@@ -1,15 +1,13 @@
 // services, features, and other libraries
 import { Context, Effect, Layer } from "effect";
 import { DiscoveryCatalog } from "@/features/discovery/services/discovery-catalog";
-import { buildAiIndex } from "@/features/discovery/domain/ai-index";
-import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
+import { AI_INDEX_UNAVAILABLE_BODY, buildAiIndex } from "@/features/discovery/domain/ai-index";
+import { SITEMAP_UNAVAILABLE_XML, buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
 
 // constants
 import { AI_INDEX, ROBOTS_URL, SITEMAP_URL } from "@/domain/links";
 import { ROBOTS_TXT } from "@/domain/crawl-policy";
-import { AI_INDEX_UNAVAILABLE_BODY } from "@/features/discovery/domain/ai-index";
-import { SITEMAP_UNAVAILABLE_XML } from "@/features/discovery/domain/sitemap";
 
 export class DiscoveryDocuments extends Context.Service<DiscoveryDocuments>()("my-cv-v4-tan/features/discovery/services/DiscoveryDocuments", {
   make: Effect.gen(function* () {

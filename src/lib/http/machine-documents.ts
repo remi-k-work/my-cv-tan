@@ -83,7 +83,7 @@ export const machineDocumentResponse = (document: MachineDocument): MachineDocum
         ? joinLinkHeader([canonicalLink(document.canonical), AI_INDEX_LINK])
         : AI_INDEX_LINK_HEADER;
 
-  // Only a served Twin is indexable; every fallback is no-store and noindex
+  // Fallbacks are no-store and noindex; protocol documents need no indexing directive, while the AI index stays out of search results
   const outcomeHeaders =
     document.outcome === "unavailable"
       ? UNAVAILABLE_HEADERS
@@ -92,7 +92,7 @@ export const machineDocumentResponse = (document: MachineDocument): MachineDocum
         : {
             ...CACHEABLE_HEADERS,
             ETag: document.etag,
-            ...(document.kind === "twin" ? { "X-Robots-Tag": INDEXABLE_ROBOTS } : NOINDEX_HEADERS),
+            ...(document.kind === "twin" ? { "X-Robots-Tag": INDEXABLE_ROBOTS } : document.kind === "aiIndex" ? NOINDEX_HEADERS : {}),
           };
   // Payload headers are absent from 304 responses; representation metadata and validators stay intact
   const metadataHeaders = {

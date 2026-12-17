@@ -6,7 +6,6 @@ import { STATIC_PAGES, staticPage, staticPageAddress } from "@/domain/pages";
 import { ExperienceHeader } from "@/features/experience/ui/experience-header";
 import { BRANDED_TITLE } from "@/domain/site";
 import { SOURCE_LANGUAGE } from "@/domain/language";
-import { buildSitemapXml } from "@/features/discovery/domain/sitemap";
 import { buildAiIndex } from "@/features/discovery/domain/ai-index";
 import { discoveryCatalog } from "@/features/discovery/domain/catalog";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
@@ -36,9 +35,7 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   const sourceHead = pageHead(SOURCE_LOCALIZER, { type: "experience", experience: sampleEmployment, address });
   const graph = graphOf(head);
   const webPage = graph.find((node) => node["@type"] === "WebPage");
-  const catalog = discoveryCatalog([sampleEmployment]);
-  const catalogExperience = catalog.experienceBySlug(sampleEmployment.slug)!;
-  const twin = twinDocument(buildExperienceTwin(catalogExperience.experience, catalogExperience.reference));
+  const twin = twinDocument(buildExperienceTwin(sampleEmployment, address));
   const socialTitle = metaContent(head, "og:title");
   const sourceSocialTitle = metaContent(sourceHead, "og:title");
   const twinHeading = /^# (.+)$/m.exec(twin)?.[1];
@@ -71,12 +68,11 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   assert.strictEqual(metaContent(head, "og:image:alt"), experienceImageAlt(projection.title, testTranslate(language)));
   assert.include(twin, `image: ${JSON.stringify(source.screenshot.src)}`);
   assert.include(twin, `image_alt: ${JSON.stringify(experienceImageAlt(source.title, SOURCE_LOCALIZER.translate))}`);
-  const sitemapEntry = buildSitemapXml(catalog).split(`<loc>${address.canonical}</loc>`)[1]?.split("</url>")[0] ?? "";
-  assert.notStrictEqual(sitemapEntry, "");
-  assert.include(sitemapEntry, `<image:loc>${projection.screenshot.src}</image:loc>`);
-  const index = buildAiIndex(catalog);
-  assert.include(index, `](${address.twinUrl})`);
-  assert.include(index, `[HTML](${address.canonical})`);
+  const index = buildAiIndex(discoveryCatalog([sampleEmployment]));
+  const indexEntry = index.split("\n").find((line) => line.includes(`](${address.twinUrl})`));
+  assert.isDefined(indexEntry);
+  assert.isTrue(indexEntry?.startsWith(`- [${escapeMdInline(source.title)}](${address.twinUrl})`));
+  assert.include(indexEntry ?? "", `[HTML](${address.canonical})`);
 });
 
 it("each Static page's head, Structured-data graph and English Twin publish one canonical, description and language", () => {
@@ -102,7 +98,6 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
       twin: buildContactTwin,
     },
   ] as const;
-  const sitemap = buildSitemapXml(catalog);
   const index = buildAiIndex(catalog);
 
   assert.strictEqual(staticPageAddress("/").twinPath, "/index.md");
@@ -143,9 +138,6 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     assert.strictEqual(pageNode?.["inLanguage"], language, `${path} JSON-LD language`);
     assert.isUndefined(pageNode?.["primaryImageOfPage"], `${path} social card stays out of the page graph`);
     assert.include(twin, `lang: ${JSON.stringify(SOURCE_LANGUAGE)}`, `${path} twin language`);
-    const sitemapEntry = sitemap.split(`<loc>${address.canonical}</loc>`)[1]?.split("</url>")[0] ?? "";
-    assert.notStrictEqual(sitemapEntry, "", `${path} sitemap entry`);
-    assert.notInclude(sitemapEntry, "<image:loc>", `${path} social card is not a page-content sitemap image`);
     const indexEntry = index.split("\n").find((line) => line.includes(`](${address.twinUrl})`));
     assert.isDefined(indexEntry, `${path} AI index entry`);
     assert.isTrue(indexEntry?.startsWith(`- [${escapeMdInline(source.title)}](${address.twinUrl})`), `${path} AI index title`);

@@ -7,16 +7,18 @@ import { experiencePageProjection, experiencePageReference } from "@/features/ex
 import { canonicalSourceLink, twinFrontmatter } from "./twin-document";
 
 // types
-import type { Experience, ExperiencePageReference } from "@/features/experience/domain/models";
+import type { Experience } from "@/features/experience/domain/models";
+import type { PageAddress } from "@/domain/page-addresses";
 import type { Twin } from "./twin-document";
 
 // constants
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 import { EXPERIENCE_TWIN_NAVIGATION } from "./twin-document";
 
-export const buildExperienceTwin = (experience: Experience, reference?: ExperiencePageReference): Twin => {
-  const pageReference = reference ?? experiencePageReference(experience, SOURCE_LOCALIZER, experiencePageAddress(experience.slug));
-  const projection = experiencePageProjection(experience, SOURCE_LOCALIZER, pageReference);
+// English Twins always own their Source reference; callers may share an address, never negotiated-language metadata
+export const buildExperienceTwin = (experience: Experience, address: PageAddress = experiencePageAddress(experience.slug)): Twin => {
+  const reference = experiencePageReference(experience, SOURCE_LOCALIZER, address);
+  const projection = experiencePageProjection(experience, SOURCE_LOCALIZER, reference);
   const {
     canonical,
     title,

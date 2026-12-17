@@ -22,11 +22,13 @@ export type PageData<E = never> = {
 };
 
 export const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, slug: Option.Option<string>) {
+  const publication = yield* ExperiencePublication;
+
   if (Option.isSome(slug)) {
     const experiences = yield* requireData(source.experienceList, "experience list");
 
     return yield* Option.match(
-      Array.findFirst(experiences, (experience) => experience.slug === slug.value),
+      Array.findFirst(publication.publish(experiences).all, (experience) => experience.slug === slug.value),
       {
         // Defect by design so TanStack's notFound() bypasses the loader's typed-error handling
         onNone: () => Effect.die(notFound()),
@@ -39,8 +41,6 @@ export const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, sl
     randomPageHighlights: requireData(source.randomPageHighlights, "random page highlights"),
     experienceList: requireData(source.experienceList, "experience list"),
   });
-  const publication = yield* ExperiencePublication;
-
   const { employment, portfolio } = publication.publish(experienceList);
   return { type: "overview" as const, randomPageHighlights, employment, portfolio };
 });

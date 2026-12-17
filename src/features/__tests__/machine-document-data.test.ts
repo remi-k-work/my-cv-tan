@@ -1,12 +1,11 @@
 import { assert, it } from "@effect/vitest";
-import { Effect, Layer, Option } from "effect";
+import { Effect, Option } from "effect";
 import { Data } from "@/features/data/services/data";
 import { DiscoveryDocuments } from "@/features/discovery/services/discovery-documents";
-import { DiscoveryCatalog } from "@/features/discovery/services/discovery-catalog";
 import { TwinDocuments } from "@/features/twins/services/twin-documents";
 import { sampleEducation, sampleEmployment } from "@/testing/fixtures";
 import { countPropertyReads } from "@/testing/property-reads";
-import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
+import { machineDocumentsLayer } from "@/testing/machine-document-layer";
 
 it.effect("Machine document families share one Discovery catalog read", () => {
   let experienceReads = 0;
@@ -28,12 +27,6 @@ it.effect("Machine document families share one Discovery catalog read", () => {
         return Option.some(sampleEducation);
       }),
   };
-  const documentsLayer = Layer.mergeAll(TwinDocuments.layer, DiscoveryDocuments.layer).pipe(
-    Layer.provideMerge(DiscoveryCatalog.layer),
-    Layer.provide(MachineDocumentCache.layer),
-    Layer.provide(Layer.succeed(Data, data))
-  );
-
   return Effect.gen(function* () {
     const twins = yield* TwinDocuments;
     const discovery = yield* DiscoveryDocuments;
@@ -49,5 +42,5 @@ it.effect("Machine document families share one Discovery catalog read", () => {
     for (const response of responses) assert.strictEqual(response.status, 200);
     assert.strictEqual(experienceReads, 1, "every document reuses the successful catalog read");
     assert.strictEqual(catalogImageReads, 2, "one shared catalog projection and one Experience Twin read the image name");
-  }).pipe(Effect.provide(documentsLayer));
+  }).pipe(Effect.provide(machineDocumentsLayer(data)));
 });

@@ -6,6 +6,8 @@ import { buildSitemapXml } from "../sitemap";
 import { buildHomeTwin } from "@/features/twins/domain/static-twins";
 import { sampleEmployment } from "@/testing/fixtures";
 import { countPropertyReads } from "@/testing/property-reads";
+import { experiencePageReference } from "@/features/experience/domain/page-projection";
+import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 
 vi.mock("@/domain/downloads", () => ({
   DOWNLOADABLE_DOCUMENTS: [
@@ -28,7 +30,9 @@ it("the first authored Experience owns a duplicate slug and its listing group", 
   const { employment, projects } = catalog.experienceListings();
 
   assert.strictEqual(employment.length, 1);
-  assert.strictEqual(employment[0]?.title, catalog.experiences[0]?.reference.title);
+  const firstAddress = catalog.experiences[0]?.address;
+  assert.isDefined(firstAddress);
+  assert.strictEqual(employment[0]?.title, experiencePageReference(sampleEmployment, SOURCE_LOCALIZER, firstAddress!).title);
   assert.isEmpty(projects);
   assert.strictEqual(catalog.experienceBySlug(sampleEmployment.slug), catalog.experiences[0]);
   assert.isUndefined(catalog.experienceBySlug("missing"));

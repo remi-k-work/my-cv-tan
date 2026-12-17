@@ -4,7 +4,7 @@ import { experienceListing, experiencePageReference } from "@/features/experienc
 import { projectPublishedExperiences } from "@/features/experience/domain/publication";
 
 // types
-import type { Experience, ExperienceList, ExperiencePageReference } from "@/features/experience/domain/models";
+import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 import type { ExperienceListing } from "@/features/experience/domain/page-projection";
 import type { PageAddress } from "@/domain/page-addresses";
 
@@ -15,31 +15,21 @@ import { DISCOVERY_INVENTORY } from "./inventory";
 interface DiscoveryExperience {
   readonly experience: Experience;
   readonly address: PageAddress;
-  readonly reference: ExperiencePageReference;
 }
 
-const discoveryExperience = (experience: Experience, address: PageAddress): DiscoveryExperience => {
-  let reference: ExperiencePageReference | undefined;
+const discoveryExperience = (experience: Experience, address: PageAddress): DiscoveryExperience => ({ experience, address });
 
-  return {
-    experience,
-    address,
-    // Sitemaps need only the address and image facts; list documents and Twins share the title projection on demand
-    get reference() {
-      return (reference ??= experiencePageReference(experience, SOURCE_LOCALIZER, address));
-    },
-  };
-};
 interface DiscoveryListings {
   readonly employment: ReadonlyArray<ExperienceListing>;
   readonly projects: ReadonlyArray<ExperienceListing>;
 }
 
-const discoveryListing = ({ experience, reference }: DiscoveryExperience) => experienceListing(experience, reference);
+const discoveryListing = ({ experience, address }: DiscoveryExperience) =>
+  experienceListing(experience, experiencePageReference(experience, SOURCE_LOCALIZER, address));
 
 // One crawl-policy-checked Source projection feeds Discovery formats and detail Twins
 export const discoveryCatalog = (experienceList: ExperienceList) => {
-  // Address-only documents never project titles; list documents reuse the entries grouped by this publication pass
+  // Address-only documents never project titles; list documents share one title-and-summary pass per family
   const published = projectPublishedExperiences(experienceList, discoveryExperience);
   const experiences = published.all;
 

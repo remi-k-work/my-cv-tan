@@ -21,7 +21,7 @@ const cases: ReadonlyArray<{
   readonly status: number;
   readonly type: string;
   readonly cache: string;
-  readonly robots: string;
+  readonly robots?: string;
   readonly language?: string;
   readonly retryAfter?: string;
 }> = [
@@ -72,14 +72,12 @@ const cases: ReadonlyArray<{
     status: 200,
     type: "text/plain; charset=utf-8",
     cache: CACHEABLE,
-    robots: NOINDEX_FOLLOW,
   },
   {
     document: { kind: "sitemap", outcome: "ok", ...encoded("sitemap"), contentLocation: SITEMAP_URL },
     status: 200,
     type: "application/xml; charset=utf-8",
     cache: CACHEABLE,
-    robots: NOINDEX_FOLLOW,
   },
   {
     document: { kind: "sitemap", outcome: "unavailable", body: "unavailable", contentLocation: SITEMAP_URL },
@@ -102,7 +100,7 @@ it("machine responses derive their complete HTTP envelope from document kind and
     assert.strictEqual(response.headers.get("X-Content-Type-Options"), "nosniff", name);
     assert.strictEqual(response.headers.get("Content-Signal"), CONTENT_SIGNAL, name);
     assert.strictEqual(response.headers.get("Cache-Control"), cache, name);
-    assert.strictEqual(response.headers.get("X-Robots-Tag"), robots, name);
+    assert.strictEqual(response.headers.get("X-Robots-Tag"), robots ?? null, name);
     assert.strictEqual(response.headers.get("Retry-After"), retryAfter ?? null, name);
     assert.strictEqual(response.headers.get("Content-Location"), document.contentLocation ?? null, name);
     assert.strictEqual(response.headers.get("ETag"), document.outcome === "ok" ? document.etag : null, name);

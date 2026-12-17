@@ -117,14 +117,19 @@ it.effect("loadIndex returns the matching experience when a known slug is provid
   }).pipe(Effect.provide(ExperiencePublication.layer))
 );
 
-it.effect("loadIndex defects with TanStack notFound when a slug is unknown", () =>
+it.effect("loadIndex rejects unknown and unpublished detail slugs with TanStack notFound", () =>
   Effect.gen(function* () {
-    const exit = yield* Effect.exit(loadIndex(availableSource, Option.some("no-such-slug")));
+    const disallowed = { ...samplePortfolio, slug: "api/rpc/data" };
+    const source: PageData = { ...availableSource, experienceList: Effect.succeedSome([sampleEmployment, disallowed]) };
 
-    assert.isTrue(Exit.isFailure(exit));
-    if (Exit.isFailure(exit)) {
-      const defect = Cause.findDefect(exit.cause);
-      assert.isTrue(Result.isSuccess(defect) && isNotFound(defect.success));
+    for (const slug of ["no-such-slug", disallowed.slug]) {
+      const exit = yield* Effect.exit(loadIndex(source, Option.some(slug)));
+
+      assert.isTrue(Exit.isFailure(exit), slug);
+      if (Exit.isFailure(exit)) {
+        const defect = Cause.findDefect(exit.cause);
+        assert.isTrue(Result.isSuccess(defect) && isNotFound(defect.success), slug);
+      }
     }
   }).pipe(Effect.provide(ExperiencePublication.layer))
 );
