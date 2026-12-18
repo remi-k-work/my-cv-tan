@@ -1,4 +1,5 @@
 // services, features, and other libraries
+import { Option, Record as EffectRecord, pipe } from "effect";
 import { inlineText } from "@/domain/helpers";
 import { excerpt, experienceHeadline, experienceKeywords, experienceLinks } from "./helpers";
 import { experienceImageAlt, experienceScreenshot, experienceSocialImage } from "./images";
@@ -14,7 +15,7 @@ const LIST_SUMMARY_LENGTH = 320;
 
 // A sentence boundary is a terminator followed by whitespace, so ASP.NET, 2.0, C# and 1.5 stay intact
 const FIRST_SENTENCE = /^[\s\S]*?[.!?](?=\s|$)/;
-const MONTHS = {
+const MONTHS: Readonly<Record<string, string>> = {
   Jan: "01",
   Feb: "02",
   Mar: "03",
@@ -39,14 +40,17 @@ const MONTHS = {
   Październik: "10",
   Listopad: "11",
   Grudzień: "12",
-} as const satisfies Readonly<Record<string, string>>;
+};
 const EMPLOYMENT_DATE = /^(?:(?<startMonth>\p{L}+) )?(?<startYear>\d{4})(?: — (?:(?<endMonth>\p{L}+) )?(?<endYear>\d{4}))?$/u;
 
 const isoDate = (month: string | undefined, year: string | undefined) => {
   if (year === undefined) return undefined;
   if (month === undefined) return year;
-  const monthNumber = MONTHS[month as keyof typeof MONTHS];
-  return monthNumber === undefined ? undefined : `${year}-${monthNumber}`;
+  return pipe(
+    EffectRecord.get(MONTHS, month),
+    Option.map((monthNumber) => `${year}-${monthNumber}`),
+    Option.getOrUndefined
+  );
 };
 
 // Both authored languages produce the same language-invariant dates; ambiguous lists and prose stay human-readable only
