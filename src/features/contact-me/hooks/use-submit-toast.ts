@@ -14,10 +14,13 @@ export function useSubmitToast(submit: ContactForm["submit"]) {
 
   useAtomSubscribe(
     submit,
-    (submitResult) =>
-      Option.map(submitFeedback(submitResult, gt), ({ status, title, description }) =>
-        toastManager.add(status === "error" ? { type: "error", title, description } : { title, description })
-      ),
+    (submitResult) => {
+      const feedback = submitFeedback(submitResult, gt);
+      if (Option.isNone(feedback)) return;
+
+      const { status, title, description } = feedback.value;
+      toastManager.add(status === "error" ? { type: "error", title, description } : { title, description });
+    },
     { immediate: false }
   );
 }
