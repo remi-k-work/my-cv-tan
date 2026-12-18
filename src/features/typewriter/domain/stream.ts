@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Duration, Effect, Match, Number, Random, Stream, pipe } from "effect";
+import { Array, Duration, Effect, Match, Number, Option, Random, Stream, String, pipe } from "effect";
 import { planScript } from "./actions";
 
 // types
@@ -8,6 +8,8 @@ import type { TypewriterOp } from "./models";
 // constants
 import { DELETING_SPEED, TYPING_SPEED } from "./constants";
 
+const randomFrame = (text: string, maxHoldMillis: number) => Effect.map(Random.nextIntBetween(60, maxHoldMillis), (holdMillis) => ({ text, holdMillis }));
+
 // Expands a single script op into the timed frames it produces, starting from the currently visible text
 const expandOp = (currText: string, typewriterOp: TypewriterOp) =>
   Match.valueTags(typewriterOp, {
@@ -15,9 +17,9 @@ const expandOp = (currText: string, typewriterOp: TypewriterOp) =>
     TypeChars: ({ text }) =>
       pipe(
         Array.fromIterable(text),
-        Array.scan(currText, (acc, char) => acc + char),
+        Array.scan(currText, String.concat),
         Array.drop(1),
-        Effect.forEach((typed) => Effect.map(Random.nextIntBetween(60, TYPING_SPEED), (holdMillis) => ({ text: typed, holdMillis })))
+        Effect.forEach((typed) => randomFrame(typed, TYPING_SPEED))
       ),
     // Deleting emits one frame per removed character; split by code point, the same unit typing
     // uses, so an astral character is removed whole rather than leaving a lone surrogate frame
@@ -30,12 +32,7 @@ const expandOp = (currText: string, typewriterOp: TypewriterOp) =>
 
       return pipe(
         Array.range(1, removalCount),
-        Effect.forEach((removed) =>
-          Effect.map(Random.nextIntBetween(60, DELETING_SPEED), (holdMillis) => ({
-            text: Array.join(Array.take(visible, visible.length - removed), ""),
-            holdMillis,
-          }))
-        )
+        Effect.forEach((removed) => randomFrame(Array.join(Array.take(visible, visible.length - removed), ""), DELETING_SPEED))
       );
     },
     // A pause re-emits the unchanged text after its hold so the pause actually elapses inside the stream
@@ -48,7 +45,19 @@ export const run = (script: ReadonlyArray<TypewriterOp>) =>
   Stream.fromIterable(script).pipe(
     Stream.mapAccumEffect(
       () => "",
-      (currText, typewriterOp) => Effect.map(expandOp(currText, typewriterOp), (frames) => [frames.at(-1)?.text ?? currText, frames] as const)
+      (currText, typewriterOp) =>
+        Effect.map(
+          expandOp(currText, typewriterOp),
+          (frames) =>
+            [
+              pipe(
+                Array.last(frames),
+                Option.map(({ text }) => text),
+                Option.getOrElse(() => currText)
+              ),
+              frames,
+            ] as const
+        )
     ),
     Stream.mapEffect((frame) => Effect.as(Effect.sleep(Duration.millis(frame.holdMillis)), frame.text))
   );
