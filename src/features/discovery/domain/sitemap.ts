@@ -5,7 +5,7 @@ import { experienceScreenshotUrls } from "@/features/experience/domain/images";
 import type { DiscoveryProjection } from "./catalog";
 
 // constants
-const XML_ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;" } as const;
+const XML_ENTITIES: Readonly<Record<string, string>> = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };
 const XML_DECLARATION = '<?xml version="1.0" encoding="UTF-8"?>';
 const URLSET_OPEN = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">';
 
@@ -18,7 +18,7 @@ const escapeXml = (value: string) =>
   value
     .toWellFormed()
     .replace(URL_CONTROL_CHARACTERS, (character) => encodeURIComponent(character))
-    .replace(/[&<>]/g, (character) => XML_ENTITIES[character as keyof typeof XML_ENTITIES]);
+    .replace(/[&<>]/g, (character) => XML_ENTITIES[character] ?? character);
 
 // Google supports image:loc; image:title and the other descriptive tags are deprecated
 const appendUrl = (elements: string[], canonical: string, images: ReadonlyArray<string> = []) => {
