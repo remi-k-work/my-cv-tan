@@ -16,17 +16,25 @@ const TRANSLATION_LOADERS = {
 } as const;
 
 const TranslationDictionary = Schema.Record(Schema.String, Schema.String);
-const decodeTranslationDictionary = Schema.decodeUnknownSync(TranslationDictionary);
+const decodeTranslationDictionary = Schema.decodeUnknownEffect(TranslationDictionary);
+const resolutionError = (cause: unknown) => (cause instanceof LocalizerResolutionError ? cause : new LocalizerResolutionError({ cause }));
 
-// The loader GT's translation cache reads a locale through. The committed dictionaries are the
-// single source of copy; GT owns hashing and lookup, so this module never re-implements them
-export async function loadTranslations(locale: string) {
-  return decodeTranslationDictionary((await TRANSLATION_LOADERS[preferredLanguageFromLocale(locale)]()).default);
-}
+// The committed dictionaries are the single source of copy; GT owns hashing and lookup, so this
+// module never re-implements them. Import and validation failures share the localizer error type.
+export const loadTranslationsEffect = Effect.fnUntraced(function* (locale: string) {
+  const dictionary = yield* Effect.tryPromise({
+    try: () => TRANSLATION_LOADERS[preferredLanguageFromLocale(locale)](),
+    catch: resolutionError,
+  });
+  return yield* decodeTranslationDictionary(dictionary.default).pipe(Effect.mapError(resolutionError));
+});
+
+// GT's translation cache crosses the Promise boundary only here
+export const loadTranslations = (locale: string) => Effect.runPromise(loadTranslationsEffect(locale));
 
 // Resolves one negotiated translator without reading GT's ambient request state
 export const resolveLocalizer = (language: SiteLanguage): Effect.Effect<Localizer, LocalizerResolutionError> =>
   Effect.tryPromise({
     try: () => getGTInternal({ locale: language, enableI18n: true }),
-    catch: (cause) => new LocalizerResolutionError({ cause }),
+    catch: resolutionError,
   }).pipe(Effect.map((translate) => ({ language, translate })));
