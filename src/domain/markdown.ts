@@ -29,6 +29,9 @@ const escapeTextLine = (line: string) => {
   return escaped;
 };
 
+const isBlank = flow(String.trim, String.isEmpty);
+const nonBlank = Predicate.not(isBlank);
+
 const escapeBlocks = (text: string) => {
   const lines = String.split(text, "\n");
   let inCode = false;
@@ -36,7 +39,7 @@ const escapeBlocks = (text: string) => {
 
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index];
-    if (String.isEmpty(String.trim(line))) {
+    if (isBlank(line)) {
       afterBlank = true;
       continue;
     }
@@ -59,9 +62,6 @@ const normalizeInline = (text: string) => pipe(text, String.replace(/[\r\n]+/g, 
 
 // Inline text is already one line, so it needs neither the block classifier nor blank-line normalization
 export const escapeMdInline = (text: string) => escapeTextLine(normalizeInline(text));
-
-const isBlank = flow(String.trim, String.isEmpty);
-const nonBlank = Predicate.not(isBlank);
 
 // Normalize once before both the blank check and escaping; empty headings and quotes leave no stray marker
 const prefixedInline = (prefix: string, text: string) => {
