@@ -21,7 +21,7 @@ export const chunkTextByWords = (text: string, maxLength: number) => {
   );
 
   // The active chunk has no following word to flush it, so append it after the completed chunks
-  const chunks = Array.filterMap(completed, (chunk) => chunk);
+  const chunks = Array.getSuccesses(completed);
   return String.isEmpty(current) ? chunks : Array.append(chunks, current);
 };
 
