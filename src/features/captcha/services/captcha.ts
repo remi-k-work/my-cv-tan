@@ -26,9 +26,10 @@ export class Captcha extends Context.Service<Captcha>()("my-cv-v4-tan/features/c
     const secureRandom = yield* SecureRandom.SecureRandom;
     const mac = yield* Mac.Mac;
 
-    // Read the signing secret once when the service boots, like the other feature services
-    const secret = yield* Config.Redacted("SESSION_SECRET").pipe(Effect.map(Redacted.value));
-    const key = yield* Mac.key(Mac.hmacSha256, textEncoder.encode(secret));
+    // Read the signing secret once when the service boots, like the other feature services; it stays
+    // Redacted until the key derivation, the only place that needs the plaintext
+    const secret = yield* Config.Redacted("SESSION_SECRET");
+    const key = yield* Mac.key(Mac.hmacSha256, textEncoder.encode(Redacted.value(secret)));
 
     // One draw per character over the alphabet's half-open index range, then projection into its characters
     const generate = Effect.map(Effect.replicateEffect(STRENGTH)(secureRandom.intBetween(0, String.length(PERMITTED_CHARS), { halfOpen: true })), (indices) =>
