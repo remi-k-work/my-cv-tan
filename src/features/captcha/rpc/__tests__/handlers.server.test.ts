@@ -13,10 +13,13 @@ const CAPTCHA = Captcha.layer.pipe(Layer.provide(SECRETS));
 const captchaFromSvg = (svg: string) => Array.from(svg.matchAll(/<text[^>]*>([^<]+)<\/text>/g), (match) => match[1]).join("");
 
 it.effect("isCaptchaValid verifies the captchaInput against the request cookie", () =>
-  Effect.gen(function* () {
-    const webHandler = makeRpcCaptchaHandler(CAPTCHA);
+  Effect.scoped(
+    Effect.gen(function* () {
+      const webHandler = yield* Effect.acquireRelease(
+        Effect.sync(() => makeRpcCaptchaHandler(CAPTCHA)),
+        (handler) => Effect.promise(() => handler.dispose())
+      );
 
-    try {
       const { issue } = yield* Captcha;
       const { svg, cookie } = yield* issue();
       const answer = captchaFromSvg(svg);
@@ -49,8 +52,6 @@ it.effect("isCaptchaValid verifies the captchaInput against the request cookie",
       assert.isTrue(valid);
       assert.isFalse(wrong);
       assert.isFalse(missingCookie);
-    } finally {
-      yield* Effect.promise(() => webHandler.dispose());
-    }
-  }).pipe(Effect.provide(CAPTCHA))
+    })
+  ).pipe(Effect.provide(CAPTCHA))
 );

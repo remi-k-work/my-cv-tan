@@ -21,17 +21,20 @@ const payload = (captchaInput: string) => ({
 });
 
 it.effect("contactForm rejects invalid captcha with CaptchaError before calling Send, and delivers when valid", () =>
-  Effect.gen(function* () {
-    const sent: Array<readonly [string, string, string, string]> = [];
-    const sendStub = Layer.succeed(Send, {
-      send: (name, email, subject, message) =>
-        Effect.sync(() => {
-          sent.push([name, email, subject, message]);
-        }),
-    });
-    const webHandler = makeRpcContactMeHandler(Layer.mergeAll(CAPTCHA, sendStub));
+  Effect.scoped(
+    Effect.gen(function* () {
+      const sent: Array<readonly [string, string, string, string]> = [];
+      const sendStub = Layer.succeed(Send, {
+        send: (name, email, subject, message) =>
+          Effect.sync(() => {
+            sent.push([name, email, subject, message]);
+          }),
+      });
+      const webHandler = yield* Effect.acquireRelease(
+        Effect.sync(() => makeRpcContactMeHandler(Layer.mergeAll(CAPTCHA, sendStub))),
+        (handler) => Effect.promise(() => handler.dispose())
+      );
 
-    try {
       const { issue } = yield* Captcha;
       const { svg, cookie } = yield* issue();
       const answer = captchaFromSvg(svg);
@@ -69,8 +72,6 @@ it.effect("contactForm rejects invalid captcha with CaptchaError before calling 
       );
 
       assert.deepStrictEqual(sent, [["Remi", "remi@example.dev", "Project inquiry", "Hello there, I would like to discuss a project."]]);
-    } finally {
-      yield* Effect.promise(() => webHandler.dispose());
-    }
-  }).pipe(Effect.provide(CAPTCHA))
+    })
+  ).pipe(Effect.provide(CAPTCHA))
 );

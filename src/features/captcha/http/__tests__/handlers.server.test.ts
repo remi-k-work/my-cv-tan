@@ -14,10 +14,13 @@ const CAPTCHA = Captcha.layer.pipe(Layer.provide(SECRETS));
 const captchaFromSvg = (svg: string) => Array.from(svg.matchAll(/<text[^>]*>([^<]+)<\/text>/g), (match) => match[1]).join("");
 
 it.effect("GET /api/captcha returns an SVG, non-cacheable headers, and a verifiable commitment cookie", () =>
-  Effect.gen(function* () {
-    const webHandler = makeCaptchaHttpHandler(CAPTCHA);
+  Effect.scoped(
+    Effect.gen(function* () {
+      const webHandler = yield* Effect.acquireRelease(
+        Effect.sync(() => makeCaptchaHttpHandler(CAPTCHA)),
+        (handler) => Effect.promise(() => handler.dispose())
+      );
 
-    try {
       const response = yield* Effect.promise(() => webHandler.handler(new Request("https://www.remiforge.dev/api/captcha")));
       const svg = yield* Effect.promise(() => response.text());
       const setCookie = response.headers.get("set-cookie") ?? "";
@@ -32,8 +35,6 @@ it.effect("GET /api/captcha returns an SVG, non-cacheable headers, and a verifia
       const { verify } = yield* Captcha;
       const cookieHeader = Headers.fromInput({ cookie: cookiePair });
       assert.isTrue(yield* verify(cookieHeader, captchaFromSvg(svg)));
-    } finally {
-      yield* Effect.promise(() => webHandler.dispose());
-    }
-  }).pipe(Effect.provide(CAPTCHA))
+    })
+  ).pipe(Effect.provide(CAPTCHA))
 );
