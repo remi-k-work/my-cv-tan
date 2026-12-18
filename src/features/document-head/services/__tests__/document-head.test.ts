@@ -104,3 +104,20 @@ it.effect("concurrent and subsequent heads share one successfully resolved local
     assert.strictEqual(vi.mocked(getGTInternal).mock.calls.length, 1);
   }).pipe(Effect.provide(DocumentHead.layer));
 });
+
+it.effect("concurrent reads share one fallback resolution per match chain", () => {
+  vi.mocked(getGTInternal).mockRejectedValueOnce(new Error("First dictionary failure")).mockRejectedValueOnce(new Error("Second dictionary failure"));
+  const matches = [{ loaderData: { language: "pl" }, status: "success" }] as const;
+
+  return Effect.gen(function* () {
+    const documentHead = yield* DocumentHead;
+    const [first, second] = yield* Effect.all([documentHead.state(matches), documentHead.state(matches)], { concurrency: "unbounded" });
+    const next = yield* documentHead.state([...matches]);
+
+    assert.strictEqual(second, first);
+    assert.notStrictEqual(next, first, "a new match chain retries the failed localizer resolution");
+    assert.isFalse(first.indexable);
+    assert.isFalse(next.indexable);
+    assert.strictEqual(vi.mocked(getGTInternal).mock.calls.length, 2);
+  }).pipe(Effect.provide(DocumentHead.layer));
+});

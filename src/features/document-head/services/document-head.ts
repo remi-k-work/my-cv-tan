@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Context, Effect, Layer, Record } from "effect";
+import { Context, Effect, Layer, Record, Semaphore } from "effect";
 import { resolveLocalizer } from "@/lib/gt-translations";
 import { cacheSuccessful } from "@/lib/cache";
 import { routeMatchState } from "../domain/route-matches";
@@ -30,21 +30,31 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
     );
 
     // Headers, the root head and the leaf head share one resolution per immutable render lane, including its fallback decision.
-    const resolutions = new WeakMap<MatchChain, HeadResolution>();
+    const resolutions = new WeakMap<MatchChain, Effect.Effect<HeadResolution>>();
+    const resolutionLock = yield* Semaphore.make(1);
     const resolve = Effect.fnUntraced(function* (matches: MatchChain) {
-      const cached = resolutions.get(matches);
-      if (cached !== undefined) return cached;
+      // Serialize only cache publication; the shared resolution itself runs outside the lock.
+      const { resolution } = yield* resolutionLock.withPermit(
+        Effect.gen(function* () {
+          const cached = resolutions.get(matches);
+          if (cached !== undefined) return { resolution: cached };
 
-      const matchState = routeMatchState(matches);
-      const resolution = yield* Effect.map(localized[matchState.language], (heads): HeadResolution => ({ heads, state: matchState })).pipe(
-        Effect.catchTag("LocalizerResolutionError", (error) =>
-          Effect.logWarning(`Failed to resolve translations for "${matchState.language}"; serving noindex source metadata`, error).pipe(
-            Effect.as<HeadResolution>({ heads: source, state: { ...matchState, indexable: false } })
-          )
-        )
+          const matchState = routeMatchState(matches);
+          const resolution = yield* Effect.cached(
+            Effect.map(localized[matchState.language], (heads): HeadResolution => ({ heads, state: matchState })).pipe(
+              Effect.catchTag("LocalizerResolutionError", (error) =>
+                Effect.logWarning(`Failed to resolve translations for "${matchState.language}"; serving noindex source metadata`, error).pipe(
+                  Effect.as<HeadResolution>({ heads: source, state: { ...matchState, indexable: false } })
+                )
+              )
+            )
+          );
+          resolutions.set(matches, resolution);
+          return { resolution };
+        })
       );
-      resolutions.set(matches, resolution);
-      return resolution;
+
+      return yield* resolution;
     });
 
     const state = (matches: MatchChain) => Effect.map(resolve(matches), ({ state }) => state);
