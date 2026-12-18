@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Option, Record as EffectRecord, pipe } from "effect";
+import { Option, Record, pipe } from "effect";
 import { inlineText } from "@/domain/helpers";
 import { excerpt, experienceHeadline, experienceKeywords, experienceLinks } from "./helpers";
 import { experienceImageAlt, experienceScreenshot, experienceSocialImage } from "./images";
@@ -15,7 +15,7 @@ const LIST_SUMMARY_LENGTH = 320;
 
 // A sentence boundary is a terminator followed by whitespace, so ASP.NET, 2.0, C# and 1.5 stay intact
 const FIRST_SENTENCE = /^[\s\S]*?[.!?](?=\s|$)/;
-const MONTHS: Readonly<Record<string, string>> = {
+const MONTHS: Record.ReadonlyRecord<string, string> = {
   Jan: "01",
   Feb: "02",
   Mar: "03",
@@ -47,7 +47,7 @@ const isoDate = (month: string | undefined, year: string | undefined) => {
   if (year === undefined) return undefined;
   if (month === undefined) return year;
   return pipe(
-    EffectRecord.get(MONTHS, month),
+    Record.get(MONTHS, month),
     Option.map((monthNumber) => `${year}-${monthNumber}`),
     Option.getOrUndefined
   );

@@ -1,11 +1,12 @@
 // services, features, and other libraries
+import { Record } from "effect";
 import { experienceScreenshotUrls } from "@/features/experience/domain/images";
 
 // types
 import type { DiscoveryProjection } from "./catalog";
 
 // constants
-const XML_ENTITIES: Readonly<Record<string, string>> = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };
+const XML_ENTITIES: Record.ReadonlyRecord<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };
 const XML_DECLARATION = '<?xml version="1.0" encoding="UTF-8"?>';
 const URLSET_OPEN = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">';
 
