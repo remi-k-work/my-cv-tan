@@ -1,5 +1,7 @@
 // services, features, and other libraries
 import { Array, Option, String, pipe } from "effect";
+
+// types
 import type { LinkTag } from "@/domain/links";
 
 const quoteParam = String.replaceAll(/["\\]/g, "\\$&");

@@ -1,12 +1,14 @@
 // services, features, and other libraries
 import { Array, Bytes, Config, Context, Effect, Layer, Option, pipe, Record, Redacted, Schema, String } from "effect";
 import { Mac, SecureRandom } from "effect/crypto";
-import type { CryptoError } from "effect/crypto";
 import { Base64Url } from "effect/encoding";
 import { Cookies, Headers } from "effect/http";
 import { BrowserCrypto } from "@effect/platform-browser";
 import { createCaptchaSvg } from "@/features/captcha/domain/helpers";
 import { CaptchaError } from "@/domain/errors";
+
+// types
+import type { CryptoError } from "effect/crypto";
 
 // constants
 import { PERMITTED_CHARS, SALT_BYTES, STRENGTH } from "@/features/captcha/domain/constants";
