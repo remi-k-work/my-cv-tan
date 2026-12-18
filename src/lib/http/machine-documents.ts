@@ -1,4 +1,5 @@
 // services, features, and other libraries
+import { Array, Option, Predicate, String, pipe } from "effect";
 import { canonicalLink } from "@/domain/links";
 import { joinLinkHeader } from "./link-header";
 
@@ -57,22 +58,32 @@ const STATUSES = { ok: 200, notFound: 404, unavailable: 503 } as const;
 const ENTITY_TAG_LIST = /^[\s,]*(?:(?:W\/)?"[^"]*"\s*(?:,[\s,]*|$))*$/;
 const ENTITY_TAG = /(?:W\/)?"[^"]*"/g;
 
-const ifNoneMatch = (request: Request, etag: string) => {
-  const header = request.headers.get("If-None-Match")?.trim();
-  if (header === undefined) return false;
-  // Most revalidations carry one validator; avoid parsing a list for the common exact matches
-  if (header === "*" || header === etag || header === `W/${etag}`) return true;
-  if (!ENTITY_TAG_LIST.test(header)) return false;
+const ifNoneMatch = (request: Request, etag: string) =>
+  pipe(
+    Option.fromNullishOr(request.headers.get("If-None-Match")),
+    Option.map(String.trim),
+    Option.match({
+      onNone: () => false,
+      onSome: (header) => {
+        // Most revalidations carry one validator; avoid parsing a list for the common exact matches
+        if (header === "*" || header === etag || header === `W/${etag}`) return true;
+        if (!ENTITY_TAG_LIST.test(header)) return false;
 
-  return header.match(ENTITY_TAG)?.some((candidate) => candidate.replace(/^W\//, "") === etag) ?? false;
-};
+        return pipe(
+          String.matchAll(header, ENTITY_TAG),
+          Array.fromIterable,
+          Array.some((candidate) => String.replace(candidate[0], /^W\//, "") === etag)
+        );
+      },
+    })
+  );
 
 // The one response envelope for Machine documents: the caller names the document, and the envelope follows from its kind and outcome
 // Immutable headers are prepared with the cached document; every request still receives a fresh Response
 export const machineDocumentResponse = (document: MachineDocument): MachineDocumentResponder => {
   // Prepared responders own encoded bytes for successes and fallbacks alike; requests never repeat text encoding
   const { body: content } = document;
-  const body = typeof content === "string" ? TEXT_ENCODER.encode(content) : content;
+  const body = Predicate.isString(content) ? TEXT_ENCODER.encode(content) : content;
   const contentLength = `${body.byteLength}`;
 
   // Discovery documents advertise the AI index; the index never advertises itself; a served Twin names its canonical page first

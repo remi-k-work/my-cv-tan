@@ -1,11 +1,21 @@
 // services, features, and other libraries
+import { Array, Option, String, pipe } from "effect";
 import type { LinkTag } from "@/domain/links";
 
-const quoteParam = (value: string) => value.replaceAll(/["\\]/g, "\\$&");
-const parameter = (key: string, value: string | undefined) => (value === undefined ? undefined : `${key}="${quoteParam(value)}"`);
+const quoteParam = String.replaceAll(/["\\]/g, "\\$&");
+const parameter = (key: string, value: string | undefined) =>
+  pipe(
+    Option.fromNullishOr(value),
+    Option.map((value) => `${key}="${quoteParam(value)}"`)
+  );
 
 // Serializes one link tag in RFC 8288 parameter order: rel, type, title
 const linkHeader = ({ href, rel, type, title }: LinkTag) =>
-  `<${href}>; ${[parameter("rel", rel), parameter("type", type), parameter("title", title)].filter((value) => value !== undefined).join("; ")}`;
+  pipe(
+    [parameter("rel", rel), parameter("type", type), parameter("title", title)],
+    Array.getSomes,
+    Array.join("; "),
+    (parameters) => `<${href}>; ${parameters}`
+  );
 
-export const joinLinkHeader = (links: ReadonlyArray<LinkTag>) => links.map(linkHeader).join(", ");
+export const joinLinkHeader = (links: ReadonlyArray<LinkTag>) => pipe(links, Array.map(linkHeader), Array.join(", "));
