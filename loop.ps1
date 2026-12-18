@@ -1,13 +1,14 @@
 # --- CONFIGURATION ---
 $TotalRuns = 100
-# # $Model = "nvidia/stepfun-ai/step-5-preview#max"
-# # $Model = "tokenharbor/deepseek-v4.1-flash:free#high"
-# # $Model = "nvidia/z-ai/glm-5.3-flash#thinking"
-# # $Model = "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b#thinking"
-# # $Model = "nvidia/minimaxai/minimax-m3.1-flash#thinking"
-# # $Model = "nvidia/deepseek-ai/deepseek-v4.1-flash#max"
-# # $Model = "nvidia/mistralai/mistral-large-4-1t-a52b#high"
-$Model = "nvidia/moonshotai/kimi-k3.1-pro#high"
+# $Model = "nvidia/stepfun-ai/step-5-preview#max"
+# $Model = "tokenharbor/deepseek-v4.1-flash:free#high"
+# $Model = "nvidia/z-ai/glm-5.3-flash#thinking"
+# $Model = "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b#thinking"
+# $Model = "nvidia/minimaxai/minimax-m3.1-flash#thinking"
+# $Model = "nvidia/deepseek-ai/deepseek-v4.1-flash#max"
+# $Model = "nvidia/mistralai/mistral-large-4-1t-a52b#high"
+# $Model = "nvidia/moonshotai/kimi-k3.1-pro#high"
+$Model = "nvidia/thinkingmachines/inkling-2-small#high"
 $PromptFile = "_scratchpad\prompt-2.md"
 $ContinuePrompt = "Continue where you left off from the previous attempt. Check your in-progress edits, complete the current step, and verify your changes."
 
