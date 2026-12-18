@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Config, Context, Effect, flow, Layer, Schedule } from "effect";
+import { Config, Context, Effect, flow, Layer, Option, Schedule } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { SendError } from "@/domain/errors";
 import { SendRequest } from "@/features/contact-me/domain/models";
@@ -30,19 +30,19 @@ export class Send extends Context.Service<Send>()("my-cv-v4-tan/features/contact
       HttpClient.filterStatusOk
     );
 
-    const sendError = Effect.fnUntraced(function* (clientError: HttpClientError.HttpClientError) {
-      const response = clientError.response;
-      // A transport failure has no response to enrich the error with
-      if (response === undefined) return yield* new SendError({ cause: clientError });
-
-      // Preserve upstream diagnostics such as rate-limit details alongside the client error;
-      // the response-header timeout does not cover this separate body read
-      const responseBody = yield* response.text.pipe(
-        Effect.timeout("10 seconds"),
-        Effect.orElseSucceed(() => "<unreadable body>")
-      );
-      return yield* new SendError({ cause: clientError, status: response.status, responseBody });
-    });
+    const sendError = (clientError: HttpClientError.HttpClientError) =>
+      Option.match(Option.fromNullishOr(clientError.response), {
+        // A transport failure has no response to enrich the error with
+        onNone: () => new SendError({ cause: clientError }),
+        onSome: (response) =>
+          response.text.pipe(
+            // Preserve upstream diagnostics such as rate-limit details alongside the client error;
+            // the response-header timeout does not cover this separate body read
+            Effect.timeout("10 seconds"),
+            Effect.orElseSucceed(() => "<unreadable body>"),
+            Effect.flatMap((responseBody) => new SendError({ cause: clientError, status: response.status, responseBody }))
+          ),
+      });
 
     // Send the contact form with validated data
     const send = Effect.fnUntraced(
