@@ -6,7 +6,7 @@ import { SendRequest } from "@/features/contact-me/domain/models";
 
 // types
 import type { HttpClientError } from "effect/http";
-import type { Name, Email, Message, Subject } from "@/features/contact-me/domain/models";
+import type { SendParams } from "@/features/contact-me/domain/models";
 
 export class Send extends Context.Service<Send>()("my-cv-v4-tan/features/contact-me/services/Send", {
   make: Effect.gen(function* () {
@@ -46,11 +46,11 @@ export class Send extends Context.Service<Send>()("my-cv-v4-tan/features/contact
 
     // Send the contact form with validated data
     const send = Effect.fnUntraced(
-      function* (name: Name, email: Email, subject: Subject, message: Message) {
+      function* (templateParams: SendParams) {
         // schemaBodyJson encodes before setting the body: constructor defaults apply and Redacted fields serialize to their plain values
         const request = yield* HttpClientRequest.schemaBodyJson(SendRequest)(
           HttpClientRequest.post("/email/send"),
-          SendRequest.make({ user_id, accessToken, template_params: { name, email, subject, message } })
+          SendRequest.make({ user_id, accessToken, template_params: templateParams })
         ).pipe(Effect.mapError((error) => new SendError({ cause: error })));
 
         yield* client.execute(request);

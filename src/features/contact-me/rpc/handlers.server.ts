@@ -20,7 +20,7 @@ export const makeRpcContactMeHandler = <E>(depsLayer: Layer.Layer<Send | Captcha
         if (!(yield* verify(headers, captchaInput))) return yield* new CaptchaError({ cause: new Error("Captcha verification failed") });
 
         const { send } = yield* Send;
-        return yield* send(name, email, subject, message);
+        return yield* send({ name, email, subject, message });
       }),
     }).pipe(Layer.provide(depsLayer))
   );

@@ -11,10 +11,11 @@ const NAME = "Remi";
 const EMAIL = "remi@example.dev";
 const SUBJECT = "Project inquiry";
 const MESSAGE = "Hello there, I would like to talk about a project.";
+const PARAMS = { name: NAME, email: EMAIL, subject: SUBJECT, message: MESSAGE };
 
 const sendWith = (fetch: typeof globalThis.fetch) =>
   pipe(
-    Effect.flatMap(Send, ({ send }) => Effect.exit(send(NAME, EMAIL, SUBJECT, MESSAGE))),
+    Effect.flatMap(Send, ({ send }) => Effect.exit(send(PARAMS))),
     Effect.provide(Send.layer.pipe(Layer.provide(CREDENTIALS))),
     Effect.provideService(FetchHttpClient.Fetch, fetch)
   );
@@ -133,10 +134,28 @@ it.live("a transport failure leaves the raw client error as the only cause", () 
   })
 );
 
-it.live("an accepted upstream request resolves", () =>
+it.live("an accepted upstream request uses the EmailJS endpoint and encoded JSON payload", () =>
   Effect.gen(function* () {
-    const accepted: typeof globalThis.fetch = async () => new Response("OK", { status: 200 });
+    let upstreamRequest: Request | undefined;
+    const accepted: typeof globalThis.fetch = async (input, init) => {
+      upstreamRequest = input instanceof Request ? input : new Request(input, init);
+      return new Response("OK", { status: 200 });
+    };
 
     assert.isTrue(Exit.isSuccess(yield* sendWith(accepted)));
+    if (upstreamRequest === undefined) return assert.fail("EmailJS must receive a request");
+
+    const request = upstreamRequest;
+    assert.strictEqual(request.url, "https://api.emailjs.com/api/v1.0/email/send");
+    assert.strictEqual(request.method, "POST");
+    assert.strictEqual(request.headers.get("accept"), "application/json");
+    assert.strictEqual(request.headers.get("content-type"), "application/json");
+    assert.deepStrictEqual(yield* Effect.promise(() => request.json()), {
+      service_id: "default_service",
+      template_id: "template_mmqusic",
+      user_id: "public-key",
+      accessToken: "private-key",
+      template_params: PARAMS,
+    });
   })
 );

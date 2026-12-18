@@ -6,6 +6,7 @@ import { Captcha } from "@/features/captcha/services/captcha";
 import { Send } from "@/features/contact-me/services/send";
 import { RpcContactMe } from "../requests";
 import { makeRpcContactMeHandler } from "../handlers.server";
+import type { SendParams } from "@/features/contact-me/domain/models";
 
 const SECRETS = ConfigProvider.layer(ConfigProvider.fromEnvRecord({ SESSION_SECRET: "test-session-secret" }));
 const CAPTCHA = Captcha.layer.pipe(Layer.provide(SECRETS));
@@ -23,11 +24,11 @@ const payload = (captchaInput: string) => ({
 it.effect("contactForm rejects invalid captcha with CaptchaError before calling Send, and delivers when valid", () =>
   Effect.scoped(
     Effect.gen(function* () {
-      const sent: Array<readonly [string, string, string, string]> = [];
+      const sent: Array<SendParams> = [];
       const sendStub = Layer.succeed(Send, {
-        send: (name, email, subject, message) =>
+        send: (params) =>
           Effect.sync(() => {
-            sent.push([name, email, subject, message]);
+            sent.push(params);
           }),
       });
       const webHandler = yield* Effect.acquireRelease(
@@ -71,7 +72,9 @@ it.effect("contactForm rejects invalid captcha with CaptchaError before calling 
         Effect.flatMap(RpcClient.make(RpcContactMe), (client) => client.contactForm(payload(answer))).pipe(Effect.provide(clientLayer(cookiePair)))
       );
 
-      assert.deepStrictEqual(sent, [["Remi", "remi@example.dev", "Project inquiry", "Hello there, I would like to discuss a project."]]);
+      assert.deepStrictEqual(sent, [
+        { name: "Remi", email: "remi@example.dev", subject: "Project inquiry", message: "Hello there, I would like to discuss a project." },
+      ]);
     })
   ).pipe(Effect.provide(CAPTCHA))
 );
