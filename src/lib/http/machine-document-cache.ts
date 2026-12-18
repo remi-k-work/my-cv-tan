@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Cache, Context, Duration, Effect, Exit, Layer, Option } from "effect";
+import { Cache, Context, Duration, Effect, Equal, Exit, Hash, Layer, Option, pipe } from "effect";
 import { Digest } from "effect/crypto";
 import { cacheSuccessful } from "@/lib/cache";
 import { machineDocumentResponse } from "./machine-documents";
@@ -9,6 +9,30 @@ import type { RequiredDataError } from "@/domain/errors";
 import type { MachineDocumentIdentity, MachineDocumentResponder, NotFoundDocument, UnavailableDocument } from "./machine-documents";
 
 type DataBackedIdentity = MachineDocumentIdentity & { readonly kind: UnavailableDocument["kind"] };
+type RecoveryDocument = UnavailableDocument | NotFoundDocument;
+
+const recoveryCacheKey = (document: RecoveryDocument) =>
+  `${document.kind}:${document.outcome}:${pipe(
+    Option.fromNullishOr(document.contentLocation),
+    Option.getOrElse(() => "")
+  )}`;
+
+// Equality excludes the body so cache hits do not re-read or re-encode fallback content
+class RecoveryCacheKey implements Equal.Equal {
+  readonly key: string;
+
+  constructor(readonly document: RecoveryDocument) {
+    this.key = recoveryCacheKey(document);
+  }
+
+  [Equal.symbol](that: Equal.Equal): boolean {
+    return that instanceof RecoveryCacheKey && this.key === that.key;
+  }
+
+  [Hash.symbol](): number {
+    return Hash.string(this.key);
+  }
+}
 
 // constants
 import { TEXT_ENCODER } from "./machine-documents";
@@ -20,24 +44,10 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
   make: Effect.gen(function* () {
     const digest = yield* Digest.Digest;
     // Bound arbitrary dynamic URLs during recovery; document kinds and outcomes at one location need distinct envelopes
-    const recoveryResponses = new Map<string, MachineDocumentResponder>();
-    const prepareRecovery = (document: UnavailableDocument | NotFoundDocument): MachineDocumentResponder => {
-      const key = `${document.kind}:${document.outcome}:${document.contentLocation ?? ""}`;
-      const cached = recoveryResponses.get(key);
-      if (cached !== undefined) {
-        recoveryResponses.delete(key);
-        recoveryResponses.set(key, cached);
-        return cached;
-      }
-
-      const prepared = machineDocumentResponse(document);
-      if (recoveryResponses.size === RESPONSE_CAPACITY) {
-        const oldest = recoveryResponses.keys().next().value;
-        if (oldest !== undefined) recoveryResponses.delete(oldest);
-      }
-      recoveryResponses.set(key, prepared);
-      return prepared;
-    };
+    const recoveryResponses = yield* Cache.makeWith((key: RecoveryCacheKey) => Effect.sync(() => machineDocumentResponse(key.document)), {
+      capacity: RESPONSE_CAPACITY,
+    });
+    const prepareRecovery = (document: RecoveryDocument) => Cache.get(recoveryResponses, new RecoveryCacheKey(document));
 
     const prepareResponse = Effect.fnUntraced(function* (text: string, identity: MachineDocumentIdentity) {
       const body = TEXT_ENCODER.encode(text);
@@ -52,7 +62,7 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
       response.pipe(
         Effect.catchTag("RequiredDataError", (error) => {
           const unavailable = fallback();
-          return Effect.map(Effect.logError(`[${unavailable.contentLocation}]: ${error.message}`), () => prepareRecovery(unavailable));
+          return Effect.andThen(Effect.logError(`[${unavailable.contentLocation}]: ${error.message}`), prepareRecovery(unavailable));
         })
       );
 
@@ -106,11 +116,11 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
       );
 
       return (key: Key, request: Request) => {
-        const response = Effect.map(
+        const response = Effect.flatMap(
           Cache.get(responses, key),
           Option.match({
             onNone: () => prepareRecovery(notFound(key)),
-            onSome: (respond) => respond,
+            onSome: Effect.succeed,
           })
         );
         return Effect.map(
