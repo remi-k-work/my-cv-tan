@@ -35,7 +35,7 @@ describe("Captcha", () => {
     Effect.gen(function* () {
       const { issue } = yield* Captcha;
 
-      for (const { svg } of yield* Effect.replicateEffect(issue, 16)) {
+      for (const { svg } of yield* Effect.replicateEffect(issue(), 16)) {
         const captcha = captchaFromSvg(svg);
         assert.strictEqual(captcha.length, STRENGTH);
         assert.isTrue(
@@ -49,7 +49,7 @@ describe("Captcha", () => {
   it.effect("issue returns a validated commitment cookie with the service's cookie options", () =>
     Effect.gen(function* () {
       const { issue } = yield* Captcha;
-      const { cookie } = yield* issue;
+      const { cookie } = yield* issue();
 
       assert.strictEqual(cookie.name, "captcha");
       assert.isTrue(cookie.options?.httpOnly);
@@ -62,7 +62,7 @@ describe("Captcha", () => {
   it.effect("issue includes the final permitted character in its random range", () =>
     Effect.gen(function* () {
       const { issue } = yield* Captcha;
-      const { svg } = yield* issue;
+      const { svg } = yield* issue();
 
       assert.strictEqual(captchaFromSvg(svg), PERMITTED_CHARS.slice(-1).repeat(STRENGTH));
     }).pipe(Effect.provide(LAST_CHAR_CAPTCHA))
@@ -72,7 +72,7 @@ describe("Captcha", () => {
     Effect.gen(function* () {
       const { issue, verify } = yield* Captcha;
 
-      const { svg, cookie } = yield* issue;
+      const { svg, cookie } = yield* issue();
       const captcha = captchaFromSvg(svg);
       const headers = cookieHeader(cookie);
 
@@ -85,8 +85,8 @@ describe("Captcha", () => {
 
   it.effect("a commitment does not validate an answer from another challenge or another signing key", () =>
     Effect.gen(function* () {
-      const first = yield* Effect.flatMap(Captcha, ({ issue }) => issue).pipe(Effect.provide(CAPTCHA));
-      const second = yield* Effect.flatMap(Captcha, ({ issue }) => issue).pipe(Effect.provide(CAPTCHA));
+      const first = yield* Effect.flatMap(Captcha, ({ issue }) => issue()).pipe(Effect.provide(CAPTCHA));
+      const second = yield* Effect.flatMap(Captcha, ({ issue }) => issue()).pipe(Effect.provide(CAPTCHA));
       const firstAnswer = captchaFromSvg(first.svg);
       const secondAnswer = captchaFromSvg(second.svg);
 
@@ -102,7 +102,7 @@ describe("Captcha", () => {
     Effect.gen(function* () {
       const { issue, verify } = yield* Captcha;
 
-      const { svg, cookie } = yield* issue;
+      const { svg, cookie } = yield* issue();
       const captcha = captchaFromSvg(svg);
       const segments = cookie.value.split(".");
       if (segments.length !== 2) return assert.fail("an issued commitment must contain salt and tag segments");

@@ -18,7 +18,7 @@ it.effect("isCaptchaValid verifies the captchaInput against the request cookie",
 
     try {
       const { issue } = yield* Captcha;
-      const { svg, cookie } = yield* issue;
+      const { svg, cookie } = yield* issue();
       const answer = captchaFromSvg(svg);
       const cookiePair = `${cookie.name}=${cookie.value}`;
 

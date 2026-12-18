@@ -45,14 +45,17 @@ export class Captcha extends Context.Service<Captcha>()("my-cv-v4-tan/features/c
       return `${Base64Url.encode(salt)}.${Base64Url.encode(commitment)}`;
     });
 
-    const issue = Effect.gen(function* () {
-      const captchaString = yield* generate;
+    const issue = Effect.fnUntraced(
+      function* () {
+        const captchaString = yield* generate;
 
-      // Sealing the commitment and rendering the SVG are independent, so run them together
-      const [sealed, svg] = yield* Effect.all([seal(captchaString), createCaptchaSvg(captchaString)], { concurrency: "unbounded" });
-      const cookie = yield* Effect.fromResult(Cookies.makeCookie(CAPTCHA_COOKIE_NAME, sealed, CAPTCHA_COOKIE_OPTIONS));
-      return { svg, cookie } as const;
-    }).pipe(Effect.mapError((error) => new CaptchaError({ cause: error })));
+        // Sealing the commitment and rendering the SVG are independent, so run them together
+        const [sealed, svg] = yield* Effect.all([seal(captchaString), createCaptchaSvg(captchaString)], { concurrency: "unbounded" });
+        const cookie = yield* Effect.fromResult(Cookies.makeCookie(CAPTCHA_COOKIE_NAME, sealed, CAPTCHA_COOKIE_OPTIONS));
+        return { svg, cookie } as const;
+      },
+      Effect.mapError((error) => new CaptchaError({ cause: error }))
+    );
 
     const verifyCommitment = Effect.fnUntraced(function* (sealed: string, captchaInput: string) {
       const decoded = decodeSealed(String.split(sealed, "."));

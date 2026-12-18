@@ -16,7 +16,7 @@ const makeRect = Effect.fnUntraced(function* (shades: Array.NonEmptyReadonlyArra
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" transform="rotate(${rot} ${x + w / 2} ${y + h / 2})"/>`;
 });
 
-const randomBackground = Effect.gen(function* () {
+const randomBackground = Effect.fnUntraced(function* () {
   const [r, g, b] = yield* Effect.all([Random.nextIntBetween(125, 175), Random.nextIntBetween(125, 175), Random.nextIntBetween(125, 175)]);
   const shades = Array.makeBy(SHADE_STEPS, (index) => `rgb(${r - SHADE_STEP * index},${g - SHADE_STEP * index},${b - SHADE_STEP * index})`);
   const rects = yield* Effect.replicateEffect(NOISE_RECT_COUNT)(makeRect(shades)).pipe(Effect.map(Array.join("")));
@@ -39,7 +39,7 @@ const renderLetter = Effect.fnUntraced(function* (captchaChar: string, index: nu
 
 export const createCaptchaSvg = Effect.fnUntraced(function* (captchaString: string) {
   const { background, letters } = yield* Effect.all({
-    background: randomBackground,
+    background: randomBackground(),
     letters: Effect.forEach(captchaString, renderLetter).pipe(Effect.map(Array.join(""))),
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${CAPTCHA_WIDTH}" height="${CAPTCHA_HEIGHT}" viewBox="0 0 ${CAPTCHA_WIDTH} ${CAPTCHA_HEIGHT}">${background}${letters}</svg>`;

@@ -18,7 +18,7 @@ const CaptchaApiHandlers = HttpApiBuilder.group(
       "captcha",
       Effect.fnUntraced(
         function* () {
-          const { svg, cookie } = yield* issue;
+          const { svg, cookie } = yield* issue();
 
           // The service has already validated the cookie; attaching it is the only response concern here
           yield* HttpEffect.appendPreResponseHandler((_request, response) =>

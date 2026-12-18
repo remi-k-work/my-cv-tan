@@ -33,7 +33,7 @@ it.effect("contactForm rejects invalid captcha with CaptchaError before calling 
 
     try {
       const { issue } = yield* Captcha;
-      const { svg, cookie } = yield* issue;
+      const { svg, cookie } = yield* issue();
       const answer = captchaFromSvg(svg);
       const cookiePair = `${cookie.name}=${cookie.value}`;
 
