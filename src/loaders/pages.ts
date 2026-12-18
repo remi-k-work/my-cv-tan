@@ -27,14 +27,11 @@ export const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, sl
   if (Option.isSome(slug)) {
     const experiences = yield* requireData(source.experienceList, "experience list");
 
-    return yield* Option.match(
-      Array.findFirst(publication.publish(experiences).all, (experience) => experience.slug === slug.value),
-      {
-        // Defect by design so TanStack's notFound() bypasses the loader's typed-error handling
-        onNone: () => Effect.die(notFound()),
-        onSome: (experience) => Effect.succeed({ type: "experience" as const, experience }),
-      }
-    );
+    const experience = Array.findFirst(publication.publish(experiences).all, (experience) => experience.slug === slug.value);
+    // Defect by design so TanStack's notFound() bypasses the loader's typed-error handling
+    if (Option.isNone(experience)) return yield* Effect.die(notFound());
+
+    return { type: "experience" as const, experience: experience.value };
   }
 
   const { randomPageHighlights, experienceList } = yield* Effect.all(
