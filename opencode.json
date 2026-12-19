@@ -9,12 +9,12 @@
     "provider": "tinyfish"
   },
   "agents": {
-    "general": {
-      "model": {
-        "providerID": "nvidia",
-        "model": "qwen/qwen4-35b-a3b"
-      }
-    },
+    // "general": {
+    //   "model": {
+    //     "providerID": "nvidia",
+    //     "model": "qwen/qwen4-35b-a3b"
+    //   }
+    // },
     "explore": {
       "model": {
         "providerID": "nvidia",
