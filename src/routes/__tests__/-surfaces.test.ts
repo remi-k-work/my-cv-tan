@@ -37,6 +37,7 @@ import { ExperiencePublication } from "@/features/experience/services/publicatio
 import { canonicalHref, graphOf, headTitle, metaContent, twinHref } from "@/testing/head";
 import { AtomRegistryProvider } from "@/ui/atom-registry-provider";
 import { ExperienceDetails } from "@/features/experience/ui/experience-details";
+import { Captcha } from "@/features/captcha/ui/captcha";
 import { Dot } from "@/features/experience/ui/experience-slider/buttons/dot";
 import { SlideHeader } from "@/features/experience/ui/experience-slider/slide/header";
 import type { MatchChain } from "@/features/document-head/domain/route-matches";
@@ -304,6 +305,23 @@ it("static routes render the localized H1 published by their page head", async (
     assert.include(visibleTitle, title ?? "");
     assert.notInclude(visibleTitle, eyebrow);
     assert.include(markup, eyebrow);
+  }
+});
+
+it("education, certificates, captcha, and contact surfaces render localized tagged copy", async () => {
+  for (const locale of SITE_LANGUAGES) {
+    const translate = testTranslate(locale);
+    const education = await renderRoute(EducationRoute, { type: "education", randomPageHighlights: pageHighlights, educationList: sampleEducation }, locale);
+    const captcha = renderWithGT(locale, createElement(Captcha));
+    const contact = await renderRoute(ContactRoute, { type: "contact", randomPageHighlights: pageHighlights }, locale);
+
+    assert.include(education, translate("My Education"), locale);
+    assert.include(education, translate("My Certificates"), locale);
+    assert.include(education, `aria-label="${translate("View Certificates PDF")}"`, locale);
+    assert.include(captcha, `alt="${translate("Captcha")}"`, locale);
+    assert.include(captcha, `aria-label="${translate("Refresh CAPTCHA")}"`, locale);
+    assert.include(contact, `alt="${translate("Portrait of Remi")}"`, locale);
+    assert.include(contact, `>${translate("Poland")}<`, locale);
   }
 });
 

@@ -25,7 +25,7 @@ Icon.Default.mergeOptions({
 const MAP_CENTER: [number, number] = [50.05142444038861, 21.98322537033913];
 
 export default function ReactLeaflet() {
-  const gt = useGT();
+  const t = useGT();
 
   return (
     <MapContainer center={MAP_CENTER} zoom={17} className="z-0 size-full">
@@ -33,9 +33,9 @@ export default function ReactLeaflet() {
       <TileLayer url={TILE_URL} />
       <Marker position={MAP_CENTER}>
         <Popup>
-          {gt("Let's talk about your next project")}
+          {t`Let's talk about your next project`}
           <br />
-          {gt("over a cup of coffee 😄")}
+          {t`over a cup of coffee 😄`}
         </Popup>
       </Marker>
     </MapContainer>

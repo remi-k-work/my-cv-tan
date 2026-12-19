@@ -23,7 +23,7 @@ interface FormSubmitProps {
 }
 
 export function FormSubmit({ form }: FormSubmitProps) {
-  const gt = useGT();
+  const t = useGT();
 
   // Subscribe only to the submission-state atoms this component actually reads,
   // so it re-renders independently of the rest of the form; taking the whole form
@@ -53,15 +53,15 @@ export function FormSubmit({ form }: FormSubmitProps) {
         ) : (
           <PaperAirplaneIcon className="size-9" aria-hidden="true" />
         )}
-        {waiting ? gt("Sending...") : gt("Send")}
+        {waiting ? t`Sending...` : t`Send`}
       </Button>
       <Button className="button bg-destructive" onClick={() => reset()}>
         <XCircleIcon className="size-9" aria-hidden="true" />
-        {gt("Reset")}
+        {t`Reset`}
       </Button>
       <Button className="button bg-secondary" onClick={() => router.history.back()}>
         <ArrowLeftCircleIcon className="size-9" aria-hidden="true" />
-        {gt("Cancel")}
+        {t`Cancel`}
       </Button>
     </div>
   );

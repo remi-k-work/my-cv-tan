@@ -17,53 +17,39 @@ import { STRENGTH } from "@/features/captcha/domain/constants";
 
 // Every schema-limited input admits one character past its limit (see the domain constants)
 export function ContactFormFields({ form }: ContactFormFieldsProps) {
-  const gt = useGT();
+  const t = useGT();
 
   return (
     <>
-      <form.name
-        label={gt("Name")}
-        size={20}
-        maxLength={NAME_MAX_LENGTH + 1}
-        spellCheck={false}
-        autoComplete="name"
-        placeholder={gt("Let me know who you are!")}
-      />
-      <form.email
-        label={gt("Email")}
-        size={20}
-        maxLength={EMAIL_MAX_LENGTH + 1}
-        spellCheck={false}
-        autoComplete="email"
-        placeholder={gt("Where should I reply?")}
-      />
+      <form.name label={t`Name`} size={20} maxLength={NAME_MAX_LENGTH + 1} spellCheck={false} autoComplete="name" placeholder={t`Let me know who you are!`} />
+      <form.email label={t`Email`} size={20} maxLength={EMAIL_MAX_LENGTH + 1} spellCheck={false} autoComplete="email" placeholder={t`Where should I reply?`} />
       <form.subject
-        label={gt("Subject")}
+        label={t`Subject`}
         size={20}
         maxLength={SUBJECT_MAX_LENGTH + 1}
         spellCheck
         autoComplete="off"
-        placeholder={gt("Project inquiry, role, or feedback?")}
+        placeholder={t`Project inquiry, role, or feedback?`}
       />
       <form.message
-        label={gt("Message")}
+        label={t`Message`}
         cols={30}
         rows={8}
         maxLength={MESSAGE_MAX_LENGTH + 1}
         spellCheck
         autoComplete="off"
-        placeholder={gt("How can I help you today?")}
+        placeholder={t`How can I help you today?`}
       />
       <br />
       <Captcha />
       <br />
       <form.captchaInput
-        label={gt("Captcha")}
+        label={t`Captcha`}
         size={20}
         maxLength={STRENGTH + 1}
         spellCheck={false}
         autoComplete="off"
-        placeholder={gt("Enter the generated captcha")}
+        placeholder={t`Enter the generated captcha`}
       />
     </>
   );

@@ -39,10 +39,10 @@ function EducationEntry({ name, year, location, info }: EducationEntryProps) {
 }
 
 export function Education({ educationList }: EducationProps) {
-  const gt = useGT();
+  const t = useGT();
 
   return (
-    <PageSection title={gt("My Education")}>
+    <PageSection title={t`My Education`}>
       <dl>
         {educationList.map(({ name, year, location, info }) => (
           <EducationEntry key={name} name={name} year={year} location={location} info={info} />

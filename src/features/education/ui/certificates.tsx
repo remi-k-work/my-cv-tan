@@ -56,16 +56,16 @@ function CertificateSheet({ src, width, height, alt }: CertificateSheetProps) {
 }
 
 export function Certificates() {
-  const gt = useGT();
+  const t = useGT();
 
   return (
-    <PageSection title={gt("My Certificates")}>
+    <PageSection title={t`My Certificates`}>
       <a
         className="space-y-4"
         href={DOWNLOADABLE_DOCUMENTS_BY_KEY.certificates.path}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={gt("View Certificates PDF")}
+        aria-label={t`View Certificates PDF`}
       >
         {CERTIFICATES.map((cert) => (
           <CertificateSheet key={cert.src} {...cert} />

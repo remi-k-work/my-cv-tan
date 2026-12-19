@@ -9,7 +9,7 @@ import { AVATAR, AVATAR_PATH, CONTACT_EMAIL } from "@/domain/site";
 // The floating address card: portrait plus contact details, leaning with pointer tilt
 // It owns its own tilt behavior since the card — not the map — is the tilted element
 export function ContactAddressCard() {
-  const gt = useGT();
+  const t = useGT();
   const { style, handlers, glareStyle } = useTilt();
 
   return (
@@ -19,7 +19,7 @@ export function ContactAddressCard() {
           src={AVATAR_PATH}
           width={AVATAR.width}
           height={AVATAR.height}
-          alt={gt("Portrait of Remi")}
+          alt={t`Portrait of Remi`}
           className="aspect-square max-h-32 w-full object-cover"
           loading="lazy"
         />
@@ -28,7 +28,7 @@ export function ContactAddressCard() {
           <p className="mt-4">Remi</p>
           <p className="text-text-2">Broniewskiego 24</p>
           <p className="text-text-2">35-206 Rzeszów</p>
-          <p className="mb-4 text-text-2">{gt("Poland")}</p>
+          <p className="mb-4 text-text-2">{t`Poland`}</p>
           <a href={`mailto:${CONTACT_EMAIL}`} className="underline">
             {CONTACT_EMAIL}
           </a>
