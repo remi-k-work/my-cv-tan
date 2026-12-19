@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { gtFallback } from "gt-i18n";
+import { createMessages, lookupSource } from "gt-i18n/internal";
 
 // types
 import type { Localizer, Translate } from "./models";
@@ -7,8 +7,11 @@ import type { Localizer, Translate } from "./models";
 // constants
 import { SOURCE_LANGUAGE } from "./language";
 
-// The identity translator for Source projections; placeholders still interpolate through GT's own fallback
-const sourceTranslate: Translate = (source, variables) => (variables ? gtFallback(source, variables) : source);
+// The source lookup formats source message trees with their holes while never consulting translations
+const sourceTranslate: Translate = createMessages({
+  getLocale: () => SOURCE_LANGUAGE,
+  lookupTranslation: lookupSource,
+});
 
 // One English localizer keeps every Machine document independent of request and translation-runtime state
 export const SOURCE_LOCALIZER: Localizer = { language: SOURCE_LANGUAGE, translate: sourceTranslate };

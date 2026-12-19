@@ -1,8 +1,8 @@
 // types
-import type { GTFunctionType } from "gt-i18n/types";
+import type { M } from "gt-i18n";
 import type { SiteLanguage } from "./language";
 
-export type Translate = GTFunctionType;
+export type Translate = M;
 
 export interface Localizer {
   readonly language: SiteLanguage;

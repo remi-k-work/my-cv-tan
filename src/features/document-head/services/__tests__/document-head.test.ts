@@ -1,17 +1,37 @@
 import { assert, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { getGTInternal } from "gt-i18n/internal";
 import { beforeEach, vi } from "vite-plus/test";
 import { BRANDED_TITLE, HOME_TITLE, UNAVAILABLE_COPY } from "@/domain/site";
+import { LocalizerResolutionError } from "@/domain/errors";
+import { resolveLocalizer } from "@/lib/gt-translations";
 import { canonicalHref, headTitle, metaContent } from "@/testing/head";
 import { DocumentHead } from "../document-head";
 import { NOINDEX_FOLLOW } from "@/domain/indexing";
 import { staticPageAddress } from "@/domain/pages";
-import type { Translate } from "@/domain/models";
+import type { Localizer, Translate } from "@/domain/models";
 
-vi.mock("gt-i18n/internal", () => ({ getGTInternal: vi.fn<typeof getGTInternal>() }));
+vi.mock("@/lib/gt-translations", () => ({ resolveLocalizer: vi.fn<typeof resolveLocalizer>() }));
 
-beforeEach(() => vi.mocked(getGTInternal).mockReset());
+const identityTranslate = ((message: unknown) => message) as unknown as Translate;
+const localizerFor = (language: Localizer["language"]): Localizer => ({ language, translate: identityTranslate });
+const resolutionFailure = (message: string) => Effect.fail(new LocalizerResolutionError({ cause: new Error(message) }));
+
+// Counts actual resolution attempts, because DocumentHead captures the resolution Effect when the service is built
+const trackResolutions = (resolve: (language: Localizer["language"]) => Effect.Effect<Localizer, LocalizerResolutionError>) => {
+  let attempts = 0;
+  vi.mocked(resolveLocalizer).mockImplementation((language) =>
+    Effect.suspend(() => {
+      attempts += 1;
+      return resolve(language);
+    })
+  );
+  return () => attempts;
+};
+
+beforeEach(() => {
+  vi.mocked(resolveLocalizer).mockReset();
+  vi.mocked(resolveLocalizer).mockImplementation((language) => Effect.succeed(localizerFor(language)));
+});
 
 it.effect("one match chain reuses its immutable route state", () => {
   const matches = [{ loaderData: { language: "pl" }, status: "success" }] as const;
@@ -37,6 +57,7 @@ it.effect("deferred reads observe a resolution cached before they execute", () =
 });
 
 it.effect("source-language heads bypass dictionary resolution", () => {
+  const resolutions = trackResolutions((language) => Effect.succeed(localizerFor(language)));
   const matches = [{ loaderData: { language: "en" }, status: "success" }] as const;
 
   return Effect.gen(function* () {
@@ -46,12 +67,12 @@ it.effect("source-language heads bypass dictionary resolution", () => {
 
     assert.strictEqual(second, first);
     assert.strictEqual(headTitle(first), BRANDED_TITLE(HOME_TITLE));
-    assert.strictEqual(vi.mocked(getGTInternal).mock.calls.length, 0);
+    assert.strictEqual(resolutions(), 0);
   }).pipe(Effect.provide(DocumentHead.layer));
 });
 
 it.effect("translation failures use source copy within one match chain and retry on the next", () => {
-  vi.mocked(getGTInternal).mockRejectedValueOnce(new Error("First dictionary failure")).mockRejectedValueOnce(new Error("Second dictionary failure"));
+  const resolutions = trackResolutions((language) => resolutionFailure(`Dictionary failure for ${language}`));
   const matches = [{ loaderData: { language: "pl" }, status: "success" }] as const;
 
   return Effect.gen(function* () {
@@ -63,12 +84,12 @@ it.effect("translation failures use source copy within one match chain and retry
     assert.strictEqual(headTitle(first), BRANDED_TITLE(HOME_TITLE));
     assert.strictEqual(repeated, first);
     assert.strictEqual(headTitle(next), BRANDED_TITLE(HOME_TITLE));
-    assert.strictEqual(vi.mocked(getGTInternal).mock.calls.length, 2);
+    assert.strictEqual(resolutions(), 2);
   }).pipe(Effect.provide(DocumentHead.layer));
 });
 
 it.effect("translation failures suppress indexable page metadata and response indexing together", () => {
-  vi.mocked(getGTInternal).mockRejectedValueOnce(new Error("Dictionary unavailable"));
+  const resolutions = trackResolutions(() => resolutionFailure("Dictionary unavailable"));
   const matches = [
     { loaderData: { language: "pl" }, status: "success" },
     { loaderData: { type: "contact" }, params: {}, status: "success" },
@@ -86,12 +107,12 @@ it.effect("translation failures suppress indexable page metadata and response in
     assert.strictEqual(canonicalHref(head), address.canonical);
     assert.isFalse(head.meta.some((tag) => "property" in tag || "script:ld+json" in tag));
     assert.strictEqual(yield* documentHead.state(matches), state);
-    assert.strictEqual(vi.mocked(getGTInternal).mock.calls.length, 1);
+    assert.strictEqual(resolutions(), 1);
   }).pipe(Effect.provide(DocumentHead.layer));
 });
 
 it.effect("concurrent and subsequent heads share one successfully resolved localizer", () => {
-  vi.mocked(getGTInternal).mockResolvedValue((() => "") as unknown as Translate);
+  const resolutions = trackResolutions((language) => Effect.succeed(localizerFor(language)));
   const matches = [{ loaderData: { language: "pl" }, status: "success" }] as const;
 
   return Effect.gen(function* () {
@@ -101,12 +122,12 @@ it.effect("concurrent and subsequent heads share one successfully resolved local
 
     assert.strictEqual(second, first, "concurrent heads share the localized projection");
     assert.strictEqual(third, first, "the localized projection reuses its immutable root head");
-    assert.strictEqual(vi.mocked(getGTInternal).mock.calls.length, 1);
+    assert.strictEqual(resolutions(), 1);
   }).pipe(Effect.provide(DocumentHead.layer));
 });
 
 it.effect("concurrent reads share one fallback resolution per match chain", () => {
-  vi.mocked(getGTInternal).mockRejectedValueOnce(new Error("First dictionary failure")).mockRejectedValueOnce(new Error("Second dictionary failure"));
+  const resolutions = trackResolutions((language) => resolutionFailure(`Dictionary failure for ${language}`));
   const matches = [{ loaderData: { language: "pl" }, status: "success" }] as const;
 
   return Effect.gen(function* () {
@@ -118,6 +139,6 @@ it.effect("concurrent reads share one fallback resolution per match chain", () =
     assert.notStrictEqual(next, first, "a new match chain retries the failed localizer resolution");
     assert.isFalse(first.indexable);
     assert.isFalse(next.indexable);
-    assert.strictEqual(vi.mocked(getGTInternal).mock.calls.length, 2);
+    assert.strictEqual(resolutions(), 2);
   }).pipe(Effect.provide(DocumentHead.layer));
 });

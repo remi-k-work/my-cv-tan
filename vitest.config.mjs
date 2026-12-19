@@ -6,6 +6,7 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.ts"],
+    setupFiles: ["./src/testing/gt-setup.ts"],
     hookTimeout: 120_000,
   },
 });

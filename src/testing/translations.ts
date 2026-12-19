@@ -1,8 +1,6 @@
 // services, features, and other libraries
 import { Effect } from "effect";
-import { initializeGT } from "gt-tanstack-start";
-import gtConfig from "../../gt.config.json";
-import { loadTranslations, resolveLocalizer } from "@/lib/gt-translations";
+import { resolveLocalizer } from "@/lib/gt-translations";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
@@ -10,8 +8,6 @@ import type { Localizer, Translate } from "@/domain/models";
 
 // constants
 import { SITE_LANGUAGES } from "@/domain/language";
-
-initializeGT({ ...gtConfig, loadTranslations, _reload: () => {} });
 
 const cachedLocalizers = new Map<SiteLanguage, Localizer>();
 

@@ -1,6 +1,6 @@
 // services, features, and other libraries
 import { Effect, Schema } from "effect";
-import { getGTInternal } from "gt-i18n/internal";
+import { createMessages } from "gt-i18n/internal";
 import { preferredLanguageFromLocale } from "@/domain/language";
 import { LocalizerResolutionError } from "@/domain/errors";
 
@@ -15,7 +15,8 @@ const TRANSLATION_LOADERS = {
   pl: () => import("../_gt/pl.json"),
 } as const;
 
-const TranslationDictionary = Schema.Record(Schema.String, Schema.String);
+const TranslationDictionaryValue = Schema.Union([Schema.String, Schema.Array(Schema.Unknown)]);
+const TranslationDictionary = Schema.Record(Schema.String, TranslationDictionaryValue);
 const decodeTranslationDictionary = Schema.decodeUnknownEffect(TranslationDictionary);
 const resolutionError = (cause: unknown) => (cause instanceof LocalizerResolutionError ? cause : new LocalizerResolutionError({ cause }));
 
@@ -32,9 +33,16 @@ export const loadTranslationsEffect = Effect.fnUntraced(function* (locale: strin
 // GT's translation cache crosses the Promise boundary only here
 export const loadTranslations = (locale: string) => Effect.runPromise(loadTranslationsEffect(locale));
 
-// Resolves one negotiated translator without reading GT's ambient request state
+// Builds an explicit renderer from one dictionary: GT hashes each message tree and asks this
+// lookup by hash, so resolution never reads the ambient GT request state or global cache
+const createLocalizer = (language: SiteLanguage, dictionary: typeof TranslationDictionary.Type): Localizer => ({
+  language,
+  translate: createMessages({
+    getLocale: () => language,
+    lookupTranslation: (_tree, options) => dictionary[options.$_hash],
+  }),
+});
+
+// Resolves one negotiated translator from the committed dictionary for its language
 export const resolveLocalizer = (language: SiteLanguage): Effect.Effect<Localizer, LocalizerResolutionError> =>
-  Effect.tryPromise({
-    try: () => getGTInternal({ locale: language, enableI18n: true }),
-    catch: resolutionError,
-  }).pipe(Effect.map((translate) => ({ language, translate })));
+  Effect.map(loadTranslationsEffect(language), (dictionary) => createLocalizer(language, dictionary));
