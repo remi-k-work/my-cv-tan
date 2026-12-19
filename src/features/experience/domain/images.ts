@@ -39,6 +39,4 @@ export const experienceSocialImage = (imageName: string): ImageFacts => ({
 });
 
 // Social cards and Twin image facts share the same localized alternative text
-const SCREENSHOT_ALT = msg("Screenshot of {title}");
-
-export const experienceImageAlt = (title: string, translate: Translate) => translate(SCREENSHOT_ALT, { title });
+export const experienceImageAlt = (title: string, translate: Translate) => translate(msg`Screenshot of ${{ title }}`);

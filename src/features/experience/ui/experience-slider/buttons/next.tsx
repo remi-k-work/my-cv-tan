@@ -14,8 +14,8 @@ interface NextProps {
 }
 
 export function Next({ disabled, onNext }: NextProps) {
-  const gt = useGT();
-  const label = gt("Next Slide");
+  const t = useGT();
+  const label = t`Next Slide`;
 
   return (
     <SlideButton

@@ -21,7 +21,7 @@ interface SlideHeaderProps {
 
 // The slide's header adds the "More Info" action, which opens the details overlay instead of navigating
 export function SlideHeader({ experience, experience: { role, company } }: SlideHeaderProps) {
-  const gt = useGT();
+  const t = useGT();
   const setExperience = useAtomSet(experienceAtom);
 
   return (
@@ -35,8 +35,8 @@ export function SlideHeader({ experience, experience: { role, company } }: Slide
           // Press feedback mirroring the .button utilities
           "active:scale-95 active:shadow-none"
         )}
-        title={gt("More Info")}
-        aria-label={`${gt("More Info")} — ${role}, ${company}`}
+        title={t`More Info`}
+        aria-label={t`More Info — ${{ role }}, ${{ company }}`}
         onClick={() => setExperience(Option.some(experience))}
       >
         <InformationCircleIcon className="size-9" aria-hidden="true" />

@@ -10,13 +10,13 @@ import { MOTION_TOKENS } from "@/lib/motion-tokens";
 
 // The skills a project leaned on
 export function SkillsUsed({ skillsUsed }: { skillsUsed: readonly string[] }) {
-  const gt = useGT();
+  const t = useGT();
   const headingId = useId();
 
   return (
     <section className="my-9" aria-labelledby={headingId}>
       <h3 id={headingId} className="mx-auto my-3 text-center tracking-widest text-accent uppercase">
-        {gt("Skills Used")}
+        {t`Skills Used`}
       </h3>
       <ul className="flex list-none flex-wrap items-center justify-center gap-2 text-center">
         {skillsUsed.map((skillUsed, index) => (

@@ -32,7 +32,7 @@ const FADE_CYCLE = EXPERIENCE_SCREENSHOT_VARIANTS.map((suffix) => ({ suffix, cla
 
 // The experience's cycling screenshots; links to the project's video or live site when it has one
 export function ScreenShots({ experience: { role, company, imageName, liveLink, videoLink }, priorityFirstFrame = false }: ScreenShotsProps) {
-  const gt = useGT();
+  const t = useGT();
 
   const shots = (
     // Framed and clipped so the shots read as a single image panel, and leaning towards the pointer when it
@@ -61,10 +61,10 @@ export function ScreenShots({ experience: { role, company, imageName, liveLink, 
   // still leaves the live destination, so a project with an unparseable video stays linked
   const href = Option.orElse(video, () => validatedHref(liveLink));
   // Ordered project-first so the thumbnail link reads differently from the matching LinkChip in the same slide
-  const linkLabel = `${role}, ${company} — ${Option.match(video, {
-    onNone: () => gt("Live Link"),
-    onSome: () => gt("Watch Video"),
-  })}`;
+  const linkLabel = Option.match(video, {
+    onNone: () => t`${{ role }}, ${{ company }} — Live Link`,
+    onSome: () => t`${{ role }}, ${{ company }} — Watch Video`,
+  });
 
   // The panel is the link when a destination survived validation, and the bare shots when none did
   return Option.match(href, {

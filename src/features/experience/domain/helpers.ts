@@ -11,8 +11,6 @@ import type { Experience } from "./models";
 // constants
 const EXCERPT_SUFFIX = "…";
 const GRAPHEME_SEGMENTER = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-const EMPLOYMENT_HEADLINE = msg("{role} at {company}");
-const PORTFOLIO_HEADLINE = msg("Portfolio project: {role}");
 
 const graphemes = (text: string) => Array.map(Array.fromIterable(GRAPHEME_SEGMENTER.segment(text)), ({ segment }) => segment);
 const EXCERPT_SUFFIX_LENGTH = graphemes(EXCERPT_SUFFIX).length;
@@ -20,9 +18,12 @@ const EXCERPT_SUFFIX_LENGTH = graphemes(EXCERPT_SUFFIX).length;
 // Keep headlines consistent across route metadata, JSON-LD, UI headings, and Twins; the English
 // source is the same function resolved through SOURCE_LOCALIZER
 export const experienceHeadline = (experience: Pick<Experience, "kind" | "role" | "company">, translate: Translate) => {
-  return experience.kind === "employment"
-    ? translate(EMPLOYMENT_HEADLINE, { role: experience.role, company: experience.company })
-    : translate(PORTFOLIO_HEADLINE, { role: experience.role });
+  if (experience.kind === "employment") {
+    const { role, company } = experience;
+    return translate(msg`${{ role }} at ${{ company }}`);
+  }
+  const { role } = experience;
+  return translate(msg`Portfolio project: ${{ role }}`);
 };
 
 // Normalizes whitespace before deduplicating so HTML JSON-LD keywords and Twin skills stay identical

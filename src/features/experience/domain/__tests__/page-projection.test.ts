@@ -5,8 +5,9 @@ import { experiencePageAddress } from "@/domain/experience-address";
 import { excerpt } from "../helpers";
 import { experienceImagePath, experienceSocialImage, SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "../images";
 import { experienceListing, experiencePageProjection, experiencePageReference } from "../page-projection";
+import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
-import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
+import { sampleEmployment, samplePortfolio as sampleExperience } from "@/testing/fixtures";
 import experienceEn from "@/assets/data/en/experience.json";
 import experiencePl from "@/assets/data/pl/experience.json";
 import { ExperienceList } from "../models";
@@ -37,6 +38,37 @@ it("normalizes authored layout whitespace before publishing snippet metadata", (
 
   assert.strictEqual(projection.title, "Full-Stack Developer at Sample Co");
   assert.strictEqual(projection.description, "Built things with care.");
+});
+
+it("renders localized headlines and image alternative text with typed message holes", () => {
+  const employment = { ...sampleEmployment, role: "Full-Stack Developer", company: "Sample Co" };
+  const portfolio = { ...sampleExperience, role: "Wordle Overdrive" };
+  const cases = [
+    {
+      localizer: SOURCE_LOCALIZER,
+      employmentTitle: "Full-Stack Developer at Sample Co",
+      employmentAlt: "Screenshot of Full-Stack Developer at Sample Co",
+      portfolioTitle: "Portfolio project: Wordle Overdrive",
+      portfolioAlt: "Screenshot of Portfolio project: Wordle Overdrive",
+    },
+    {
+      localizer: testLocalizer("pl"),
+      employmentTitle: "Full-Stack Developer w Sample Co",
+      employmentAlt: "Zrzut ekranu przedstawiający Full-Stack Developer w Sample Co",
+      portfolioTitle: "Projekt osobisty: Wordle Overdrive",
+      portfolioAlt: "Zrzut ekranu przedstawiający Projekt osobisty: Wordle Overdrive",
+    },
+  ] as const;
+
+  for (const { localizer, employmentTitle, employmentAlt, portfolioTitle, portfolioAlt } of cases) {
+    const employmentProjection = project(employment, localizer);
+    const portfolioProjection = project(portfolio, localizer);
+
+    assert.strictEqual(employmentProjection.title, employmentTitle);
+    assert.strictEqual(employmentProjection.imageAlt, employmentAlt);
+    assert.strictEqual(portfolioProjection.title, portfolioTitle);
+    assert.strictEqual(portfolioProjection.imageAlt, portfolioAlt);
+  }
 });
 
 it("projects only unambiguous employment labels into ISO machine dates", () => {

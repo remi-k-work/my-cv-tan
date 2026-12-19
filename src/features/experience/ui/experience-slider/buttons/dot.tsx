@@ -23,8 +23,9 @@ interface DotProps {
 }
 
 export function Dot({ index, selected, onSelect, frameLayoutId }: DotProps) {
-  const gt = useGT();
-  const label = `${gt("Go to Slide")} ${index + 1}`;
+  const t = useGT();
+  const number = index + 1;
+  const label = t`Go to Slide ${{ number }}`;
 
   return (
     <Button

@@ -26,15 +26,15 @@ const link = (rawHref: string | undefined, title: string, Icon: ElementType) => 
 
 // External links for an experience, rendered only for the links that exist
 export function ExperienceLinks({ experience: { role, company, gitHubLink, liveLink, videoLink }, iconClassName }: ExperienceLinksProps) {
-  const gt = useGT();
+  const t = useGT();
 
   // Repeated chips ("Live Link", "GitHub Repo") are told apart by the experience they belong to
   const context = `${role}, ${company}`;
 
   const existingLinks = Array.getSomes([
-    link(liveLink, gt("Live Link"), GlobeAltIcon),
-    link(gitHubLink, gt("GitHub Repo"), GitHubIcon),
-    link(videoLink, gt("Watch Video"), VideoCameraIcon),
+    link(liveLink, t`Live Link`, GlobeAltIcon),
+    link(gitHubLink, t`GitHub Repo`, GitHubIcon),
+    link(videoLink, t`Watch Video`, VideoCameraIcon),
   ]);
 
   return (

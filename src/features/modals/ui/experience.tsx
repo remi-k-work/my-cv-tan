@@ -22,7 +22,7 @@ interface ExperienceModalProps {
 
 // Pure presentation shell of the overlay: the parent decides when it is open and what closing means
 export function ExperienceModal({ isOpen, onClosed, title, children }: ExperienceModalProps) {
-  const gt = useGT();
+  const t = useGT();
 
   return (
     <Dialog.Root
@@ -61,7 +61,7 @@ export function ExperienceModal({ isOpen, onClosed, title, children }: Experienc
                   }
                 />
               </div>
-              <Button className="button" title={gt("Close")} aria-label={gt("Close")} onClick={onClosed}>
+              <Button className="button" title={t`Close`} aria-label={t`Close`} onClick={onClosed}>
                 <XCircleIcon className="size-9" aria-hidden="true" />
               </Button>
             </header>

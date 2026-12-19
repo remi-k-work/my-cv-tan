@@ -4,6 +4,7 @@ import { experienceScreenshot } from "@/features/experience/domain/images";
 import { pageGraph } from "../page-graphs";
 import { HOME_URL, PERSON_DESCRIPTION } from "@/domain/site";
 import { experiencePageAddress } from "@/domain/experience-address";
+import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { sampleEmployment, samplePortfolio as sampleExperience } from "@/testing/fixtures";
 import type { Localizer, PageIdentity } from "@/domain/models";
@@ -50,6 +51,14 @@ it("the complete contact graph keeps site entities first and adds the contact re
   assert.strictEqual(person?.["description"], testLocalizer("en").translate(PERSON_DESCRIPTION));
   assert.deepStrictEqual(person?.["contactPoint"], { "@id": contactPoint?.["@id"] });
   assert.strictEqual(graph.filter((node) => node["@id"] === person?.["@id"]).length, 1);
+});
+
+it("translates the home location message while the postal locality stays authored", () => {
+  const homeLocation = (localizer: Localizer) => nodeOf(graphFor({ type: "contact" }, {}, localizer), "Person")?.["homeLocation"];
+  const postalAddress = { "@type": "PostalAddress", addressLocality: "Rzeszów", addressCountry: "PL" };
+
+  assert.deepStrictEqual(homeLocation(testLocalizer("pl")), { "@type": "Place", name: "Rzeszów, Polska", address: postalAddress });
+  assert.deepStrictEqual(homeLocation(SOURCE_LOCALIZER), { "@type": "Place", name: "Rzeszów, Poland", address: postalAddress });
 });
 
 it("the experience page graph publishes SoftwareSourceCode only for a valid repository", () => {

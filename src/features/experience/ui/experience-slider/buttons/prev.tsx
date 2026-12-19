@@ -14,8 +14,8 @@ interface PrevProps {
 }
 
 export function Prev({ disabled, onPrev }: PrevProps) {
-  const gt = useGT();
-  const label = gt("Previous Slide");
+  const t = useGT();
+  const label = t`Previous Slide`;
 
   return (
     <SlideButton

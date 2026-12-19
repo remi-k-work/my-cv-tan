@@ -53,7 +53,7 @@ function IndexRoutePage() {
 }
 
 function HomeListPage({ pageHighlights, employment, portfolio }: { pageHighlights: PageHighlights; employment: ExperienceList; portfolio: ExperienceList }) {
-  const gt = useGT();
+  const t = useGT();
   const m = useMessages();
   const { eyebrow, intro } = pageHighlights[HOME_PATH];
   const heading = m(STATIC_PAGES[HOME_PATH].title);
@@ -62,8 +62,8 @@ function HomeListPage({ pageHighlights, employment, portfolio }: { pageHighlight
     <>
       <PageTitle heading={heading} eyebrow={eyebrow} intro={intro} />
       <PageGrid className="auto-rows-fr">
-        <SliderPanel title={gt("Experience")} experienceList={employment} />
-        <SliderPanel title={gt("Portfolio Projects")} experienceList={portfolio} />
+        <SliderPanel title={t`Experience`} experienceList={employment} />
+        <SliderPanel title={t`Portfolio Projects`} experienceList={portfolio} />
       </PageGrid>
       <ExperienceDetailsModal />
     </>

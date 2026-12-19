@@ -12,7 +12,7 @@ import {
 import { Effect, Option } from "effect";
 import { GTProvider } from "gt-react";
 import { initializeGT as initializeGTForTesting } from "gt-react/testing";
-import { createElement, type ComponentType, type ReactNode } from "react";
+import { createElement, type ComponentType, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { vi } from "vite-plus/test";
 import { Route as RootRoute } from "@/routes/__root";
@@ -36,6 +36,9 @@ import { experiencePageReference } from "@/features/experience/domain/page-proje
 import { ExperiencePublication } from "@/features/experience/services/publication";
 import { canonicalHref, graphOf, headTitle, metaContent, twinHref } from "@/testing/head";
 import { AtomRegistryProvider } from "@/ui/atom-registry-provider";
+import { ExperienceDetails } from "@/features/experience/ui/experience-details";
+import { Dot } from "@/features/experience/ui/experience-slider/buttons/dot";
+import { SlideHeader } from "@/features/experience/ui/experience-slider/slide/header";
 import type { MatchChain } from "@/features/document-head/domain/route-matches";
 import type { PageHead } from "@/features/document-head/domain/page-head";
 import type { SharedGTProviderProps } from "gt-react";
@@ -300,6 +303,52 @@ it("static routes render the localized H1 published by their page head", async (
     assert.notInclude(visibleTitle, eyebrow);
     assert.include(markup, eyebrow);
   }
+});
+
+const renderLocalized = (locale: SiteLanguage, element: ReactElement): string => {
+  initializeRouteSurface(locale);
+  return renderToStaticMarkup(createElement(GTProvider, { locale, translations: TRANSLATIONS }, createElement(AtomRegistryProvider, null, element)));
+};
+
+it("Experience routes render localized helper copy and complete accessible labels", async () => {
+  const liveExperience = { ...sampleEmployment, liveLink: "https://example.com/live" };
+  const videoExperience = { ...samplePortfolio, videoLink: "https://example.com/video" };
+  const homeData = { type: "overview", randomPageHighlights: pageHighlights, employment: [], portfolio: [] };
+  const detailData = { type: "experience", experience: { ...liveExperience, videoLink: "https://example.com/video" } };
+  const [homeMarkup, detailMarkup] = await Promise.all([renderRoute(IndexRoute, homeData, "en"), renderRoute(IndexRoute, detailData, "en")]);
+  const slideHeaderMarkup = renderLocalized("en", createElement(SlideHeader, { experience: liveExperience }));
+  const dotMarkup = renderLocalized("en", createElement(Dot, { index: 2, selected: false, onSelect: () => {}, frameLayoutId: "test-frame" }));
+  const liveMarkup = renderLocalized("en", createElement(ExperienceDetails, { experience: liveExperience }));
+  const videoMarkup = renderLocalized("en", createElement(ExperienceDetails, { experience: videoExperience }));
+
+  assert.include(homeMarkup, ">Experience<");
+  assert.include(homeMarkup, ">Portfolio Projects<");
+  assert.include(slideHeaderMarkup, 'title="More Info"');
+  assert.include(slideHeaderMarkup, 'aria-label="More Info — Full-Stack Developer, Sample Co"');
+  assert.include(dotMarkup, 'title="Go to Slide 3"');
+  assert.include(dotMarkup, 'aria-label="Go to Slide 3"');
+  assert.include(detailMarkup, '<h1 class="text-xl">Full-Stack Developer at Sample Co</h1>');
+  assert.include(detailMarkup, ">Skills Used<");
+  assert.include(detailMarkup, 'title="Live Link"');
+  assert.include(detailMarkup, 'title="GitHub Repo"');
+  assert.include(detailMarkup, 'title="Watch Video"');
+  assert.include(detailMarkup, 'aria-label="GitHub Repo — Full-Stack Developer, Sample Co"');
+  assert.include(detailMarkup, 'aria-label="Full-Stack Developer, Sample Co — Watch Video"');
+  assert.include(liveMarkup, 'aria-label="Full-Stack Developer, Sample Co — Live Link"');
+  assert.include(videoMarkup, 'aria-label="Full-Stack Developer, Sample Co — Watch Video"');
+
+  const [polishHome, polishDetail] = await Promise.all([renderRoute(IndexRoute, homeData, "pl"), renderRoute(IndexRoute, detailData, "pl")]);
+  const polishSlideHeader = renderLocalized("pl", createElement(SlideHeader, { experience: liveExperience }));
+  const translate = testTranslate("pl");
+
+  assert.include(polishHome, `>${translate("Experience")}<`);
+  assert.include(polishHome, `>${translate("Portfolio Projects")}<`);
+  assert.include(polishDetail, `>${translate("Skills Used")}<`);
+  assert.include(polishDetail, '<h1 class="text-xl">Full-Stack Developer w Sample Co</h1>');
+  assert.include(polishDetail, `title="${translate("Live Link")}"`);
+  assert.include(polishDetail, `title="${translate("GitHub Repo")}"`);
+  assert.include(polishDetail, `title="${translate("Watch Video")}"`);
+  assert.include(polishSlideHeader, `title="${translate("More Info")}"`);
 });
 
 it("every HTML route fails closed with its own canonical and no stale content", async () => {
