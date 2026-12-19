@@ -20,7 +20,7 @@
     "prepare": "effect-tsgo patch --typescript --oxlint --tsrs && git config --local core.hooksPath .vite-hooks"
   },
   "dependencies": {
-    "@base-ui/react": "^1.9.0",
+    "@base-ui/react": "^1.10.0",
     "@effect/atom-react": "^4.2.1",
     "@effect/platform-browser": "^4.2.1",
     "@fontsource/outfit": "^5.3.1",
@@ -32,8 +32,8 @@
     "clsx": "^2.1.1",
     "effect": "^4.2.1",
     "embla-carousel-react": "^8.6.0",
-    "gt-i18n": "1.0.47",
-    "gt-tanstack-start": "^11.4.27",
+    "gt-i18n": "12.1.0",
+    "gt-tanstack-start": "^12.1.0",
     "leaflet": "^1.9.4",
     "motion": "^15.0.3",
     "react": "19.3.1",
@@ -42,27 +42,24 @@
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^2.1.1",
-    "@effect/tsgo": "^0.78.0",
+    "@cloudflare/vite-plugin": "^2.2.0",
+    "@effect/tsgo": "^0.78.3",
     "@effect/vitest": "^4.2.1",
     "@types/leaflet": "^1.9.23",
     "@types/node": "^26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "cf": "^1.1.0",
-    "gt": "^2.29.2",
+    "cf": "^1.2.0",
+    "gt": "^12.1.0",
     "tailwindcss": "^4",
     "typescript": "^7",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4000",
-    "vite-plus": "1.11.0",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
+    "vite-plus": "1.11.1",
     "vitest": "5.1.2"
   },
   "overrides": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4000",
-    "vitest": "5.1.2",
-    "oxlint": "1.97.0",
-    "@oxlint/plugins": "1.97.0",
-    "tsrs": "7.1.0-rc.3"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
+    "vitest": "5.1.2"
   }
 }
