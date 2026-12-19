@@ -22,6 +22,7 @@ import { Route as ContactRoute } from "@/routes/contact";
 import { Route as LegacyExperienceRoute } from "@/routes/exp.$";
 import { Route as LegacyExperienceIndexRoute } from "@/routes/exp.index";
 import { absoluteUrl } from "@/domain/urls";
+import { SITE_LANGUAGES, type SiteLanguage } from "@/domain/language";
 import { BRANDED_TITLE, HOME_URL } from "@/domain/site";
 import { HOME_PATH, STATIC_PAGES } from "@/domain/pages";
 import { CONTENT_SIGNAL } from "@/domain/crawl-policy";
@@ -47,7 +48,7 @@ await initializeTranslations();
 // The committed dictionaries are the render source for both locales, while each render initializes
 // GT's condition store and provider for the locale under test
 const TRANSLATIONS = { en, pl } as unknown as SharedGTProviderProps["translations"];
-const initializeRouteSurface = (locale: "en" | "pl") => {
+const initializeRouteSurface = (locale: SiteLanguage) => {
   initializeGTForTesting({ ...gtConfig, locale, translations: TRANSLATIONS });
 };
 
@@ -94,7 +95,7 @@ const headersOf = (input: HeadInput) => {
   return headers({ matches: matchesOf(input) } as never);
 };
 
-const renderRoute = async (route: ComponentRoute, loaderData: unknown, locale: "en" | "pl"): Promise<string> => {
+const renderRoute = async (route: ComponentRoute, loaderData: unknown, locale: SiteLanguage): Promise<string> => {
   const component = route.options.component;
   if (component === undefined) throw new Error("Route must declare a component");
 
@@ -109,7 +110,7 @@ const renderRoute = async (route: ComponentRoute, loaderData: unknown, locale: "
   }
 };
 
-const minimalRouter = (language: "en" | "pl") => {
+const minimalRouter = (language: SiteLanguage) => {
   const root = createRootRoute({
     component: RootRoute.options.component,
     loader: () => ({ language }),
@@ -123,7 +124,7 @@ it("the document shell keeps html lang tied to the negotiated site language", as
   const shell = (RootRoute.options as { shellComponent?: ComponentType<{ children?: ReactNode }> }).shellComponent;
   if (shell === undefined) throw new Error("Root route must declare a shell component");
 
-  for (const locale of ["en", "pl"] as const) {
+  for (const locale of SITE_LANGUAGES) {
     initializeRouteSurface(locale);
     const useLoaderData = vi.spyOn(RootRoute, "useLoaderData").mockReturnValue({ language: locale });
     try {
@@ -141,7 +142,7 @@ it("the document shell keeps html lang tied to the negotiated site language", as
 });
 
 it("root chrome renders tagged copy and the simplified language switch in English and Polish", async () => {
-  for (const locale of ["en", "pl"] as const) {
+  for (const locale of SITE_LANGUAGES) {
     initializeRouteSurface(locale);
     const router = minimalRouter(locale);
     await router.load();

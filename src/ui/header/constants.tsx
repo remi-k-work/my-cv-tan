@@ -1,4 +1,5 @@
 // services, features, and other libraries
+import { Array, Option, Record } from "effect";
 import { msg } from "gt-i18n";
 
 // assets
@@ -28,7 +29,7 @@ const ICON_GITHUB = <GitHubIcon />;
 
 // The social links are the same declaration the JSON-LD sameAs, the rel="me" head links and the
 // Twins publish, so the nav reads them instead of restating the URLs by hand
-const SOCIAL_ICONS: Record<(typeof SOCIAL_PROFILES)[number]["name"], ReactNode> = {
+const SOCIAL_ICONS: Record.ReadonlyRecord<(typeof SOCIAL_PROFILES)[number]["name"], ReactNode> = {
   LinkedIn: ICON_LINKEDIN,
   GitHub: ICON_GITHUB,
 };
@@ -71,5 +72,10 @@ export const NAV_ITEMS = (pdfHref: string, translate: Translate) => [
     icon: ICON_VIDEO,
     isExternal: true,
   },
-  ...SOCIAL_PROFILES.map(({ name, href }) => ({ href, title: translate(name), icon: SOCIAL_ICONS[name], isExternal: true })),
+  ...Array.map(SOCIAL_PROFILES, ({ name, href }) => ({
+    href,
+    title: translate(name),
+    icon: Option.getOrThrow(Record.get(SOCIAL_ICONS, name)),
+    isExternal: true,
+  })),
 ];
