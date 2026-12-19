@@ -33,6 +33,10 @@ export const loadTranslationsEffect = Effect.fnUntraced(function* (locale: strin
 // GT's translation cache crosses the Promise boundary only here
 export const loadTranslations = (locale: string) => Effect.runPromise(loadTranslationsEffect(locale));
 
+// The GT plugin's generated config probes `default` before `loadTranslations`; export the same
+// function both ways so the probe resolves and the bundler emits no undefined-import warning
+export default loadTranslations;
+
 // Builds an explicit renderer from one dictionary: GT hashes each message tree and asks this
 // lookup by hash, so resolution never reads the ambient GT request state or global cache
 const createLocalizer = (language: SiteLanguage, dictionary: typeof TranslationDictionary.Type): Localizer => ({

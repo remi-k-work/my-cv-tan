@@ -36,7 +36,9 @@ explicit:
   `createMessages` at a fixed locale and a dictionary lookup keyed by the
   lookup options' `$_hash`; they never consult ambient GT state or the global
   `I18nCache`. `SOURCE_LOCALIZER` uses `lookupSource` so source projections format
-  message trees without translation lookup.
+  message trees without translation lookup. The module also exports the loader as
+  its default, because the generated config probes `default` before
+  `loadTranslations`.
 - Use tagged templates (`t` from `useGT()`) for immediate component, loader,
   head, and UI prose. Use registered `msg` messages with `m`/`M` and
   `useMessages()` for stored domain copy and helper-owned messages, with typed
