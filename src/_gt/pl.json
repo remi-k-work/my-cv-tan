@@ -96,10 +96,13 @@
   "f5743dcec5fefe32": "Link na Żywo",
   "d18e8724f115f680": "Repozytorium GitHub",
   "88b833af15f3e4b7": "Zobacz Video",
+  "33f0eafc7b703b46": [["role"], ", ", ["company"], " — Link na Żywo"],
+  "e26a3048014db313": [["role"], ", ", ["company"], " — Zobacz Video"],
   "d308a3a73e2e2056": "Opis i Szczegóły Projektu",
   "0500815191b81b6f": "Wykorzystane Umiejętności",
-  "22c6e9ae8e4a0acc": "Przejdź do Slajdu",
+  "edb7b0bc16e4fa85": ["Przejdź do Slajdu ", ["number"]],
   "a401c2a146a41d2d": "Następny Slajd",
   "063f5025ba4e7fd7": "Poprzedni Slajd",
-  "813e086a31b89da1": "Więcej Informacji"
+  "813e086a31b89da1": "Więcej Informacji",
+  "64c48f09b19b88ed": ["Więcej Informacji — ", ["role"], ", ", ["company"]]
 }

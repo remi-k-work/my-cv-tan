@@ -144,6 +144,14 @@ _Avoid_: Default language
 The resolved site language and translation behavior used to produce one localized projection without reading ambient translation state.
 _Avoid_: Translation, translator, locale context
 
+**Message tree**:
+A General Translation v12 dictionary value for a translatable message: a plain string when the message has no holes, or an ordered array of literal text and named hole parts such as `["role"]` when it does. English and Polish entries share one hash key and may order their parts differently.
+_Avoid_: Message template, placeholder string, flat hash value
+
+**Tagged translation**:
+A translatable message authored as a tagged template (`t` for immediate UI copy or `msg` for stored or helper-owned copy) with typed `${{ ... }}` holes, so extraction registers the complete message rather than concatenated fragments.
+_Avoid_: String-call translation, concatenated translation, printf string
+
 **Source projection**:
 An English-only projection of **Source content** used to build **Machine documents** independently of visitor language. It can include a **Page address**, **Page identity**, **Experience page reference**, **Experience listing**, or **Discovery entry**.
 _Avoid_: Default projection, English copy

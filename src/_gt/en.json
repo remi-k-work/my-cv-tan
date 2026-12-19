@@ -96,10 +96,13 @@
   "f5743dcec5fefe32": "Live Link",
   "d18e8724f115f680": "GitHub Repo",
   "88b833af15f3e4b7": "Watch Video",
+  "33f0eafc7b703b46": [["role"], ", ", ["company"], " — Live Link"],
+  "e26a3048014db313": [["role"], ", ", ["company"], " — Watch Video"],
   "d308a3a73e2e2056": "Project Info & Description",
   "0500815191b81b6f": "Skills Used",
-  "22c6e9ae8e4a0acc": "Go to Slide",
+  "edb7b0bc16e4fa85": ["Go to Slide ", ["number"]],
   "a401c2a146a41d2d": "Next Slide",
   "063f5025ba4e7fd7": "Previous Slide",
-  "813e086a31b89da1": "More Info"
+  "813e086a31b89da1": "More Info",
+  "64c48f09b19b88ed": ["More Info — ", ["role"], ", ", ["company"]]
 }

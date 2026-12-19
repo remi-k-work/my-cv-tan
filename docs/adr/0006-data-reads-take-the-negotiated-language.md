@@ -114,3 +114,14 @@ Revisit if TanStack exposes a request context that route loaders and server
 routes already share, or if a third data entry appears; one per-navigation
 resolution might then be worth the wider contract. Revisit the `SiteLanguage`
 choice if `Data` starts translating copy rather than selecting a dataset.
+
+## Amendment (2026-12-19)
+
+ADR-0010 migrated the site to General Translation v12. The v11 mechanics this
+record describes are no longer present: the request `gtMiddleware` was removed,
+there is no manual root provider or translation snapshot, the root loader
+returns only the negotiated site language instead of carrying translations for
+`GTProvider`, and `Translations` was replaced by explicit dictionary-backed
+localizers. `requestLanguage()` still maps GT's request-scoped locale to
+`SiteLanguage`. The decision that each data entry resolves the negotiated
+language and passes it explicitly to `Data` reads remains intact.
