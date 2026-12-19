@@ -3,12 +3,7 @@
   "locales": ["pl"],
   "files": {
     "gt": {
-      "output": "src/_gt/[locale].json",
-      "parsingFlags": {
-        "autoderive": {
-          "strings": true
-        }
-      }
+      "output": "src/_gt/[locale].json"
     }
   }
 }
