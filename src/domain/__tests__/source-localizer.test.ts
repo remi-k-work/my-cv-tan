@@ -1,7 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import { m, msg } from "gt-i18n";
 import { ConditionStore, createConditionStoreSingleton, getI18nConfig } from "gt-i18n/internal";
-import { afterEach, beforeEach } from "vite-plus/test";
+import { beforeEach } from "vite-plus/test";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 
 const { setConditionStore } = createConditionStoreSingleton<ConditionStore>("GT condition store is not initialized");
@@ -9,10 +9,6 @@ const { setConditionStore } = createConditionStoreSingleton<ConditionStore>("GT 
 // Keep an active Polish locale so a source localizer that consulted ambient state would return Polish
 beforeEach(() => {
   setConditionStore(new ConditionStore({ locale: getI18nConfig().resolveLocale("pl") }));
-});
-
-afterEach(() => {
-  setConditionStore(new ConditionStore({ locale: getI18nConfig().resolveLocale("en") }));
 });
 
 it("formats source message trees with their holes", () => {
