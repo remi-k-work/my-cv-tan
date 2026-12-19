@@ -1,4 +1,4 @@
-# ADR-0010: General Translation v12 uses the official integration, tagged messages, and explicit localizers
+# ADR-0010: General Translation v12 uses the official integration, tagged translations, and explicit localizers
 
 Status: accepted
 Date: 2026-12-19
@@ -73,7 +73,7 @@ explicit:
 
 ## Consequences
 
-- The root loader returns only the negotiated **Site language**; `<html lang>`,
+- The root loader returns only the negotiated site language; `<html lang>`,
   response headers, and document language state stay aligned without carrying
   translation snapshots.
 - Immediate UI copy and shared domain copy have distinct, visible authorships:
