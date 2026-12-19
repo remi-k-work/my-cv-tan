@@ -98,16 +98,18 @@ const headersOf = (input: HeadInput) => {
   return headers({ matches: matchesOf(input) } as never);
 };
 
+const renderWithGT = (locale: SiteLanguage, content: ReactElement): string => {
+  initializeRouteSurface(locale);
+  return renderToStaticMarkup(createElement(GTProvider, { locale, translations: TRANSLATIONS }, createElement(AtomRegistryProvider, null, content)));
+};
+
 const renderRoute = async (route: ComponentRoute, loaderData: unknown, locale: SiteLanguage): Promise<string> => {
   const component = route.options.component;
   if (component === undefined) throw new Error("Route must declare a component");
 
   const useLoaderData = vi.spyOn(route, "useLoaderData").mockReturnValue(loaderData);
   try {
-    initializeRouteSurface(locale);
-    const page = createElement(component);
-    const content = createElement(AtomRegistryProvider, null, page);
-    return renderToStaticMarkup(createElement(GTProvider, { locale, translations: TRANSLATIONS }, content));
+    return renderWithGT(locale, createElement(component));
   } finally {
     useLoaderData.mockRestore();
   }
@@ -305,21 +307,16 @@ it("static routes render the localized H1 published by their page head", async (
   }
 });
 
-const renderLocalized = (locale: SiteLanguage, element: ReactElement): string => {
-  initializeRouteSurface(locale);
-  return renderToStaticMarkup(createElement(GTProvider, { locale, translations: TRANSLATIONS }, createElement(AtomRegistryProvider, null, element)));
-};
-
 it("Experience routes render localized helper copy and complete accessible labels", async () => {
   const liveExperience = { ...sampleEmployment, liveLink: "https://example.com/live" };
   const videoExperience = { ...samplePortfolio, videoLink: "https://example.com/video" };
   const homeData = { type: "overview", randomPageHighlights: pageHighlights, employment: [], portfolio: [] };
   const detailData = { type: "experience", experience: { ...liveExperience, videoLink: "https://example.com/video" } };
   const [homeMarkup, detailMarkup] = await Promise.all([renderRoute(IndexRoute, homeData, "en"), renderRoute(IndexRoute, detailData, "en")]);
-  const slideHeaderMarkup = renderLocalized("en", createElement(SlideHeader, { experience: liveExperience }));
-  const dotMarkup = renderLocalized("en", createElement(Dot, { index: 2, selected: false, onSelect: () => {}, frameLayoutId: "test-frame" }));
-  const liveMarkup = renderLocalized("en", createElement(ExperienceDetails, { experience: liveExperience }));
-  const videoMarkup = renderLocalized("en", createElement(ExperienceDetails, { experience: videoExperience }));
+  const slideHeaderMarkup = renderWithGT("en", createElement(SlideHeader, { experience: liveExperience }));
+  const dotMarkup = renderWithGT("en", createElement(Dot, { index: 2, selected: false, onSelect: () => {}, frameLayoutId: "test-frame" }));
+  const liveMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience: liveExperience }));
+  const videoMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience: videoExperience }));
 
   assert.include(homeMarkup, ">Experience<");
   assert.include(homeMarkup, ">Portfolio Projects<");
@@ -338,7 +335,7 @@ it("Experience routes render localized helper copy and complete accessible label
   assert.include(videoMarkup, 'aria-label="Full-Stack Developer, Sample Co — Watch Video"');
 
   const [polishHome, polishDetail] = await Promise.all([renderRoute(IndexRoute, homeData, "pl"), renderRoute(IndexRoute, detailData, "pl")]);
-  const polishSlideHeader = renderLocalized("pl", createElement(SlideHeader, { experience: liveExperience }));
+  const polishSlideHeader = renderWithGT("pl", createElement(SlideHeader, { experience: liveExperience }));
   const translate = testTranslate("pl");
 
   assert.include(polishHome, `>${translate("Experience")}<`);

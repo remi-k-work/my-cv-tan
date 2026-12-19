@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Number, Option, pipe, String } from "effect";
+import { Array, Match, Number, Option, pipe, String } from "effect";
 import { msg } from "gt-i18n";
 import { inlineText } from "@/domain/helpers";
 import { validatedHref } from "@/domain/urls";
@@ -17,14 +17,13 @@ const EXCERPT_SUFFIX_LENGTH = graphemes(EXCERPT_SUFFIX).length;
 
 // Keep headlines consistent across route metadata, JSON-LD, UI headings, and Twins; the English
 // source is the same function resolved through SOURCE_LOCALIZER
-export const experienceHeadline = (experience: Pick<Experience, "kind" | "role" | "company">, translate: Translate) => {
-  if (experience.kind === "employment") {
-    const { role, company } = experience;
-    return translate(msg`${{ role }} at ${{ company }}`);
-  }
-  const { role } = experience;
-  return translate(msg`Portfolio project: ${{ role }}`);
-};
+export const experienceHeadline = (experience: Pick<Experience, "kind" | "role" | "company">, translate: Translate) =>
+  Match.value(experience).pipe(
+    Match.discriminatorsExhaustive("kind")({
+      employment: ({ role, company }) => translate(msg`${{ role }} at ${{ company }}`),
+      portfolio: ({ role }) => translate(msg`Portfolio project: ${{ role }}`),
+    })
+  );
 
 // Normalizes whitespace before deduplicating so HTML JSON-LD keywords and Twin skills stay identical
 export const experienceKeywords = ({ skillsUsed }: Pick<Experience, "skillsUsed">): Array.NonEmptyReadonlyArray<string> =>
