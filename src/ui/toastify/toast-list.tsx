@@ -55,7 +55,7 @@ const TOAST_CONTENT_BASE = cn(
 // entrance/exit transform stack shared by every toast in the viewport; extracted from
 // ToastList so the list itself stays a simple map and each toast is a single, named unit
 function ToastItem({ toast }: { toast: ToastObject<object> }) {
-  const gt = useGT();
+  const t = useGT();
 
   return (
     <Toast.Root key={toast.id} toast={toast} className={cn(TOAST_ROOT_BASE, TOAST_ROOT_VARIANTS)}>
@@ -71,7 +71,7 @@ function ToastItem({ toast }: { toast: ToastObject<object> }) {
           </div>
           <Toast.Description className="text-text-1" />
         </div>
-        <Toast.Close className="button bg-secondary p-1 text-text-1" aria-label={gt("Close")}>
+        <Toast.Close className="button bg-secondary p-1 text-text-1" aria-label={t`Close`}>
           <XCircleIcon className="size-11" aria-hidden="true" />
         </Toast.Close>
       </Toast.Content>

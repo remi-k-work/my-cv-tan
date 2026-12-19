@@ -5,7 +5,7 @@ import { Outlet, createRootRoute, HeadContent, Scripts } from "@tanstack/react-r
 
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
-import { getLocale, getTranslationsSnapshot, useGT, GTProvider } from "gt-tanstack-start";
+import { getLocale, useGT } from "gt-tanstack-start";
 import { runRootHead, runRouteMatchState } from "@/features/document-head/run-head";
 import { negotiatedHtmlHeaders } from "@/lib/http/headers";
 import { preferredLanguageFromLocale } from "@/domain/language";
@@ -31,18 +31,15 @@ export const Route = createRootRoute({
     const { language, indexable } = await runRouteMatchState(matches);
     return negotiatedHtmlHeaders(language, indexable);
   },
-  loader: async () => {
-    const locale = getLocale();
-    const language = preferredLanguageFromLocale(locale);
-    const translations = await getTranslationsSnapshot(locale);
-    return { locale, language, translations } as const;
-  },
+  // Route state, response headers, and the document shell only need the negotiated site language;
+  // the router integration owns loading and providing the translations
+  loader: () => ({ language: preferredLanguageFromLocale(getLocale()) }) as const,
   component: RootComponent,
   shellComponent: RootDocument,
 });
 
 function RootComponent() {
-  const gt = useGT();
+  const t = useGT();
 
   return (
     <div
@@ -52,7 +49,7 @@ function RootComponent() {
       )}
     >
       <a href="#main-content" className="skip-link">
-        {gt("Skip to Main Content")}
+        {t`Skip to Main Content`}
       </a>
       <Header />
       <Skills />
@@ -64,7 +61,7 @@ function RootComponent() {
 }
 
 function RootDocument({ children }: { children: ReactNode }) {
-  const { locale, language, translations } = Route.useLoaderData();
+  const { language } = Route.useLoaderData();
 
   return (
     <html lang={language} translate="no">
@@ -72,11 +69,9 @@ function RootDocument({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body className="relative font-outfit antialiased">
-        <GTProvider locale={locale} translations={translations}>
-          <AtomRegistryProvider>
-            <Toastify>{children}</Toastify>
-          </AtomRegistryProvider>
-        </GTProvider>
+        <AtomRegistryProvider>
+          <Toastify>{children}</Toastify>
+        </AtomRegistryProvider>
         <Scripts />
       </body>
     </html>

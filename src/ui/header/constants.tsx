@@ -1,3 +1,6 @@
+// services, features, and other libraries
+import { msg } from "gt-i18n";
+
 // assets
 import AcademicCapIcon from "@heroicons/react/24/solid/AcademicCapIcon";
 import DocumentTextIcon from "@heroicons/react/24/solid/DocumentTextIcon";
@@ -9,6 +12,7 @@ import { LinkedInIcon } from "@/assets/icons/linked-in";
 
 // types
 import type { ReactNode } from "react";
+import type { Translate } from "@/domain/models";
 
 // constants
 import { SOCIAL_PROFILES } from "@/domain/site";
@@ -29,33 +33,43 @@ const SOCIAL_ICONS: Record<(typeof SOCIAL_PROFILES)[number]["name"], ReactNode> 
   GitHub: ICON_GITHUB,
 };
 
-export const NAV_ITEMS = (pdfHref: string, translate: (message: string) => string) => [
+// Registered once at module scope so extraction sees every label, while the helper stays a pure
+// projection that renders them through the injected v12 M
+const NAV_LABELS = {
+  home: msg("Home"),
+  education: msg("Education"),
+  contact: msg("Contact"),
+  pdf: msg("PDF Version"),
+  video: msg("Video Version"),
+} as const;
+
+export const NAV_ITEMS = (pdfHref: string, translate: Translate) => [
   {
     href: "/",
-    title: translate("Home"),
+    title: translate(NAV_LABELS.home),
     icon: ICON_HOME,
   },
   {
     href: "/education",
-    title: translate("Education"),
+    title: translate(NAV_LABELS.education),
     icon: ICON_EDUCATION,
   },
   {
     href: "/contact",
-    title: translate("Contact"),
+    title: translate(NAV_LABELS.contact),
     icon: ICON_CONTACT,
   },
   {
     href: pdfHref,
-    title: translate("PDF Version"),
+    title: translate(NAV_LABELS.pdf),
     icon: ICON_PDF,
     isExternal: true,
   },
   {
     href: "https://fyxk1xpcf8.ufs.sh/f/l5x42vpjizuQBzebVYT4mCZanFKgWlzyG7xJr0c1IRhfEH6T",
-    title: translate("Video Version"),
+    title: translate(NAV_LABELS.video),
     icon: ICON_VIDEO,
     isExternal: true,
   },
-  ...SOCIAL_PROFILES.map(({ name, href }) => ({ href, title: name, icon: SOCIAL_ICONS[name], isExternal: true })),
+  ...SOCIAL_PROFILES.map(({ name, href }) => ({ href, title: translate(name), icon: SOCIAL_ICONS[name], isExternal: true })),
 ];

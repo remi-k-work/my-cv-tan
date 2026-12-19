@@ -3,6 +3,7 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { gtTanstackStart } from "gt-tanstack-start/plugin/vite";
 import { recommended } from "@effect/tsgo/oxlint-presets";
 
 export default defineConfig({
@@ -62,5 +63,7 @@ export default defineConfig({
     // react's vite plugin must come after start's vite plugin
     viteReact(),
     tailwindcss(),
+    // The explicit loader keeps this module the single dictionary seam; compiler options stay at their default disabled mode
+    gtTanstackStart({ loadTranslationsPath: "src/lib/gt-translations.ts" }),
   ]),
 });

@@ -1,8 +1,18 @@
 import { assert, it } from "@effect/vitest";
-import { createMemoryHistory, createRootRoute, createRoute, createRouter, HeadContent, isRedirect, RouterContextProvider } from "@tanstack/react-router";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  HeadContent,
+  isRedirect,
+  RouterContextProvider,
+  RouterProvider,
+} from "@tanstack/react-router";
 import { Effect, Option } from "effect";
-import { getTranslationsSnapshot, GTProvider } from "gt-tanstack-start";
-import { createElement, type ComponentType } from "react";
+import { GTProvider } from "gt-react";
+import { initializeGT as initializeGTForTesting } from "gt-react/testing";
+import { createElement, type ComponentType, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { vi } from "vite-plus/test";
 import { Route as RootRoute } from "@/routes/__root";
@@ -27,8 +37,19 @@ import { canonicalHref, graphOf, headTitle, metaContent, twinHref } from "@/test
 import { AtomRegistryProvider } from "@/ui/atom-registry-provider";
 import type { MatchChain } from "@/features/document-head/domain/route-matches";
 import type { PageHead } from "@/features/document-head/domain/page-head";
+import type { SharedGTProviderProps } from "gt-react";
+import en from "../../_gt/en.json";
+import pl from "../../_gt/pl.json";
+import gtConfig from "../../../gt.config.json";
 
 await initializeTranslations();
+
+// The committed dictionaries are the render source for both locales, while each render initializes
+// GT's condition store and provider for the locale under test
+const TRANSLATIONS = { en, pl } as unknown as SharedGTProviderProps["translations"];
+const initializeRouteSurface = (locale: "en" | "pl") => {
+  initializeGTForTesting({ ...gtConfig, locale, translations: TRANSLATIONS });
+};
 
 const availableSource: PageData = {
   randomPageHighlights: Effect.succeedSome(pageHighlights),
@@ -79,13 +100,76 @@ const renderRoute = async (route: ComponentRoute, loaderData: unknown, locale: "
 
   const useLoaderData = vi.spyOn(route, "useLoaderData").mockReturnValue(loaderData);
   try {
+    initializeRouteSurface(locale);
     const page = createElement(component);
     const content = createElement(AtomRegistryProvider, null, page);
-    return renderToStaticMarkup(createElement(GTProvider, { locale, translations: await getTranslationsSnapshot(locale) }, content));
+    return renderToStaticMarkup(createElement(GTProvider, { locale, translations: TRANSLATIONS }, content));
   } finally {
     useLoaderData.mockRestore();
   }
 };
+
+const minimalRouter = (language: "en" | "pl") => {
+  const root = createRootRoute({
+    component: RootRoute.options.component,
+    loader: () => ({ language }),
+  });
+  const home = createRoute({ getParentRoute: () => root, path: "/", component: () => null });
+
+  return createRouter({ routeTree: root.addChildren([home]), history: createMemoryHistory({ initialEntries: ["/"] }) });
+};
+
+it("the document shell keeps html lang tied to the negotiated site language", async () => {
+  const shell = (RootRoute.options as { shellComponent?: ComponentType<{ children?: ReactNode }> }).shellComponent;
+  if (shell === undefined) throw new Error("Root route must declare a shell component");
+
+  for (const locale of ["en", "pl"] as const) {
+    initializeRouteSurface(locale);
+    const useLoaderData = vi.spyOn(RootRoute, "useLoaderData").mockReturnValue({ language: locale });
+    try {
+      const router = minimalRouter(locale);
+      await router.load();
+      const markup = renderToStaticMarkup(
+        createElement(RouterContextProvider, { router } as never, createElement(shell, null, createElement("main", null, "content")))
+      );
+
+      assert.include(markup, `<html lang="${locale}" translate="no">`);
+    } finally {
+      useLoaderData.mockRestore();
+    }
+  }
+});
+
+it("root chrome renders tagged copy and the simplified language switch in English and Polish", async () => {
+  for (const locale of ["en", "pl"] as const) {
+    initializeRouteSurface(locale);
+    const router = minimalRouter(locale);
+    await router.load();
+    const markup = renderToStaticMarkup(
+      createElement(GTProvider, { locale, translations: TRANSLATIONS }, createElement(AtomRegistryProvider, null, createElement(RouterProvider, { router })))
+    );
+
+    const translate = testTranslate(locale);
+    const skipLabel = translate("Skip to Main Content");
+    const switchLabel = locale === "en" ? translate("Switch to Polish") : translate("Switch to English");
+    const navLabel = translate("Primary");
+    const skillsLabel = translate("Technical Skills");
+    const homeLabel = translate("Home");
+    const educationLabel = translate("Education");
+
+    assert.include(markup, `class="skip-link">${skipLabel}</a>`, locale);
+    assert.include(markup, `aria-label="${navLabel}"`, locale);
+    assert.include(markup, `aria-label="${skillsLabel}"`, locale);
+    assert.include(markup, `aria-label="${homeLabel}"`, locale);
+    assert.include(markup, `aria-label="${educationLabel}"`, locale);
+    assert.include(markup, `title="${switchLabel}"`, locale);
+    assert.include(markup, `aria-label="${switchLabel}"`, locale);
+    assert.include(markup, locale === "en" ? 'fill="#bd3d44"' : 'fill="#dc143c"', locale);
+    assert.match(markup, new RegExp(`<button[^>]*aria-label="${switchLabel}"[^>]*><svg[^>]*class="size-11"[^>]*aria-hidden="true">`), locale);
+    assert.notInclude(markup, "rotateY", locale);
+    assert.notInclude(markup, "perspective-distant", locale);
+  }
+});
 
 it("healthy home and Experience routes publish one indexable identity in their head and response headers", async () => {
   const homeState = await Effect.runPromise(loadIndex(availableSource, Option.none()).pipe(Effect.provide(ExperiencePublication.layer)));

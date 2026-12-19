@@ -3,7 +3,7 @@ import { useLocation } from "@tanstack/react-router";
 
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
-import { useGT, useLocale } from "gt-tanstack-start";
+import { useGT, useLocale, useMessages } from "gt-tanstack-start";
 import { cvPdfHref } from "@/domain/downloads";
 import { preferredLanguageFromLocale } from "@/domain/language";
 
@@ -15,11 +15,12 @@ import { LangChanger } from "@/features/data/ui/lang-changer";
 import { NAV_ITEMS } from "./constants";
 
 export function Header() {
-  const gt = useGT();
+  const t = useGT();
+  const m = useMessages();
   const locale = useLocale();
   const { pathname } = useLocation();
 
-  const navItems = NAV_ITEMS(cvPdfHref(preferredLanguageFromLocale(locale)), gt);
+  const navItems = NAV_ITEMS(cvPdfHref(preferredLanguageFromLocale(locale)), m);
 
   return (
     <header
@@ -33,7 +34,7 @@ export function Header() {
         "max-lg:after:animate-spark-h max-lg:after:bg-linear-to-r max-lg:after:from-primary max-lg:after:via-accent max-lg:after:via-5% max-lg:after:to-primary max-lg:after:to-10% max-lg:after:bg-size-[200%] max-lg:after:[animation-direction:reverse]!"
       )}
     >
-      <nav aria-label={gt("Primary")} className="mx-2">
+      <nav aria-label={t`Primary`} className="mx-2">
         <ul
           className={cn(
             "grid place-content-evenly place-items-center gap-x-4 gap-y-1",
