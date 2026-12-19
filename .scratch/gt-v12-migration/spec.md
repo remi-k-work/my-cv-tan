@@ -1,6 +1,6 @@
 # Migrate the site to General Translation v12 tagged templates
 
-Status: ready-for-agent
+Status: implemented
 Date: 2026-12-19
 Scope: Replace the broken General Translation v11 integration with the official v12 TanStack Start integration, explicit dictionary-backed Localizers, tagged templates for UI copy, and locally migrated message-tree catalogs without changing published content or machine surfaces.
 
