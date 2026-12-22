@@ -2,7 +2,7 @@
    Browsers without the View Transition API ignore every rule here, so navigation just stays instant. */
 
 /* Timing mirrors the motion tokens — src/lib/motion-tokens.ts is the source of truth:
-   the smooth easing cubic-bezier(0.22, 1, 0.36, 1) is shared with the springs and the page-load rise */
+   --vt-ease-smooth mirrors MOTION_TOKENS.easing.smooth, the easing shared with the page-load rise */
 :root {
   --vt-duration-page: 200ms;
   --vt-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
@@ -34,9 +34,9 @@
 }
 
 ::view-transition-old(page) {
-  animation: var(--vt-duration-page) ease-in reverse vt-fade;
+  animation: var(--vt-duration-page) var(--vt-ease-smooth) reverse vt-fade;
 }
 
 ::view-transition-new(page) {
-  animation: var(--vt-duration-page) ease-out vt-fade;
+  animation: var(--vt-duration-page) var(--vt-ease-smooth) vt-fade;
 }
