@@ -4,7 +4,7 @@
 /* Timing mirrors the motion tokens — src/lib/motion-tokens.ts is the source of truth:
    --vt-ease-smooth mirrors MOTION_TOKENS.easing.smooth, the easing shared with the page-load rise */
 :root {
-  --vt-duration-page: 200ms;
+  --vt-duration-page: 3000ms;
   --vt-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -23,7 +23,9 @@
   pointer-events: none;
 }
 
-/* Page region cross-fade: both snapshots cross over the same short duration */
+/* Page region cross-fade: both snapshots cross over the same short duration.
+   The `forwards` fill-mode keeps the old snapshot at opacity 0 after the fade completes, preventing a flash
+   back to opacity 1 before the browser tears down the transition overlay. */
 @keyframes vt-fade {
   from {
     opacity: 0;
@@ -34,9 +36,9 @@
 }
 
 ::view-transition-old(page) {
-  animation: var(--vt-duration-page) var(--vt-ease-smooth) reverse vt-fade;
+  animation: var(--vt-duration-page) var(--vt-ease-smooth) reverse vt-fade forwards;
 }
 
 ::view-transition-new(page) {
-  animation: var(--vt-duration-page) var(--vt-ease-smooth) vt-fade;
+  animation: var(--vt-duration-page) var(--vt-ease-smooth) vt-fade forwards;
 }
