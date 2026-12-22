@@ -6,6 +6,10 @@
 :root {
   --vt-duration-page: 900ms;
   --vt-duration-glow: 900ms;
+  --vt-duration-exit: 150ms;
+  --vt-duration-enter: 200ms;
+  --vt-duration-slide: 300ms;
+  --vt-slide-distance: 60px;
   --vt-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -45,6 +49,55 @@
 
 ::view-transition-new(page) {
   animation: var(--vt-duration-page) var(--vt-ease-smooth) vt-page-swoop forwards;
+}
+
+/* Directional slides: opening an Experience page from the overview pushes it in from the right while the
+   overview leaves to the left; returning reverses both. Scoped by transition type, so lateral navigation
+   keeps the depth push above. The old page fades out first, then the new page fades in while both slide. */
+@keyframes vt-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes vt-slide {
+  from {
+    translate: var(--vt-slide-offset);
+  }
+  to {
+    translate: 0;
+  }
+}
+
+html:active-view-transition-type(nav-forward)::view-transition-old(page) {
+  --vt-slide-offset: calc(-1 * var(--vt-slide-distance));
+  animation:
+    var(--vt-duration-exit) ease-in both vt-fade reverse,
+    var(--vt-duration-slide) var(--vt-ease-smooth) both vt-slide reverse;
+}
+
+html:active-view-transition-type(nav-forward)::view-transition-new(page) {
+  --vt-slide-offset: var(--vt-slide-distance);
+  animation:
+    var(--vt-duration-enter) ease-out var(--vt-duration-exit) both vt-fade,
+    var(--vt-duration-slide) var(--vt-ease-smooth) both vt-slide;
+}
+
+html:active-view-transition-type(nav-back)::view-transition-old(page) {
+  --vt-slide-offset: var(--vt-slide-distance);
+  animation:
+    var(--vt-duration-exit) ease-in both vt-fade reverse,
+    var(--vt-duration-slide) var(--vt-ease-smooth) both vt-slide reverse;
+}
+
+html:active-view-transition-type(nav-back)::view-transition-new(page) {
+  --vt-slide-offset: calc(-1 * var(--vt-slide-distance));
+  animation:
+    var(--vt-duration-enter) ease-out var(--vt-duration-exit) both vt-fade,
+    var(--vt-duration-slide) var(--vt-ease-smooth) both vt-slide;
 }
 
 /* The nav active-glow travels as its own named participant: the browser morphs the group from the old
