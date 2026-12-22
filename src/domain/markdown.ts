@@ -25,7 +25,7 @@ const escapeTextLine = (line: string) => {
   if (!TEXT_CANDIDATE.test(line)) return line;
 
   let escaped = line;
-  for (const [pattern, replacement] of TEXT_RULES) escaped = escaped.replace(pattern, replacement);
+  for (const [pattern, replacement] of TEXT_RULES) escaped = String.replace(escaped, pattern, replacement);
   return escaped;
 };
 
@@ -69,7 +69,7 @@ const prefixedInline = (prefix: string, text: string) => {
   return String.isEmpty(value) ? "" : `${prefix} ${escapeTextLine(value)}`;
 };
 
-export const mdHeading = (level: 1 | 2 | 3, text: string) => prefixedInline("#".repeat(level), text);
+export const mdHeading = (level: 1 | 2 | 3, text: string) => prefixedInline(String.repeat("#", level), text);
 export const mdQuote = (text: string) => prefixedInline(">", text);
 
 export const mdBulletList = (items: ReadonlyArray<string>) =>

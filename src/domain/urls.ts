@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Option, Schema, String, pipe } from "effect";
+import { Array, Option, Schema, String, pipe } from "effect";
 
 // constants
 import { SITE_URL } from "./site";
@@ -21,6 +21,6 @@ export const validatedHref = (value: string | undefined) => pipe(Option.fromNull
 // Parentheses are escaped too so the same published URL is safe inside a Markdown link destination
 export const encodeUrlSegment = (segment: string) =>
   pipe(encodeURIComponent(segment.toWellFormed()), String.replaceAll("(", "%28"), String.replaceAll(")", "%29"));
-export const encodeUrlPath = (path: string) => path.split("/").map(encodeUrlSegment).join("/");
+export const encodeUrlPath = (path: string) => pipe(path, String.split("/"), Array.map(encodeUrlSegment), Array.join("/"));
 
 export const absoluteUrl = (path: string) => `${SITE_URL}${path}`;

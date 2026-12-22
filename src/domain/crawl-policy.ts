@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Option } from "effect";
+import { Array, Option, String, pipe } from "effect";
 
 // types
 import type { PageAddress } from "@/domain/page-addresses";
@@ -31,9 +31,9 @@ const decodePath = Option.liftThrowable(decodeURIComponent);
 // Resolve both absolute and relative inputs from the site root without letting URL parsing decode again,
 // treat encoded ?/# characters as delimiters, or interpret leading slashes as a network-path reference
 const normalizePath = (path: string) => {
-  const escaped = path.replaceAll("\\", "/").replaceAll("%", "%25").replaceAll("?", "%3F").replaceAll("#", "%23");
-  const rootRelative = escaped.startsWith("/") ? `.${escaped}` : `./${escaped}`;
-  return new URL(rootRelative, "https://crawl.invalid").pathname.replace(/^\/+/, "/");
+  const escaped = pipe(path, String.replaceAll("\\", "/"), String.replaceAll("%", "%25"), String.replaceAll("?", "%3F"), String.replaceAll("#", "%23"));
+  const rootRelative = String.startsWith(escaped, "/") ? `.${escaped}` : `./${escaped}`;
+  return String.replace(new URL(rootRelative, "https://crawl.invalid").pathname, /^\/+/, "/");
 };
 
 // A published document may advertise only a path crawlers are allowed to fetch.
@@ -41,7 +41,7 @@ const normalizePath = (path: string) => {
 export const isCrawlablePath = (path: string) => {
   const decodedPath = Option.getOrElse(decodePath(path), () => path);
   const normalizedPath = normalizePath(decodedPath);
-  return !CRAWL_DISALLOW.some((prefix) => normalizedPath.startsWith(prefix));
+  return !Array.some(CRAWL_DISALLOW, (prefix) => String.startsWith(normalizedPath, prefix));
 };
 
 // Publishing both sides of a Page address requires both to stay outside disallowed namespaces
