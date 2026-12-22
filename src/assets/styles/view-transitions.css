@@ -1,10 +1,11 @@
-/* View transitions: the cross-fade of the page region between navigations (see .scratch/view-transitions/spec.md).
+/* View transitions: the Page region's transition between navigations (see .scratch/view-transitions/spec.md).
    Browsers without the View Transition API ignore every rule here, so navigation just stays instant. */
 
 /* Timing mirrors the motion tokens — src/lib/motion-tokens.ts is the source of truth:
    --vt-ease-smooth mirrors MOTION_TOKENS.easing.smooth, the easing shared with the page-load rise */
 :root {
-  --vt-duration-page: 3000ms;
+  --vt-duration-page: 300ms;
+  --vt-duration-glow: 300ms;
   --vt-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -23,22 +24,42 @@
   pointer-events: none;
 }
 
-/* Page region cross-fade: both snapshots cross over the same short duration.
-   The `forwards` fill-mode keeps the old snapshot at opacity 0 after the fade completes, preventing a flash
-   back to opacity 1 before the browser tears down the transition overlay. */
-@keyframes vt-fade {
+/* Page region: a depth push. The incoming page starts slightly behind the viewport plane, tilted away,
+   and advances to rest; the outgoing page runs the same curve in reverse, so it recedes as it fades.
+   `forwards` keeps each snapshot at its final opacity until the browser tears down the overlay, preventing
+   the old page from flashing back for a frame. */
+@keyframes vt-page-swoop {
   from {
     opacity: 0;
+    transform: perspective(1200px) translateZ(-6rem) rotateX(2deg) rotateY(1deg);
   }
   to {
     opacity: 1;
+    transform: perspective(1200px) translateZ(0) rotateX(0) rotateY(0);
   }
 }
 
 ::view-transition-old(page) {
-  animation: var(--vt-duration-page) var(--vt-ease-smooth) reverse vt-fade forwards;
+  animation: var(--vt-duration-page) var(--vt-ease-smooth) reverse vt-page-swoop forwards;
 }
 
 ::view-transition-new(page) {
-  animation: var(--vt-duration-page) var(--vt-ease-smooth) vt-fade forwards;
+  animation: var(--vt-duration-page) var(--vt-ease-smooth) vt-page-swoop forwards;
+}
+
+/* The nav active-glow travels as its own named participant: the browser morphs the group from the old
+   item to the new one, so the halo glides instead of popping when the root raster lifts. The old image
+   is hidden so a single halo travels, with no cross-fade double exposure. */
+::view-transition-group(nav-active-glow) {
+  animation-duration: var(--vt-duration-glow);
+  animation-timing-function: var(--vt-ease-smooth);
+}
+
+::view-transition-old(nav-active-glow) {
+  animation: none;
+  opacity: 0;
+}
+
+::view-transition-new(nav-active-glow) {
+  animation: none;
 }
