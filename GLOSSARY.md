@@ -1,6 +1,6 @@
 # SEO & GEO Glossary
 
-Canonical terms for the portfolio's search, generative-engine, and machine-readable publishing surfaces.
+Canonical terms for the portfolio's search, generative-engine, and machine-readable publishing surfaces, plus the site's motion vocabulary.
 
 ## Domain Content & Projections
 
@@ -159,3 +159,17 @@ _Avoid_: Default projection, English copy
 **Negotiated HTML**:
 The localized HTML response whose language is negotiated from the locale cookie or `Accept-Language` and whose canonical URL stays invariant across languages.
 _Avoid_: Localized route, translated URL
+
+## Motion & transitions
+
+**Page region**:
+The site's main content area that a view transition animates as a single unit when moving between pages, always distinct from the **chrome**.
+_Avoid_: main content, content region, page body
+
+**chrome**:
+The persistent site frame — the header navigation and skills rail — that stays live and unchanged while the **Page region** transitions between pages.
+_Avoid_: header, shell, frame, navigation
+
+**transition types**:
+The directional labels a navigation carries that decide which animation the **Page region** plays: forward when entering an **Experience** page, backward when leaving one, and none — a plain cross-fade — for lateral moves between **Static pages**.
+_Avoid_: animation type, transition name, VT type
