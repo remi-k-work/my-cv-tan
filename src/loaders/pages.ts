@@ -45,23 +45,21 @@ export const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, sl
   return { type: "overview" as const, randomPageHighlights, employment, portfolio };
 });
 
-export const loadEducation = <E>(source: PageData<E>) =>
-  Effect.map(
-    Effect.all(
-      {
-        randomPageHighlights: requireData(source.randomPageHighlights, "random page highlights"),
-        educationList: requireData(source.educationList, "education list"),
-      },
-      { concurrency: "unbounded" }
-    ),
-    ({ randomPageHighlights, educationList }) => ({ type: "education" as const, randomPageHighlights, educationList })
+export const loadEducation = Effect.fnUntraced(function* <E>(source: PageData<E>) {
+  const { randomPageHighlights, educationList } = yield* Effect.all(
+    {
+      randomPageHighlights: requireData(source.randomPageHighlights, "random page highlights"),
+      educationList: requireData(source.educationList, "education list"),
+    },
+    { concurrency: "unbounded" }
   );
+  return { type: "education" as const, randomPageHighlights, educationList };
+});
 
-export const loadContact = <E>(source: PageData<E>) =>
-  Effect.map(requireData(source.randomPageHighlights, "random page highlights"), (randomPageHighlights) => ({
-    type: "contact" as const,
-    randomPageHighlights,
-  }));
+export const loadContact = Effect.fnUntraced(function* <E>(source: PageData<E>) {
+  const randomPageHighlights = yield* requireData(source.randomPageHighlights, "random page highlights");
+  return { type: "contact" as const, randomPageHighlights };
+});
 
 // Runs a client loader against the data RPC client, logging failures before rejecting
 export const clientLoader = <A, E>(

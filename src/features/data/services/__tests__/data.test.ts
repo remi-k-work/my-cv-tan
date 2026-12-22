@@ -31,18 +31,8 @@ it.effect("randomPageHighlights selects from the requested language", () =>
     const english = yield* data.randomPageHighlights("en");
     const polish = yield* data.randomPageHighlights("pl");
 
-    assert.isTrue(
-      Option.match(english, {
-        onNone: () => false,
-        onSome: (entry) => pageHighlightsEn.some((variant) => variant["/"].eyebrow === entry["/"].eyebrow),
-      })
-    );
-    assert.isTrue(
-      Option.match(polish, {
-        onNone: () => false,
-        onSome: (entry) => pageHighlightsPl.some((variant) => variant["/"].eyebrow === entry["/"].eyebrow),
-      })
-    );
+    assert.isTrue(Option.exists(english, (entry) => pageHighlightsEn.some((variant) => variant["/"].eyebrow === entry["/"].eyebrow)));
+    assert.isTrue(Option.exists(polish, (entry) => pageHighlightsPl.some((variant) => variant["/"].eyebrow === entry["/"].eyebrow)));
   }).pipe(Effect.provide(Data.layer))
 );
 
@@ -60,12 +50,7 @@ it.effect("data reads capture the language they are created with", () =>
 
     const [randomHighlights, experiences, education] = yield* Effect.all([polishHighlights, polishExperiences, polishEducation]);
 
-    assert.isTrue(
-      Option.match(randomHighlights, {
-        onNone: () => false,
-        onSome: (entry) => pageHighlightsPl.some((variant) => variant["/"].eyebrow === entry["/"].eyebrow),
-      })
-    );
+    assert.isTrue(Option.exists(randomHighlights, (entry) => pageHighlightsPl.some((variant) => variant["/"].eyebrow === entry["/"].eyebrow)));
     assert.deepStrictEqual(
       Option.getOrThrow(experiences).map(({ slug }) => slug),
       experiencePl.map(({ slug }) => slug)

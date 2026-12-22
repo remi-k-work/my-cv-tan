@@ -58,24 +58,23 @@ const STATUSES = { ok: 200, notFound: 404, unavailable: 503 } as const;
 const ENTITY_TAG_LIST = /^[\s,]*(?:(?:W\/)?"[^"]*"\s*(?:,[\s,]*|$))*$/;
 const ENTITY_TAG = /(?:W\/)?"[^"]*"/g;
 
+// Most revalidations carry one validator; avoid parsing a list for the common exact matches
+const headerValidatesEtag = (header: string, etag: string) => {
+  if (header === "*" || header === etag || header === `W/${etag}`) return true;
+  if (!ENTITY_TAG_LIST.test(header)) return false;
+
+  return pipe(
+    String.matchAll(header, ENTITY_TAG),
+    Array.fromIterable,
+    Array.some((candidate) => String.replace(candidate[0], /^W\//, "") === etag)
+  );
+};
+
 const ifNoneMatch = (request: Request, etag: string) =>
   pipe(
     Option.fromNullishOr(request.headers.get("If-None-Match")),
     Option.map(String.trim),
-    Option.match({
-      onNone: () => false,
-      onSome: (header) => {
-        // Most revalidations carry one validator; avoid parsing a list for the common exact matches
-        if (header === "*" || header === etag || header === `W/${etag}`) return true;
-        if (!ENTITY_TAG_LIST.test(header)) return false;
-
-        return pipe(
-          String.matchAll(header, ENTITY_TAG),
-          Array.fromIterable,
-          Array.some((candidate) => String.replace(candidate[0], /^W\//, "") === etag)
-        );
-      },
-    })
+    Option.exists((header) => headerValidatesEtag(header, etag))
   );
 
 // The one response envelope for Machine documents: the caller names the document, and the envelope follows from its kind and outcome
