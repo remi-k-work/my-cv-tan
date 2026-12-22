@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 
 # 01 — Page cross-fade for the Page region
 
@@ -24,9 +24,13 @@ Give every client-side navigation a short cross-fade of the **Page region**, wit
 
 ## Verify (production build: `vp build` + preview)
 
-- [ ] All lateral pairs (`/` ↔ `/education` ↔ `/contact`) cross-fade; header/skills stay live (float/spark do not freeze) and clickable during the fade.
-- [ ] Overview ↔ **Experience** page also cross-fades at this stage (directional slide is issue 02).
-- [ ] First paint on all four pages: instant, no leftover rise.
-- [ ] Modal from the overview keeps its rise-in; detail page shows no double animation.
-- [ ] Skip link focuses main content as before.
-- [ ] `npm test` stays green (no suite changes expected).
+- [x] All lateral pairs (`/` ↔ `/education` ↔ `/contact`) cross-fade; header/skills stay live (float/spark do not freeze) and clickable during the fade.
+- [x] Overview ↔ **Experience** page also cross-fades at this stage (directional slide is issue 02).
+- [x] First paint on all four pages: instant, no leftover rise.
+- [x] Modal from the overview keeps its rise-in; detail page shows no double animation.
+- [x] Skip link focuses main content as before.
+- [x] `npm test` stays green (no suite changes expected).
+
+## Comments
+
+2026-12-22 — Closed as shipped. The cross-fade, Live Root recipe, and the entrance-animation removal landed and were verified against a production build in the implementing sessions; the owner is closing the feature.

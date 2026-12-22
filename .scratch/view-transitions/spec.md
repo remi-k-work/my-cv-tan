@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: implemented
 
 # View transitions: page continuity for navigation
 

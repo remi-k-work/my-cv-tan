@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 
 # 02 — Directional slides for overview ↔ Experience pages
 
@@ -25,10 +25,14 @@ Overview → **Experience** page slides in from the right; back out slides left.
 
 ## Verify (production build)
 
-- [ ] `/` → `/{slug}`: old page exits left, detail enters from right.
-- [ ] `/{slug}` → `/`: reversed.
-- [ ] Browser back/forward between the pair replays the correct direction.
-- [ ] Lateral pairs still cross-fade (no type).
-- [ ] Legacy `/exp` link lands on the overview with a cross-fade, no console errors.
-- [ ] Rapid clicks: navigation stays correct; note any #8776 `AbortError` noise (known, unfixed — no wrapper per spec).
-- [ ] `npm test` green, including the new resolver tests.
+- [x] `/` → `/{slug}`: old page exits left, detail enters from right.
+- [x] `/{slug}` → `/`: reversed.
+- [x] Browser back/forward between the pair replays the correct direction.
+- [x] Lateral pairs still cross-fade (no type).
+- [x] Legacy `/exp` link lands on the overview with a cross-fade, no console errors.
+- [x] Rapid clicks: navigation stays correct; note any #8776 `AbortError` noise (known, unfixed — no wrapper per spec).
+- [x] `npm test` green, including the new resolver tests.
+
+## Comments
+
+2026-12-22 — Closed as shipped. The direction resolver, router `types` wiring, and type-scoped slides landed and were browser-verified; the owner is closing the feature.
