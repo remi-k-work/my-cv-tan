@@ -6,10 +6,10 @@
 :root {
   --vt-duration-page: 900ms;
   --vt-duration-glow: 900ms;
-  --vt-duration-exit: 150ms;
-  --vt-duration-enter: 200ms;
-  --vt-duration-slide: 300ms;
-  --vt-slide-distance: 60px;
+  --vt-duration-exit: 160ms;
+  --vt-duration-enter: 240ms;
+  --vt-duration-slide: 400ms;
+  --vt-slide-distance: 120px;
   --vt-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -52,7 +52,8 @@
 }
 
 /* Directional slides: opening an Experience page from the overview pushes it in from the right while the
-   overview leaves to the left; returning reverses both. Scoped by transition type, so lateral navigation
+   overview leaves to the left; returning reverses both. The slide also scales slightly, so the page reads
+   as moving through depth rather than as a flat carousel. Scoped by transition type, so lateral navigation
    keeps the depth push above. The old page fades out first, then the new page fades in while both slide. */
 @keyframes vt-fade {
   from {
@@ -66,9 +67,11 @@
 @keyframes vt-slide {
   from {
     translate: var(--vt-slide-offset);
+    scale: 0.96;
   }
   to {
     translate: 0;
+    scale: 1;
   }
 }
 
