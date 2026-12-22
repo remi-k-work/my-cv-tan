@@ -1,9 +1,6 @@
 // tanstack
 import { Link } from "@tanstack/react-router";
 
-// react
-import { useRef } from "react";
-
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
 import { motion } from "motion/react";
@@ -58,20 +55,16 @@ export function NavItem({ href, title, icon, isActive, isExternal = false, index
   // Inline style, so the stagger survives no matter how the animation utility is ordered
   const style = { animationDelay: `${index * MOTION_TOKENS.duration.normal}s` };
 
-  // During a view transition, old and new DOM trees are separate while the transition runs, so layoutId
-  // cannot spring across them. Disable the spring on the first render to prevent the "bump" artifact.
-  const isFirstRender = useRef(true);
-
   const content = (
     <>
       {/* The accent halo only ever exists on the active item; the shared layout id lets it spring across the
-          row on navigation instead of blinking out on one tile and into the next. The spring is disabled on
-          the first render (during a transition) to avoid the layout-id mismatch causing a bump. */}
+          row on navigation. View transitions create separate old/new DOM trees, so the glow pops into place
+          on the first navigation after a page change, then springs smoothly on subsequent navigations. */}
       {isActive && (
         <motion.span
           className="absolute inset-0 -z-1 bg-accent/10 shadow-[0_0_10px_var(--accent)]"
           layoutId="nav-active-glow"
-          transition={isFirstRender.current ? { duration: 0 } : SPRINGS.snappy}
+          transition={SPRINGS.snappy}
           aria-hidden="true"
         />
       )}
@@ -81,9 +74,6 @@ export function NavItem({ href, title, icon, isActive, isExternal = false, index
       <Sparks animDelay={index ** 2} />
     </>
   );
-
-  // Mark the ref as "not first" after the first render so subsequent navigations spring normally
-  isFirstRender.current = false;
 
   const common = { className, style, title, "aria-label": title } as const;
 
