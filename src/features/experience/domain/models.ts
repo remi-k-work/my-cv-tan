@@ -30,7 +30,7 @@ export interface ExperiencePageMetadata {
 }
 
 // constants
-import { STATIC_PAGE_PATHS } from "@/domain/pages";
+import { STATIC_PAGE_PATHS } from "@/domain/page-paths";
 
 // The grammar rejects dotted routes and assets; dotless route and asset namespaces need explicit reservations
 const RESERVED_ROOT_SLUGS = new Set([

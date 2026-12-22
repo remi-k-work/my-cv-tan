@@ -4,7 +4,7 @@ import * as entrypoint from "@tanstack/react-start/server-entry" with { type: "c
 export default defineConfig({
   worker: {
     name: "my-cv-v4-tan",
-    compatibilityDate: "2026-12-07",
+    compatibilityDate: "2026-12-22",
     compatibilityFlags: ["nodejs_compat"],
     entrypoint,
     workersDev: false,

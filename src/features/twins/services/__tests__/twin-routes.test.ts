@@ -1,7 +1,8 @@
 import { assert, it } from "@effect/vitest";
 import { absoluteUrl } from "@/domain/urls";
 import { experiencePageAddress } from "@/domain/experience-address";
-import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH, staticPageAddress } from "@/domain/pages";
+import { staticPageAddress } from "@/domain/pages";
+import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/page-paths";
 import { INDEXABLE_ROBOTS } from "@/domain/indexing";
 import { Route as ContactMdRoute } from "@/routes/contact[.]md";
 import { Route as EducationMdRoute } from "@/routes/education[.]md";

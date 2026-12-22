@@ -17,7 +17,7 @@ import type { PageAddress } from "@/domain/page-addresses";
 import type { MachineDocumentIdentity } from "@/lib/http/machine-documents";
 
 // constants
-import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/pages";
+import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/page-paths";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { NOT_FOUND_TWIN_BODY, UNAVAILABLE_TWIN_BODY } from "@/features/twins/domain/twin-document";
 

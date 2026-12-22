@@ -23,7 +23,8 @@ import type { PageHighlights } from "@/features/data/domain/page-highlights";
 import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 
 // constants
-import { HOME_PATH, STATIC_PAGES } from "@/domain/pages";
+import { STATIC_PAGES } from "@/domain/pages";
+import { HOME_PATH } from "@/domain/page-paths";
 
 export const Route = createFileRoute("/{-$slug}")({
   notFoundComponent: NotFoundPage,

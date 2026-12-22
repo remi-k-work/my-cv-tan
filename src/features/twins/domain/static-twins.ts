@@ -24,7 +24,7 @@ import type { DiscoveryProjection } from "@/features/discovery/domain/catalog";
 import type { Twin } from "./twin-document";
 
 // constants
-import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/pages";
+import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/page-paths";
 import { CONTACT_EMAIL, HOME_LOCATION, SOCIAL_PROFILES } from "@/domain/site";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 import { DISCOVERY_INVENTORY } from "@/features/discovery/domain/inventory";

@@ -56,9 +56,6 @@ export function NavItem({ href, title, icon, isActive, isExternal = false, index
 
   const content = (
     <>
-      {/* The accent halo only ever exists on the active item. Its view-transition name lets the browser
-          glide it between items during a navigation; browsers without the API ignore that, so the halo
-          simply highlights the current item. */}
       {isActive && (
         <span className="absolute inset-0 -z-1 bg-accent/10 shadow-[0_0_10px_var(--accent)] [view-transition-name:nav-active-glow]" aria-hidden="true" />
       )}

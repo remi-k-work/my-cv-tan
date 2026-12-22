@@ -15,7 +15,8 @@ export interface DiscoveryPage {
 // constants
 import { DOWNLOADABLE_DOCUMENTS } from "@/domain/downloads";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
-import { STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
+import { STATIC_PAGES } from "@/domain/pages";
+import { STATIC_PAGE_PATHS } from "@/domain/page-paths";
 
 // Fixed public entries are projected once; every advertised address passes the policy rendered by robots.txt
 const pages: ReadonlyArray<DiscoveryPage> = Array.filterMap(STATIC_PAGE_PATHS, (path) => {

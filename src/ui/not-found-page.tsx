@@ -5,7 +5,8 @@ import { useId } from "react";
 import { useMessages } from "gt-tanstack-start";
 
 // constants
-import { HOME_PATH, STATIC_PAGES } from "@/domain/pages";
+import { STATIC_PAGES } from "@/domain/pages";
+import { HOME_PATH } from "@/domain/page-paths";
 import { NOT_FOUND_COPY } from "@/domain/site";
 
 export function NotFoundPage() {

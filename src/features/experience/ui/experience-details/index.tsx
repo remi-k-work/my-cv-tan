@@ -1,6 +1,6 @@
 // services, features, and other libraries
-import { chunkTextByWords } from "@/features/typewriter/domain/helpers";
 import { cn } from "@/lib/utils";
+import { chunkTextByWords } from "@/features/typewriter/domain/helpers";
 
 // components
 import { ExperienceHeader } from "@/features/experience/ui/experience-header";
@@ -16,10 +16,7 @@ interface ExperienceDetailsProps {
   experience: Experience;
   heading?: string;
   headingLevel?: 1 | 2;
-  // The view transition replaces the details page's entrance; the overlay keeps its rise
   animated?: boolean;
-  // The screenshot morph is a navigation effect; the modal suppresses it because the slider behind
-  // it already carries the same view-transition name for the same Experience (see ScreenShots)
   sharedElement?: boolean;
 }
 
@@ -28,9 +25,6 @@ import { MAX_CHUNK_LENGTH } from "@/features/typewriter/domain/constants";
 
 export function ExperienceDetails({ experience, heading, headingLevel = 2, animated = true, sharedElement = true }: ExperienceDetailsProps) {
   const { txt } = experience;
-
-  // Chunking is pure and the text is static per experience, so it is computed directly
-  // during render without memoization — the result is identical on every render
   const paras = chunkTextByWords(txt, MAX_CHUNK_LENGTH);
 
   return (

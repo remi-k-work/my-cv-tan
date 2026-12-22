@@ -35,8 +35,9 @@ interface PageNodeInput extends PageIdentity {
 // constants
 import { CONTACT_EMAIL, HOME_URL } from "@/domain/site";
 import { SITE_LANGUAGES } from "@/domain/language";
-import { HOME_PATH, STATIC_PAGES } from "@/domain/pages";
+import { STATIC_PAGES } from "@/domain/pages";
 import { PERSON_REFERENCE, WEBSITE_REFERENCE } from "./site-graph";
+import { HOME_PATH } from "@/domain/page-paths";
 
 // The two overview collection fragments, owned beside the collections that name them
 const EXPERIENCE_LIST_ID = `${HOME_URL}#experience-list`;

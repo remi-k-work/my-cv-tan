@@ -14,7 +14,8 @@ export interface Twin {
 
 // constants
 import { AI_INDEX } from "@/domain/links";
-import { HOME_PATH, STATIC_PAGES, STATIC_PAGE_PATHS } from "@/domain/pages";
+import { STATIC_PAGES } from "@/domain/pages";
+import { HOME_PATH, STATIC_PAGE_PATHS } from "@/domain/page-paths";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { BRANDED_TITLE, NOT_FOUND_COPY, SITE_NAME } from "@/domain/site";
 

@@ -9,7 +9,7 @@ import { Data } from "@/features/data/services/data";
 import { HtmlUnavailableFallback } from "@/features/html-unavailable-fallback/services/html-unavailable-fallback";
 import { loadEducation } from "@/loaders/pages";
 import { runServerPageLoader } from "@/loaders/pages.server";
-import { EDUCATION_PATH } from "@/domain/pages";
+import { EDUCATION_PATH } from "@/domain/page-paths";
 import { CONTENT_SIGNAL } from "@/domain/crawl-policy";
 import { NOINDEX_FOLLOW } from "@/domain/indexing";
 import { BRANDED_TITLE, UNAVAILABLE_COPY } from "@/domain/site";

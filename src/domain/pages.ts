@@ -28,9 +28,7 @@ interface StaticPageSettings {
 
 // constants
 import { HOME_TITLE, PERSON_DESCRIPTION, SITE_DESCRIPTION } from "./site";
-import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH, STATIC_PAGE_PATHS } from "./page-paths";
-
-export { CONTACT_PATH, EDUCATION_PATH, HOME_PATH, STATIC_PAGE_PATHS };
+import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "./page-paths";
 
 export const StaticPagePath = Schema.Literals([HOME_PATH, EDUCATION_PATH, CONTACT_PATH]);
 

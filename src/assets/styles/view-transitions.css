@@ -1,8 +1,3 @@
-/* View transitions: the Page region's transition between navigations (see .scratch/view-transitions/spec.md).
-   Browsers without the View Transition API ignore every rule here, so navigation just stays instant. */
-
-/* Timing mirrors the motion tokens — src/lib/motion-tokens.ts is the source of truth:
-   --vt-ease-smooth mirrors MOTION_TOKENS.easing.smooth, the easing shared with the page-load rise */
 :root {
   --vt-duration-page: 900ms;
   --vt-duration-glow: 900ms;
@@ -14,8 +9,6 @@
   --vt-ease-slide: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Live Root: the old root snapshot is hidden and the new one never animates, so unnamed chrome
-   (header, skills rail) stays live underneath instead of freezing behind a stale raster */
 ::view-transition-old(root) {
   display: none;
 }
@@ -29,10 +22,6 @@
   pointer-events: none;
 }
 
-/* Page region: a depth push. The incoming page starts slightly behind the viewport plane, tilted away,
-   and advances to rest; the outgoing page runs the same curve in reverse, so it recedes as it fades.
-   `forwards` keeps each snapshot at its final opacity until the browser tears down the overlay, preventing
-   the old page from flashing back for a frame. */
 @keyframes vt-page-swoop {
   from {
     opacity: 0;
@@ -52,10 +41,6 @@
   animation: var(--vt-duration-page) var(--vt-ease-smooth) vt-page-swoop forwards;
 }
 
-/* Directional slides: opening an Experience page from the overview pushes it in from the right while the
-   overview leaves to the left; returning reverses both. The slide also scales slightly, so the page reads
-   as moving through depth rather than as a flat carousel. Scoped by transition type, so lateral navigation
-   keeps the depth push above. The old page fades out first, then the new page fades in while both slide. */
 @keyframes vt-fade {
   from {
     opacity: 0;
@@ -104,9 +89,6 @@ html:active-view-transition-type(nav-back)::view-transition-new(page) {
     var(--vt-duration-slide) var(--vt-ease-slide) both vt-slide;
 }
 
-/* The nav active-glow travels as its own named participant: the browser morphs the group from the old
-   item to the new one, so the halo glides instead of popping when the root raster lifts. The old image
-   is hidden so a single halo travels, with no cross-fade double exposure. */
 ::view-transition-group(nav-active-glow) {
   animation-duration: var(--vt-duration-glow);
   animation-timing-function: var(--vt-ease-smooth);
