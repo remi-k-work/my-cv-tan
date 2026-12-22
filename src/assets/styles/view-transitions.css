@@ -1,0 +1,42 @@
+/* View transitions: the cross-fade of the page region between navigations (see .scratch/view-transitions/spec.md).
+   Browsers without the View Transition API ignore every rule here, so navigation just stays instant. */
+
+/* Timing mirrors the motion tokens — src/lib/motion-tokens.ts is the source of truth:
+   the smooth easing cubic-bezier(0.22, 1, 0.36, 1) is shared with the springs and the page-load rise */
+:root {
+  --vt-duration-page: 200ms;
+  --vt-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Live Root: the old root snapshot is hidden and the new one never animates, so unnamed chrome
+   (header, skills rail) stays live underneath instead of freezing behind a stale raster */
+::view-transition-old(root) {
+  display: none;
+}
+
+::view-transition-new(root) {
+  animation: none;
+}
+
+/* The transition overlay is click-transparent so the live chrome underneath stays clickable mid-transition */
+::view-transition {
+  pointer-events: none;
+}
+
+/* Page region cross-fade: both snapshots cross over the same short duration */
+@keyframes vt-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+::view-transition-old(page) {
+  animation: var(--vt-duration-page) ease-in reverse vt-fade;
+}
+
+::view-transition-new(page) {
+  animation: var(--vt-duration-page) ease-out vt-fade;
+}

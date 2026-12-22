@@ -9,7 +9,7 @@ import { useGT } from "gt-tanstack-start";
 import { MOTION_TOKENS } from "@/lib/motion-tokens";
 
 // The skills a project leaned on
-export function SkillsUsed({ skillsUsed }: { skillsUsed: readonly string[] }) {
+export function SkillsUsed({ skillsUsed, animated = true }: { skillsUsed: readonly string[]; animated?: boolean }) {
   const t = useGT();
   const headingId = useId();
 
@@ -22,8 +22,8 @@ export function SkillsUsed({ skillsUsed }: { skillsUsed: readonly string[] }) {
         {skillsUsed.map((skillUsed, index) => (
           <li
             key={skillUsed}
-            className={cn("animate-rise rounded-full border bg-surface-1 px-3 py-1 text-text-2 select-none", "odd:bg-surface-2")}
-            style={{ animationDelay: `${index * MOTION_TOKENS.duration.slow}s` }}
+            className={cn("rounded-full border bg-surface-1 px-3 py-1 text-text-2 select-none", "odd:bg-surface-2", animated && "animate-rise")}
+            style={animated ? { animationDelay: `${index * MOTION_TOKENS.duration.slow}s` } : undefined}
           >
             {skillUsed}
           </li>

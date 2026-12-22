@@ -74,5 +74,5 @@ function ExperienceDetailPage({ experience }: { experience: Experience }) {
   const m = useMessages();
   const headline = experienceHeadline(experience, m);
 
-  return <ExperienceDetails experience={experience} heading={headline} headingLevel={1} />;
+  return <ExperienceDetails experience={experience} heading={headline} headingLevel={1} animated={false} />;
 }

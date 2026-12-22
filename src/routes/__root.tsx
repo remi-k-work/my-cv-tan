@@ -53,7 +53,8 @@ function RootComponent() {
       </a>
       <Header />
       <Skills />
-      <main id="main-content" tabIndex={-1} className="overflow-clip [grid-area:main]">
+      {/* The page region: the view-transition participant that cross-fades between pages while the chrome stays live */}
+      <main id="main-content" tabIndex={-1} className="overflow-clip [grid-area:main] [view-transition-name:page]">
         <Outlet />
       </main>
     </div>
