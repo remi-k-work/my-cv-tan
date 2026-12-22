@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Record } from "effect";
+import { Array, Option, Record, String, pipe } from "effect";
 import { experienceScreenshotUrls } from "@/features/experience/domain/images";
 
 // types
@@ -15,29 +15,34 @@ const URLSET_OPEN = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
 const URL_CONTROL_CHARACTERS = /[\u0000-\u001F]/g;
 
 // Shared projections normally encode locations first; keep direct inputs XML-safe and raw URL controls percent-encoded
+// The per-match callbacks are a platform boundary: String.replace substitutes fixed text and cannot model them
 const escapeXml = (value: string) =>
-  value
-    .toWellFormed()
+  String.toWellFormed(value)
     .replace(URL_CONTROL_CHARACTERS, (character) => encodeURIComponent(character))
-    .replace(/[&<>]/g, (character) => XML_ENTITIES[character] ?? character);
+    .replace(/[&<>]/g, (character) =>
+      pipe(
+        Record.get(XML_ENTITIES, character),
+        Option.getOrElse(() => character)
+      )
+    );
 
 // Google supports image:loc; image:title and the other descriptive tags are deprecated
-const appendUrl = (elements: string[], canonical: string, images: ReadonlyArray<string> = []) => {
-  elements.push("<url>", `<loc>${escapeXml(canonical)}</loc>`);
-  for (const src of images) elements.push("<image:image>", `<image:loc>${escapeXml(src)}</image:loc>`, "</image:image>");
-  elements.push("</url>");
-};
-const urlSet = (elements: ReadonlyArray<string>) => [XML_DECLARATION, URLSET_OPEN, ...elements, "</urlset>"].join("\n");
+const imageElements = (src: string) => ["<image:image>", `<image:loc>${escapeXml(src)}</image:loc>`, "</image:image>"];
+const urlElements = (canonical: string, images: ReadonlyArray<string> = []) => [
+  "<url>",
+  `<loc>${escapeXml(canonical)}</loc>`,
+  ...Array.flatMap(images, imageElements),
+  "</url>",
+];
+const urlSet = (elements: ReadonlyArray<string>) => Array.join([XML_DECLARATION, URLSET_OPEN, ...elements, "</urlset>"], "\n");
 
-export const buildSitemapXml = ({ pages, documents, experiences }: DiscoveryProjection) => {
-  const elements: string[] = [];
-  for (const { canonical } of pages) appendUrl(elements, canonical);
-  for (const { canonical } of documents) appendUrl(elements, canonical);
-  // Only the sitemap needs every screenshot; Twins and the AI index never pay for this projection
-  for (const { address, experience } of experiences) appendUrl(elements, address.canonical, experienceScreenshotUrls(experience.imageName));
-
-  return urlSet(elements);
-};
+export const buildSitemapXml = ({ pages, documents, experiences }: DiscoveryProjection) =>
+  urlSet([
+    ...Array.flatMap(pages, ({ canonical }) => urlElements(canonical)),
+    ...Array.flatMap(documents, ({ canonical }) => urlElements(canonical)),
+    // Only the sitemap needs every screenshot; Twins and the AI index never pay for this projection
+    ...Array.flatMap(experiences, ({ address, experience }) => urlElements(address.canonical, experienceScreenshotUrls(experience.imageName))),
+  ]);
 
 // A 503 remains a parseable sitemap without advertising placeholder URLs
 export const SITEMAP_UNAVAILABLE_XML = urlSet([]);

@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array } from "effect";
+import { Array, Record } from "effect";
 import { experienceListing, experiencePageReference } from "@/features/experience/domain/page-projection";
 import { projectPublishedExperiences } from "@/features/experience/domain/publication";
 
@@ -33,8 +33,8 @@ export const discoveryCatalog = (experienceList: ExperienceList) => {
   const published = projectPublishedExperiences(experienceList, discoveryExperience);
   const experiences = published.all;
 
-  const experiencesBySlug = new Map(experiences.map((entry) => [entry.experience.slug, entry]));
-  const experienceBySlug = (slug: string): DiscoveryExperience | undefined => experiencesBySlug.get(slug);
+  const experiencesBySlug = Record.fromEntries(Array.map(experiences, (entry) => [entry.experience.slug, entry] as const));
+  const experienceBySlug = (slug: string) => Record.get(experiencesBySlug, slug);
 
   let listings: DiscoveryListings | undefined;
   const experienceListings = (): DiscoveryListings =>

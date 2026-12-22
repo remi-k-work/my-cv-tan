@@ -1,4 +1,5 @@
 import { assert, it } from "@effect/vitest";
+import { Option } from "effect";
 import { vi } from "vite-plus/test";
 import { buildAiIndex } from "../ai-index";
 import { discoveryCatalog } from "../catalog";
@@ -34,8 +35,8 @@ it("the first authored Experience owns a duplicate slug and its listing group", 
   assert.isDefined(firstAddress);
   assert.strictEqual(employment[0]?.title, experiencePageReference(sampleEmployment, SOURCE_LOCALIZER, firstAddress).title);
   assert.isEmpty(projects);
-  assert.strictEqual(catalog.experienceBySlug(sampleEmployment.slug), catalog.experiences[0]);
-  assert.isUndefined(catalog.experienceBySlug("missing"));
+  assert.strictEqual(Option.getOrThrow(catalog.experienceBySlug(sampleEmployment.slug)), catalog.experiences[0]);
+  assert.isTrue(Option.isNone(catalog.experienceBySlug("missing")));
 });
 
 it("Discovery rejects encoded and normalized disallowed Experiences before projecting their content", () => {
