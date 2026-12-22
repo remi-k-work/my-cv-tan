@@ -1,5 +1,5 @@
 // tanstack
-import { useLocation } from "@tanstack/react-router";
+import { useRouterState } from "@tanstack/react-router";
 
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
@@ -18,7 +18,10 @@ export function Header() {
   const t = useGT();
   const m = useMessages();
   const locale = useLocale();
-  const { pathname } = useLocation();
+  // The committed location, not the pending one: the highlight then flips inside the view transition's
+  // update (the old snapshot keeps the previous active item), so the glow morphs between items instead
+  // of having already moved before the transition starts. Falls back to the live location on first paint.
+  const pathname = useRouterState({ select: (state) => (state.resolvedLocation ?? state.location).pathname });
 
   const navItems = NAV_ITEMS(cvPdfHref(preferredLanguageFromLocale(locale)), m);
 
