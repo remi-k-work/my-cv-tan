@@ -335,6 +335,7 @@ it("Experience routes render localized helper copy and complete accessible label
   const dotMarkup = renderWithGT("en", createElement(Dot, { index: 2, selected: false, onSelect: () => {}, frameLayoutId: "test-frame" }));
   const liveMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience: liveExperience }));
   const videoMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience: videoExperience }));
+  const modalMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience: liveExperience, sharedElement: false }));
 
   assert.include(homeMarkup, ">Experience<");
   assert.include(homeMarkup, ">Portfolio Projects<");
@@ -343,6 +344,10 @@ it("Experience routes render localized helper copy and complete accessible label
   assert.include(dotMarkup, 'title="Go to Slide 3"');
   assert.include(dotMarkup, 'aria-label="Go to Slide 3"');
   assert.include(detailMarkup, '<h1 class="text-xl">Full-Stack Developer at Sample Co</h1>');
+  // The detail page shares its screenshot's view-transition name with the overview slide; the modal
+  // suppresses it so the slider underneath never mounts a duplicate name
+  assert.include(detailMarkup, "view-transition-name:shot-sample-role");
+  assert.notInclude(modalMarkup, "view-transition-name");
   assert.include(detailMarkup, ">Skills Used<");
   assert.include(detailMarkup, 'title="Live Link"');
   assert.include(detailMarkup, 'title="GitHub Repo"');

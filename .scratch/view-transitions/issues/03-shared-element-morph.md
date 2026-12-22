@@ -1,4 +1,4 @@
-Status: deferred
+Status: resolved
 
 # 03 — Shared-element screenshot morph (overview → detail)
 
@@ -19,6 +19,11 @@ The same **Experience** screenshot morphs between its slide on the overview and 
 
 ## Verify (production build)
 
-- [ ] Slide → detail morphs the screenshot with the `nav-forward` transition.
-- [ ] Open modal on overview: no duplicate-name misbehavior (check devtools for name collisions).
-- [ ] No text ghosting on the detail header.
+- [x] Slide → detail morphs the screenshot with the `nav-forward` transition.
+- [x] Open modal on overview: no duplicate-name misbehavior (check devtools for name collisions).
+- [x] No text ghosting on the detail header.
+
+## Comments
+
+2026-12-22 — Implemented. `ScreenShots` names its image panel `shot-{slug}` inline (never the header text); `ExperienceDetails` forwards a `sharedElement` flag (default true) and the modal passes false, mirroring `animated`. Verified against `vp build` + preview in headless Chrome: forward frames show the panel morphing from slide to detail position with no text ghosting; with the modal open, every `view-transition-name` in the document is still unique (17 shot names + `page` + `nav-active-glow` + `root`).
+

@@ -16,6 +16,10 @@ interface ScreenShotsProps {
   // stay fully lazy instead: React skips preload hints for lazy images, so the homepage
   // downloads only the visible slide rather than every slide's first frame
   priorityFirstFrame?: boolean;
+  // The panel carries a per-Experience view-transition name so the browser morphs it between the
+  // overview slide and the detail page. The modal is the one consumer that must suppress it: the
+  // slider underneath already mounts the same name for the same Experience
+  sharedElement?: boolean;
 }
 
 // constants
@@ -31,13 +35,21 @@ const FADE_DELAY_CLASSES = {
 const FADE_CYCLE = EXPERIENCE_SCREENSHOT_VARIANTS.map((suffix) => ({ suffix, className: FADE_DELAY_CLASSES[suffix] }));
 
 // The experience's cycling screenshots; links to the project's video or live site when it has one
-export function ScreenShots({ experience: { role, company, imageName, liveLink, videoLink }, priorityFirstFrame = false }: ScreenShotsProps) {
+export function ScreenShots({
+  experience: { slug, role, company, imageName, liveLink, videoLink },
+  priorityFirstFrame = false,
+  sharedElement = true,
+}: ScreenShotsProps) {
   const t = useGT();
 
   const shots = (
     // Framed and clipped so the shots read as a single image panel, and leaning towards the pointer when it
-    // hovers a linked panel — the whole stack moves as one layer while the crossfade keeps running
-    <div className={cn("grid overflow-clip rounded-lg transition duration-300 ease-in-out", "group-hover:scale-105")}>
+    // hovers a linked panel — the whole stack moves as one layer while the crossfade keeps running.
+    // The shared name is on this panel only (never the header text): images scale cleanly as rasters
+    <div
+      className={cn("grid overflow-clip rounded-lg transition duration-300 ease-in-out", "group-hover:scale-105")}
+      style={sharedElement ? { viewTransitionName: `shot-${slug}` } : undefined}
+    >
       {FADE_CYCLE.map(({ suffix, className }, index) => (
         <img
           key={suffix}

@@ -33,7 +33,7 @@ Adopt the browser View Transition API through TanStack Router's first-class `vie
 19. As the site owner, I want route-level entrance animations removed where view transitions replace them, so that pages do not double-animate (a rise playing under a cross-fade).
 20. As a future maintainer, I want the "always animate, no reduced-motion handling" decision recorded as an ADR, so that it is not accidentally "fixed" by a well-meaning contributor.
 21. As a future maintainer, I want transition timing exposed as CSS custom properties mirroring the motion tokens, so that page-transition and spring systems can be tuned together.
-22. As a future maintainer, I want the shared-element screenshot morph documented as a deferred follow-up — including its duplicate-name trap with the modal — so that it can be picked up without re-research.
+22. As a future maintainer, I want the shared-element screenshot morph documented, including its duplicate-name trap with the modal, so that it can be maintained without re-research.
 23. As an implementing agent, I want a manual verification matrix against a production build, so that visual behavior is checked where it is actually observable.
 24. As a visitor clicking rapidly through pages, I want navigation to stay correct even if a known transition-interruption error logs to the console, so that fast use never breaks the site.
 
@@ -61,7 +61,7 @@ Adopt the browser View Transition API through TanStack Router's first-class `vie
 - **Always animate** (ADR-0011): no `prefers-reduced-motion` handling anywhere in this feature or site-wide.
 - **Known router bug, no wrapper**: rapid navigations can log an unhandled `AbortError` (TanStack #8776; fix pending in #8802). No mitigation ships: this repo has no browser-mode navigation tests, so the suite is unaffected. Revisit when the fix lands or if console noise is observed in production.
 - **Motion inventory stays put**: `AnimatePresence` messages, modal entrance, carousel scrolling, pointer tilt, and ambient CSS all stay on motion / Base UI / CSS. The nav active-glow travels as its own named participant (`nav-active-glow`) and the browser morphs it between items; without the API it is a static highlight on the current item, with no Motion fallback. View transitions otherwise only animate the page region during navigations.
-- **Deferred Phase 3 shape** (issue 03): per-**Experience** screenshot names shared between slide and detail, with a suppress flag threaded through the shared details/screenshots component so the modal never mounts a duplicate `view-transition-name`.
+- **Shared-element screenshot morph** (issue 03): the screenshot panel carries a per-**Experience** name (`shot-{slug}`) on both the overview slide and the detail page, so the browser morphs it between the two positions as its own participant. Only the image panel is named, never the header text, so no text ghosts. A `sharedElement` flag threaded through the shared details/screenshots component suppresses the name in the modal, which otherwise mounts a duplicate `view-transition-name` for the same **Experience** as the slider underneath.
 
 ## Testing Decisions
 
@@ -69,11 +69,11 @@ Adopt the browser View Transition API through TanStack Router's first-class `vie
 - **One new automated seam**: the pure direction resolver, unit-tested in the existing node-mode vitest setup. Prior art: pure domain tests (`src/domain/__tests__/experience-address.test.ts`, `src/features/experience/domain/__tests__/models.test.ts`). Cases: `/`→`/{slug}` forward, `/{slug}`→`/` back, each lateral pair empty, `/exp` and `/exp/$` sources empty, missing from-pathname empty, same-path empty.
 - **No new automated seam for visual behavior.** Cross-fade, slides, Live Root, pointer pass-through, and snapshot behavior are verified manually against a production build (matrix in Further Notes and the issue tickets). Adding browser-mode vitest or Playwright for ~350ms of CSS would be the repo's largest new test seam — disproportionate for a feature that degrades silently.
 - The `animated` flag on the shared details component gets no automated seam (the repo has no component-test infrastructure); the manual matrix covers it (modal keeps its rise, detail page does not double-animate).
+- The `sharedElement` flag's markup contract is asserted inside the existing surfaces render test: the detail page emits `view-transition-name:shot-{slug}` and the suppressed render emits none. The morph itself stays manual.
 - The existing suite must stay green. Nothing in this feature changes server behavior, loaders, or **Machine document** surfaces.
 
 ## Out of Scope
 
-- Phase 3 shared-element screenshot morph — deferred to issue 03, decided after Phases 1–2 are proven in a production build.
 - Reduced-motion handling of any kind (ADR-0011).
 - React's `<ViewTransition>` component and `addTransitionType` — inert on TanStack navigations.
 - Migrating existing motion (nav glow, modal, inline messages, carousel, ambient effects) to view transitions.
@@ -87,7 +87,7 @@ Adopt the browser View Transition API through TanStack Router's first-class `vie
 - New glossary terms recorded in `GLOSSARY.md`: **Page region**, **chrome**, **transition types**.
 - Verification matrix (production build, `vp build` + preview):
   1. All lateral pairs (`/` ↔ `/education` ↔ `/contact`) cross-fade; chrome stays live and clickable throughout.
-  2. Overview ↔ **Experience** page slides directionally; browser back/forward between the pair matches the click direction.
+  2. Overview ↔ **Experience** page slides directionally; browser back/forward between the pair matches the click direction. The screenshot panel morphs between slide and detail (forward), and opening the modal from the overview mounts no duplicate `view-transition-name`.
   3. Legacy `/exp` links still land on the overview.
   4. Rapid clicks: navigation stays correct; note any #8776 console noise.
   5. First paint on all four pages: instant, no leftover entrance animation.

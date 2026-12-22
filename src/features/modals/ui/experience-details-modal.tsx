@@ -22,7 +22,7 @@ export function ExperienceDetailsModal() {
     <ExperienceModal isOpen={Option.isSome(currExperience)} onClosed={() => clearExperience(Option.none())} title={t`Project Info & Description`}>
       {Option.match(currExperience, {
         onNone: () => null,
-        onSome: (experience) => <ExperienceDetails experience={experience} />,
+        onSome: (experience) => <ExperienceDetails experience={experience} sharedElement={false} />,
       })}
     </ExperienceModal>
   );

@@ -18,12 +18,15 @@ interface ExperienceDetailsProps {
   headingLevel?: 1 | 2;
   // The view transition replaces the details page's entrance; the overlay keeps its rise
   animated?: boolean;
+  // The screenshot morph is a navigation effect; the modal suppresses it because the slider behind
+  // it already carries the same view-transition name for the same Experience
+  sharedElement?: boolean;
 }
 
 // constants
 import { MAX_CHUNK_LENGTH } from "@/features/typewriter/domain/constants";
 
-export function ExperienceDetails({ experience, heading, headingLevel = 2, animated = true }: ExperienceDetailsProps) {
+export function ExperienceDetails({ experience, heading, headingLevel = 2, animated = true, sharedElement = true }: ExperienceDetailsProps) {
   const { txt } = experience;
 
   // Chunking is pure and the text is static per experience, so it is computed directly
@@ -36,7 +39,7 @@ export function ExperienceDetails({ experience, heading, headingLevel = 2, anima
       <ExperienceHeader experience={experience} heading={heading} headingLevel={headingLevel}>
         <ExperienceLinks experience={experience} iconClassName="size-11" />
       </ExperienceHeader>
-      <ScreenShots experience={experience} priorityFirstFrame />
+      <ScreenShots experience={experience} priorityFirstFrame sharedElement={sharedElement} />
       <SkillsUsed skillsUsed={experience.skillsUsed} animated={animated} />
       {paras.map((para, index) => (
         <Typewriter key={index} fullText={para} />
