@@ -77,7 +77,7 @@ export function Skills() {
   return (
     <aside
       className={cn(
-        "z-9 grid w-full bg-surface-2 [grid-area:skills]",
+        "z-9 grid w-full bg-surface-2 [grid-area:skills] [view-transition-name:skills-rail]",
         "max-lg:fixed max-lg:bottom-0 max-lg:h-28",
 
         "before:fixed before:content-['']",

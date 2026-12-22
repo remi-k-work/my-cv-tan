@@ -102,3 +102,16 @@ html:active-view-transition-type(nav-back)::view-transition-new(page) {
 ::view-transition-new(nav-active-glow) {
   animation: none;
 }
+
+::view-transition-group(skills-rail) {
+  animation: none;
+  z-index: 1;
+}
+
+::view-transition-old(skills-rail) {
+  display: none;
+}
+
+::view-transition-new(skills-rail) {
+  animation: none;
+}
