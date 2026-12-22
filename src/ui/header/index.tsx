@@ -18,9 +18,6 @@ export function Header() {
   const t = useGT();
   const m = useMessages();
   const locale = useLocale();
-  // The committed location, not the pending one: the highlight then flips inside the view transition's
-  // update (the old snapshot keeps the previous active item), so the glow morphs between items instead
-  // of having already moved before the transition starts. Falls back to the live location on first paint.
   const pathname = useRouterState({ select: (state) => (state.resolvedLocation ?? state.location).pathname });
 
   const navItems = NAV_ITEMS(cvPdfHref(preferredLanguageFromLocale(locale)), m);

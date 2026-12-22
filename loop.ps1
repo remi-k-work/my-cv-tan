@@ -5,10 +5,10 @@ $TotalRuns = 100
 # $Model = "nvidia/z-ai/glm-5.3-flash#thinking"
 # $Model = "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b#thinking"
 # $Model = "nvidia/minimaxai/minimax-m3.1-flash#thinking"
-$Model = "nvidia/moonshotai/kimi-k3.1-pro#high"
+# $Model = "nvidia/moonshotai/kimi-k3.1-pro#high"
 # $Model = "nvidia/thinkingmachines/inkling-2-small#high"
 # $Model = "nvidia/thinkingmachines/inkling-2-mini#high"
-# $Model = "nvidia/qwen/qwen4-35b-a3b#thinking"
+$Model = "nvidia/qwen/qwen4-35b-a3b#thinking"
 $PromptFile = "_scratchpad\prompt-2.md"
 $ContinuePrompt = "Continue where you left off from the previous attempt. Check your in-progress edits, complete the current step, and verify your changes."
 
