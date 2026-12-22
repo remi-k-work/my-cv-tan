@@ -9,22 +9,22 @@
     "provider": "tinyfish"
   },
   "agents": {
-    // "general": {
-    //   "model": {
-    //     "providerID": "nvidia",
-    //     "model": "qwen/qwen4-35b-a3b"
-    //   }
-    // },
-    "explore": {
+    "general": {
       "model": {
         "providerID": "nvidia",
         "model": "qwen/qwen4-35b-a3b"
       }
     },
+    "explore": {
+      "model": {
+        "providerID": "nvidia",
+        "model": "thinkingmachines/inkling-2-mini"
+      }
+    },
     "title": {
       "model": {
         "providerID": "nvidia",
-        "model": "qwen/qwen4-35b-a3b"
+        "model": "thinkingmachines/inkling-2-mini"
       }
     }
   },
