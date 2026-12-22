@@ -4,18 +4,17 @@
 /* Timing mirrors the motion tokens — src/lib/motion-tokens.ts is the source of truth:
    --vt-ease-smooth mirrors MOTION_TOKENS.easing.smooth, the easing shared with the page-load rise */
 :root {
-  --vt-duration-page: 3000ms;
+  --vt-duration-page: 200ms;
   --vt-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Live Root: the old root snapshot is hidden and the new one never animates, so unnamed chrome
-   (header, skills rail) stays live underneath instead of freezing behind a stale raster */
-::view-transition-old(root) {
-  display: none;
-}
-
+/* Live Root: both root snapshots are hidden, so the live DOM — including the header's spring glow,
+   float, and sparks — stays fully visible and interactive while only the named `page` rasters animate
+   on top. Hiding just the old root would leave the new root's full-viewport raster covering the live
+   chrome until the transition ends, revealing mid-flight animations (the glow "bump"). */
+::view-transition-old(root),
 ::view-transition-new(root) {
-  animation: none;
+  display: none;
 }
 
 /* The transition overlay is click-transparent so the live chrome underneath stays clickable mid-transition */
