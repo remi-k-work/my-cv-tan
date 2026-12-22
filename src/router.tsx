@@ -4,8 +4,6 @@ import { routeTree } from "./routeTree.gen";
 
 // services, features, and other libraries
 import { setupRouterGTIntegration } from "gt-tanstack-start";
-
-// domain
 import { navigationTransitionTypes } from "@/domain/navigation-direction";
 
 // Intent preloading: hovering/focusing a link starts the route's chunk + loader before the click,

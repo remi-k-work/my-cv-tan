@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Record, Schema } from "effect";
+import { Schema } from "effect";
 import { msg } from "gt-i18n";
 import { pageAddress } from "./page-addresses";
 
@@ -28,10 +28,9 @@ interface StaticPageSettings {
 
 // constants
 import { HOME_TITLE, PERSON_DESCRIPTION, SITE_DESCRIPTION } from "./site";
+import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH, STATIC_PAGE_PATHS } from "./page-paths";
 
-export const HOME_PATH = "/" as const;
-export const EDUCATION_PATH = "/education" as const;
-export const CONTACT_PATH = "/contact" as const;
+export { CONTACT_PATH, EDUCATION_PATH, HOME_PATH, STATIC_PAGE_PATHS };
 
 export const StaticPagePath = Schema.Literals([HOME_PATH, EDUCATION_PATH, CONTACT_PATH]);
 
@@ -65,7 +64,6 @@ export const STATIC_PAGES = {
   },
 } as const satisfies Record<StaticPagePath, StaticPageSettings>;
 
-export const STATIC_PAGE_PATHS: ReadonlyArray<StaticPagePath> = Record.keys(STATIC_PAGES);
 const STATIC_PAGE_ADDRESSES: { readonly [Path in StaticPagePath]: PageAddress<Path> } = {
   [HOME_PATH]: pageAddress(HOME_PATH, STATIC_PAGES[HOME_PATH].twinPath),
   [EDUCATION_PATH]: pageAddress(EDUCATION_PATH, STATIC_PAGES[EDUCATION_PATH].twinPath),

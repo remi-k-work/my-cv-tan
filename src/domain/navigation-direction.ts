@@ -1,5 +1,5 @@
 // constants
-import { STATIC_PAGE_PATHS } from "./pages";
+import { HOME_PATH, STATIC_PAGE_PATHS } from "./page-paths";
 
 // The directional labels a navigation carries, applied as View Transition types
 export type NavigationTransitionType = "nav-forward" | "nav-back";
@@ -10,7 +10,7 @@ export interface NavigationTransition {
   readonly toLocation: { readonly pathname: string };
 }
 
-const isOverview = (pathname: string) => pathname === "/";
+const isOverview = (pathname: string) => pathname === HOME_PATH;
 const isStaticPage = (pathname: string) => STATIC_PAGE_PATHS.some((path) => path === pathname);
 
 // Legacy /exp and /exp/* URLs redirect to the overview; sliding them would imply a depth they no longer have

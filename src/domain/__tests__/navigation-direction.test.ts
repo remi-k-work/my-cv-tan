@@ -30,6 +30,12 @@ it("cross-fades lateral moves between Static pages", () => {
   }
 });
 
+it("cross-fades every other move between Experience and Static pages", () => {
+  assert.deepStrictEqual(types("/sample-role", "/another-role"), []);
+  assert.deepStrictEqual(types("/sample-role", "/education"), []);
+  assert.deepStrictEqual(types("/education", "/sample-role"), []);
+});
+
 it("cross-fades legacy /exp addresses", () => {
   assert.deepStrictEqual(types("/exp", "/"), []);
   assert.deepStrictEqual(types("/exp/e/0", "/"), []);
