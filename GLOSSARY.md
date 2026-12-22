@@ -173,3 +173,7 @@ _Avoid_: header, shell, frame, navigation
 **transition types**:
 The directional labels a navigation carries that decide which animation the **Page region** plays: forward when entering an **Experience** page, backward when leaving one, and none — a plain cross-fade — for lateral moves between **Static pages**.
 _Avoid_: animation type, transition name, VT type
+
+**Shared element**:
+A named part of the UI that appears on both pages of a navigation and is morphed by the browser between its two positions instead of cross-fading with the **Page region**; currently the accent halo and an **Experience**'s screenshot panel.
+_Avoid_: view-transition name, transition name

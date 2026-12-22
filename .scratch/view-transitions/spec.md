@@ -69,7 +69,7 @@ Adopt the browser View Transition API through TanStack Router's first-class `vie
 - **One new automated seam**: the pure direction resolver, unit-tested in the existing node-mode vitest setup. Prior art: pure domain tests (`src/domain/__tests__/experience-address.test.ts`, `src/features/experience/domain/__tests__/models.test.ts`). Cases: `/`→`/{slug}` forward, `/{slug}`→`/` back, each lateral pair empty, `/exp` and `/exp/$` sources empty, missing from-pathname empty, same-path empty.
 - **No new automated seam for visual behavior.** Cross-fade, slides, Live Root, pointer pass-through, and snapshot behavior are verified manually against a production build (matrix in Further Notes and the issue tickets). Adding browser-mode vitest or Playwright for ~350ms of CSS would be the repo's largest new test seam — disproportionate for a feature that degrades silently.
 - The `animated` flag on the shared details component gets no automated seam (the repo has no component-test infrastructure); the manual matrix covers it (modal keeps its rise, detail page does not double-animate).
-- The `sharedElement` flag's markup contract is asserted inside the existing surfaces render test: the detail page emits `view-transition-name:shot-{slug}` and the suppressed render emits none. The morph itself stays manual.
+- The `sharedElement` flag's markup contract is asserted inside the existing surfaces render test: the name read from the default details render appears in the detail route markup and is absent from the suppressed render. The morph itself stays manual.
 - The existing suite must stay green. Nothing in this feature changes server behavior, loaders, or **Machine document** surfaces.
 
 ## Out of Scope

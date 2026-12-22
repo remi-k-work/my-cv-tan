@@ -27,3 +27,5 @@ The same **Experience** screenshot morphs between its slide on the overview and 
 
 2026-12-22 — Implemented. `ScreenShots` names its image panel `shot-{slug}` inline (never the header text); `ExperienceDetails` forwards a `sharedElement` flag (default true) and the modal passes false, mirroring `animated`. Verified against `vp build` + preview in headless Chrome: forward frames show the panel morphing from slide to detail position with no text ghosting; with the modal open, every `view-transition-name` in the document is still unique (17 shot names + `page` + `nav-active-glow` + `root`).
 
+Known caveat: the carousel remounts at its first slide, so on back navigation the reverse morph can target a different panel than the one you left, and the other visible panels cross-fade in on the browser's default timing. Forward navigation, the primary journey, is unaffected.
+

@@ -45,7 +45,8 @@ export function ScreenShots({
   const shots = (
     // Framed and clipped so the shots read as a single image panel, and leaning towards the pointer when it
     // hovers a linked panel — the whole stack moves as one layer while the crossfade keeps running.
-    // The shared name is on this panel only (never the header text): images scale cleanly as rasters
+    // The shared name is on this panel only (never the header text): images scale cleanly as rasters.
+    // Inline because the name is per-Experience, so it cannot be a static utility class
     <div
       className={cn("grid overflow-clip rounded-lg transition duration-300 ease-in-out", "group-hover:scale-105")}
       style={sharedElement ? { viewTransitionName: `shot-${slug}` } : undefined}

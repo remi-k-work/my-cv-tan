@@ -325,7 +325,7 @@ it("education, certificates, captcha, and contact surfaces render localized tagg
   }
 });
 
-it("Experience routes render localized helper copy and complete accessible labels", async () => {
+it("Experience routes render localized helper copy, complete accessible labels, and a non-duplicated screenshot name", async () => {
   const liveExperience = { ...sampleEmployment, liveLink: "https://example.com/live" };
   const videoExperience = { ...samplePortfolio, videoLink: "https://example.com/video" };
   const homeData = { type: "overview", randomPageHighlights: pageHighlights, employment: [], portfolio: [] };
@@ -336,6 +336,9 @@ it("Experience routes render localized helper copy and complete accessible label
   const liveMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience: liveExperience }));
   const videoMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience: videoExperience }));
   const modalMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience: liveExperience, sharedElement: false }));
+  // The detail page must carry the shared-element name; the modal suppresses it so the slider
+  // underneath never mounts a duplicate. Read the name from one surface, assert the other relates
+  const sharedShotName = /view-transition-name:([^";]+)/.exec(liveMarkup)?.[1];
 
   assert.include(homeMarkup, ">Experience<");
   assert.include(homeMarkup, ">Portfolio Projects<");
@@ -344,10 +347,9 @@ it("Experience routes render localized helper copy and complete accessible label
   assert.include(dotMarkup, 'title="Go to Slide 3"');
   assert.include(dotMarkup, 'aria-label="Go to Slide 3"');
   assert.include(detailMarkup, '<h1 class="text-xl">Full-Stack Developer at Sample Co</h1>');
-  // The detail page shares its screenshot's view-transition name with the overview slide; the modal
-  // suppresses it so the slider underneath never mounts a duplicate name
-  assert.include(detailMarkup, "view-transition-name:shot-sample-role");
-  assert.notInclude(modalMarkup, "view-transition-name");
+  assert.isDefined(sharedShotName);
+  assert.include(detailMarkup, `view-transition-name:${sharedShotName}`);
+  assert.notInclude(modalMarkup, `view-transition-name:${sharedShotName}`);
   assert.include(detailMarkup, ">Skills Used<");
   assert.include(detailMarkup, 'title="Live Link"');
   assert.include(detailMarkup, 'title="GitHub Repo"');

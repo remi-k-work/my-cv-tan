@@ -19,7 +19,7 @@ interface ExperienceDetailsProps {
   // The view transition replaces the details page's entrance; the overlay keeps its rise
   animated?: boolean;
   // The screenshot morph is a navigation effect; the modal suppresses it because the slider behind
-  // it already carries the same view-transition name for the same Experience
+  // it already carries the same view-transition name for the same Experience (see ScreenShots)
   sharedElement?: boolean;
 }
 
