@@ -13,7 +13,7 @@ Give every client-side navigation a short cross-fade of the **Page region**, wit
 1. Name the root route's `<main>` (the element with `id="main-content"` in `src/routes/__root.tsx`) as the `page` view-transition participant. Keep its id, `tabIndex`, skip-link target, and overflow clipping as-is.
 2. Enable `defaultViewTransition: true` on the router factory in `src/router.tsx` (alongside the existing `scrollRestoration` and `defaultPreload: "intent"`).
 3. Add a new global view-transitions stylesheet beside `src/assets/styles/slide-and-fade.css`, imported from the same entry point:
-   - Live Root: `::view-transition-old(root), ::view-transition-new(root) { display: none; }` (both root snapshots hidden; only the named `page` rasters animate, chrome stays live)
+   - Live Root: `::view-transition-old(root) { display: none; }` and `::view-transition-new(root) { animation: none; }`
    - `::view-transition { pointer-events: none; }`
    - Default cross-fade timing for the `page` group (~200ms) behind `--vt-*` custom properties, easing mirroring `src/lib/motion-tokens.ts` (`smooth`, `cubic-bezier(0.22, 1, 0.36, 1)`); comment the linkage to the tokens file as source of truth.
 4. Remove route-level `animate-rise` (spec decision: the cross-fade replaces the entrance):
