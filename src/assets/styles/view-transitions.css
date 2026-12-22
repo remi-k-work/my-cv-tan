@@ -6,11 +6,12 @@
 :root {
   --vt-duration-page: 900ms;
   --vt-duration-glow: 900ms;
-  --vt-duration-exit: 160ms;
-  --vt-duration-enter: 240ms;
-  --vt-duration-slide: 400ms;
-  --vt-slide-distance: 120px;
+  --vt-duration-exit: 180ms;
+  --vt-duration-enter: 260ms;
+  --vt-duration-slide: 560ms;
+  --vt-slide-distance: 140px;
   --vt-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --vt-ease-slide: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* Live Root: the old root snapshot is hidden and the new one never animates, so unnamed chrome
@@ -67,7 +68,7 @@
 @keyframes vt-slide {
   from {
     translate: var(--vt-slide-offset);
-    scale: 0.96;
+    scale: 0.95;
   }
   to {
     translate: 0;
@@ -79,28 +80,28 @@ html:active-view-transition-type(nav-forward)::view-transition-old(page) {
   --vt-slide-offset: calc(-1 * var(--vt-slide-distance));
   animation:
     var(--vt-duration-exit) ease-in both vt-fade reverse,
-    var(--vt-duration-slide) var(--vt-ease-smooth) both vt-slide reverse;
+    var(--vt-duration-slide) var(--vt-ease-slide) both vt-slide reverse;
 }
 
 html:active-view-transition-type(nav-forward)::view-transition-new(page) {
   --vt-slide-offset: var(--vt-slide-distance);
   animation:
     var(--vt-duration-enter) ease-out var(--vt-duration-exit) both vt-fade,
-    var(--vt-duration-slide) var(--vt-ease-smooth) both vt-slide;
+    var(--vt-duration-slide) var(--vt-ease-slide) both vt-slide;
 }
 
 html:active-view-transition-type(nav-back)::view-transition-old(page) {
   --vt-slide-offset: var(--vt-slide-distance);
   animation:
     var(--vt-duration-exit) ease-in both vt-fade reverse,
-    var(--vt-duration-slide) var(--vt-ease-smooth) both vt-slide reverse;
+    var(--vt-duration-slide) var(--vt-ease-slide) both vt-slide reverse;
 }
 
 html:active-view-transition-type(nav-back)::view-transition-new(page) {
   --vt-slide-offset: calc(-1 * var(--vt-slide-distance));
   animation:
     var(--vt-duration-enter) ease-out var(--vt-duration-exit) both vt-fade,
-    var(--vt-duration-slide) var(--vt-ease-smooth) both vt-slide;
+    var(--vt-duration-slide) var(--vt-ease-slide) both vt-slide;
 }
 
 /* The nav active-glow travels as its own named participant: the browser morphs the group from the old
