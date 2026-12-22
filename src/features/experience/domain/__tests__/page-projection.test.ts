@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { Schema } from "effect";
+import { Array, Record, Schema } from "effect";
 import { SOCIAL_IMAGE_SIZE } from "@/domain/site";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { excerpt } from "../helpers";
@@ -97,16 +97,16 @@ it("projects only unambiguous employment labels into ISO machine dates", () => {
 it("projects the same employment dates from every authored English and Polish label", () => {
   const english = Schema.decodeUnknownSync(ExperienceList)(experienceEn);
   const polish = Schema.decodeUnknownSync(ExperienceList)(experiencePl);
-  const polishBySlug = new Map(polish.map((experience) => [experience.slug, experience]));
+  const polishBySlug = Record.fromEntries(Array.map(polish, (experience) => [experience.slug, experience] as const));
   let datedEmployments = 0;
 
   for (const experience of english) {
     if (experience.kind !== "employment") continue;
-    const translated = polishBySlug.get(experience.slug);
+    const translated = polishBySlug[experience.slug];
     assert.isDefined(translated, experience.slug);
 
     const source = project(experience, testLocalizer("en"));
-    const localized = project(translated!, testLocalizer("pl"));
+    const localized = project(translated, testLocalizer("pl"));
     assert.strictEqual(localized.startDate, source.startDate, `${experience.slug} startDate`);
     assert.strictEqual(localized.endDate, source.endDate, `${experience.slug} endDate`);
     if (source.startDate !== undefined) datedEmployments++;

@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { Effect, Option } from "effect";
+import { Array, Effect, HashSet, Option, Order } from "effect";
 import { Data } from "../data";
 
 import pageHighlightsEn from "@/assets/data/en/page-highlights.json";
@@ -8,10 +8,10 @@ import experiencePl from "@/assets/data/pl/experience.json";
 import educationPl from "@/assets/data/pl/education.json";
 
 const sortedUniqueSlugs = (experiences: ReadonlyArray<{ readonly slug: string }>) => {
-  const slugs = experiences.map(({ slug }) => slug);
+  const slugs = Array.map(experiences, ({ slug }) => slug);
 
-  assert.strictEqual(new Set(slugs).size, slugs.length, "the published bundle keeps unique canonical routes");
-  return [...slugs].sort();
+  assert.strictEqual(HashSet.size(HashSet.fromIterable(slugs)), slugs.length, "the published bundle keeps unique canonical routes");
+  return Array.sort(slugs, Order.String);
 };
 
 it.effect("localized experience assets keep the same unique canonical route identities", () =>
@@ -31,8 +31,8 @@ it.effect("randomPageHighlights selects from the requested language", () =>
     const english = yield* data.randomPageHighlights("en");
     const polish = yield* data.randomPageHighlights("pl");
 
-    assert.isTrue(Option.exists(english, (entry) => pageHighlightsEn.some((variant) => variant["/"].eyebrow === entry["/"].eyebrow)));
-    assert.isTrue(Option.exists(polish, (entry) => pageHighlightsPl.some((variant) => variant["/"].eyebrow === entry["/"].eyebrow)));
+    assert.isTrue(Option.exists(english, (entry) => Array.some(pageHighlightsEn, (variant) => variant["/"].eyebrow === entry["/"].eyebrow)));
+    assert.isTrue(Option.exists(polish, (entry) => Array.some(pageHighlightsPl, (variant) => variant["/"].eyebrow === entry["/"].eyebrow)));
   }).pipe(Effect.provide(Data.layer))
 );
 
@@ -50,10 +50,10 @@ it.effect("data reads capture the language they are created with", () =>
 
     const [randomHighlights, experiences, education] = yield* Effect.all([polishHighlights, polishExperiences, polishEducation]);
 
-    assert.isTrue(Option.exists(randomHighlights, (entry) => pageHighlightsPl.some((variant) => variant["/"].eyebrow === entry["/"].eyebrow)));
+    assert.isTrue(Option.exists(randomHighlights, (entry) => Array.some(pageHighlightsPl, (variant) => variant["/"].eyebrow === entry["/"].eyebrow)));
     assert.deepStrictEqual(
-      Option.getOrThrow(experiences).map(({ slug }) => slug),
-      experiencePl.map(({ slug }) => slug)
+      Array.map(Option.getOrThrow(experiences), ({ slug }) => slug),
+      Array.map(experiencePl, ({ slug }) => slug)
     );
     assert.strictEqual(Option.getOrThrow(experiences)[0].role, experiencePl[0].role);
     assert.deepStrictEqual(Option.getOrThrow(education), educationPl);

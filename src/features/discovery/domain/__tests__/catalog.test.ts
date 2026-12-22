@@ -32,7 +32,7 @@ it("the first authored Experience owns a duplicate slug and its listing group", 
   assert.strictEqual(employment.length, 1);
   const firstAddress = catalog.experiences[0]?.address;
   assert.isDefined(firstAddress);
-  assert.strictEqual(employment[0]?.title, experiencePageReference(sampleEmployment, SOURCE_LOCALIZER, firstAddress!).title);
+  assert.strictEqual(employment[0]?.title, experiencePageReference(sampleEmployment, SOURCE_LOCALIZER, firstAddress).title);
   assert.isEmpty(projects);
   assert.strictEqual(catalog.experienceBySlug(sampleEmployment.slug), catalog.experiences[0]);
   assert.isUndefined(catalog.experienceBySlug("missing"));

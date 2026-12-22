@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Array, Effect } from "effect";
 import { beforeEach, vi } from "vite-plus/test";
 import { BRANDED_TITLE, HOME_TITLE, UNAVAILABLE_COPY } from "@/domain/site";
 import { LocalizerResolutionError } from "@/domain/errors";
@@ -105,7 +105,7 @@ it.effect("translation failures suppress indexable page metadata and response in
     assert.strictEqual(metaContent(head, "robots"), NOINDEX_FOLLOW);
     assert.strictEqual(headTitle(head), BRANDED_TITLE(UNAVAILABLE_COPY.title));
     assert.strictEqual(canonicalHref(head), address.canonical);
-    assert.isFalse(head.meta.some((tag) => "property" in tag || "script:ld+json" in tag));
+    assert.isFalse(Array.some(head.meta, (tag) => "property" in tag || "script:ld+json" in tag));
     assert.strictEqual(yield* documentHead.state(matches), state);
     assert.strictEqual(resolutions(), 1);
   }).pipe(Effect.provide(DocumentHead.layer));

@@ -1,4 +1,5 @@
 import { assert, it } from "@effect/vitest";
+import { Array } from "effect";
 import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "../static-twins";
 import { buildExperienceTwin } from "../experience-twin";
 import { twinDocument } from "../twin-document";
@@ -50,7 +51,7 @@ it("the home twin's two experience listings are one split: every experience exac
   const listed = [...employment.matchAll(/]\((https:\/\/[^)]+)\)/g), ...projects.matchAll(/]\((https:\/\/[^)]+)\)/g)].map(([, href]) => href);
   assert.deepStrictEqual(
     listed,
-    experienceList.map(({ slug }) => `https://www.remiforge.dev/${slug}.md`)
+    Array.map(experienceList, ({ slug }) => `https://www.remiforge.dev/${slug}.md`)
   );
   assert.notInclude(md, "[HTML](");
 });
@@ -95,7 +96,7 @@ it("every static twin enumerates its siblings and the AI index from the one decl
     assert.strictEqual((links.match(/^- \[/gm) ?? []).length, STATIC_PAGE_PATHS.length, `${path} sibling count`);
     assert.include(links, "[llms.txt](https://www.remiforge.dev/llms.txt)");
     assert.notInclude(links, STATIC_PAGES[path].twinPath);
-    for (const sibling of STATIC_PAGE_PATHS.filter((other) => other !== path)) {
+    for (const sibling of Array.filter(STATIC_PAGE_PATHS, (other) => other !== path)) {
       assert.include(links, `[${escapeMdInline(STATIC_PAGES[sibling].label)}]`);
       assert.include(links, STATIC_PAGES[sibling].twinPath);
     }
