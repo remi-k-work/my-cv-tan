@@ -25,7 +25,7 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
     // Only non-source readers resolve a dictionary. Successful lookups live for the runtime; failed lookups retry on a new match chain.
     const localized = yield* Effect.all(
       Record.map(SITE_LANGUAGE_NAMES, (_, language) =>
-        language === SOURCE_LANGUAGE ? Effect.succeed(Effect.succeed(source)) : cacheSuccessful(Effect.map(resolveLocalizer(language), localizedHeads))
+        language === SOURCE_LANGUAGE ? cacheSuccessful(Effect.succeed(source)) : cacheSuccessful(Effect.map(resolveLocalizer(language), localizedHeads))
       )
     );
 
@@ -51,15 +51,15 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
                   )
                 );
                 resolutions.set(matches, fresh);
-                return fresh;
+                return yield* fresh;
               }),
-            onSome: (cachedResolution) => Effect.succeed(cachedResolution),
+            onSome: (cachedResolution) => cachedResolution,
           });
           return { resolution };
         })
       );
 
-      return yield* resolution;
+      return resolution;
     });
 
     const state = (matches: MatchChain) => Effect.map(resolve(matches), ({ state }) => state);
