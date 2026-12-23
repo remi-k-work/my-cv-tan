@@ -58,7 +58,7 @@ export const twinHref = (head: PageHead) =>
     Option.getOrUndefined
   );
 
-const isStructuredDataTag = (tag: MetaTag): tag is Extract<MetaTag, { readonly "script:ld+json": JsonLdObject }> => "script:ld+json" in tag;
+export const isStructuredDataTag = (tag: MetaTag): tag is Extract<MetaTag, { readonly "script:ld+json": JsonLdObject }> => "script:ld+json" in tag;
 
 export const graphOf = (head: PageHead) => {
   // The graph is the head's publication contract; a head without one is a test failure

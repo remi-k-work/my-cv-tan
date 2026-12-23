@@ -9,7 +9,7 @@ import {
   RouterContextProvider,
   RouterProvider,
 } from "@tanstack/react-router";
-import { Effect, Option } from "effect";
+import { Array, Effect, Option, String, pipe } from "effect";
 import { GTProvider } from "gt-react";
 import { initializeGT as initializeGTForTesting } from "gt-react/testing";
 import { createElement, type ComponentType, type ReactElement, type ReactNode } from "react";
@@ -35,7 +35,7 @@ import { indexablePageHead } from "@/features/document-head/domain/page-head";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { experiencePageReference } from "@/features/experience/domain/page-projection";
 import { ExperiencePublication } from "@/features/experience/services/publication";
-import { canonicalHref, graphOf, headTitle, metaContent, twinHref } from "@/testing/head";
+import { canonicalHref, graphOf, headTitle, isStructuredDataTag, metaContent, twinHref } from "@/testing/head";
 import { AtomRegistryProvider } from "@/ui/atom-registry-provider";
 import { ExperienceDetails } from "@/features/experience/ui/experience-details";
 import { Captcha } from "@/features/captcha/ui/captcha";
@@ -94,11 +94,19 @@ const headOf = async (route: HeadRoute, input: HeadInput): Promise<PageHead> => 
   return (await head({ loaderData, matches: matchesOf(input), params } as never)) as PageHead;
 };
 
-const headersOf = (input: HeadInput) => {
+const headersOf = async (input: HeadInput) => {
   const headers = RootRoute.options.headers;
   if (headers === undefined) throw new Error("Root route must declare headers()");
-  return headers({ matches: matchesOf(input) } as never);
+
+  // Response headers are part of the route's publication contract; a response without them is a test failure
+  return Option.getOrThrowWith(
+    Option.fromNullishOr(await headers({ matches: matchesOf(input) } as never)),
+    () => new Error("Root route must publish response headers")
+  );
 };
+
+// Counts every match of a global pattern in the rendered markup
+const matchCount = (markup: string, pattern: RegExp) => Array.length(Array.fromIterable(String.matchAll(markup, pattern)));
 
 const renderWithGT = (locale: SiteLanguage, content: ReactElement): string => {
   initializeRouteSurface(locale);
@@ -200,14 +208,14 @@ it("healthy home and Experience routes publish one indexable identity in their h
     const headers = await headersOf(input);
 
     assert.strictEqual(metaContent(head, "robots"), INDEXABLE_ROBOTS, name);
-    assert.strictEqual(headers?.["X-Robots-Tag"], INDEXABLE_ROBOTS, name);
-    assert.strictEqual(headers?.["Content-Language"], "pl", name);
+    assert.strictEqual(headers["X-Robots-Tag"], INDEXABLE_ROBOTS, name);
+    assert.strictEqual(headers["Content-Language"], "pl", name);
     assert.strictEqual(canonicalHref(head), canonical, name);
     assert.strictEqual(twinHref(head), twin, name);
-    assert.strictEqual(head.links.filter(({ rel }) => rel === "canonical").length, 1, name);
-    assert.strictEqual(head.meta.filter((tag) => "script:ld+json" in tag).length, 1, name);
+    assert.strictEqual(Array.length(Array.filter(head.links, ({ rel }) => rel === "canonical")), 1, name);
+    assert.strictEqual(Array.length(Array.filter(head.meta, isStructuredDataTag)), 1, name);
     assert.isTrue(
-      graphOf(head).some((node) => node["@id"] === canonical),
+      Array.some(graphOf(head), (node) => node["@id"] === canonical),
       `${name} graph names its canonical page`
     );
   }
@@ -244,14 +252,14 @@ it("TanStack's merged document head lets the page replace conservative root meta
   const markup = renderToStaticMarkup(createElement(RouterContextProvider, { router } as never, createElement(HeadContent)));
   const title = BRANDED_TITLE(testTranslate("pl")(STATIC_PAGES["/contact"].title));
 
-  assert.strictEqual((markup.match(/<meta name="robots"/g) ?? []).length, 1);
+  assert.strictEqual(matchCount(markup, /<meta name="robots"/g), 1);
   assert.include(markup, `<meta name="robots" content="${INDEXABLE_ROBOTS}"`);
   assert.notInclude(markup, NOINDEX_FOLLOW);
-  assert.strictEqual((markup.match(/<title>/g) ?? []).length, 1);
+  assert.strictEqual(matchCount(markup, /<title>/g), 1);
   assert.include(markup, `<title>${title}</title>`);
-  assert.strictEqual((markup.match(/<link rel="canonical"/g) ?? []).length, 1);
+  assert.strictEqual(matchCount(markup, /<link rel="canonical"/g), 1);
   assert.include(markup, `<link rel="canonical" href="${absoluteUrl("/contact")}"`);
-  assert.strictEqual((markup.match(/<script type="application\/ld\+json">/g) ?? []).length, 1);
+  assert.strictEqual(matchCount(markup, /<script type="application\/ld\+json">/g), 1);
 });
 
 it("TanStack safely renders native JSON-LD entries without losing structured content", async () => {
@@ -271,11 +279,17 @@ it("TanStack safely renders native JSON-LD entries without losing structured con
 
   await router.load();
   const markup = renderToStaticMarkup(createElement(RouterContextProvider, { router } as never, createElement(HeadContent)));
-  const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(markup)?.[1];
+  // TanStack renders the graph as a native JSON-LD script; a head without one is a test failure
+  const json = Option.getOrThrowWith(
+    pipe(
+      String.match(markup, /<script type="application\/ld\+json">([\s\S]*?)<\/script>/),
+      Option.map(([, capture]) => capture)
+    ),
+    () => new Error("The rendered head must publish its Structured-data script")
+  );
 
-  assert.isDefined(json);
   assert.notInclude(markup, maliciousText);
-  assert.include(JSON.stringify(JSON.parse(json ?? "{}")), maliciousText.replace(/\s+/gu, " ").trim());
+  assert.include(JSON.stringify(JSON.parse(json)), String.trim(String.replace(maliciousText, /\s+/gu, " ")));
 });
 
 it("static routes render the localized H1 published by their page head", async () => {
@@ -300,10 +314,18 @@ it("static routes render the localized H1 published by their page head", async (
   for (const { route, input, eyebrow } of cases) {
     const [head, markup] = await Promise.all([headOf(route, input), renderRoute(route, input.loaderData, "pl")]);
     const title = metaContent(head, "og:title");
-    const visibleTitle = /<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(markup)?.[1] ?? "";
+    // The visible H1 carries the head's title; a page without an H1 reads as empty copy
+    const visibleTitle = pipe(
+      String.match(markup, /<h1\b[^>]*>([\s\S]*?)<\/h1>/),
+      Option.map(([, capture]) => capture),
+      Option.getOrElse(() => "")
+    );
 
     assert.isDefined(title);
-    assert.include(visibleTitle, title ?? "");
+    assert.include(
+      visibleTitle,
+      Option.getOrElse(Option.fromNullishOr(title), () => "")
+    );
     assert.notInclude(visibleTitle, eyebrow);
     assert.include(markup, eyebrow);
   }
@@ -339,7 +361,13 @@ it("Experience routes render localized helper copy, complete accessible labels, 
   const modalMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience: liveExperience, sharedElement: false }));
   // The detail page must carry the shared-element name; the modal suppresses it so the slider
   // underneath never mounts a duplicate. Read the name from one surface, assert the other relates
-  const sharedShotName = /view-transition-name:([^";]+)/.exec(liveMarkup)?.[1];
+  const sharedShotName = Option.getOrThrowWith(
+    pipe(
+      String.match(liveMarkup, /view-transition-name:([^";]+)/),
+      Option.map(([, name]) => name)
+    ),
+    () => new Error("The detail surface must carry the shared screenshot name")
+  );
 
   assert.include(homeMarkup, ">Experience<");
   assert.include(homeMarkup, ">Portfolio Projects<");
@@ -348,7 +376,6 @@ it("Experience routes render localized helper copy, complete accessible labels, 
   assert.include(dotMarkup, 'title="Go to Slide 3"');
   assert.include(dotMarkup, 'aria-label="Go to Slide 3"');
   assert.include(detailMarkup, '<h1 class="text-xl">Full-Stack Developer at Sample Co</h1>');
-  assert.isDefined(sharedShotName);
   assert.include(detailMarkup, `view-transition-name:${sharedShotName}`);
   assert.notInclude(modalMarkup, `view-transition-name:${sharedShotName}`);
   assert.include(detailMarkup, ">Skills Used<");
@@ -400,10 +427,7 @@ it("every HTML route fails closed with its own canonical and no stale content", 
 
     assert.strictEqual(metaContent(head, "robots"), NOINDEX_FOLLOW, canonical);
     assert.deepStrictEqual(head.links, [{ rel: "canonical", href: canonical }], canonical);
-    assert.isFalse(
-      head.meta.some((tag) => "script:ld+json" in tag),
-      canonical
-    );
+    assert.isFalse(Array.some(head.meta, isStructuredDataTag), canonical);
     assert.notInclude(JSON.stringify(head), samplePortfolio.role, canonical);
   }
 });
@@ -428,10 +452,7 @@ it("successful Experience matches fail closed without a crawlable, matching load
     assert.strictEqual(canonicalHref(head), canonical, name);
     assert.strictEqual(metaContent(head, "robots"), NOINDEX_FOLLOW, name);
     assert.strictEqual(headers?.["X-Robots-Tag"], NOINDEX_FOLLOW, name);
-    assert.isFalse(
-      head.meta.some((tag) => "script:ld+json" in tag),
-      name
-    );
+    assert.isFalse(Array.some(head.meta, isStructuredDataTag), name);
     assert.notInclude(JSON.stringify(head), samplePortfolio.role, name);
   }
 });
@@ -450,10 +471,7 @@ it("successful routes fail closed when loader data cannot produce their Page hea
     assert.strictEqual(canonicalHref(head), canonical, name);
     assert.strictEqual(metaContent(head, "robots"), NOINDEX_FOLLOW, name);
     assert.strictEqual(headers?.["X-Robots-Tag"], NOINDEX_FOLLOW, name);
-    assert.isFalse(
-      head.meta.some((tag) => "script:ld+json" in tag),
-      name
-    );
+    assert.isFalse(Array.some(head.meta, isStructuredDataTag), name);
   }
 });
 
@@ -480,13 +498,13 @@ it("legacy experience routes permanently redirect to the canonical home URL", ()
 });
 
 it("the root route publishes response headers for the language negotiated by its loader", async () => {
-  const result = await headersOf({ loaderData: { type: "contact" } });
+  const headers = await headersOf({ loaderData: { type: "contact" } });
 
-  assert.strictEqual(result?.["Content-Language"], "pl");
-  assert.strictEqual(result?.["Cache-Control"], "private, no-cache");
-  assert.strictEqual(result?.Vary, "Cookie, Accept-Language");
-  assert.strictEqual(result?.["X-Content-Type-Options"], "nosniff");
-  assert.strictEqual(result?.["Content-Signal"], CONTENT_SIGNAL);
-  assert.strictEqual(result?.["X-Robots-Tag"], INDEXABLE_ROBOTS);
-  assert.include(result?.Link ?? "", "https://www.remiforge.dev/llms.txt");
+  assert.strictEqual(headers["Content-Language"], "pl");
+  assert.strictEqual(headers["Cache-Control"], "private, no-cache");
+  assert.strictEqual(headers.Vary, "Cookie, Accept-Language");
+  assert.strictEqual(headers["X-Content-Type-Options"], "nosniff");
+  assert.strictEqual(headers["Content-Signal"], CONTENT_SIGNAL);
+  assert.strictEqual(headers["X-Robots-Tag"], INDEXABLE_ROBOTS);
+  assert.include(headers.Link, "https://www.remiforge.dev/llms.txt");
 });
