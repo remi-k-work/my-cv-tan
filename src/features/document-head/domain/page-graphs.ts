@@ -59,11 +59,19 @@ const pageEntities = (
     description,
     inLanguage: language,
     isPartOf: WEBSITE_REFERENCE,
-    ...(breadcrumbId === undefined ? {} : { breadcrumb: { "@id": breadcrumbId } }),
-    ...(mainEntity === undefined ? {} : { mainEntity }),
-    ...(primaryImageOfPage === undefined ? {} : { primaryImageOfPage }),
-    ...(hasPart?.length ? { hasPart } : {}),
-    ...(relatedLinks?.length ? { relatedLink: relatedLinks } : {}),
+    ...pipe(Option.fromNullishOr(breadcrumbId), Option.match({ onNone: () => ({}), onSome: (id) => ({ breadcrumb: { "@id": id } }) })),
+    ...pipe(Option.fromNullishOr(mainEntity), Option.match({ onNone: () => ({}), onSome: (entity) => ({ mainEntity: entity }) })),
+    ...pipe(Option.fromNullishOr(primaryImageOfPage), Option.match({ onNone: () => ({}), onSome: (image) => ({ primaryImageOfPage: image }) })),
+    ...pipe(
+      Option.fromNullishOr(hasPart),
+      Option.filter(Array.isReadonlyArrayNonEmpty),
+      Option.match({ onNone: () => ({}), onSome: (hp) => ({ hasPart: hp }) })
+    ),
+    ...pipe(
+      Option.fromNullishOr(relatedLinks),
+      Option.filter(Array.isReadonlyArrayNonEmpty),
+      Option.match({ onNone: () => ({}), onSome: (rl) => ({ relatedLink: rl }) })
+    ),
   };
 
   if (breadcrumbId === undefined) return [page];
@@ -206,8 +214,8 @@ const experienceGraph = (localizer: Localizer, identity: ExperienceGraphIdentity
         "@type": "EmployeeRole",
         roleName: inlineText(role),
         member: PERSON_REFERENCE,
-        ...(startDate === undefined ? {} : { startDate }),
-        ...(endDate === undefined ? {} : { endDate }),
+        ...pipe(Option.fromNullishOr(startDate), Option.match({ onNone: () => ({}), onSome: (sd) => ({ startDate: sd }) })),
+        ...pipe(Option.fromNullishOr(endDate), Option.match({ onNone: () => ({}), onSome: (ed) => ({ endDate: ed }) })),
       }
     : {
         ...subjectFacts,
@@ -217,7 +225,7 @@ const experienceGraph = (localizer: Localizer, identity: ExperienceGraphIdentity
         creator: PERSON_REFERENCE,
         publisher: PERSON_REFERENCE,
         keywords,
-        ...(Option.isSome(repository) ? { codeRepository: repository.value } : {}),
+        ...pipe(repository, Option.match({ onNone: () => ({}), onSome: (r) => ({ codeRepository: r }) })),
       };
 
   const employerEntities: JsonLdEntities = employment
