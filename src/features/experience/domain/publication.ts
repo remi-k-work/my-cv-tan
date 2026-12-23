@@ -1,4 +1,5 @@
 // services, features, and other libraries
+import { Array, HashSet } from "effect";
 import { isCrawlableAddress } from "@/domain/crawl-policy";
 import { experiencePageAddress } from "@/domain/experience-address";
 
@@ -12,27 +13,39 @@ export interface ExperiencePublication<Entry> {
   readonly portfolio: ReadonlyArray<Entry>;
 }
 
+type PublicationAccumulator<Entry> = {
+  readonly slugs: HashSet.HashSet<string>;
+  readonly all: ReadonlyArray<Entry>;
+  readonly employment: ReadonlyArray<Entry>;
+  readonly portfolio: ReadonlyArray<Entry>;
+};
+
 // One publication pass owns deduplication, Crawl policy, authored order and kind grouping for every public Experience surface
 export const projectPublishedExperiences = <Entry>(
   experienceList: ExperienceList,
   project: (experience: Experience, address: PageAddress) => Entry
 ): ExperiencePublication<Entry> => {
-  const all: Entry[] = [];
-  const employment: Entry[] = [];
-  const portfolio: Entry[] = [];
-  const slugs = new Set<string>();
+  const initial: PublicationAccumulator<Entry> = {
+    slugs: HashSet.empty<string>(),
+    all: [],
+    employment: [],
+    portfolio: [],
+  };
 
-  for (const experience of experienceList) {
-    if (slugs.has(experience.slug)) continue;
+  const result = Array.reduce(experienceList, initial, (state, experience) => {
+    if (HashSet.has(state.slugs, experience.slug)) return state;
 
     const address = experiencePageAddress(experience.slug);
-    if (!isCrawlableAddress(address)) continue;
+    if (!isCrawlableAddress(address)) return state;
 
-    slugs.add(experience.slug);
+    const slugs = HashSet.add(state.slugs, experience.slug);
     const entry = project(experience, address);
-    all.push(entry);
-    (experience.kind === "employment" ? employment : portfolio).push(entry);
-  }
+    const all = Array.append(state.all, entry);
 
-  return { all, employment, portfolio };
+    return experience.kind === "employment"
+      ? { ...state, slugs, all, employment: Array.append(state.employment, entry) }
+      : { ...state, slugs, all, portfolio: Array.append(state.portfolio, entry) };
+  });
+
+  return { all: result.all, employment: result.employment, portfolio: result.portfolio };
 };
