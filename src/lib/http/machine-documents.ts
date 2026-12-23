@@ -86,12 +86,12 @@ export const machineDocumentResponse = (document: MachineDocument): MachineDocum
   const contentLength = `${body.byteLength}`;
 
   // Discovery documents advertise the AI index; the index never advertises itself; a served Twin names its canonical page first
-  const link =
+  const link: Option.Option<string> =
     document.kind === "aiIndex"
-      ? undefined
+      ? Option.none()
       : document.kind === "twin" && document.outcome === "ok"
-        ? joinLinkHeader([canonicalLink(document.canonical), AI_INDEX_LINK])
-        : AI_INDEX_LINK_HEADER;
+        ? Option.some(joinLinkHeader([canonicalLink(document.canonical), AI_INDEX_LINK]))
+        : Option.some(AI_INDEX_LINK_HEADER);
 
   // Fallbacks are no-store and noindex; protocol documents need no indexing directive, while the AI index stays out of search results
   const outcomeHeaders =
@@ -111,8 +111,11 @@ export const machineDocumentResponse = (document: MachineDocument): MachineDocum
     // Markdown is authored English prose; robots.txt and sitemap.xml contain language-neutral protocol data
     ...(document.kind === "twin" || document.kind === "aiIndex" ? { "Content-Language": SOURCE_LANGUAGE } : {}),
     ...outcomeHeaders,
-    ...(link === undefined ? {} : { Link: link }),
-    ...(document.contentLocation === undefined ? {} : { "Content-Location": document.contentLocation }),
+    ...Option.match(link, { onNone: () => ({}), onSome: (l) => ({ Link: l }) }),
+    ...Option.match(Option.fromNullishOr(document.contentLocation), {
+      onNone: () => ({}),
+      onSome: (cl) => ({ "Content-Location": cl }),
+    }),
   };
 
   const payloadHeaders = { "Content-Type": CONTENT_TYPES[document.kind], "Content-Length": contentLength };
