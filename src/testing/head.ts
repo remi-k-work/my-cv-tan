@@ -1,8 +1,9 @@
 // services, features, and other libraries
-import { Schema } from "effect";
+import { Array, Option, Schema, pipe } from "effect";
 
 // types
 import type { MetaTag, PageHead } from "@/features/document-head/domain/page-head";
+import type { JsonLdObject } from "@/features/document-head/domain/json-ld";
 
 // constants
 import { MARKDOWN_MEDIA_TYPE } from "@/domain/links";
@@ -13,19 +14,59 @@ const StructuredDataDocument = Schema.Struct({
 });
 const decodeStructuredDataDocument = Schema.decodeUnknownSync(StructuredDataDocument);
 
-export const headTitle = (head: PageHead) => head.meta.find((tag) => "title" in tag)?.title;
+const isTitleTag = (tag: MetaTag): tag is Extract<MetaTag, { readonly title: string }> => "title" in tag;
+
+export const headTitle = (head: PageHead) =>
+  pipe(
+    head.meta,
+    Array.findFirst(isTitleTag),
+    Option.map(({ title }) => title),
+    Option.getOrUndefined
+  );
 
 const isNamedMeta = (tag: MetaTag, name: string): tag is Extract<MetaTag, { readonly content: string }> =>
   "content" in tag && (("name" in tag && tag.name === name) || ("property" in tag && tag.property === name));
 
-export const metaContents = (head: PageHead, name: string) => head.meta.flatMap((tag) => (isNamedMeta(tag, name) ? [tag.content] : []));
+export const metaContents = (head: PageHead, name: string) =>
+  pipe(
+    head.meta,
+    Array.filter((tag): tag is Extract<MetaTag, { readonly content: string }> => isNamedMeta(tag, name)),
+    Array.map(({ content }) => content)
+  );
 
-export const metaContent = (head: PageHead, name: string) => head.meta.find((candidate) => isNamedMeta(candidate, name))?.content;
+export const metaContent = (head: PageHead, name: string) =>
+  pipe(
+    head.meta,
+    Array.findFirst((candidate) => isNamedMeta(candidate, name)),
+    Option.map(({ content }) => content),
+    Option.getOrUndefined
+  );
 
-export const canonicalHref = (head: PageHead) => head.links.find(({ rel }) => rel === "canonical")?.href;
-export const twinHref = (head: PageHead) => head.links.find(({ rel, type }) => rel === "alternate" && type === MARKDOWN_MEDIA_TYPE)?.href;
+export const canonicalHref = (head: PageHead) =>
+  pipe(
+    head.links,
+    Array.findFirst(({ rel }) => rel === "canonical"),
+    Option.map(({ href }) => href),
+    Option.getOrUndefined
+  );
+
+export const twinHref = (head: PageHead) =>
+  pipe(
+    head.links,
+    Array.findFirst(({ rel, type }) => rel === "alternate" && type === MARKDOWN_MEDIA_TYPE),
+    Option.map(({ href }) => href),
+    Option.getOrUndefined
+  );
+
+const isStructuredDataTag = (tag: MetaTag): tag is Extract<MetaTag, { readonly "script:ld+json": JsonLdObject }> => "script:ld+json" in tag;
 
 export const graphOf = (head: PageHead) => {
-  const document = head.meta.find((tag) => "script:ld+json" in tag)?.["script:ld+json"];
+  // The graph is the head's publication contract; a head without one is a test failure
+  const document = pipe(
+    head.meta,
+    Array.findFirst(isStructuredDataTag),
+    Option.map(({ "script:ld+json": graph }) => graph),
+    Option.getOrThrowWith(() => new Error("Page head must publish its Structured-data graph"))
+  );
   return decodeStructuredDataDocument(document)["@graph"];
 };

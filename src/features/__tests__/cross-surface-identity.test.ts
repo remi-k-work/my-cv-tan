@@ -1,4 +1,5 @@
 import { assert, it } from "@effect/vitest";
+import { Array, Option, String, pipe } from "effect";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { GLOBAL_SOCIAL_IMAGE, indexablePageHead } from "@/features/document-head/domain/page-head";
@@ -23,6 +24,43 @@ import type { Localizer } from "@/domain/models";
 
 await initializeTranslations();
 
+type GraphNode = { readonly [key: string]: unknown };
+
+// Reads one Structured-data fact as the plain value the assertions compare
+const factOf = (node: Option.Option<GraphNode>, field: string) =>
+  pipe(
+    node,
+    Option.map((entry) => entry[field]),
+    Option.getOrUndefined
+  );
+
+// The Twin cites the English source copy; an absent source fact reads as empty copy
+const copyOf = (value: string | undefined) =>
+  pipe(
+    Option.fromNullishOr(value),
+    Option.getOrElse(() => "")
+  );
+
+// The test builds its assertions from the advertised entry; a missing entry is a test failure
+const advertisedEntry = (entry: Option.Option<string>) => Option.getOrThrowWith(entry, () => new Error("The AI index must list the page's Twin URL"));
+
+// The head's first Markdown H1 is the Twin's heading
+const twinHeadingOf = (twin: string) =>
+  pipe(
+    String.match(twin, /^# (.+)$/m),
+    Option.map(([, heading]) => heading),
+    Option.getOrUndefined
+  );
+
+// The AI index lists each page as one line naming its Twin URL
+const indexEntryFor = (index: string, twinUrl: string) =>
+  advertisedEntry(
+    pipe(
+      String.split(index, "\n"),
+      Array.findFirst((line) => String.includes(line, `](${twinUrl})`))
+    )
+  );
+
 it("the head, Structured-data graph, Twin and visible detail heading share one Page identity", () => {
   const language = "pl";
   const localizer = testLocalizer(language);
@@ -34,23 +72,23 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   const head = indexablePageHead(localizer, { type: "experience", experience: sampleEmployment, address });
   const sourceHead = indexablePageHead(SOURCE_LOCALIZER, { type: "experience", experience: sampleEmployment, address });
   const graph = graphOf(head);
-  const webPage = graph.find((node) => node["@type"] === "WebPage");
+  const webPage = Array.findFirst(graph, (node) => node["@type"] === "WebPage");
   const twin = twinDocument(buildExperienceTwin(sampleEmployment, address));
   const socialTitle = metaContent(head, "og:title");
   const sourceSocialTitle = metaContent(sourceHead, "og:title");
-  const twinHeading = /^# (.+)$/m.exec(twin)?.[1];
+  const twinHeading = twinHeadingOf(twin);
 
-  assert.strictEqual(webPage?.["name"], socialTitle);
+  assert.strictEqual(factOf(webPage, "name"), socialTitle);
   assert.notStrictEqual(socialTitle, sourceSocialTitle, "the fixture must distinguish negotiated HTML from its English Twin");
-  assert.strictEqual(twinHeading, escapeMdInline(sourceSocialTitle ?? ""));
+  assert.strictEqual(twinHeading, escapeMdInline(copyOf(sourceSocialTitle)));
   assert.strictEqual(metaContent(head, "description"), projection.description);
-  assert.strictEqual(webPage?.["description"], projection.description);
+  assert.strictEqual(factOf(webPage, "description"), projection.description);
   assert.include(twin, `description: ${JSON.stringify(source.description)}`);
-  assert.strictEqual(webPage?.["inLanguage"], projection.language);
+  assert.strictEqual(factOf(webPage, "inLanguage"), projection.language);
   assert.include(twin, `lang: ${JSON.stringify(SOURCE_LANGUAGE)}`);
   assert.strictEqual(canonicalHref(head), address.canonical);
   assert.strictEqual(metaContent(head, "og:url"), address.canonical);
-  assert.strictEqual(webPage?.["url"], address.canonical);
+  assert.strictEqual(factOf(webPage, "url"), address.canonical);
   assert.strictEqual(twinHref(head), address.twinUrl);
   assert.notStrictEqual(projection.title, source.title);
   assert.notStrictEqual(projection.language, source.language);
@@ -58,21 +96,25 @@ it("the head, Structured-data graph, Twin and visible detail heading share one P
   assert.include(twin, `[Canonical HTML](${address.canonical})`);
   const renderedHeader = renderToStaticMarkup(createElement(ExperienceHeader, { experience: sampleEmployment, heading: projection.title, headingLevel: 1 }));
   assert.include(renderedHeader, `<h1 class="text-xl">${socialTitle}</h1>`);
-  const primaryImageId = (webPage?.["primaryImageOfPage"] as { readonly "@id"?: string } | undefined)?.["@id"];
-  const primaryImage = graph.find((node) => node["@id"] === primaryImageId);
+  const primaryImageId = pipe(
+    webPage,
+    Option.flatMap((node) => Option.fromNullishOr(node["primaryImageOfPage"])),
+    Option.map((image) => (image as { readonly "@id"?: string })["@id"]),
+    Option.getOrUndefined
+  );
+  const primaryImage = Array.findFirst(graph, (node) => node["@id"] === primaryImageId);
   assert.isDefined(primaryImageId);
-  assert.strictEqual(primaryImage?.["@type"], "ImageObject");
-  assert.strictEqual(primaryImage?.contentUrl, projection.screenshot.src);
-  assert.strictEqual(primaryImage?.caption, experienceImageAlt(projection.title, testTranslate(language)));
+  assert.strictEqual(factOf(primaryImage, "@type"), "ImageObject");
+  assert.strictEqual(factOf(primaryImage, "contentUrl"), projection.screenshot.src);
+  assert.strictEqual(factOf(primaryImage, "caption"), experienceImageAlt(projection.title, testTranslate(language)));
   assert.strictEqual(metaContent(head, "og:image"), experienceSocialImage(sampleEmployment.imageName).src);
   assert.strictEqual(metaContent(head, "og:image:alt"), experienceImageAlt(projection.title, testTranslate(language)));
   assert.include(twin, `image: ${JSON.stringify(source.screenshot.src)}`);
   assert.include(twin, `image_alt: ${JSON.stringify(experienceImageAlt(source.title, SOURCE_LOCALIZER.translate))}`);
   const index = buildAiIndex(discoveryCatalog([sampleEmployment]));
-  const indexEntry = index.split("\n").find((line) => line.includes(`](${address.twinUrl})`));
-  assert.isDefined(indexEntry);
-  assert.isTrue(indexEntry?.startsWith(`- [${escapeMdInline(source.title)}](${address.twinUrl})`));
-  assert.include(indexEntry ?? "", `[HTML](${address.canonical})`);
+  const indexEntry = indexEntryFor(index, address.twinUrl);
+  assert.isTrue(String.startsWith(indexEntry, `- [${escapeMdInline(source.title)}](${address.twinUrl})`));
+  assert.include(indexEntry, `[HTML](${address.canonical})`);
 });
 
 it("each Static page's head, Structured-data graph and English Twin publish one canonical, description and language", () => {
@@ -112,8 +154,8 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     const graph = graphOf(head);
     const socialTitle = metaContent(head, "og:title");
     const sourceSocialTitle = metaContent(sourceHead, "og:title");
-    const twinHeading = /^# (.+)$/m.exec(twin)?.[1];
-    const pageNode = graph.find((node) => node["url"] === address.canonical && node["@type"] === nodeType);
+    const twinHeading = twinHeadingOf(twin);
+    const pageNode = Array.findFirst(graph, (node) => node["url"] === address.canonical && node["@type"] === nodeType);
     const canonical = canonicalHref(head);
 
     assert.strictEqual(canonical, address.canonical, `${path} canonical`);
@@ -132,20 +174,19 @@ it("each Static page's head, Structured-data graph and English Twin publish one 
     assert.isDefined(socialTitle, `${path} social title`);
     assert.isDefined(sourceSocialTitle, `${path} English social title`);
     assert.notStrictEqual(socialTitle, sourceSocialTitle, `${path} localized title`);
-    assert.isDefined(pageNode, `${path} JSON-LD page node`);
-    assert.strictEqual(pageNode?.["name"], socialTitle, `${path} JSON-LD title`);
-    assert.strictEqual(pageNode?.["description"], metaContent(head, "description"), `${path} JSON-LD description`);
-    assert.strictEqual(pageNode?.["inLanguage"], language, `${path} JSON-LD language`);
-    assert.isUndefined(pageNode?.["primaryImageOfPage"], `${path} social card stays out of the page graph`);
+    assert.isTrue(Option.isSome(pageNode), `${path} JSON-LD page node`);
+    assert.strictEqual(factOf(pageNode, "name"), socialTitle, `${path} JSON-LD title`);
+    assert.strictEqual(factOf(pageNode, "description"), metaContent(head, "description"), `${path} JSON-LD description`);
+    assert.strictEqual(factOf(pageNode, "inLanguage"), language, `${path} JSON-LD language`);
+    assert.isUndefined(factOf(pageNode, "primaryImageOfPage"), `${path} social card stays out of the page graph`);
     assert.include(twin, `lang: ${JSON.stringify(SOURCE_LANGUAGE)}`, `${path} twin language`);
-    const indexEntry = index.split("\n").find((line) => line.includes(`](${address.twinUrl})`));
-    assert.isDefined(indexEntry, `${path} AI index entry`);
-    assert.isTrue(indexEntry?.startsWith(`- [${escapeMdInline(source.title)}](${address.twinUrl})`), `${path} AI index title`);
-    assert.include(indexEntry ?? "", `[HTML](${address.canonical})`, `${path} AI index canonical`);
-    assert.include(indexEntry ?? "", STATIC_PAGES[path].indexSummary, `${path} AI index summary`);
-    assert.strictEqual(headTitle(head), BRANDED_TITLE(socialTitle ?? ""));
-    assert.include(twin, `title: ${JSON.stringify(BRANDED_TITLE(sourceSocialTitle ?? ""))}`);
+    const indexEntry = indexEntryFor(index, address.twinUrl);
+    assert.isTrue(String.startsWith(indexEntry, `- [${escapeMdInline(source.title)}](${address.twinUrl})`), `${path} AI index title`);
+    assert.include(indexEntry, `[HTML](${address.canonical})`, `${path} AI index canonical`);
+    assert.include(indexEntry, STATIC_PAGES[path].indexSummary, `${path} AI index summary`);
+    assert.strictEqual(headTitle(head), BRANDED_TITLE(copyOf(socialTitle)));
+    assert.include(twin, `title: ${JSON.stringify(BRANDED_TITLE(copyOf(sourceSocialTitle)))}`);
     assert.strictEqual(twinHref(head), address.twinUrl);
-    assert.strictEqual(twinHeading, escapeMdInline(sourceSocialTitle ?? ""), `${path} twin H1`);
+    assert.strictEqual(twinHeading, escapeMdInline(copyOf(sourceSocialTitle)), `${path} twin H1`);
   }
 });
