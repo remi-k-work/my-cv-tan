@@ -73,18 +73,28 @@ const employmentDates = ({ kind, year }: Pick<Experience, "kind" | "year">): Pic
 
       const startDate = yield* isoDate(Option.fromNullishOr(startMonth), Option.fromNullishOr(startYear));
 
-      // No end year: publish only the start date
-      const endYearOption = Option.fromNullishOr(endYear);
-      if (Option.isNone(endYearOption)) return { startDate, endDate: undefined as string | undefined };
+      const endDate = yield* pipe(
+        Option.fromNullishOr(endYear),
+        Option.match({
+          onNone: () => Option.some(undefined as string | undefined),
+          onSome: (endYear) => isoDate(Option.fromNullishOr(endMonth), Option.some(endYear)),
+        })
+      );
 
-      const endDate = yield* isoDate(Option.fromNullishOr(endMonth), endYearOption);
       return { startDate, endDate };
     }),
-    // Reject ranges that run backwards; an undefined end date means "start date only"
-    Option.filter(({ startDate, endDate }) => endDate === undefined || startDate <= endDate),
+    // Reject ranges that run backwards; a missing end date means "start date only"
+    Option.filter(({ startDate, endDate }) => pipe(Option.fromNullishOr(endDate), Option.match({ onNone: () => true, onSome: (ed) => startDate <= ed }))),
     Option.match({
       onNone: () => ({}),
-      onSome: ({ startDate, endDate }) => (endDate === undefined ? { startDate } : { startDate, endDate }),
+      onSome: ({ startDate, endDate }) =>
+        pipe(
+          Option.fromNullishOr(endDate),
+          Option.match({
+            onNone: () => ({ startDate }),
+            onSome: (ed) => ({ startDate, endDate: ed }),
+          })
+        ),
     })
   );
 };

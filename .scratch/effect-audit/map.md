@@ -16,3 +16,4 @@ Per ADR-0008, replaced optional chaining (`?.`) and native `=== undefined` reads
 - 03-verify-tests-pass.md: resolved
 - 04-html-unavailable-fallback-simplify.md: resolved
 - 05-route-matches-option-value-cleanup.md: resolved
+- 06-employment-dates-option-cleanup.md: resolved
