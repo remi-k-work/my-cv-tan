@@ -46,8 +46,6 @@ const hasIndexablePageIdentity = (leaf: Option.Option<MatchChain[number]>): bool
     leaf,
     Option.flatMap((match) => decodePageLoaderData(match.loaderData))
   );
-  if (Option.isNone(page)) return false;
-
   // Undefined params are valid, so retain the Option tag that distinguishes them from malformed params
   const params = pipe(
     leaf,
@@ -57,14 +55,17 @@ const hasIndexablePageIdentity = (leaf: Option.Option<MatchChain[number]>): bool
 
   // Both the params object and its slug key are optional; flatten both levels into one Option
   const requestedSlug = pipe(
-    Option.fromNullishOr(params.value),
+    params,
+    Option.flatMap((value) => Option.fromNullishOr(value)),
     Option.flatMap(({ slug }) => Option.fromNullishOr(slug))
   );
 
-  const decoded = page.value;
-  if (decoded.type !== "experience") return Option.isNone(requestedSlug);
-
-  return Option.exists(requestedSlug, (slug) => decoded.experience.slug === slug);
+  return pipe(
+    page,
+    Option.exists((decoded) =>
+      decoded.type !== "experience" ? Option.isNone(requestedSlug) : Option.exists(requestedSlug, (slug) => decoded.experience.slug === slug)
+    )
+  );
 };
 
 // Project one chain's language, 404 state, and fail-closed indexing decision
