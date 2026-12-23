@@ -6,6 +6,14 @@ import { UNAVAILABLE_HEADERS } from "@/lib/http/headers";
 
 const isRequiredDataError = Predicate.isTagged("RequiredDataError");
 
+// Checks whether a Response carries an HTML content type
+export const isHtmlResponse = (response: Response): boolean =>
+  pipe(
+    Option.fromNullishOr(response.headers.get("content-type")),
+    Option.map(String.includes("text/html")),
+    Option.getOrElse(() => false)
+  );
+
 // Applies the Unavailable response envelope to an HTML response body
 const withUnavailableEnvelope = (response: Response) => {
   const headers = new Headers(response.headers);
@@ -20,31 +28,26 @@ export class HtmlUnavailableFallback extends Context.Service<HtmlUnavailableFall
     make: Effect.sync(() => {
       const unavailableRequests = new WeakSet<Request>();
 
-      const mark = (request: Request, error: unknown) =>
-        Effect.sync(() => {
-          if (isRequiredDataError(error)) unavailableRequests.add(request);
-        });
+      // Marks the request as unavailable when its loader failed with RequiredDataError
+      const mark = (request: Request, error: unknown): void => {
+        if (isRequiredDataError(error)) unavailableRequests.add(request);
+      };
 
       // Logs the error and marks the request as unavailable, ensuring marking happens even if logging fails
       const track =
         (request: Request) =>
         <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
-          effect.pipe(Effect.tapError((error) => Effect.logError(error).pipe(Effect.ensuring(mark(request, error)))));
+          effect.pipe(Effect.tapError((error) => Effect.logError(error).pipe(Effect.ensuring(Effect.sync(() => mark(request, error))))));
 
       // Consumes the tracking mark once and applies the Unavailable envelope only to HTML responses
       const apply = (request: Request, response: Response) =>
         Effect.sync(() => {
           if (!unavailableRequests.delete(request)) return response;
-          const isHtml = pipe(
-            Option.fromNullishOr(response.headers.get("content-type")),
-            Option.map(String.includes("text/html")),
-            Option.getOrElse(() => false)
-          );
-          if (!isHtml) return response;
+          if (!isHtmlResponse(response)) return response;
           return withUnavailableEnvelope(response);
         });
 
-      return { track, apply } as const;
+      return { track, apply };
     }),
   }
 ) {
