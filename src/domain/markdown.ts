@@ -21,13 +21,8 @@ const CODE_INDENT = /^(?: {4}|\t)/;
 // A superset of every construct TEXT_RULES can escape; ordinary prose skips all ten regex passes
 const TEXT_CANDIDATE = /[\\`*[\]<&_~]|!(?=\[)|^(?: {0,3}[#>+\-=]| {0,3}\d+[.)](?=\s|$)|[ \t|:]*-(?=[ \t|:-]*$))/;
 
-const escapeTextLine = (line: string) => {
-  if (!TEXT_CANDIDATE.test(line)) return line;
-
-  let escaped = line;
-  for (const [pattern, replacement] of TEXT_RULES) escaped = String.replace(escaped, pattern, replacement);
-  return escaped;
-};
+const escapeTextLine = (line: string) =>
+  !TEXT_CANDIDATE.test(line) ? line : Array.reduce(TEXT_RULES, line, (escaped, [pattern, replacement]) => String.replace(escaped, pattern, replacement));
 
 const isBlank = flow(String.trim, String.isEmpty);
 const nonBlank = Predicate.not(isBlank);
