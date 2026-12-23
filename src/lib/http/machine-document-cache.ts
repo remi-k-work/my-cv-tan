@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Cache, Context, Duration, Effect, Equal, Exit, Hash, Layer, Option } from "effect";
+import { Cache, Context, Duration, Effect, Equal, Exit, Hash, Layer, Option, pipe } from "effect";
 import { Digest } from "effect/crypto";
 import { cacheSuccessful } from "@/lib/cache";
 import { machineDocumentResponse } from "./machine-documents";
@@ -108,10 +108,16 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
       const responses = yield* Cache.makeWith(
         Effect.fnUntraced(function* (key: Key) {
           const value = yield* source(key);
-          if (Option.isNone(value)) return Option.none<MachineDocumentResponder>();
-
-          const { text, identity } = render(value.value);
-          return Option.some(yield* prepareResponse(text, identity));
+          return yield* pipe(
+            value,
+            Option.match({
+              onNone: () => Effect.succeed(Option.none<MachineDocumentResponder>()),
+              onSome: (a) => {
+                const { text, identity } = render(a);
+                return Effect.asSome(prepareResponse(text, identity));
+              },
+            })
+          );
         }),
         {
           capacity: RESPONSE_CAPACITY,
