@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { Array } from "effect";
+import { Array, Option, String, pipe } from "effect";
 import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "../static-twins";
 import { buildExperienceTwin } from "../experience-twin";
 import { twinDocument } from "../twin-document";
@@ -16,6 +16,13 @@ import type { Twin } from "../twin-document";
 
 const EMPTY_CATALOG = discoveryCatalog([]);
 const SAMPLE_EXPERIENCE_ADDRESS = experiencePageAddress(sampleEmployment.slug);
+
+// Counts every match of a global pattern; an absent match counts as zero
+const matchCount = (text: string, pattern: RegExp) => Array.length(Array.fromIterable(String.matchAll(text, pattern)));
+
+// Twin links are the only Markdown links in the home twin's two listing sections
+const TWIN_LINK = /]\((https:\/\/[^)]+)\)/g;
+const hrefsOf = (section: string) => Array.map(Array.fromIterable(String.matchAll(section, TWIN_LINK)), ([, href]) => href);
 
 const staticTwins: ReadonlyArray<{
   readonly path: StaticPagePath;
@@ -34,7 +41,13 @@ it("the home twin's two experience listings are one split: every experience exac
   ];
   const md = twinDocument(buildHomeTwin(discoveryCatalog(experienceList)));
 
-  const sectionOf = (title: string) => md.split(`## ${title}\n`)[1]?.split("\n## ")[0] ?? "";
+  const sectionOf = (title: string) =>
+    pipe(
+      String.split(md, `## ${title}\n`),
+      Array.get(1),
+      Option.map((section) => String.split(section, "\n## ")[0]),
+      Option.getOrElse(() => "")
+    );
   const employment = sectionOf("Experience");
   const projects = sectionOf("Portfolio Projects");
 
@@ -45,10 +58,10 @@ it("the home twin's two experience listings are one split: every experience exac
 
     assert.include(own, twin, `${slug} is listed under its own kind`);
     assert.notInclude(other, twin, `${slug} is not filed under the other kind`);
-    assert.strictEqual(md.split(twin).length - 1, 1, `${slug} is advertised exactly once`);
+    assert.strictEqual(String.split(md, twin).length - 1, 1, `${slug} is advertised exactly once`);
   }
 
-  const listed = [...employment.matchAll(/]\((https:\/\/[^)]+)\)/g), ...projects.matchAll(/]\((https:\/\/[^)]+)\)/g)].map(([, href]) => href);
+  const listed = [...hrefsOf(employment), ...hrefsOf(projects)];
   assert.deepStrictEqual(
     listed,
     Array.map(experienceList, ({ slug }) => `https://www.remiforge.dev/${slug}.md`)
@@ -69,9 +82,9 @@ it("the education twin nests each school one level below its own section", () =>
   assert.include(md, "### Second School");
   assert.include(md, "- Years: 2020");
   assert.include(md, "Studied interaction design.");
-  assert.strictEqual((md.match(/^# /gm) ?? []).length, 1);
-  assert.isTrue((md.match(/^## /gm) ?? []).length >= 3); // Education, Documents, Related documents
-  assert.strictEqual((md.match(/^### /gm) ?? []).length, 2);
+  assert.strictEqual(matchCount(md, /^# /gm), 1);
+  assert.isTrue(matchCount(md, /^## /gm) >= 3); // Education, Documents, Related documents
+  assert.strictEqual(matchCount(md, /^### /gm), 2);
 
   const empty = twinDocument(buildEducationTwin([]));
   assert.include(empty, "## Education");
@@ -91,9 +104,13 @@ it("the contact twin publishes its channels", () => {
 
 it("every static twin enumerates its siblings and the AI index from the one declaration", () => {
   for (const { path, twin } of staticTwins) {
-    const links = twin.split("## Related documents\n")[1] ?? "";
+    const links = pipe(
+      String.split(twin, "## Related documents\n"),
+      Array.get(1),
+      Option.getOrElse(() => "")
+    );
 
-    assert.strictEqual((links.match(/^- \[/gm) ?? []).length, STATIC_PAGE_PATHS.length, `${path} sibling count`);
+    assert.strictEqual(matchCount(links, /^- \[/gm), STATIC_PAGE_PATHS.length, `${path} sibling count`);
     assert.include(links, "[llms.txt](https://www.remiforge.dev/llms.txt)");
     assert.notInclude(links, STATIC_PAGES[path].twinPath);
     for (const sibling of Array.filter(STATIC_PAGE_PATHS, (other) => other !== path)) {
@@ -128,7 +145,7 @@ it("authored prose beginning with an indent cannot revive the marker its indent 
   const twin = buildExperienceTwin({ ...sampleEmployment, txt: "    # Injected heading\n\n    - forged bullet" }, SAMPLE_EXPERIENCE_ADDRESS);
 
   assert.include(twin.body, "\\# Injected heading");
-  assert.strictEqual((twin.body.match(/^# /gm) ?? []).length, 1);
+  assert.strictEqual(matchCount(twin.body, /^# /gm), 1);
 });
 
 it("buildExperienceTwin normalizes single-line facts and deduplicates skills in frontmatter and body", () => {
@@ -149,14 +166,14 @@ it("buildExperienceTwin normalizes single-line facts and deduplicates skills in 
   assert.include(md, `start_date: "2026-03"`);
   assert.notInclude(md, "end_date");
   assert.include(md, `skills: "TypeScript, React"`);
-  assert.strictEqual((md.match(/^- TypeScript$/gm) ?? []).length, 1);
+  assert.strictEqual(matchCount(md, /^- TypeScript$/gm), 1);
 });
 
 it("twinDocument emits one delimited YAML frontmatter block with safely quoted values", () => {
   const twin: Twin = { facts: { title: "a\n---\nb", description: "---", canonical: "https://www.remiforge.dev/sample-role" }, body: "body" };
   const document = twinDocument(twin);
 
-  assert.strictEqual((document.match(/^---$/gm) ?? []).length, 2);
+  assert.strictEqual(matchCount(document, /^---$/gm), 2);
   assert.include(document, `title: "a\\n---\\nb"`);
   assert.include(document, `description: "---"`);
   assert.include(document, `canonical: "https://www.remiforge.dev/sample-role"`);

@@ -1,4 +1,5 @@
 import { assert, it } from "@effect/vitest";
+import { Array, Option, Order, String, pipe } from "effect";
 import { absoluteUrl } from "@/domain/urls";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { staticPageAddress } from "@/domain/pages";
@@ -22,7 +23,7 @@ const { GET: educationHandler } = machineDocumentRouteHandlers(EducationMdRoute)
 const { GET: contactHandler } = machineDocumentRouteHandlers(ContactMdRoute);
 const { GET: experienceHandler } = machineDocumentRouteHandlers(ExperienceMdRoute);
 
-const firstSlug = experienceEn[0]!.slug;
+const firstSlug = experienceEn[0].slug;
 
 it("a served twin renders the English source document whatever the request asks for", async () => {
   const home = await (await homeHandler({ request: new Request("https://www.remiforge.dev/index.md?lang=pl") })).text();
@@ -35,10 +36,20 @@ it("a served twin renders the English source document whatever the request asks 
 
 // Extracts the canonical URI reference from RFC 8288 Link header.
 const headerCanonical = (header: string | null) =>
-  header
-    ?.split(", ")
-    .find((entry) => entry.includes(`rel="canonical"`))
-    ?.match(/^<([^>]+)>/)?.[1];
+  pipe(
+    Option.fromNullishOr(header),
+    Option.flatMap((value) => Array.findFirst(String.split(value, ", "), (entry) => String.includes(entry, `rel="canonical"`))),
+    Option.flatMap((entry) => String.match(entry, /^<([^>]+)>/)),
+    Option.map(([, uri]) => uri),
+    Option.getOrUndefined
+  );
+
+// The test builds its requests from the identities the head advertises; a head missing one is a test failure
+const advertisedHref = (href: string | undefined) =>
+  pipe(
+    Option.fromNullishOr(href),
+    Option.getOrThrowWith(() => new Error("Page head must advertise its canonical and Twin"))
+  );
 
 it("each HTML head's Twin link serves the same canonical identity it advertises", async () => {
   const localizer = testLocalizer("pl");
@@ -49,12 +60,15 @@ it("each HTML head's Twin link serves the same canonical identity it advertises"
   ] as const;
 
   for (const [handler, head] of pages) {
-    const twinUrl = twinHref(head);
-    const canonical = canonicalHref(head);
-    if (twinUrl === undefined || canonical === undefined) throw new Error("Page head must advertise its canonical and Twin");
+    const twinUrl = advertisedHref(twinHref(head));
+    const canonical = advertisedHref(canonicalHref(head));
 
     const response = await handler({ request: new Request(twinUrl) });
-    const links = response.headers.get("Link") ?? "";
+    const links = pipe(
+      response.headers.get("Link"),
+      Option.fromNullishOr,
+      Option.getOrElse(() => "")
+    );
 
     assert.strictEqual(response.status, 200);
     assert.strictEqual(response.headers.get("Content-Location"), twinUrl);
@@ -67,9 +81,13 @@ it("each HTML head's Twin link serves the same canonical identity it advertises"
     assert.notInclude(links, "hreflang");
     assert.include(await response.text(), `canonical: ${JSON.stringify(canonical)}`);
 
-    const etag = response.headers.get("ETag");
-    assert.match(etag ?? "", /^"[a-f0-9]{64}"$/);
-    const notModified = await handler({ request: new Request(twinUrl, { headers: { "If-None-Match": etag ?? "" } }) });
+    const etag = pipe(
+      response.headers.get("ETag"),
+      Option.fromNullishOr,
+      Option.getOrElse(() => "")
+    );
+    assert.match(etag, /^"[a-f0-9]{64}"$/);
+    const notModified = await handler({ request: new Request(twinUrl, { headers: { "If-None-Match": etag } }) });
     assert.strictEqual(notModified.status, 304);
     assert.strictEqual(notModified.headers.get("ETag"), etag);
     assert.isNull(notModified.body);
@@ -99,8 +117,19 @@ it("an unknown slug is a noindex 404 that still names the queried twin", async (
   assert.notInclude(body, "canonical:");
   assert.include(body, "https://www.remiforge.dev/llms.txt");
 
-  const facts = body.split("---")[1]?.trim().split("\n") ?? [];
-  assert.deepStrictEqual(facts.map((fact) => fact.split(":")[0]).sort(), ["author", "description", "lang", "title"]);
+  const facts: ReadonlyArray<string> = pipe(
+    String.split(body, "---"),
+    Array.get(1),
+    Option.map((frontmatter) => String.split(String.trim(frontmatter), "\n")),
+    Option.getOrElse(() => [])
+  );
+  assert.deepStrictEqual(
+    Array.sort(
+      Array.map(facts, (fact) => String.split(fact, ":")[0]),
+      Order.String
+    ),
+    ["author", "description", "lang", "title"]
+  );
 
   const repeated = await experienceHandler({ request: new Request(absoluteUrl("/no-such-page.md")) });
   assert.notStrictEqual(repeated, response, "a reused envelope still returns an independent response");

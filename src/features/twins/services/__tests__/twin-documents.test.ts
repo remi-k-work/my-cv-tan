@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { Effect, Option } from "effect";
+import { Effect, Option, pipe } from "effect";
 import { Data } from "@/features/data/services/data";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { sampleEducation, sampleEmployment, samplePortfolio } from "@/testing/fixtures";
@@ -157,7 +157,11 @@ it.effect("static and experience Twins read each English dataset once and reuse 
     for (const [name, read] of documents) {
       const first = yield* read(request);
       const second = yield* read(request);
-      const etag = first.headers.get("ETag") ?? "";
+      const etag = pipe(
+        first.headers.get("ETag"),
+        Option.fromNullishOr,
+        Option.getOrElse(() => "")
+      );
 
       assert.match(etag, /^"[a-f0-9]{64}"$/, name);
       assert.strictEqual(second.headers.get("ETag"), etag, `${name} reuses its strong ETag`);

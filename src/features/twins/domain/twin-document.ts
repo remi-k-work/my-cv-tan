@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Record, pipe } from "effect";
+import { Array, Record, String, pipe } from "effect";
 import { escapeMd, escapeMdInline, mdBody, mdBulletList, mdDocument, mdHeading, mdLink, mdTitledSection } from "@/domain/markdown";
 import { staticPageAddress } from "@/domain/pages";
 
@@ -20,7 +20,9 @@ import { SOURCE_LANGUAGE } from "@/domain/language";
 import { BRANDED_TITLE, NOT_FOUND_COPY, SITE_NAME } from "@/domain/site";
 
 const YAML_UNSAFE_CHARACTERS = /[\u007f-\u009f\u2028\u2029]/g;
-const yamlValue = (value: string) => JSON.stringify(value).replace(YAML_UNSAFE_CHARACTERS, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
+// The per-match callback is a platform boundary, and a regex-matched single character always has a code at index 0
+const yamlValue = (value: string) =>
+  JSON.stringify(value).replace(YAML_UNSAFE_CHARACTERS, (char) => `\\u${String.padStart(char.charCodeAt(0).toString(16), 4, "0")}`);
 
 const frontmatter = (fields: Readonly<Record<string, string>>) =>
   pipe(
