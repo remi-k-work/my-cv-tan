@@ -33,8 +33,7 @@ export const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, sl
   );
 });
 
-// Publishes the overview surface: independent random highlights and experience list reads,
-// then crawl-filtered employment and portfolio groups.
+// Publishes the overview surface: independent random highlights and experience list reads, then crawl-filtered employment and portfolio groups
 const loadOverview = <E>(source: PageData<E>, publication: ExperiencePublication["Service"]) =>
   Effect.gen(function* () {
     const { randomPageHighlights, experienceList } = yield* Effect.all(
@@ -49,7 +48,7 @@ const loadOverview = <E>(source: PageData<E>, publication: ExperiencePublication
   });
 
 // Publishes a single Experience detail page, defecting to TanStack notFound when the slug is
-// unknown or not crawlable so the router's notFound() bypasses typed-error handling.
+// unknown or not crawlable so the router's notFound() bypasses typed-error handling
 const loadExperience = <E>(source: PageData<E>, publication: ExperiencePublication["Service"], slug: string) =>
   Effect.gen(function* () {
     const experiences = yield* requireData(source.experienceList, "experience list");

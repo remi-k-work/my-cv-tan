@@ -11,9 +11,7 @@ import type { MachineDocumentIdentity, MachineDocumentResponder, NotFoundDocumen
 type DataBackedIdentity = MachineDocumentIdentity & { readonly kind: UnavailableDocument["kind"] };
 type RecoveryDocument = UnavailableDocument | NotFoundDocument;
 
-// Recovery cache keys exclude the body so cache hits do not re-read or re-encode fallback content.
-// String keys use Effect's built-in Hash.string and structural equality, so no custom Equal/Hash wrapper is needed.
-// A side table holds the document for each key so Cache.make's lookup can rebuild the response on a miss.
+// Recovery cache keys exclude the body so cache hits do not re-read or re-encode fallback content
 const recoveryCacheKey = (document: RecoveryDocument) => `${document.kind}:${document.outcome}:${document.contentLocation ?? ""}`;
 
 // constants
@@ -70,7 +68,7 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
 
     // Builds the per-key Unavailable/NotFound recovery envelope used by both
     // fixed-location handlers and keyed handlers, so each handler composes recovery
-    // from one shared source rather than repeating the same document construction.
+    // from one shared source rather than repeating the same document construction
     const buildFallback = (kind: "twin" | "aiIndex" | "sitemap", contentLocation: string, makeBody: () => string): UnavailableDocument => ({
       kind,
       outcome: "unavailable",

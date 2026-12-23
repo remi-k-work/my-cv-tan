@@ -25,12 +25,7 @@ export const projectPublishedExperiences = <Entry>(
   experienceList: ExperienceList,
   project: (experience: Experience, address: PageAddress) => Entry
 ): ExperiencePublication<Entry> => {
-  const initial: PublicationAccumulator<Entry> = {
-    slugs: HashSet.empty<string>(),
-    all: [],
-    employment: [],
-    portfolio: [],
-  };
+  const initial: PublicationAccumulator<Entry> = { slugs: HashSet.empty<string>(), all: [], employment: [], portfolio: [] };
 
   const result = Array.reduce(experienceList, initial, (state, experience) => {
     if (HashSet.has(state.slugs, experience.slug)) return state;
