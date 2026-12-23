@@ -100,24 +100,41 @@ export const localizedHeads = (localizer: Localizer) => {
 
   const route = <Content extends PageContent>({ page, address, state }: RouteHeadInput<Content> & { readonly state: RouteMatchState }): PageHead => {
     if (state.notFound) return NOT_FOUND_ROUTE_HEAD;
+
     // Routes deliver possibly unavailable content; only present, indexable content may publish a page head
-    const content = Option.fromNullishOr(page);
-    if (Option.isNone(content) || !state.indexable) return unavailable(address);
+    return pipe(
+      Option.fromNullishOr(page),
+      Option.match({
+        onNone: () => unavailable(address),
+        onSome: (content) => {
+          if (!state.indexable) return unavailable(address);
 
-    // Weak keys retain each graph only while its loaded content or fixed route address is live
-    const key = pageHeadCacheKey(content.value, address);
-    const overviewEmployment = content.value.type === "overview" ? content.value.employment : undefined;
-    const cached = pipe(
-      Option.fromNullishOr(pageHeads.get(key)),
-      Option.filter((entry) => entry.canonical === address.canonical && entry.twinUrl === address.twinUrl && entry.overviewEmployment === overviewEmployment)
+          // Weak keys retain each graph only while its loaded content or fixed route address is live
+          const key = pageHeadCacheKey(content, address);
+          const overviewEmployment = content.type === "overview" ? content.employment : undefined;
+          const cached = pipe(
+            Option.fromNullishOr(pageHeads.get(key)),
+            Option.filter(
+              (entry) => entry.canonical === address.canonical && entry.twinUrl === address.twinUrl && entry.overviewEmployment === overviewEmployment
+            )
+          );
+
+          return pipe(
+            cached,
+            Option.match({
+              onNone: () => {
+                // The portfolio weak key and employment identity together invalidate either changed overview group
+                // Allocate the paired input only on a miss; the generic route seam preserves the content/address relationship
+                const head = indexablePageHead<Content>(localizer, { ...content, address });
+                pageHeads.set(key, { canonical: address.canonical, twinUrl: address.twinUrl, overviewEmployment, head });
+                return head;
+              },
+              onSome: (cached) => cached.head,
+            })
+          );
+        },
+      })
     );
-    if (Option.isSome(cached)) return cached.value.head;
-
-    // The portfolio weak key and employment identity together invalidate either changed overview group
-    // Allocate the paired input only on a miss; the generic route seam preserves the content/address relationship
-    const head = indexablePageHead<Content>(localizer, { ...content.value, address });
-    pageHeads.set(key, { canonical: address.canonical, twinUrl: address.twinUrl, overviewEmployment, head });
-    return head;
   };
 
   return { root, route } as const;

@@ -21,16 +21,21 @@ const isLegacyExperienceAddress = (pathname: string) => pathname === "/exp" || S
 
 // Direction is a pure function of Page addresses, which are language-invariant
 export const navigationTransitionTypes = ({ fromLocation, toLocation }: NavigationTransition): NavigationTransitionType[] => {
-  const from = pipe(
-    fromLocation,
-    Option.fromNullishOr,
-    Option.map(({ pathname }) => pathname)
-  );
   const to = toLocation.pathname;
 
-  if (Option.isNone(from) || from.value === to) return [];
-  if (isLegacyExperienceAddress(from.value)) return [];
-  if (isOverview(from.value) && !isStaticPage(to)) return ["nav-forward"];
-  if (isOverview(to) && !isStaticPage(from.value)) return ["nav-back"];
-  return [];
+  return pipe(
+    fromLocation,
+    Option.fromNullishOr,
+    Option.map(({ pathname }) => pathname),
+    Option.match({
+      onNone: () => [],
+      onSome: (from) => {
+        if (from === to) return [];
+        if (isLegacyExperienceAddress(from)) return [];
+        if (isOverview(from) && !isStaticPage(to)) return ["nav-forward"];
+        if (isOverview(to) && !isStaticPage(from)) return ["nav-back"];
+        return [];
+      },
+    })
+  );
 };
