@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Cache, Context, Duration, Effect, Equal, Exit, Hash, Layer, Option, pipe } from "effect";
+import { Cache, Context, Duration, Effect, Exit, Layer, Option, pipe } from "effect";
 import { Digest } from "effect/crypto";
 import { cacheSuccessful } from "@/lib/cache";
 import { machineDocumentResponse } from "./machine-documents";
@@ -11,24 +11,10 @@ import type { MachineDocumentIdentity, MachineDocumentResponder, NotFoundDocumen
 type DataBackedIdentity = MachineDocumentIdentity & { readonly kind: UnavailableDocument["kind"] };
 type RecoveryDocument = UnavailableDocument | NotFoundDocument;
 
+// Recovery cache keys exclude the body so cache hits do not re-read or re-encode fallback content.
+// String keys use Effect's built-in Hash.string and structural equality, so no custom Equal/Hash wrapper is needed.
+// A side table holds the document for each key so Cache.make's lookup can rebuild the response on a miss.
 const recoveryCacheKey = (document: RecoveryDocument) => `${document.kind}:${document.outcome}:${document.contentLocation ?? ""}`;
-
-// Equality excludes the body so cache hits do not re-read or re-encode fallback content
-class RecoveryCacheKey implements Equal.Equal {
-  readonly key: string;
-
-  constructor(readonly document: RecoveryDocument) {
-    this.key = recoveryCacheKey(document);
-  }
-
-  [Equal.symbol](that: Equal.Equal): boolean {
-    return that instanceof RecoveryCacheKey && this.key === that.key;
-  }
-
-  [Hash.symbol](): number {
-    return Hash.string(this.key);
-  }
-}
 
 // constants
 import { TEXT_ENCODER } from "./machine-documents";
@@ -39,11 +25,22 @@ const RESPONSE_CAPACITY = 100;
 export class MachineDocumentCache extends Context.Service<MachineDocumentCache>()("my-cv-v4-tan/lib/http/MachineDocumentCache", {
   make: Effect.gen(function* () {
     const digest = yield* Digest.Digest;
+    // Side table: cache key string -> RecoveryDocument, so the Cache.make lookup can rebuild the response
+    const recoveryDocs = new Map<string, RecoveryDocument>();
     // Bound arbitrary dynamic URLs during recovery; document kinds and outcomes at one location need distinct envelopes
-    const recoveryResponses = yield* Cache.makeWith((key: RecoveryCacheKey) => Effect.sync(() => machineDocumentResponse(key.document)), {
+    const recoveryResponses = yield* Cache.make<string, MachineDocumentResponder>({
+      lookup: (key: string) =>
+        Effect.sync(() => {
+          const document = recoveryDocs.get(key);
+          if (!document) throw new Error(`Missing recovery document for cache key ${key}`);
+          return machineDocumentResponse(document);
+        }),
       capacity: RESPONSE_CAPACITY,
     });
-    const prepareRecovery = (document: RecoveryDocument) => Cache.get(recoveryResponses, new RecoveryCacheKey(document));
+    const prepareRecovery = (document: RecoveryDocument) => {
+      recoveryDocs.set(recoveryCacheKey(document), document);
+      return Cache.get(recoveryResponses, recoveryCacheKey(document));
+    };
 
     const prepareResponse = Effect.fnUntraced(function* (text: string, identity: MachineDocumentIdentity) {
       const body = TEXT_ENCODER.encode(text);
