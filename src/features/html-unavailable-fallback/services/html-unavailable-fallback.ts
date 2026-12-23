@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Context, Effect, Layer, Predicate } from "effect";
+import { Context, Effect, Layer, Option, Predicate, String, pipe } from "effect";
 
 // constants
 import { UNAVAILABLE_HEADERS } from "@/lib/http/headers";
@@ -35,7 +35,14 @@ export class HtmlUnavailableFallback extends Context.Service<HtmlUnavailableFall
       const apply = (request: Request, response: Response) =>
         Effect.sync(() => {
           if (!unavailableRequests.delete(request)) return response;
-          if (!response.headers.get("content-type")?.includes("text/html")) return response;
+          if (
+            !pipe(
+              Option.fromNullishOr(response.headers.get("content-type")),
+              Option.map(String.includes("text/html")),
+              Option.getOrElse(() => false)
+            )
+          )
+            return response;
           return withUnavailableEnvelope(response);
         });
 
