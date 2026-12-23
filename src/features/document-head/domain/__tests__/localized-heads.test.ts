@@ -1,4 +1,5 @@
 import { assert, it } from "@effect/vitest";
+import { Array } from "effect";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { staticPageAddress } from "@/domain/pages";
 import { experiencePageAddress } from "@/domain/experience-address";
@@ -22,7 +23,7 @@ it("the root head publishes localized conservative metadata and replaces its ide
   assert.strictEqual(headTitle(siteHead), BRANDED_TITLE(translate(HOME_TITLE)));
   assert.strictEqual(metaContent(siteHead, "description"), translate(SITE_DESCRIPTION));
   assert.strictEqual(metaContent(siteHead, "robots"), NOINDEX_FOLLOW);
-  assert.isFalse(siteHead.meta.some((tag) => "script:ld+json" in tag));
+  assert.isFalse(Array.some(siteHead.meta, (tag) => "script:ld+json" in tag));
 
   for (const marker of [{ status: "notFound" }, { _notFound: true }] as const) {
     const state = routeMatchState([{ loaderData: { language: "pl" }, status: "success" }, marker]);
@@ -31,7 +32,7 @@ it("the root head publishes localized conservative metadata and replaces its ide
     assert.strictEqual(headTitle(fallback), BRANDED_TITLE(translate(NOT_FOUND_COPY.title)));
     assert.strictEqual(metaContent(fallback, "description"), translate(NOT_FOUND_COPY.description));
     assert.strictEqual(metaContent(fallback, "robots"), NOINDEX_FOLLOW);
-    assert.isFalse(fallback.links.some(({ rel }) => rel === "canonical"));
+    assert.isFalse(Array.some(fallback.links, ({ rel }) => rel === "canonical"));
   }
 });
 
@@ -69,7 +70,7 @@ it("the route head fails closed on unresolved/error chains and delegates 404s to
     assert.strictEqual(metaContent(head, "description"), translate(UNAVAILABLE_COPY.description));
     assert.strictEqual(metaContent(head, "robots"), NOINDEX_FOLLOW);
     assert.deepStrictEqual(head.links, [{ rel: "canonical", href: canonical }]);
-    assert.isFalse(head.meta.some((tag) => "script:ld+json" in tag));
+    assert.isFalse(Array.some(head.meta, (tag) => "script:ld+json" in tag));
   }
 
   const address = experiencePageAddress("missing");

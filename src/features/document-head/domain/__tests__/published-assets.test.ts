@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { assert, it } from "@effect/vitest";
+import { Array, HashSet, Option, String, pipe } from "effect";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { staticPageAddress } from "@/domain/pages";
 import { SITE_URL } from "@/domain/site";
@@ -24,18 +25,22 @@ it("every static asset the Document head references is published", () => {
     }),
   ];
 
-  const assetPath = (value: string) => {
-    if (!value.startsWith("/") && !value.startsWith("http")) return undefined;
+  const assetPath = (value: string): Option.Option<string> => {
+    if (!String.startsWith(value, "/") && !String.startsWith(value, "http")) return Option.none();
     const { pathname } = new URL(value, SITE_URL);
-    return HEAD_ASSET.test(pathname) ? pathname : undefined;
+    return HEAD_ASSET.test(pathname) ? Option.some(pathname) : Option.none();
   };
-  const referenced = new Set(
-    heads
-      .flatMap((head) => [...head.links.map(({ href }) => href), ...head.meta.flatMap((tag) => ("content" in tag ? [tag.content] : []))])
-      .map(assetPath)
-      .filter((path): path is string => path !== undefined)
+  const referenced = HashSet.fromIterable(
+    pipe(
+      Array.flatMap(heads, (head) => [
+        ...Array.map(head.links, ({ href }) => href),
+        ...Array.flatMap(head.meta, (tag) => ("content" in tag ? [tag.content] : [])),
+      ]),
+      Array.map(assetPath),
+      Array.getSomes
+    )
   );
 
-  assert.isAbove(referenced.size, 0, "the Document head must reference at least one published asset");
+  assert.isAbove(HashSet.size(referenced), 0, "the Document head must reference at least one published asset");
   for (const path of referenced) assert.isTrue(existsSync(new URL(`../../../../../public${path}`, import.meta.url)), `${path} must be published`);
 });

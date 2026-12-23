@@ -1,4 +1,5 @@
 import { assert, it } from "@effect/vitest";
+import { Array, Option } from "effect";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { staticPageAddress } from "@/domain/pages";
 import { HOME_URL } from "@/domain/site";
@@ -27,11 +28,14 @@ it("an Experience article publishes the same normalized keywords to social metad
   };
   const head = indexablePageHead(SOURCE_LOCALIZER, { type: "experience", experience, address: experiencePageAddress(experience.slug) });
   const graph = graphOf(head);
-  const work = graph.find((node) => node["@type"] === "SoftwareSourceCode");
+  const work = Array.findFirst(graph, (node) => node["@type"] === "SoftwareSourceCode");
 
   assert.strictEqual(metaContent(head, "og:type"), "article");
   assert.strictEqual(metaContent(head, "article:author"), HOME_URL);
   assert.deepStrictEqual(metaContents(head, "article:tag"), ["TypeScript", "React Native", "AI, RAG"]);
-  assert.deepStrictEqual(work?.keywords, ["TypeScript", "React Native", "AI, RAG"]);
+  assert.deepStrictEqual(
+    Option.map(work, (node) => node["keywords"]),
+    Option.some(["TypeScript", "React Native", "AI, RAG"])
+  );
   assert.strictEqual(metaContent(head, "twitter:card"), "summary_large_image");
 });

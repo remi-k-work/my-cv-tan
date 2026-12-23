@@ -1,4 +1,5 @@
 import { assert, it } from "@effect/vitest";
+import { Array, Option, Predicate, Record, String, pipe } from "effect";
 import { experiencePageProjection, experiencePageReference } from "@/features/experience/domain/page-projection";
 import { experienceScreenshot } from "@/features/experience/domain/images";
 import { pageGraph } from "../page-graphs";
@@ -13,7 +14,12 @@ import type { PageContent } from "../page-content";
 
 await initializeTranslations();
 
-const nodeOf = (graph: ReadonlyArray<Record<string, unknown>>, type: string) => graph.find((node) => node["@type"] === type);
+// The lookup returns an Option; the assertions below read plain values, so it unwraps at this boundary
+const nodeOf = (graph: ReadonlyArray<Record<string, unknown>>, type: string) =>
+  pipe(
+    Array.findFirst(graph, (node) => node["@type"] === type),
+    Option.getOrUndefined
+  );
 
 const pageIdentity = (overrides: Partial<PageIdentity> = {}) => ({
   title: "Full-Stack Developer",
@@ -42,7 +48,7 @@ it("the complete contact graph keeps site entities first and adds the contact re
   const contactPoint = nodeOf(graph, "ContactPoint");
 
   assert.deepStrictEqual(
-    graph.slice(0, 2).map((node) => node["@type"]),
+    Array.map(Array.take(graph, 2), (node) => node["@type"]),
     ["WebSite", "Person"]
   );
   assert.isNotEmpty(graph[0]?.["@id"]);
@@ -50,7 +56,7 @@ it("the complete contact graph keeps site entities first and adds the contact re
   assert.strictEqual(person?.["name"], "Remi Forge");
   assert.strictEqual(person?.["description"], testLocalizer("en").translate(PERSON_DESCRIPTION));
   assert.deepStrictEqual(person?.["contactPoint"], { "@id": contactPoint?.["@id"] });
-  assert.strictEqual(graph.filter((node) => node["@id"] === person?.["@id"]).length, 1);
+  assert.strictEqual(Array.filter(graph, (node) => node["@id"] === person?.["@id"]).length, 1);
 });
 
 it("translates the home location message while the postal locality stays authored", () => {
@@ -91,7 +97,7 @@ it("every Experience subject shares its page identity and one identified primary
     assert.deepStrictEqual(subject?.mainEntityOfPage, { "@id": page?.["@id"] });
     assert.deepStrictEqual(page?.primaryImageOfPage, imageReference);
     assert.deepStrictEqual(subject?.image, imageReference);
-    assert.strictEqual(graph.filter((node) => node["@type"] === "ImageObject").length, 1);
+    assert.strictEqual(Array.filter(graph, (node) => node["@type"] === "ImageObject").length, 1);
   }
 });
 
@@ -123,20 +129,20 @@ it("the overview graph connects its profile to non-empty experience collections"
     { type: "overview", employment: [sampleEmployment], portfolio: [project] },
     { title: "Home", description: "A home page.", canonical: HOME_URL }
   );
-  const collections = graph.filter((node) => node["@type"] === "Collection");
+  const collections = Array.filter(graph, (node) => node["@type"] === "Collection");
 
   assert.deepStrictEqual(
     nodeOf(graph, "ProfilePage")?.hasPart,
-    collections.map(({ "@id": id }) => ({ "@id": id }))
+    Array.map(collections, ({ "@id": id }) => ({ "@id": id }))
   );
   assert.deepStrictEqual(
-    collections.map((node) => node["@id"]),
+    Array.map(collections, (node) => node["@id"]),
     [`${HOME_URL}#experience-list`, `${HOME_URL}#portfolio-list`]
   );
-  const listedPages = collections.flatMap((collection) => collection.hasPart as ReadonlyArray<Record<string, unknown>>);
+  const listedPages = Array.flatMap(collections, (collection) => collection.hasPart as ReadonlyArray<Record<string, unknown>>);
   assert.deepStrictEqual(
-    listedPages.map((page) => page["@id"]),
-    [sampleEmployment, project].map((experience) => experiencePageAddress(experience.slug).canonical)
+    Array.map(listedPages, (page) => page["@id"]),
+    Array.map([sampleEmployment, project], (experience) => experiencePageAddress(experience.slug).canonical)
   );
   for (const page of listedPages) {
     assert.strictEqual(page["@type"], "WebPage");
@@ -161,15 +167,15 @@ it("empty optional graph content leaves no empty nodes, misleading references or
     assert.notStrictEqual(value, undefined);
     if (Array.isArray(value)) {
       for (const item of value) assertDefined(item);
-    } else if (typeof value === "object" && value !== null) {
-      for (const field of Object.values(value)) assertDefined(field);
+    } else if (Predicate.isObject(value)) {
+      for (const field of Record.values(value)) assertDefined(field);
     }
   };
 
   assert.isUndefined(nodeOf(home, "ProfilePage")?.hasPart);
   assert.isUndefined(nodeOf(home, "Collection"));
   assert.deepStrictEqual(
-    education.map((node) => node["@type"]),
+    Array.map(education, (node) => node["@type"]),
     ["WebSite", "Person", "CollectionPage", "BreadcrumbList"]
   );
   assert.isUndefined(nodeOf(education, "CollectionPage")?.mainEntity);
@@ -211,7 +217,7 @@ it("the experience page graph normalizes role names", () => {
 });
 
 it("the education page graph preserves full school descriptions with normalized whitespace", () => {
-  const longInfo = `${"A".repeat(170)}\n  studied Computer Science.`;
+  const longInfo = `${String.repeat("A", 170)}\n  studied Computer Science.`;
   const nodes = graphFor(
     { type: "education", educationList: [{ name: "Example University", year: "2020", location: "Poland", info: longInfo }] },
     { title: "Education", description: "Schools and certificates.", canonical: "https://www.remiforge.dev/education" }
@@ -221,7 +227,7 @@ it("the education page graph preserves full school descriptions with normalized 
   const school = nodeOf(nodes, "EducationalOrganization");
   const person = nodeOf(nodes, "Person");
   const schoolReference = { "@id": school?.["@id"] };
-  assert.strictEqual(school?.description, `${"A".repeat(170)} studied Computer Science.`);
+  assert.strictEqual(school?.description, `${String.repeat("A", 170)} studied Computer Science.`);
   assert.deepStrictEqual(page?.mainEntity, [schoolReference]);
   assert.deepStrictEqual(person?.["alumniOf"], [schoolReference]);
 });
