@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Context, Effect, Layer, Record, Semaphore } from "effect";
+import { Context, Effect, Layer, Option, Record, Semaphore } from "effect";
 import { resolveLocalizer } from "@/lib/gt-translations";
 import { cacheSuccessful } from "@/lib/cache";
 import { routeMatchState } from "../domain/route-matches";
@@ -36,8 +36,8 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
       // Serialize only cache publication; the shared resolution itself runs outside the lock.
       const { resolution } = yield* resolutionLock.withPermit(
         Effect.gen(function* () {
-          const cached = resolutions.get(matches);
-          if (cached !== undefined) return { resolution: cached };
+          const cached = Option.fromNullishOr(resolutions.get(matches));
+          if (Option.isSome(cached)) return { resolution: cached.value };
 
           const matchState = routeMatchState(matches);
           const resolution = yield* Effect.cached(
