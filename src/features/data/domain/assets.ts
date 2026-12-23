@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, HashSet, Option, pipe } from "effect";
+import { Array, HashSet, Option } from "effect";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
@@ -33,9 +33,9 @@ export const localizedExperienceAsset = <A extends ReadonlyArray<Pick<Experience
   english: Option.Option<A>,
   polish: Option.Option<A>
 ): LocalizedAsset<A> => {
-  const disagrees = pipe(
+  const disagrees = Option.getOrElse(
     Option.zipWith(english, polish, (en, pl) => !haveSameExperienceSlugs(en, pl)),
-    Option.getOrElse(() => false)
+    () => false
   );
 
   if (disagrees) return { en: Option.none<A>(), pl: Option.none<A>() };
