@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Option, Predicate, String, pipe } from "effect";
+import { Array, Match, Option, Predicate, String, pipe } from "effect";
 import { canonicalLink } from "@/domain/links";
 import { joinLinkHeader } from "./link-header";
 
@@ -86,24 +86,36 @@ export const machineDocumentResponse = (document: MachineDocument): MachineDocum
   const contentLength = `${body.byteLength}`;
 
   // Discovery documents advertise the AI index; the index never advertises itself; a served Twin names its canonical page first
-  const link: Option.Option<string> =
-    document.kind === "aiIndex"
-      ? Option.none()
-      : document.kind === "twin" && document.outcome === "ok"
-        ? Option.some(joinLinkHeader([canonicalLink(document.canonical), AI_INDEX_LINK]))
-        : Option.some(AI_INDEX_LINK_HEADER);
+  const link = pipe(
+    Match.value(document),
+    Match.discriminators("kind")({
+      aiIndex: () => Option.none(),
+      twin: (doc) => (doc.outcome === "ok" ? Option.some(joinLinkHeader([canonicalLink(doc.canonical), AI_INDEX_LINK])) : Option.some(AI_INDEX_LINK_HEADER)),
+      robots: () => Option.some(AI_INDEX_LINK_HEADER),
+      sitemap: () => Option.some(AI_INDEX_LINK_HEADER),
+    }),
+    Match.orElse(() => Option.some(AI_INDEX_LINK_HEADER))
+  );
 
   // Fallbacks are no-store and noindex; protocol documents need no indexing directive, while the AI index stays out of search results
-  const outcomeHeaders =
-    document.outcome === "unavailable"
-      ? UNAVAILABLE_HEADERS
-      : document.outcome === "notFound"
-        ? NO_STORE_HEADERS
-        : {
-            ...CACHEABLE_HEADERS,
-            ETag: document.etag,
-            ...(document.kind === "twin" ? { "X-Robots-Tag": INDEXABLE_ROBOTS } : document.kind === "aiIndex" ? NOINDEX_HEADERS : {}),
-          };
+  const outcomeHeaders = pipe(
+    Match.value(document),
+    Match.discriminators("outcome")({
+      unavailable: () => UNAVAILABLE_HEADERS,
+      notFound: () => NO_STORE_HEADERS,
+      ok: (doc) => ({
+        ...CACHEABLE_HEADERS,
+        ETag: doc.etag,
+        ...pipe(
+          Match.value(doc.kind),
+          Match.when("twin", () => ({ "X-Robots-Tag": INDEXABLE_ROBOTS })),
+          Match.when("aiIndex", () => NOINDEX_HEADERS),
+          Match.orElse(() => ({}))
+        ),
+      }),
+    }),
+    Match.orElse(() => NO_STORE_HEADERS)
+  );
 
   // Payload headers are absent from 304 responses; representation metadata and validators stay intact
   const metadataHeaders = {
