@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Context, Effect, Layer, Option, Predicate, String, pipe } from "effect";
+import { Context, Effect, Layer, Option, Predicate, Record, String, pipe } from "effect";
 
 // constants
 import { UNAVAILABLE_HEADERS } from "@/lib/http/headers";
@@ -17,7 +17,7 @@ export const isHtmlResponse = (response: Response): boolean =>
 // Applies the Unavailable response envelope to an HTML response body
 const withUnavailableEnvelope = (response: Response) => {
   const headers = new Headers(response.headers);
-  for (const [name, value] of Object.entries(UNAVAILABLE_HEADERS)) headers.set(name, value);
+  for (const [name, value] of Record.toEntries(UNAVAILABLE_HEADERS)) headers.set(name, value);
   return new Response(response.body, { status: 503, statusText: "Service Unavailable", headers });
 };
 
