@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array } from "effect";
+import { Array, Match } from "effect";
 import { msg } from "gt-i18n";
 import { canonicalLink } from "@/domain/links";
 import { absoluteUrl } from "@/domain/urls";
@@ -63,27 +63,39 @@ const socialImageMeta = (image: ImageFacts, imageAlt: string): ReadonlyArray<Met
 
 const socialCardMeta = (localizer: Localizer, projection: PageProjection): ReadonlyArray<MetaTag> => {
   const { identity } = projection;
-  const experience = projection.type === "experience" ? projection : undefined;
-  const image = experience?.identity.socialImage ?? GLOBAL_SOCIAL_IMAGE;
-  const imageAlt = experience?.identity.imageAlt ?? localizer.translate(GLOBAL_SOCIAL_IMAGE_ALT);
   const locale = OPEN_GRAPH_LOCALES[identity.language];
+
+  // Article details apply only to Experience pages; a Static page remains a website in the social graph
+  const { image, imageAlt, ogType, articleMeta } = Match.value(projection).pipe(
+    Match.discriminators("type")({
+      experience: ({ identity: article }) => ({
+        image: article.socialImage,
+        imageAlt: article.imageAlt,
+        ogType: "article",
+        articleMeta: [
+          { property: "article:author", content: HOME_URL },
+          ...Array.map(article.keywords, (keyword): MetaTag => ({ property: "article:tag", content: keyword })),
+        ],
+      }),
+    }),
+    Match.orElse(() => ({
+      image: GLOBAL_SOCIAL_IMAGE,
+      imageAlt: localizer.translate(GLOBAL_SOCIAL_IMAGE_ALT),
+      ogType: "website",
+      articleMeta: [],
+    }))
+  );
 
   return [
     { property: "og:title", content: identity.title },
     { property: "og:description", content: identity.description },
     ...socialImageMeta(image, imageAlt),
-    { property: "og:type", content: experience === undefined ? "website" : "article" },
+    { property: "og:type", content: ogType },
     { property: "og:url", content: identity.canonical },
     { property: "og:site_name", content: SITE_NAME },
     { property: "og:locale", content: locale.current },
     locale.alternate,
-    // Article details apply only to Experience pages; a Static page remains a website in the social graph
-    ...(experience === undefined
-      ? []
-      : [
-          { property: "article:author", content: HOME_URL },
-          ...Array.map(experience.identity.keywords, (keyword): MetaTag => ({ property: "article:tag", content: keyword })),
-        ]),
+    ...articleMeta,
     // X inherits the shared identity and image from Open Graph; only its non-inherited fields need explicit tags
     { name: "twitter:card", content: "summary_large_image" },
   ];

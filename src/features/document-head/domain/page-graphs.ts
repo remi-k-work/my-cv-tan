@@ -189,7 +189,7 @@ const experienceGraph = (localizer: Localizer, identity: ExperienceGraphIdentity
   };
   const primaryImageReference = { "@id": primaryImageId } as const;
 
-  const repository = Option.getOrUndefined(links.repository);
+  const repository = links.repository;
   const relatedSources = employment ? [links.repository, links.live, links.video] : [links.live, links.video];
   const relatedLinks = pipe(relatedSources, Array.getSomes, Array.dedupe);
 
@@ -211,13 +211,13 @@ const experienceGraph = (localizer: Localizer, identity: ExperienceGraphIdentity
       }
     : {
         ...subjectFacts,
-        "@type": repository === undefined ? "CreativeWork" : "SoftwareSourceCode",
+        "@type": Option.isNone(repository) ? "CreativeWork" : "SoftwareSourceCode",
         name: inlineText(role),
         inLanguage: identity.language,
         creator: PERSON_REFERENCE,
         publisher: PERSON_REFERENCE,
         keywords,
-        ...(repository === undefined ? {} : { codeRepository: repository }),
+        ...(Option.isSome(repository) ? { codeRepository: repository.value } : {}),
       };
 
   const employerEntities: JsonLdEntities = employment
