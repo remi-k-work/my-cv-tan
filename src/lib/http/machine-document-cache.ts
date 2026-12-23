@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Cache, Context, Duration, Effect, Equal, Exit, Hash, Layer, Option, pipe } from "effect";
+import { Cache, Context, Duration, Effect, Equal, Exit, Hash, Layer, Option } from "effect";
 import { Digest } from "effect/crypto";
 import { cacheSuccessful } from "@/lib/cache";
 import { machineDocumentResponse } from "./machine-documents";
@@ -11,11 +11,7 @@ import type { MachineDocumentIdentity, MachineDocumentResponder, NotFoundDocumen
 type DataBackedIdentity = MachineDocumentIdentity & { readonly kind: UnavailableDocument["kind"] };
 type RecoveryDocument = UnavailableDocument | NotFoundDocument;
 
-const recoveryCacheKey = (document: RecoveryDocument) =>
-  `${document.kind}:${document.outcome}:${pipe(
-    Option.fromNullishOr(document.contentLocation),
-    Option.getOrElse(() => "")
-  )}`;
+const recoveryCacheKey = (document: RecoveryDocument) => `${document.kind}:${document.outcome}:${document.contentLocation ?? ""}`;
 
 // Equality excludes the body so cache hits do not re-read or re-encode fallback content
 class RecoveryCacheKey implements Equal.Equal {
@@ -60,10 +56,14 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
       fallback: () => RecoveryDocument
     ): Effect.Effect<MachineDocumentResponder, never, R> =>
       response.pipe(
-        Effect.catchTag("RequiredDataError", (error) => {
-          const unavailable = fallback();
-          return Effect.andThen(Effect.logError(`[${unavailable.contentLocation}]: ${error.message}`), prepareRecovery(unavailable));
-        })
+        Effect.catchTag(
+          "RequiredDataError",
+          Effect.fnUntraced(function* (error) {
+            const unavailable = fallback();
+            yield* Effect.logError(`[${unavailable.contentLocation}]: ${error.message}`);
+            return yield* prepareRecovery(unavailable);
+          })
+        )
       );
 
     const serveFixed = Effect.fnUntraced(function* (text: string, identity: MachineDocumentIdentity) {
@@ -74,18 +74,12 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
     // Builds the per-key Unavailable/NotFound recovery envelope used by both
     // fixed-location handlers and keyed handlers, so each handler composes recovery
     // from one shared source rather than repeating the same document construction.
-    const buildFallback = <Kind extends MachineDocumentIdentity["kind"]>(
-      kind: Kind,
-      contentLocation: string,
-      makeBody: () => string,
-      outcome: "unavailable" | "notFound"
-    ): RecoveryDocument =>
-      ({
-        kind,
-        outcome,
-        contentLocation,
-        body: makeBody(),
-      }) as RecoveryDocument;
+    const buildFallback = (kind: "twin" | "aiIndex" | "sitemap", contentLocation: string, makeBody: () => string): UnavailableDocument => ({
+      kind,
+      outcome: "unavailable",
+      contentLocation,
+      body: makeBody(),
+    });
 
     const serveCached = Effect.fnUntraced(function* <A, R>(
       source: Effect.Effect<A, RequiredDataError, R>,
@@ -99,7 +93,7 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
           Effect.flatMap((text) => prepareResponse(text, identity))
         )
       );
-      const fallback = buildFallback(identity.kind, identity.contentLocation, () => unavailableBody, "unavailable");
+      const fallback = buildFallback(identity.kind, identity.contentLocation, () => unavailableBody);
       // Fixed-location handlers compose recovery once; requests only select their fresh Response
       const recovered = recoverUnavailable(response, () => fallback);
       return (request: Request) => Effect.map(recovered, (responder) => responder(request));
