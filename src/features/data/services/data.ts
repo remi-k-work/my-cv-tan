@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Context, Effect, Layer, Option, Random, Schema } from "effect";
+import { Context, Effect, Layer, Option, Random, Schema, pipe } from "effect";
 import { ExperienceList } from "@/features/experience/domain/models";
 import { PageHighlightsList } from "@/features/data/domain/page-highlights";
 import { EducationList } from "@/features/education/domain/models";
@@ -26,7 +26,7 @@ const decodePageHighlightsList = Schema.decodeUnknownOption(PageHighlightsList);
 const decodeExperienceList = Schema.decodeUnknownOption(ExperienceList);
 const decodeEducationList = Schema.decodeUnknownOption(EducationList);
 
-export class Data extends Context.Service<Data>()("my-cv-v4-tan/features/data/services/Data", {
+export class Data extends Context.Service<Data, PageReaders>()("my-cv-v4-tan/features/data/services/Data", {
   make: Effect.sync((): PageReaders => {
     const pageHighlightsAsset = { en: decodePageHighlightsList(pageHighlightsEn), pl: decodePageHighlightsList(pageHighlightsPl) };
     const experienceAsset = localizedExperienceAsset(decodeExperienceList(experienceEn), decodeExperienceList(experiencePl));
@@ -34,10 +34,11 @@ export class Data extends Context.Service<Data>()("my-cv-v4-tan/features/data/se
 
     // The visible page rotates only its eyebrow and intro; the heading is the page's stable identity
     const randomPageHighlights = (language: SiteLanguage) =>
-      Option.match(pageHighlightsAsset[language], {
-        onNone: () => Effect.succeedNone,
-        onSome: (highlights) => Effect.asSome(Random.choice(highlights)),
-      });
+      pipe(
+        pageHighlightsAsset[language],
+        Option.map((highlights) => Effect.asSome(Random.choice(highlights))),
+        Option.getOrElse(() => Effect.succeedNone)
+      );
 
     const experienceList = (language: SiteLanguage) => Effect.succeed(experienceAsset[language]);
     const educationList = (language: SiteLanguage) => Effect.succeed(educationAsset[language]);
