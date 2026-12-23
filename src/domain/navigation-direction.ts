@@ -1,3 +1,6 @@
+// services, features, and other libraries
+import { Array, Option, String, pipe } from "effect";
+
 // constants
 import { HOME_PATH, STATIC_PAGE_PATHS } from "./page-paths";
 
@@ -11,19 +14,23 @@ interface NavigationTransition {
 }
 
 const isOverview = (pathname: string) => pathname === HOME_PATH;
-const isStaticPage = (pathname: string) => STATIC_PAGE_PATHS.some((path) => path === pathname);
+const isStaticPage = (pathname: string) => Array.some(STATIC_PAGE_PATHS, (path) => path === pathname);
 
 // Legacy /exp and /exp/* URLs redirect to the overview; sliding them would imply a depth they no longer have
-const isLegacyExperienceAddress = (pathname: string) => pathname === "/exp" || pathname.startsWith("/exp/");
+const isLegacyExperienceAddress = (pathname: string) => pathname === "/exp" || String.startsWith(pathname, "/exp/");
 
 // Direction is a pure function of Page addresses, which are language-invariant
-export const navigationTransitionTypes = ({ fromLocation, toLocation }: NavigationTransition): Array<NavigationTransitionType> => {
-  const from = fromLocation?.pathname;
+export const navigationTransitionTypes = ({ fromLocation, toLocation }: NavigationTransition): NavigationTransitionType[] => {
+  const from = pipe(
+    fromLocation,
+    Option.fromNullishOr,
+    Option.map(({ pathname }) => pathname)
+  );
   const to = toLocation.pathname;
 
-  if (from === undefined || from === to) return [];
-  if (isLegacyExperienceAddress(from)) return [];
-  if (isOverview(from) && !isStaticPage(to)) return ["nav-forward"];
-  if (isOverview(to) && !isStaticPage(from)) return ["nav-back"];
+  if (Option.isNone(from) || from.value === to) return [];
+  if (isLegacyExperienceAddress(from.value)) return [];
+  if (isOverview(from.value) && !isStaticPage(to)) return ["nav-forward"];
+  if (isOverview(to) && !isStaticPage(from.value)) return ["nav-back"];
   return [];
 };

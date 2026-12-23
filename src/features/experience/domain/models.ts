@@ -1,8 +1,8 @@
 // services, features, and other libraries
-import { Schema } from "effect";
+import { Array, HashSet, Schema, String } from "effect";
 
 // types
-import type { Array, Option } from "effect";
+import type { Option } from "effect";
 import type { SiteLanguage } from "@/domain/language";
 import type { ImageFacts } from "@/domain/models";
 import type { PageAddress } from "@/domain/page-addresses";
@@ -33,8 +33,8 @@ export interface ExperiencePageMetadata {
 import { STATIC_PAGE_PATHS } from "@/domain/page-paths";
 
 // The grammar rejects dotted routes and assets; dotless route and asset namespaces need explicit reservations
-const RESERVED_ROOT_SLUGS = new Set([
-  ...STATIC_PAGE_PATHS.map((path) => path.replace(/^\//, "")),
+const RESERVED_ROOT_SLUGS = HashSet.fromIterable([
+  ...Array.map(STATIC_PAGE_PATHS, (path) => String.replace(path, /^\//, "")),
   "index", // home Twin
   "exp", // legacy redirect namespace
   "api", // RPC route namespace
@@ -44,7 +44,7 @@ const RESERVED_ROOT_SLUGS = new Set([
 // Route and asset names cannot be Experience slugs; the grammar also rejects suffixes and names URL encoding cannot represent
 export const ExperienceSlug = Schema.Trim.check(
   Schema.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
-  Schema.makeFilter((slug: string) => !RESERVED_ROOT_SLUGS.has(slug), { title: "non-reserved experience slug" })
+  Schema.makeFilter((slug: string) => !HashSet.has(RESERVED_ROOT_SLUGS, slug), { title: "non-reserved experience slug" })
 );
 
 export const Experience = Schema.Struct({

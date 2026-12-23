@@ -43,29 +43,41 @@ const MONTHS: Record.ReadonlyRecord<string, string> = {
 };
 const EMPLOYMENT_DATE = /^(?:(?<startMonth>\p{L}+) )?(?<startYear>\d{4})(?: — (?:(?<endMonth>\p{L}+) )?(?<endYear>\d{4}))?$/u;
 
-const isoDate = (month: string | undefined, year: string | undefined) => {
-  if (year === undefined) return undefined;
-  if (month === undefined) return year;
-  return pipe(
-    Record.get(MONTHS, month),
-    Option.map((monthNumber) => `${year}-${monthNumber}`),
-    Option.getOrUndefined
+const isoDate = (month: Option.Option<string>, year: Option.Option<string>): Option.Option<string> =>
+  pipe(
+    year,
+    Option.flatMap((startYear) =>
+      Option.match(month, {
+        onNone: () => Option.some(startYear),
+        onSome: (startMonth) =>
+          pipe(
+            Record.get(MONTHS, startMonth),
+            Option.map((monthNumber) => `${startYear}-${monthNumber}`)
+          ),
+      })
+    )
   );
-};
 
 // Both authored languages produce the same language-invariant dates; ambiguous lists and prose stay human-readable only
 const employmentDates = ({ kind, year }: Pick<Experience, "kind" | "year">): Pick<ExperiencePageMetadata, "startDate" | "endDate"> => {
   if (kind !== "employment") return {};
 
-  const match = EMPLOYMENT_DATE.exec(inlineText(year))?.groups;
-  if (match === undefined) return {};
+  const groups = pipe(
+    EMPLOYMENT_DATE.exec(inlineText(year)),
+    Option.fromNullishOr,
+    Option.flatMap((match) => Option.fromNullishOr(match.groups))
+  );
+  if (Option.isNone(groups)) return {};
 
-  const startDate = isoDate(match.startMonth, match.startYear);
-  if (startDate === undefined) return {};
-  if (match.endYear === undefined) return { startDate };
+  const { startMonth, startYear, endMonth, endYear } = groups.value;
+  const startDate = isoDate(Option.fromNullishOr(startMonth), Option.fromNullishOr(startYear));
+  if (Option.isNone(startDate)) return {};
 
-  const endDate = isoDate(match.endMonth, match.endYear);
-  return endDate === undefined || startDate > endDate ? {} : { startDate, endDate };
+  const endYearValue = Option.fromNullishOr(endYear);
+  if (Option.isNone(endYearValue)) return { startDate: startDate.value };
+
+  const endDate = isoDate(Option.fromNullishOr(endMonth), endYearValue);
+  return Option.isNone(endDate) || startDate.value > endDate.value ? {} : { startDate: startDate.value, endDate: endDate.value };
 };
 
 const experiencePageTitle = (experience: Experience, localizer: Localizer) => inlineText(experienceHeadline(experience, localizer.translate));
@@ -83,7 +95,15 @@ const experienceDescription = (experience: Pick<Experience, "txt">) => excerpt(i
 // the same word-bounded excerpt directly, without segmenting the prefix twice
 const experienceSummary = ({ txt }: Pick<Experience, "txt">) => {
   const text = inlineText(txt);
-  return excerpt(FIRST_SENTENCE.exec(text)?.[0] ?? text, LIST_SUMMARY_LENGTH);
+  const firstSentence = pipe(
+    FIRST_SENTENCE.exec(text),
+    Option.fromNullishOr,
+    Option.map(([sentence]) => sentence)
+  );
+  return excerpt(
+    Option.getOrElse(firstSentence, () => text),
+    LIST_SUMMARY_LENGTH
+  );
 };
 
 // Social metadata, JSON-LD and the Twin consume these facts from one projection

@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array } from "effect";
+import { Array, String } from "effect";
 import { msg } from "gt-i18n";
 import { absoluteUrl } from "@/domain/urls";
 
@@ -15,7 +15,7 @@ export const SCREENSHOT_HEIGHT = 900;
 export const EXPERIENCE_SCREENSHOT_VARIANTS = ["a", "b", "c"] as const;
 
 // Every experience image name stays one trimmed URL segment across page and social-card assets
-const imagePath = (imageName: string, suffix: string) => `/images/${encodeURIComponent(imageName.trim())}-${suffix}`;
+const imagePath = (imageName: string, suffix: string) => `/images/${encodeURIComponent(String.trim(imageName))}-${suffix}`;
 
 export const experienceImagePath = (imageName: string, suffix: ExperienceScreenshotVariant) => imagePath(imageName, `${suffix}.webp`);
 const experienceScreenshotUrl = (imageName: string, suffix: ExperienceScreenshotVariant) => absoluteUrl(experienceImagePath(imageName, suffix));
