@@ -3,7 +3,7 @@ import { createIsomorphicFn } from "@tanstack/react-start";
 import { notFound } from "@tanstack/react-router";
 
 // services, features, and other libraries
-import { Array, Effect, Option } from "effect";
+import { Array, Effect, Option, pipe } from "effect";
 import { RuntimeClient } from "@/lib/runtime-client";
 // TanStack removes the server branch and its import graph from client builds
 import { serverLoader } from "./pages.server";
@@ -24,27 +24,43 @@ export type PageData<E = never> = {
 export const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, slug: Option.Option<string>) {
   const publication = yield* ExperiencePublication;
 
-  if (Option.isSome(slug)) {
+  return yield* pipe(
+    slug,
+    Option.match({
+      onNone: () => loadOverview(source, publication),
+      onSome: (slug) => loadExperience(source, publication, slug),
+    })
+  );
+});
+
+// Publishes the overview surface: independent random highlights and experience list reads,
+// then crawl-filtered employment and portfolio groups.
+const loadOverview = <E>(source: PageData<E>, publication: ExperiencePublication["Service"]) =>
+  Effect.gen(function* () {
+    const { randomPageHighlights, experienceList } = yield* Effect.all(
+      {
+        randomPageHighlights: requireData(source.randomPageHighlights, "random page highlights"),
+        experienceList: requireData(source.experienceList, "experience list"),
+      },
+      { concurrency: "unbounded" }
+    );
+    const { employment, portfolio } = publication.publish(experienceList);
+    return { type: "overview" as const, randomPageHighlights, employment, portfolio };
+  });
+
+// Publishes a single Experience detail page, defecting to TanStack notFound when the slug is
+// unknown or not crawlable so the router's notFound() bypasses typed-error handling.
+const loadExperience = <E>(source: PageData<E>, publication: ExperiencePublication["Service"], slug: string) =>
+  Effect.gen(function* () {
     const experiences = yield* requireData(source.experienceList, "experience list");
 
-    const experience = Array.findFirst(publication.publish(experiences).all, (experience) => Option.exists(slug, (s) => experience.slug === s));
+    const experience = Array.findFirst(publication.publish(experiences).all, (experience) => experience.slug === slug);
     // Defect by design so TanStack's notFound() bypasses the loader's typed-error handling
     return yield* Option.match(experience, {
       onNone: () => Effect.die(notFound()),
       onSome: (experience) => Effect.succeed({ type: "experience" as const, experience }),
     });
-  }
-
-  const { randomPageHighlights, experienceList } = yield* Effect.all(
-    {
-      randomPageHighlights: requireData(source.randomPageHighlights, "random page highlights"),
-      experienceList: requireData(source.experienceList, "experience list"),
-    },
-    { concurrency: "unbounded" }
-  );
-  const { employment, portfolio } = publication.publish(experienceList);
-  return { type: "overview" as const, randomPageHighlights, employment, portfolio };
-});
+  });
 
 export const loadEducation = Effect.fnUntraced(function* <E>(source: PageData<E>) {
   const { randomPageHighlights, educationList } = yield* Effect.all(
