@@ -51,6 +51,7 @@ const pageEntities = (
   { nodeType, canonical, title, description, language, breadcrumb: trail = true, mainEntity, primaryImageOfPage, hasPart, relatedLinks }: PageNodeInput
 ): JsonLdEntities => {
   const breadcrumbId = trail ? `${canonical}#breadcrumb` : undefined;
+  const breadcrumb = Option.fromNullishOr(breadcrumbId);
   const page: JsonLdEntity = {
     "@type": nodeType,
     "@id": canonical,
@@ -59,7 +60,7 @@ const pageEntities = (
     description,
     inLanguage: language,
     isPartOf: WEBSITE_REFERENCE,
-    ...pipe(Option.fromNullishOr(breadcrumbId), Option.match({ onNone: () => ({}), onSome: (id) => ({ breadcrumb: { "@id": id } }) })),
+    ...pipe(breadcrumb, Option.match({ onNone: () => ({}), onSome: (id) => ({ breadcrumb: { "@id": id } }) })),
     ...pipe(Option.fromNullishOr(mainEntity), Option.match({ onNone: () => ({}), onSome: (entity) => ({ mainEntity: entity }) })),
     ...pipe(Option.fromNullishOr(primaryImageOfPage), Option.match({ onNone: () => ({}), onSome: (image) => ({ primaryImageOfPage: image }) })),
     ...pipe(
@@ -74,19 +75,23 @@ const pageEntities = (
     ),
   };
 
-  if (breadcrumbId === undefined) return [page];
-
-  return [
-    page,
-    {
-      "@type": "BreadcrumbList",
-      "@id": breadcrumbId,
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: translate(STATIC_PAGES[HOME_PATH].label), item: HOME_URL },
-        { "@type": "ListItem", position: 2, name: title, item: canonical },
+  return pipe(
+    breadcrumb,
+    Option.match({
+      onNone: () => [page],
+      onSome: (id) => [
+        page,
+        {
+          "@type": "BreadcrumbList",
+          "@id": id,
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: translate(STATIC_PAGES[HOME_PATH].label), item: HOME_URL },
+            { "@type": "ListItem", position: 2, name: title, item: canonical },
+          ],
+        },
       ],
-    },
-  ];
+    })
+  );
 };
 
 const experienceCollections = (localizer: Localizer, { employment, portfolio }: OverviewPageContent): JsonLdEntities =>
