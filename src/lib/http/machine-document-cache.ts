@@ -115,7 +115,15 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
         }),
         {
           capacity: RESPONSE_CAPACITY,
-          timeToLive: (exit) => (Exit.isSuccess(exit) && Option.isSome(exit.value) ? Duration.infinity : Duration.zero),
+          timeToLive: (exit) =>
+            Exit.match(exit, {
+              onSuccess: (option) =>
+                Option.match(option, {
+                  onSome: () => Duration.infinity,
+                  onNone: () => Duration.zero,
+                }),
+              onFailure: () => Duration.zero,
+            }),
         }
       );
 
