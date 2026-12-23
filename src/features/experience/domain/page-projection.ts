@@ -73,10 +73,11 @@ const employmentDates = ({ kind, year }: Pick<Experience, "kind" | "year">): Pic
 
       const startDate = yield* isoDate(Option.fromNullishOr(startMonth), Option.fromNullishOr(startYear));
 
-      const endDate = yield* pipe(
+      // A missing end year means "start date only": endDate stays None instead of failing the gen.
+      const endDate: string | undefined = yield* pipe(
         Option.fromNullishOr(endYear),
         Option.match({
-          onNone: () => Option.some(undefined as string | undefined),
+          onNone: () => Option.some(undefined),
           onSome: (endYear) => isoDate(Option.fromNullishOr(endMonth), Option.some(endYear)),
         })
       );
