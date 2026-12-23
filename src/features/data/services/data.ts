@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Context, Effect, Layer, Option, Random, Schema, pipe } from "effect";
+import { Context, Effect, Layer, Option, Random, Schema } from "effect";
 import { ExperienceList } from "@/features/experience/domain/models";
 import { PageHighlightsList } from "@/features/data/domain/page-highlights";
 import { EducationList } from "@/features/education/domain/models";
@@ -34,11 +34,10 @@ export class Data extends Context.Service<Data, PageReaders>()("my-cv-v4-tan/fea
 
     // The visible page rotates only its eyebrow and intro; the heading is the page's stable identity
     const randomPageHighlights = (language: SiteLanguage) =>
-      pipe(
-        pageHighlightsAsset[language],
-        Option.map((highlights) => Effect.asSome(Random.choice(highlights))),
-        Option.getOrElse(() => Effect.succeedNone)
-      );
+      Option.match(pageHighlightsAsset[language], {
+        onNone: () => Effect.succeedNone,
+        onSome: (highlights) => Effect.asSome(Random.choice(highlights)),
+      });
 
     const experienceList = (language: SiteLanguage) => Effect.succeed(experienceAsset[language]);
     const educationList = (language: SiteLanguage) => Effect.succeed(educationAsset[language]);
