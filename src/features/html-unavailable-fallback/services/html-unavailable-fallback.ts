@@ -35,14 +35,12 @@ export class HtmlUnavailableFallback extends Context.Service<HtmlUnavailableFall
       const apply = (request: Request, response: Response) =>
         Effect.sync(() => {
           if (!unavailableRequests.delete(request)) return response;
-          if (
-            !pipe(
-              Option.fromNullishOr(response.headers.get("content-type")),
-              Option.map(String.includes("text/html")),
-              Option.getOrElse(() => false)
-            )
-          )
-            return response;
+          const isHtml = pipe(
+            Option.fromNullishOr(response.headers.get("content-type")),
+            Option.map(String.includes("text/html")),
+            Option.getOrElse(() => false)
+          );
+          if (!isHtml) return response;
           return withUnavailableEnvelope(response);
         });
 
