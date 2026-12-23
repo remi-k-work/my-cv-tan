@@ -32,27 +32,25 @@ const escapeTextLine = (line: string) => {
 const isBlank = flow(String.trim, String.isEmpty);
 const nonBlank = Predicate.not(isBlank);
 
-const escapeBlocks = (text: string) => {
-  const lines = String.split(text, "\n");
-  let inCode = false;
-  let afterBlank = true;
+const escapeBlocks = (text: string) =>
+  pipe(
+    String.split(text, "\n"),
+    Array.reduce({ inCode: false, afterBlank: true, lines: [] as ReadonlyArray<string> }, (state, line) => {
+      if (isBlank(line)) {
+        return { ...state, afterBlank: true, lines: Array.append(state.lines, line) };
+      }
 
-  for (let index = 0; index < lines.length; index++) {
-    const line = lines[index];
-    if (isBlank(line)) {
-      afterBlank = true;
-      continue;
-    }
-
-    // An indented line continues code only after a blank line or another code line; otherwise it is a lazy continuation
-    const isCode: boolean = CODE_INDENT.test(line) && (inCode || afterBlank);
-    inCode = isCode;
-    afterBlank = false;
-    if (!isCode) lines[index] = escapeTextLine(line);
-  }
-
-  return Array.join(lines, "\n");
-};
+      // An indented line continues code only after a blank line or another code line; otherwise it is a lazy continuation
+      const isCode = CODE_INDENT.test(line) && (state.inCode || state.afterBlank);
+      return {
+        ...state,
+        inCode: isCode,
+        afterBlank: false,
+        lines: Array.append(state.lines, isCode ? line : escapeTextLine(line)),
+      };
+    }),
+    ({ lines }) => Array.join(lines, "\n")
+  );
 
 // Escapes block-level markdown text
 export const escapeMd = (text: string) =>
