@@ -57,7 +57,7 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
 
     const recoverUnavailable = <R>(
       response: Effect.Effect<MachineDocumentResponder, RequiredDataError, R>,
-      fallback: () => UnavailableDocument
+      fallback: () => RecoveryDocument
     ): Effect.Effect<MachineDocumentResponder, never, R> =>
       response.pipe(
         Effect.catchTag("RequiredDataError", (error) => {
@@ -71,6 +71,22 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
       return (request: Request) => Effect.sync(() => responder(request));
     });
 
+    // Builds the per-key Unavailable/NotFound recovery envelope used by both
+    // fixed-location handlers and keyed handlers, so each handler composes recovery
+    // from one shared source rather than repeating the same document construction.
+    const buildFallback = <Kind extends MachineDocumentIdentity["kind"]>(
+      kind: Kind,
+      contentLocation: string,
+      makeBody: () => string,
+      outcome: "unavailable" | "notFound"
+    ): RecoveryDocument =>
+      ({
+        kind,
+        outcome,
+        contentLocation,
+        body: makeBody(),
+      }) as RecoveryDocument;
+
     const serveCached = Effect.fnUntraced(function* <A, R>(
       source: Effect.Effect<A, RequiredDataError, R>,
       render: (value: A) => string,
@@ -83,12 +99,7 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
           Effect.flatMap((text) => prepareResponse(text, identity))
         )
       );
-      const fallback: UnavailableDocument = {
-        kind: identity.kind,
-        outcome: "unavailable",
-        body: unavailableBody,
-        contentLocation: identity.contentLocation,
-      };
+      const fallback = buildFallback(identity.kind, identity.contentLocation, () => unavailableBody, "unavailable");
       // Fixed-location handlers compose recovery once; requests only select their fresh Response
       const recovered = recoverUnavailable(response, () => fallback);
       return (request: Request) => Effect.map(recovered, (responder) => responder(request));
@@ -111,7 +122,6 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
         {
           capacity: RESPONSE_CAPACITY,
           timeToLive: (exit) => (Exit.isSuccess(exit) && Option.isSome(exit.value) ? Duration.infinity : Duration.zero),
-          requireServicesAt: "lookup",
         }
       );
 
