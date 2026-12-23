@@ -15,11 +15,12 @@ export function useSubmitToast(submit: ContactForm["submit"]) {
   useAtomSubscribe(
     submit,
     (submitResult) => {
-      const feedback = submitFeedback(submitResult, m);
-      if (Option.isNone(feedback)) return;
-
-      const { status, title, description } = feedback.value;
-      toastManager.add(status === "error" ? { type: "error", title, description } : { title, description });
+      Option.match(submitFeedback(submitResult, m), {
+        onNone: () => undefined,
+        onSome: ({ status, title, description }) => {
+          toastManager.add(status === "error" ? { type: "error", title, description } : { title, description });
+        },
+      });
     },
     { immediate: false }
   );

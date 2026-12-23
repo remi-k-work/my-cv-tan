@@ -37,19 +37,24 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
       const { resolution } = yield* resolutionLock.withPermit(
         Effect.gen(function* () {
           const cached = Option.fromNullishOr(resolutions.get(matches));
-          if (Option.isSome(cached)) return { resolution: cached.value };
-
           const matchState = routeMatchState(matches);
-          const resolution = yield* Effect.cached(
-            Effect.map(localized[matchState.language], (heads): HeadResolution => ({ heads, state: matchState })).pipe(
-              Effect.catchTag("LocalizerResolutionError", (error) =>
-                Effect.logWarning(`Failed to resolve translations for "${matchState.language}"; serving noindex source metadata`, error).pipe(
-                  Effect.as<HeadResolution>({ heads: source, state: { ...matchState, indexable: false } })
-                )
-              )
-            )
-          );
-          resolutions.set(matches, resolution);
+          const resolution = yield* Option.match(cached, {
+            onNone: () =>
+              Effect.gen(function* () {
+                const fresh = yield* Effect.cached(
+                  Effect.map(localized[matchState.language], (heads): HeadResolution => ({ heads, state: matchState })).pipe(
+                    Effect.catchTag("LocalizerResolutionError", (error) =>
+                      Effect.logWarning(`Failed to resolve translations for "${matchState.language}"; serving noindex source metadata`, error).pipe(
+                        Effect.as<HeadResolution>({ heads: source, state: { ...matchState, indexable: false } })
+                      )
+                    )
+                  )
+                );
+                resolutions.set(matches, fresh);
+                return fresh;
+              }),
+            onSome: (cachedResolution) => Effect.succeed(cachedResolution),
+          });
           return { resolution };
         })
       );
