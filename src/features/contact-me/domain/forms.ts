@@ -24,7 +24,10 @@ const contactFormBuilder = FormBuilder.empty
   .refineEffect(({ captchaInput }) =>
     // Check the captcha to ensure it matches: the refine maps the answer onto its issue, and a
     // transport failure degrades to the retry issue instead of failing the (never-error) refine
-    Effect.flatMap(RpcCaptchaClient, ({ isCaptchaValid }) => isCaptchaValid({ captchaInput })).pipe(
+    Effect.gen(function* () {
+      const { isCaptchaValid } = yield* RpcCaptchaClient;
+      return yield* isCaptchaValid({ captchaInput });
+    }).pipe(
       Effect.map((isValid) => (isValid ? undefined : { path: ["captchaInput"], issue: msg("Entered captcha is invalid") })),
       Effect.catch((error) =>
         Effect.logError(error).pipe(
@@ -42,5 +45,8 @@ export const contactForm = () =>
     runtime: RuntimeAtom,
     fields: { name: TextInput, email: TextInput, subject: TextInput, message: TextAreaInput, captchaInput: TextInput },
     onSubmit: (_, { decoded: { name, email, subject, message, captchaInput } }) =>
-      Effect.flatMap(RpcContactMeClient, ({ contactForm: submit }) => submit({ name, email, subject, message, captchaInput })),
+      Effect.gen(function* () {
+        const { contactForm: submit } = yield* RpcContactMeClient;
+        return yield* submit({ name, email, subject, message, captchaInput });
+      }),
   });

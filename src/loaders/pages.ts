@@ -68,13 +68,14 @@ export const clientLoader = <A, E>(
   signal?: AbortSignal
 ) =>
   RuntimeClient.runPromise(
-    Effect.flatMap(RpcDataClient, (client) =>
-      use({
+    Effect.gen(function* () {
+      const client = yield* RpcDataClient;
+      return yield* use({
         randomPageHighlights: client.randomPageHighlights(),
         experienceList: client.experienceList(),
         educationList: client.educationList(),
-      })
-    ).pipe(Effect.tapError(Effect.logError)),
+      });
+    }).pipe(Effect.tapError(Effect.logError)),
     { signal }
   );
 
