@@ -224,7 +224,7 @@ const experienceGraph = (localizer: Localizer, identity: ExperienceGraphIdentity
       }
     : {
         ...subjectFacts,
-        "@type": Option.isNone(repository) ? "CreativeWork" : "SoftwareSourceCode",
+        "@type": pipe(repository, Option.match({ onNone: () => "CreativeWork", onSome: () => "SoftwareSourceCode" })),
         name: inlineText(role),
         inLanguage: identity.language,
         creator: PERSON_REFERENCE,
