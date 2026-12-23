@@ -62,22 +62,31 @@ const isoDate = (month: Option.Option<string>, year: Option.Option<string>): Opt
 const employmentDates = ({ kind, year }: Pick<Experience, "kind" | "year">): Pick<ExperiencePageMetadata, "startDate" | "endDate"> => {
   if (kind !== "employment") return {};
 
-  const groups = pipe(
-    EMPLOYMENT_DATE.exec(inlineText(year)),
-    Option.fromNullishOr,
-    Option.flatMap((match) => Option.fromNullishOr(match.groups))
+  return pipe(
+    Option.gen(function* () {
+      const groups = yield* pipe(
+        EMPLOYMENT_DATE.exec(inlineText(year)),
+        Option.fromNullishOr,
+        Option.flatMap((match) => Option.fromNullishOr(match.groups))
+      );
+      const { startMonth, startYear, endMonth, endYear } = groups;
+
+      const startDate = yield* isoDate(Option.fromNullishOr(startMonth), Option.fromNullishOr(startYear));
+
+      // No end year: publish only the start date
+      const endYearOption = Option.fromNullishOr(endYear);
+      if (Option.isNone(endYearOption)) return { startDate, endDate: undefined as string | undefined };
+
+      const endDate = yield* isoDate(Option.fromNullishOr(endMonth), endYearOption);
+      return { startDate, endDate };
+    }),
+    // Reject ranges that run backwards; an undefined end date means "start date only"
+    Option.filter(({ startDate, endDate }) => endDate === undefined || startDate <= endDate),
+    Option.match({
+      onNone: () => ({}),
+      onSome: ({ startDate, endDate }) => (endDate === undefined ? { startDate } : { startDate, endDate }),
+    })
   );
-  if (Option.isNone(groups)) return {};
-
-  const { startMonth, startYear, endMonth, endYear } = groups.value;
-  const startDate = isoDate(Option.fromNullishOr(startMonth), Option.fromNullishOr(startYear));
-  if (Option.isNone(startDate)) return {};
-
-  const endYearValue = Option.fromNullishOr(endYear);
-  if (Option.isNone(endYearValue)) return { startDate: startDate.value };
-
-  const endDate = isoDate(Option.fromNullishOr(endMonth), endYearValue);
-  return Option.isNone(endDate) || startDate.value > endDate.value ? {} : { startDate: startDate.value, endDate: endDate.value };
 };
 
 const experiencePageTitle = (experience: Experience, localizer: Localizer) => inlineText(experienceHeadline(experience, localizer.translate));
