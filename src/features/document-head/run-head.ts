@@ -24,11 +24,21 @@ const runDocumentHead = createIsomorphicFn()
 ) => Promise<A>;
 
 export const runRouteMatchState = (matches: MatchChain): Promise<RouteMatchState> =>
-  runDocumentHead(Effect.flatMap(DocumentHead, (head) => head.state(matches)));
+  runDocumentHead(
+    Effect.gen(function* () {
+      const head = yield* DocumentHead;
+      return yield* head.state(matches);
+    })
+  );
 
 // TanStack Start's head() type still exposes rendered meta props, although Router renders native script:ld+json entries
 const runHead = (project: (head: DocumentHead["Service"]) => Effect.Effect<PageHead>): Promise<TanStackHead> =>
-  runDocumentHead(Effect.flatMap(DocumentHead, project)) as Promise<TanStackHead>;
+  runDocumentHead(
+    Effect.gen(function* () {
+      const head = yield* DocumentHead;
+      return yield* project(head);
+    })
+  ) as Promise<TanStackHead>;
 
 export const runRootHead = (matches: MatchChain): Promise<TanStackHead> => runHead((head) => head.root(matches));
 
