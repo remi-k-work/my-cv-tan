@@ -12,7 +12,8 @@ type DataBackedIdentity = MachineDocumentIdentity & { readonly kind: Unavailable
 type RecoveryDocument = UnavailableDocument | NotFoundDocument;
 
 // Recovery cache keys exclude the body so cache hits do not re-read or re-encode fallback content
-const recoveryCacheKey = (document: RecoveryDocument) => `${document.kind}:${document.outcome}:${document.contentLocation ?? ""}`;
+const recoveryCacheKey = (document: RecoveryDocument) =>
+  `${document.kind}:${document.outcome}:${Option.getOrElse(Option.fromNullishOr(document.contentLocation), () => "")}`;
 
 // constants
 import { TEXT_ENCODER } from "./machine-documents";
@@ -23,21 +24,27 @@ const RESPONSE_CAPACITY = 100;
 export class MachineDocumentCache extends Context.Service<MachineDocumentCache>()("my-cv-v4-tan/lib/http/MachineDocumentCache", {
   make: Effect.gen(function* () {
     const digest = yield* Digest.Digest;
-    // Side table: cache key string -> RecoveryDocument, so the Cache.make lookup can rebuild the response
-    const recoveryDocs = new Map<string, RecoveryDocument>();
-    // Bound arbitrary dynamic URLs during recovery; document kinds and outcomes at one location need distinct envelopes
+    // Recovery keys name dynamic URLs, so bound the prepared envelopes and evict the least recently used location first;
+    // document kinds and outcomes at one location need distinct envelopes
     const recoveryResponses = yield* Cache.make<string, MachineDocumentResponder>({
-      lookup: (key: string) =>
-        Effect.sync(() => {
-          const document = recoveryDocs.get(key);
-          if (!document) throw new Error(`Missing recovery document for cache key ${key}`);
-          return machineDocumentResponse(document);
-        }),
+      // Every recovery entry is written with Cache.set before any read, so the lookup is unreachable
+      lookup: (key: string) => Effect.die(`MachineDocumentCache: unprepared recovery cache key ${key}`),
       capacity: RESPONSE_CAPACITY,
     });
+    // Reuse the prepared envelope per key; on a miss build it once and store it, so repeated recovery never re-reads or re-encodes the body
     const prepareRecovery = (document: RecoveryDocument) => {
-      recoveryDocs.set(recoveryCacheKey(document), document);
-      return Cache.get(recoveryResponses, recoveryCacheKey(document));
+      const key = recoveryCacheKey(document);
+      return Cache.getOption(recoveryResponses, key).pipe(
+        Effect.flatMap(
+          Option.match({
+            onSome: (responder) => Effect.succeed(responder),
+            onNone: () => {
+              const responder = machineDocumentResponse(document);
+              return Cache.set(recoveryResponses, key, responder).pipe(Effect.as(responder));
+            },
+          })
+        )
+      );
     };
 
     const prepareResponse = Effect.fnUntraced(function* (text: string, identity: MachineDocumentIdentity) {
