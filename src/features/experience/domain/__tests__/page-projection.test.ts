@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { Array, Record, Schema } from "effect";
+import { Array, Record, Schema, String } from "effect";
 import { SOCIAL_IMAGE_SIZE } from "@/domain/site";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { excerpt } from "../helpers";
@@ -161,7 +161,7 @@ it("experience listings summarize with the whole first sentence, not the SERP sn
   const { summary } = list(experience);
 
   assert.strictEqual(summary, "Built the platform end to end with care. (2026)");
-  assert.notStrictEqual(project(experience, testLocalizer("en")).description, summary.replace(" (2026)", ""));
+  assert.notStrictEqual(project(experience, testLocalizer("en")).description, String.replace(summary, " (2026)", ""));
 });
 
 it("experience listings never split a sentence at a product name or version", () => {
@@ -171,7 +171,7 @@ it("experience listings never split a sentence at a product name or version", ()
 });
 
 it("experience listings word-bound over-long punctuated and unpunctuated first sentences", () => {
-  const prefix = `Built ${"the ".repeat(100)}end`;
+  const prefix = `Built ${String.repeat("the ", 100)}end`;
 
   for (const text of [`${prefix}. Later details stay out.`, `${prefix} without any terminator`]) {
     const { summary } = list({ ...sampleExperience, year: "2026", txt: text });

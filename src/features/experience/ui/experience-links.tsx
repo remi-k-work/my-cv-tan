@@ -39,7 +39,7 @@ export function ExperienceLinks({ experience: { role, company, gitHubLink, liveL
 
   return (
     <ul className="contents">
-      {existingLinks.map(({ href, title, Icon }) => (
+      {Array.map(existingLinks, ({ href, title, Icon }) => (
         <li key={href} className="contents">
           <LinkChip href={href} title={title} context={context}>
             <Icon className={iconClassName} />

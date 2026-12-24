@@ -1,5 +1,6 @@
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
+import { Array } from "effect";
 import { useGT } from "gt-tanstack-start";
 
 // components
@@ -82,5 +83,5 @@ function ToastItem({ toast }: { toast: ToastObject<object> }) {
 export function ToastList() {
   const { toasts } = Toast.useToastManager();
 
-  return toasts.map((toast) => <ToastItem key={toast.id} toast={toast} />);
+  return Array.map(toasts, (toast) => <ToastItem key={toast.id} toast={toast} />);
 }

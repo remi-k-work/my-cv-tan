@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Option } from "effect";
+import { Iterable, Option, String } from "effect";
 import { experienceKeywords, experienceLinks, excerpt } from "../helpers";
 
 describe("excerpt", () => {
@@ -20,8 +20,8 @@ describe("excerpt", () => {
     const result = excerpt("😀😀😀😀😀😀", 5);
 
     assert.strictEqual(result, "😀😀😀😀…");
-    assert.strictEqual(Array.from(result).length, 5);
-    assert.isFalse(result.includes("\uFFFD"));
+    assert.strictEqual(Iterable.size(result), 5);
+    assert.isFalse(String.includes(result, "\uFFFD"));
   });
 
   it("finds a word boundary after astral characters without mixing grapheme and UTF-16 indexes", () => {

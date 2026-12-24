@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Array, Effect, String } from "effect";
 import { charCount, chunkTextByWords, randomLetter } from "../helpers";
 import { LOWERCASE_LETTERS, MAX_CHUNK_LENGTH } from "../constants";
 
@@ -33,16 +33,16 @@ describe("chunkTextByWords", () => {
 
   it("reproduces the original words exactly when reassembled", () => {
     const text = "the quick brown fox jumps over the lazy dog and keeps running";
-    const words = text.split(" ");
+    const words = String.split(text, " ");
 
     assert.deepStrictEqual(
-      chunkTextByWords(text, 12).flatMap((chunk) => chunk.split(" ")),
+      Array.flatMap(chunkTextByWords(text, 12), (chunk) => String.split(chunk, " ")),
       words
     );
   });
 
   it("honours the page's own chunk length as a workable limit", () => {
-    const chunks = chunkTextByWords("word ".repeat(40).trim(), MAX_CHUNK_LENGTH);
+    const chunks = chunkTextByWords(String.trim(String.repeat("word ", 40)), MAX_CHUNK_LENGTH);
 
     assert.isAbove(chunks.length, 1);
     for (const chunk of chunks) {

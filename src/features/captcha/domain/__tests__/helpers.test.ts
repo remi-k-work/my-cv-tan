@@ -1,9 +1,9 @@
 import { assert, it } from "@effect/vitest";
-import { Effect, Random } from "effect";
+import { Effect, Iterable, Random, String } from "effect";
 import { createCaptchaSvg } from "../helpers";
 import { CAPTCHA_HEIGHT, CAPTCHA_WIDTH, NOISE_RECT_COUNT } from "../constants";
 
-const countMatches = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 0;
+const countMatches = (text: string, pattern: RegExp) => Iterable.size(String.matchAll(text, pattern));
 const RECT = /<rect /g;
 const TEXT = /<text /g;
 
@@ -14,7 +14,7 @@ it.effect("renders an svg at the declared dimensions, with the noise layer and o
 
       assert.match(svg, new RegExp(`width="${CAPTCHA_WIDTH}" height="${CAPTCHA_HEIGHT}" viewBox="0 0 ${CAPTCHA_WIDTH} ${CAPTCHA_HEIGHT}"`));
       assert.strictEqual(countMatches(svg, RECT), 1 + NOISE_RECT_COUNT, `noise layer for ${answer}`);
-      assert.strictEqual(countMatches(svg, TEXT), Array.from(answer).length, `letters for ${answer}`);
+      assert.strictEqual(countMatches(svg, TEXT), Iterable.size(answer), `letters for ${answer}`);
     }
   })
 );

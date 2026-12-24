@@ -3,6 +3,7 @@ import { useRouterState } from "@tanstack/react-router";
 
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
+import { Array } from "effect";
 import { useGT, useLocale, useMessages } from "gt-tanstack-start";
 import { cvPdfHref } from "@/domain/downloads";
 import { preferredLanguageFromLocale } from "@/domain/language";
@@ -42,7 +43,7 @@ export function Header() {
             "lg:h-28 lg:grid-flow-col lg:grid-cols-none"
           )}
         >
-          {navItems.map((navItem, index) => (
+          {Array.map(navItems, (navItem, index) => (
             <li key={navItem.href} className="contents">
               <NavItem {...navItem} index={index} isActive={navItem.href === pathname} />
             </li>

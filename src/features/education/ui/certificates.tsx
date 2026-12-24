@@ -1,5 +1,6 @@
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
+import { Array } from "effect";
 import { useGT } from "gt-tanstack-start";
 import { motion } from "motion/react";
 import { useTilt } from "@/features/experience/hooks/use-tilt";
@@ -67,7 +68,7 @@ export function Certificates() {
         rel="noopener noreferrer"
         aria-label={t`View Certificates PDF`}
       >
-        {CERTIFICATES.map((cert) => (
+        {Array.map(CERTIFICATES, (cert) => (
           <CertificateSheet key={cert.src} {...cert} />
         ))}
       </a>

@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { Result, Schema } from "effect";
+import { Result, Schema, String } from "effect";
 import { EmailField, MessageField, NameField, SubjectField } from "../fields";
 import { CaptchaInputField } from "@/features/captcha/domain/fields";
 import { EMAIL_MAX_LENGTH, MESSAGE_MAX_LENGTH, NAME_MAX_LENGTH, SUBJECT_MAX_LENGTH } from "../constants";
@@ -8,11 +8,11 @@ import { STRENGTH } from "@/features/captcha/domain/constants";
 const decode = <S extends Schema.Codec<unknown, string, never>>(schema: S, value: string) => Schema.decodeResult(schema)(value);
 
 it("an email at the declared maximum decodes, and one past it fails", () => {
-  const atLimit = `${"a".repeat(EMAIL_MAX_LENGTH - "@example.com".length)}@example.com`;
+  const atLimit = `${String.repeat("a", EMAIL_MAX_LENGTH - "@example.com".length)}@example.com`;
   assert.strictEqual(atLimit.length, EMAIL_MAX_LENGTH);
   assert.isTrue(Result.isSuccess(decode(EmailField.schema, atLimit)));
 
-  const overLimit = `${"a".repeat(EMAIL_MAX_LENGTH + 1 - "@example.com".length)}@example.com`;
+  const overLimit = `${String.repeat("a", EMAIL_MAX_LENGTH + 1 - "@example.com".length)}@example.com`;
   assert.isTrue(Result.isFailure(decode(EmailField.schema, overLimit)));
 });
 
@@ -31,7 +31,7 @@ it("each field's schema caps its value at the constant the HTML input's maxLengt
   ] as const;
 
   for (const { field, limit } of cases) {
-    assert.isTrue(Result.isSuccess(decode(field.schema, "a".repeat(limit))), `${field.key} rejected a value at its limit`);
-    assert.isTrue(Result.isFailure(decode(field.schema, "a".repeat(limit + 1))), `${field.key} accepted a value past its limit`);
+    assert.isTrue(Result.isSuccess(decode(field.schema, String.repeat("a", limit))), `${field.key} rejected a value at its limit`);
+    assert.isTrue(Result.isFailure(decode(field.schema, String.repeat("a", limit + 1))), `${field.key} accepted a value past its limit`);
   }
 });

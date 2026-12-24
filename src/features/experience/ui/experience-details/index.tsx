@@ -1,5 +1,6 @@
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
+import { Array } from "effect";
 import { chunkTextByWords } from "@/features/typewriter/domain/helpers";
 
 // components
@@ -35,7 +36,7 @@ export function ExperienceDetails({ experience, heading, headingLevel = 2, anima
       </ExperienceHeader>
       <ScreenShots experience={experience} priorityFirstFrame sharedElement={sharedElement} />
       <SkillsUsed skillsUsed={experience.skillsUsed} animated={animated} />
-      {paras.map((para, index) => (
+      {Array.map(paras, (para, index) => (
         <Typewriter key={index} fullText={para} />
       ))}
     </article>

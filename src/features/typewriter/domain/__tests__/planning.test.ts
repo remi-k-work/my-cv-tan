@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Effect, Random } from "effect";
+import { Effect, Random, String } from "effect";
 import { planScript, planTypo } from "../actions";
 import { DeleteChars, TypeChars } from "../models";
 
@@ -33,7 +33,7 @@ describe("planTypo", () => {
       for (const seed of ["seed-1", "seed-4", "seed-15", "seed-18", "seed-21", "seed-29", "seed-32", "seed-95"]) {
         const typo = yield* planTypo("hello").pipe(Random.withSeed(seed));
         for (const char of typo) {
-          assert.isTrue("hello".includes(char) || /[a-z]/.test(char), `unexpected character: ${char}`);
+          assert.isTrue(String.includes("hello", char) || /[a-z]/.test(char), `unexpected character: ${char}`);
         }
       }
     })

@@ -2,6 +2,7 @@
 import { Fragment } from "react";
 
 // services, features, and other libraries
+import { Array } from "effect";
 import { useGT } from "gt-tanstack-start";
 
 // components
@@ -44,7 +45,7 @@ export function Education({ educationList }: EducationProps) {
   return (
     <PageSection title={t`My Education`}>
       <dl>
-        {educationList.map(({ name, year, location, info }) => (
+        {Array.map(educationList, ({ name, year, location, info }) => (
           <EducationEntry key={name} name={name} year={year} location={location} info={info} />
         ))}
       </dl>

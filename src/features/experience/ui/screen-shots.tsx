@@ -1,6 +1,6 @@
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
-import { Option } from "effect";
+import { Array, Option } from "effect";
 import { useGT } from "gt-tanstack-start";
 import { validatedHref } from "@/domain/urls";
 import { experienceImagePath } from "@/features/experience/domain/images";
@@ -25,7 +25,7 @@ const FADE_DELAY_CLASSES = {
   c: "[animation-delay:22.4s]",
 } as const satisfies Record<ExperienceScreenshotVariant, string>;
 
-const FADE_CYCLE = EXPERIENCE_SCREENSHOT_VARIANTS.map((suffix) => ({ suffix, className: FADE_DELAY_CLASSES[suffix] }));
+const FADE_CYCLE = Array.map(EXPERIENCE_SCREENSHOT_VARIANTS, (suffix) => ({ suffix, className: FADE_DELAY_CLASSES[suffix] }));
 
 // The experience's cycling screenshots; links to the project's video or live site when it has one
 export function ScreenShots({
@@ -40,7 +40,7 @@ export function ScreenShots({
       className={cn("grid overflow-clip rounded-lg transition duration-300 ease-in-out", "group-hover:scale-105")}
       style={sharedElement ? { viewTransitionName: `shot-${slug}` } : undefined}
     >
-      {FADE_CYCLE.map(({ suffix, className }, index) => (
+      {Array.map(FADE_CYCLE, ({ suffix, className }, index) => (
         <img
           key={suffix}
           className={cn("col-span-full row-span-full aspect-video animate-fade-in-out opacity-0", className)}

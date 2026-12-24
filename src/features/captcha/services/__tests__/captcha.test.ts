@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, ConfigProvider, Effect, Layer, Result } from "effect";
+import { Array, ConfigProvider, Effect, Layer, Result, String } from "effect";
 import { Base64Url } from "effect/encoding";
 import { SecureRandom } from "effect/crypto";
 import { Headers } from "effect/http";
@@ -32,7 +32,7 @@ describe("Captcha", () => {
         const captcha = captchaFromSvg(svg);
         assert.strictEqual(captcha.length, STRENGTH);
         assert.isTrue(
-          Array.every(Array.fromIterable(captcha), (char) => PERMITTED_CHARS.includes(char)),
+          Array.every(Array.fromIterable(captcha), (char) => String.includes(PERMITTED_CHARS, char)),
           `"${captcha}" left the alphabet`
         );
       }
@@ -57,7 +57,7 @@ describe("Captcha", () => {
       const { issue } = yield* Captcha;
       const { svg } = yield* issue();
 
-      assert.strictEqual(captchaFromSvg(svg), PERMITTED_CHARS.slice(-1).repeat(STRENGTH));
+      assert.strictEqual(captchaFromSvg(svg), String.repeat(String.slice(PERMITTED_CHARS, -1), STRENGTH));
     }).pipe(Effect.provide(LAST_CHAR_CAPTCHA))
   );
 
@@ -71,7 +71,7 @@ describe("Captcha", () => {
 
       assert.isTrue(yield* verify(headers, captcha));
       assert.isFalse(yield* verify(headers, `${captcha}x`));
-      assert.isFalse(yield* verify(headers, captcha.slice(0, -1)));
+      assert.isFalse(yield* verify(headers, String.slice(captcha, 0, -1)));
       assert.isFalse(yield* verify(headers, ""));
     }).pipe(Effect.provide(captchaTestLayer))
   );
@@ -97,7 +97,7 @@ describe("Captcha", () => {
 
       const { svg, cookie } = yield* issue();
       const captcha = captchaFromSvg(svg);
-      const segments = cookie.value.split(".");
+      const segments = String.split(cookie.value, ".");
       if (segments.length !== 2) return assert.fail("an issued commitment must contain salt and tag segments");
       const [salt, tag] = segments;
       const decodedTag = Base64Url.decode(tag);

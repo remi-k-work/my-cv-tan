@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Record } from "effect";
 import { msg } from "gt-i18n";
 import { SITE_LANGUAGES } from "@/domain/language";
 import { loadTranslations, loadTranslationsEffect, resolveLocalizer } from "@/lib/gt-translations";
@@ -21,8 +21,8 @@ it.effect("translation loading preserves dictionaries across locale variants and
       Effect.promise(() => loadTranslations("pl")),
     ]);
 
-    assert.isAbove(Object.keys(english).length, 0);
-    assert.isAbove(Object.keys(polish).length, 0);
+    assert.isAbove(Record.size(english), 0);
+    assert.isAbove(Record.size(polish), 0);
     assert.deepStrictEqual(regionalPolish, polish);
     assert.deepStrictEqual(fallback, english);
     assert.deepStrictEqual(throughPromiseAdapter, polish);

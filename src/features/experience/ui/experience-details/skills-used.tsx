@@ -3,6 +3,7 @@ import { useId } from "react";
 
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
+import { Array } from "effect";
 import { useGT } from "gt-tanstack-start";
 
 // constants
@@ -19,7 +20,7 @@ export function SkillsUsed({ skillsUsed, animated = true }: { skillsUsed: readon
         {t`Skills Used`}
       </h3>
       <ul className="flex list-none flex-wrap items-center justify-center gap-2 text-center">
-        {skillsUsed.map((skillUsed, index) => (
+        {Array.map(skillsUsed, (skillUsed, index) => (
           <li
             key={skillUsed}
             className={cn("rounded-full border bg-surface-1 px-3 py-1 text-text-2 select-none", "odd:bg-surface-2", animated && "animate-rise")}
