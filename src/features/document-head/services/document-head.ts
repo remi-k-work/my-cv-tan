@@ -33,12 +33,12 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
     const resolutions = new WeakMap<MatchChain, Effect.Effect<HeadResolution>>();
     const resolutionLock = yield* Semaphore.make(1);
     const resolve = Effect.fnUntraced(function* (matches: MatchChain) {
-      // Serialize only cache publication; the shared resolution itself runs outside the lock.
-      const { resolution } = yield* resolutionLock.withPermit(
+      // One permit serializes cache publication and the first resolution; later readers replay the published cached effect.
+      return yield* resolutionLock.withPermit(
         Effect.gen(function* () {
           const cached = Option.fromNullishOr(resolutions.get(matches));
           const matchState = routeMatchState(matches);
-          const resolution = yield* Option.match(cached, {
+          return yield* Option.match(cached, {
             onNone: () =>
               Effect.gen(function* () {
                 const fresh = yield* Effect.cached(
@@ -55,11 +55,8 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
               }),
             onSome: (cachedResolution) => cachedResolution,
           });
-          return { resolution };
         })
       );
-
-      return resolution;
     });
 
     const state = (matches: MatchChain) => Effect.map(resolve(matches), ({ state }) => state);

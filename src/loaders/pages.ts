@@ -22,44 +22,42 @@ export type PageData<E = never> = {
 };
 
 export const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, slug: Option.Option<string>) {
-  const publication = yield* ExperiencePublication;
-
   return yield* pipe(
     slug,
     Option.match({
-      onNone: () => loadOverview(source, publication),
-      onSome: (slug) => loadExperience(source, publication, slug),
+      onNone: () => loadOverview(source),
+      onSome: (slug) => loadExperience(source, slug),
     })
   );
 });
 
 // Publishes the overview surface: independent random highlights and experience list reads, then crawl-filtered employment and portfolio groups
-const loadOverview = <E>(source: PageData<E>, publication: ExperiencePublication["Service"]) =>
-  Effect.gen(function* () {
-    const { randomPageHighlights, experienceList } = yield* Effect.all(
-      {
-        randomPageHighlights: requireData(source.randomPageHighlights, "random page highlights"),
-        experienceList: requireData(source.experienceList, "experience list"),
-      },
-      { concurrency: "unbounded" }
-    );
-    const { employment, portfolio } = publication.publish(experienceList);
-    return { type: "overview" as const, randomPageHighlights, employment, portfolio };
-  });
+const loadOverview = Effect.fnUntraced(function* <E>(source: PageData<E>) {
+  const { randomPageHighlights, experienceList } = yield* Effect.all(
+    {
+      randomPageHighlights: requireData(source.randomPageHighlights, "random page highlights"),
+      experienceList: requireData(source.experienceList, "experience list"),
+    },
+    { concurrency: "unbounded" }
+  );
+  const { publish } = yield* ExperiencePublication;
+  const { employment, portfolio } = publish(experienceList);
+  return { type: "overview" as const, randomPageHighlights, employment, portfolio };
+});
 
 // Publishes a single Experience detail page, defecting to TanStack notFound when the slug is
 // unknown or not crawlable so the router's notFound() bypasses typed-error handling
-const loadExperience = <E>(source: PageData<E>, publication: ExperiencePublication["Service"], slug: string) =>
-  Effect.gen(function* () {
-    const experiences = yield* requireData(source.experienceList, "experience list");
+const loadExperience = Effect.fnUntraced(function* <E>(source: PageData<E>, slug: string) {
+  const experiences = yield* requireData(source.experienceList, "experience list");
+  const { publish } = yield* ExperiencePublication;
 
-    const experience = Array.findFirst(publication.publish(experiences).all, (experience) => experience.slug === slug);
-    // Defect by design so TanStack's notFound() bypasses the loader's typed-error handling
-    return yield* Option.match(experience, {
-      onNone: () => Effect.die(notFound()),
-      onSome: (experience) => Effect.succeed({ type: "experience" as const, experience }),
-    });
+  const experience = Array.findFirst(publish(experiences).all, (experience) => experience.slug === slug);
+  // Defect by design so TanStack's notFound() bypasses the loader's typed-error handling
+  return yield* Option.match(experience, {
+    onNone: () => Effect.die(notFound()),
+    onSome: (experience) => Effect.succeed({ type: "experience" as const, experience }),
   });
+});
 
 export const loadEducation = Effect.fnUntraced(function* <E>(source: PageData<E>) {
   const { randomPageHighlights, educationList } = yield* Effect.all(
