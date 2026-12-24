@@ -69,32 +69,12 @@ export const localizedHeads = (localizer: Localizer) => {
   });
 
   // The root head publishes the conservative directive; a leaf must explicitly replace it before its page can be indexed
-  const root = ({ notFound }: RouteMatchState): PageHead => {
-    if (notFound) {
-      return Option.fromNullishOr(notFoundRoot).pipe(
-        Option.getOrElse(() => {
-          notFoundRoot = buildRoot(NOT_FOUND_COPY);
-          return notFoundRoot;
-        })
-      );
-    }
-    return Option.fromNullishOr(defaultRoot).pipe(
-      Option.getOrElse(() => {
-        defaultRoot = buildRoot({ title: HOME_TITLE, description: SITE_DESCRIPTION });
-        return defaultRoot;
-      })
-    );
-  };
+  const root = ({ notFound }: RouteMatchState): PageHead =>
+    notFound ? (notFoundRoot ??= buildRoot(NOT_FOUND_COPY)) : (defaultRoot ??= buildRoot({ title: HOME_TITLE, description: SITE_DESCRIPTION }));
 
   // Only localized copy is reusable: dynamic route addresses are fresh objects and must not be retained
   const unavailable = (address: PageAddress): PageHead => ({
-    meta: Option.fromNullishOr(unavailableMeta).pipe(
-      Option.getOrElse(() => {
-        const meta = identityMeta(translate(UNAVAILABLE_COPY.title), translate(UNAVAILABLE_COPY.description), NOINDEX_FOLLOW);
-        unavailableMeta = meta;
-        return meta;
-      })
-    ),
+    meta: (unavailableMeta ??= identityMeta(translate(UNAVAILABLE_COPY.title), translate(UNAVAILABLE_COPY.description), NOINDEX_FOLLOW)),
     links: [canonicalLink(address.canonical)],
   });
 
