@@ -7,10 +7,9 @@ import type { Cookies } from "effect/http";
 import { BrowserCrypto } from "@effect/platform-browser";
 import { Captcha } from "../captcha";
 import { PERMITTED_CHARS, STRENGTH } from "@/features/captcha/domain/constants";
+import { captchaFromSvg, captchaSecretsLayer, captchaTestLayer } from "@/testing/captcha";
 
-const SECRETS = ConfigProvider.layer(ConfigProvider.fromEnvRecord({ SESSION_SECRET: "test-session-secret" }));
 const OTHER_SECRETS = ConfigProvider.layer(ConfigProvider.fromEnvRecord({ SESSION_SECRET: "other-session-secret" }));
-const CAPTCHA = Captcha.layer.pipe(Layer.provide(SECRETS));
 const OTHER_CAPTCHA = Captcha.layer.pipe(Layer.provide(OTHER_SECRETS));
 
 const LAST_CHAR_RANDOM = Layer.effect(
@@ -20,15 +19,9 @@ const LAST_CHAR_RANDOM = Layer.effect(
     intBetween: (_min: number, max: number, options?: { readonly halfOpen?: boolean }) => Effect.succeed(options?.halfOpen === true ? max - 1 : max),
   }))
 ).pipe(Layer.provide(BrowserCrypto.layerSecureRandom));
-const LAST_CHAR_CAPTCHA = Layer.effect(Captcha, Captcha.make).pipe(Layer.provide([SECRETS, BrowserCrypto.layerMac, LAST_CHAR_RANDOM]));
+const LAST_CHAR_CAPTCHA = Layer.effect(Captcha, Captcha.make).pipe(Layer.provide([captchaSecretsLayer, BrowserCrypto.layerMac, LAST_CHAR_RANDOM]));
 
 const cookieHeader = (cookie: Cookies.Cookie) => Headers.fromInput({ cookie: `${cookie.name}=${cookie.value}` });
-
-const captchaFromSvg = (svg: string) =>
-  Array.join(
-    Array.map(Array.fromIterable(svg.matchAll(/<text[^>]*>([^<]+)<\/text>/g)), (match) => match[1]),
-    ""
-  );
 
 describe("Captcha", () => {
   it.effect("issue draws the permitted alphabet at the field's declared length", () =>
@@ -43,7 +36,7 @@ describe("Captcha", () => {
           `"${captcha}" left the alphabet`
         );
       }
-    }).pipe(Effect.provide(CAPTCHA))
+    }).pipe(Effect.provide(captchaTestLayer))
   );
 
   it.effect("issue returns a validated commitment cookie with the service's cookie options", () =>
@@ -56,7 +49,7 @@ describe("Captcha", () => {
       assert.strictEqual(cookie.options?.sameSite, "lax");
       assert.strictEqual(cookie.options?.path, "/");
       assert.strictEqual(cookie.options?.secure, import.meta.env.PROD);
-    }).pipe(Effect.provide(CAPTCHA))
+    }).pipe(Effect.provide(captchaTestLayer))
   );
 
   it.effect("issue includes the final permitted character in its random range", () =>
@@ -80,18 +73,18 @@ describe("Captcha", () => {
       assert.isFalse(yield* verify(headers, `${captcha}x`));
       assert.isFalse(yield* verify(headers, captcha.slice(0, -1)));
       assert.isFalse(yield* verify(headers, ""));
-    }).pipe(Effect.provide(CAPTCHA))
+    }).pipe(Effect.provide(captchaTestLayer))
   );
 
   it.effect("a commitment does not validate an answer from another challenge or another signing key", () =>
     Effect.gen(function* () {
-      const first = yield* Effect.flatMap(Captcha, ({ issue }) => issue()).pipe(Effect.provide(CAPTCHA));
-      const second = yield* Effect.flatMap(Captcha, ({ issue }) => issue()).pipe(Effect.provide(CAPTCHA));
+      const first = yield* Effect.flatMap(Captcha, ({ issue }) => issue()).pipe(Effect.provide(captchaTestLayer));
+      const second = yield* Effect.flatMap(Captcha, ({ issue }) => issue()).pipe(Effect.provide(captchaTestLayer));
       const firstAnswer = captchaFromSvg(first.svg);
       const secondAnswer = captchaFromSvg(second.svg);
 
       if (firstAnswer !== secondAnswer) {
-        assert.isFalse(yield* Effect.flatMap(Captcha, ({ verify }) => verify(cookieHeader(first.cookie), secondAnswer)).pipe(Effect.provide(CAPTCHA)));
+        assert.isFalse(yield* Effect.flatMap(Captcha, ({ verify }) => verify(cookieHeader(first.cookie), secondAnswer)).pipe(Effect.provide(captchaTestLayer)));
       }
 
       assert.isFalse(yield* Effect.flatMap(Captcha, ({ verify }) => verify(cookieHeader(first.cookie), firstAnswer)).pipe(Effect.provide(OTHER_CAPTCHA)));
@@ -128,6 +121,6 @@ describe("Captcha", () => {
       for (const headers of unreadable) {
         assert.isFalse(yield* verify(headers, captcha));
       }
-    }).pipe(Effect.provide(CAPTCHA))
+    }).pipe(Effect.provide(captchaTestLayer))
   );
 });

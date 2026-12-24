@@ -1,23 +1,19 @@
 // services, features, and other libraries
 import { assert, it } from "@effect/vitest";
-import { ConfigProvider, Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { Headers } from "effect/http";
 import { Captcha } from "@/features/captcha/services/captcha";
 import { makeCaptchaHttpHandler } from "../handlers.server";
+import { captchaFromSvg, captchaTestLayer } from "@/testing/captcha";
 
 // constants
 import { CAPTCHA_CACHE_CONTROL } from "@/features/captcha/domain/constants";
-
-const SECRETS = ConfigProvider.layer(ConfigProvider.fromEnvRecord({ SESSION_SECRET: "test-session-secret" }));
-const CAPTCHA = Captcha.layer.pipe(Layer.provide(SECRETS));
-
-const captchaFromSvg = (svg: string) => Array.from(svg.matchAll(/<text[^>]*>([^<]+)<\/text>/g), (match) => match[1]).join("");
 
 it.effect("GET /api/captcha returns an SVG, non-cacheable headers, and a verifiable commitment cookie", () =>
   Effect.scoped(
     Effect.gen(function* () {
       const webHandler = yield* Effect.acquireRelease(
-        Effect.sync(() => makeCaptchaHttpHandler(CAPTCHA)),
+        Effect.sync(() => makeCaptchaHttpHandler(captchaTestLayer)),
         (handler) => Effect.promise(() => handler.dispose())
       );
 
@@ -36,5 +32,5 @@ it.effect("GET /api/captcha returns an SVG, non-cacheable headers, and a verifia
       const cookieHeader = Headers.fromInput({ cookie: cookiePair });
       assert.isTrue(yield* verify(cookieHeader, captchaFromSvg(svg)));
     })
-  ).pipe(Effect.provide(CAPTCHA))
+  ).pipe(Effect.provide(captchaTestLayer))
 );
