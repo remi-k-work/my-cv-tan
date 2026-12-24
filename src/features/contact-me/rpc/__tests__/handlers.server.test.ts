@@ -9,7 +9,6 @@ import { captchaFromSvg, captchaTestLayer } from "@/testing/captcha";
 import { rpcClientLayer } from "@/testing/rpc-client";
 import type { SendParams } from "@/features/contact-me/domain/models";
 
-// constants
 const RPC_URL = "https://www.remiforge.dev/api/rpc/contact-me";
 
 const payload = (captchaInput: string) => ({

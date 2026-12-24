@@ -1,4 +1,3 @@
-// services, features, and other libraries
 import { assert, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { RpcClient } from "effect/rpc";
@@ -8,7 +7,6 @@ import { makeRpcCaptchaHandler } from "../handlers.server";
 import { captchaFromSvg, captchaTestLayer } from "@/testing/captcha";
 import { rpcClientLayer } from "@/testing/rpc-client";
 
-// constants
 const RPC_URL = "https://www.remiforge.dev/api/rpc/captcha";
 
 it.effect("isCaptchaValid verifies the captchaInput against the request cookie", () =>

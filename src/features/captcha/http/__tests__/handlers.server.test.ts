@@ -1,4 +1,3 @@
-// services, features, and other libraries
 import { assert, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { Headers } from "effect/http";
@@ -6,7 +5,6 @@ import { Captcha } from "@/features/captcha/services/captcha";
 import { makeCaptchaHttpHandler } from "../handlers.server";
 import { captchaFromSvg, captchaTestLayer } from "@/testing/captcha";
 
-// constants
 import { CAPTCHA_CACHE_CONTROL } from "@/features/captcha/domain/constants";
 
 it.effect("GET /api/captcha returns an SVG, non-cacheable headers, and a verifiable commitment cookie", () =>
