@@ -73,30 +73,21 @@ const employmentDates = ({ kind, year }: Pick<Experience, "kind" | "year">): Pic
 
       const startDate = yield* isoDate(Option.fromNullishOr(startMonth), Option.fromNullishOr(startYear));
 
-      // A missing end year means "start date only": endDate stays None instead of failing the gen.
-      const endDate: string | undefined = yield* pipe(
-        Option.fromNullishOr(endYear),
-        Option.match({
-          onNone: () => Option.some(undefined),
-          onSome: (endYear) => isoDate(Option.fromNullishOr(endMonth), Option.some(endYear)),
-        })
-      );
+      // A missing end year means "start date only"; an authored but unresolvable end year fails the whole range
+      const endDate = yield* Option.match(Option.fromNullishOr(endYear), {
+        onNone: () => Option.some(Option.none<string>()),
+        onSome: (endYear) => Option.map(isoDate(Option.fromNullishOr(endMonth), Option.some(endYear)), Option.some),
+      });
 
       return { startDate, endDate };
     }),
     // Reject ranges that run backwards; a missing end date means "start date only"
-    Option.filter(({ startDate, endDate }) => pipe(Option.fromNullishOr(endDate), Option.match({ onNone: () => true, onSome: (ed) => startDate <= ed }))),
-    Option.match({
-      onNone: () => ({}),
-      onSome: ({ startDate, endDate }) =>
-        pipe(
-          Option.fromNullishOr(endDate),
-          Option.match({
-            onNone: () => ({ startDate }),
-            onSome: (ed) => ({ startDate, endDate: ed }),
-          })
-        ),
-    })
+    Option.filter(({ startDate, endDate }) => Option.match(endDate, { onNone: () => true, onSome: (ed) => startDate <= ed })),
+    Option.map(({ startDate, endDate }) => ({
+      startDate,
+      ...Option.match(endDate, { onNone: () => ({}), onSome: (ed) => ({ endDate: ed }) }),
+    })),
+    Option.getOrElse(() => ({}))
   );
 };
 
