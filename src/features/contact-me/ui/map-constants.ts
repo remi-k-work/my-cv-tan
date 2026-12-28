@@ -1,4 +1,4 @@
-// component css styles
+// types
 import type { StyleSpecification } from "maplibre-gl";
 
 // The one tile origin the contact map loads from, declared once so the preconnect that warms it

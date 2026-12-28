@@ -40,7 +40,7 @@ export default function ReactMaplibre() {
         }}
       />
       {popupOpen && (
-        <Popup {...MAP_CENTER} anchor="bottom" onClose={() => setPopupOpen(false)}>
+        <Popup {...MAP_CENTER} anchor="bottom" offset={[0, -38.1]} onClose={() => setPopupOpen(false)}>
           {t`Let's talk about your next project`}
           <br />
           {t`over a cup of coffee 😄`}
