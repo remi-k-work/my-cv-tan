@@ -11,7 +11,7 @@ import { useGT } from "gt-tanstack-start";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 
 // constants
-import { MAP_STYLE } from "./map-constants";
+import { MAP_STYLE, OSM_MAX_TILE_ZOOM } from "./map-constants";
 
 // MapLibre runs its tile parsing in a Web Worker; let Vite bundle the worker as a self-contained asset
 setWorkerUrl(workerUrl);
@@ -19,6 +19,10 @@ setWorkerUrl(workerUrl);
 // The map's own centre, named once so the marker cannot drift away from it (MapLibre takes longitude first)
 const MAP_CENTER = { longitude: 21.98322537033913, latitude: 50.05142444038861 };
 const MAP_ZOOM = 17;
+// MapLibre's world is 512px per tile while OSM's tiles are 256px, so camera zoom z fetches OSM
+// tile z + 1: camera zoom 18 shows OSM's highest tile zoom (19) at 1:1. Capping here stops the map
+// before raster rounding would request the nonexistent z20 tiles.
+const MAP_MAX_ZOOM = OSM_MAX_TILE_ZOOM - 1;
 
 // Locks rotation as soon as the map instance exists, rather than waiting for tiles to finish loading
 function FlatMapLock() {
@@ -41,6 +45,7 @@ export default function ReactMaplibre() {
   return (
     <Map
       initialViewState={{ ...MAP_CENTER, zoom: MAP_ZOOM }}
+      maxZoom={MAP_MAX_ZOOM}
       mapStyle={MAP_STYLE}
       attributionControl={{ compact: false }}
       dragRotate={false}
