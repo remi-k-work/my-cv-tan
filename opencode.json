@@ -41,6 +41,30 @@
     }
   ],
   "providers": {
+    "OpenRouter": {
+      "name": "OpenRouter",
+      "package": "aisdk:@ai-sdk/openai-compatible",
+      "settings": {
+        "baseURL": "https://openrouter.ai/api/v1",
+        "timeout": false,
+        "headerTimeout": false,
+        "chunkTimeout": 180000
+      },
+      "models": {
+        "prime-intellect/intellect-4:free": {
+          "name": "prime-intellect/intellect-4:free",
+          "settings": { "reasoningEffort": "high" }
+        },
+        "~z-ai/glm-latest:free": {
+          "name": "~z-ai/glm-latest:free",
+          "settings": { "reasoningEffort": "high" }
+        },
+        "z-ai/glm-5.3:free": {
+          "name": "z-ai/glm-5.3:free",
+          "settings": { "reasoningEffort": "high" }
+        }
+      }
+    },
     "tokenharbor": {
       "name": "tokenharbor",
       "package": "aisdk:@ai-sdk/openai-compatible",
@@ -65,9 +89,6 @@
         "timeout": false,
         "headerTimeout": false,
         "chunkTimeout": 180000
-      },
-      "body": {
-        "max_tokens": 8192
       },
       "models": {
         "qwen/qwen4-35b-a3b": {

@@ -2,19 +2,22 @@
 $TotalRuns = 100
 # $Model = "nvidia/stepfun-ai/step-5-preview#high"
 # $Model = "tokenharbor/deepseek-v4.1-flash:free#high"
-# $Model = "nvidia/z-ai/glm-5.3-flash#thinking"
+$Model = "nvidia/z-ai/glm-5.3-flash#thinking"
 # $Model = "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b#high"
 # $Model = "nvidia/nemotron-3.5-lightning-30b-a3b#high"
 # $Model = "nvidia/minimaxai/minimax-m3.1-flash#thinking"
 # $Model = "nvidia/moonshotai/kimi-k3.1-pro#high"
 # $Model = "nvidia/thinkingmachines/inkling-2-small#high"
 # $Model = "nvidia/thinkingmachines/inkling-2-mini#high"
-$Model = "nvidia/qwen/qwen4-35b-a3b#thinking"
+# $Model = "nvidia/poolside/laguna-xs-2.1#thinking"
+# $Model = "nvidia/qwen/qwen4-35b-a3b#thinking"
+# $Model = "OpenRouter/prime-intellect/intellect-4:free#high"
+# $Model = "OpenRouter/~z-ai/glm-latest:free#high"
 $PromptFile = "_scratchpad\prompt-2.md"
 $ContinuePrompt = "Continue where you left off from the previous attempt. Check your in-progress edits, complete the current step, and verify your changes."
 
 # Retry & pacing settings
-$MaxResumeAttemptsPerRun = 20
+$MaxResumeAttemptsPerRun = 50
 $BaseErrorSleepSeconds = 20
 $MaxErrorSleepSeconds = 120
 $SuccessSleepSeconds = 2
