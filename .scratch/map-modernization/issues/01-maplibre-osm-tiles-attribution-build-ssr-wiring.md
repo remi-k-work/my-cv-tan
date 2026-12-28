@@ -6,11 +6,15 @@ Part of the [map-modernization spec](../spec.md).
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] `leaflet`, `react-leaflet`, and `@types/leaflet` are gone; `maplibre-gl` and `react-map-gl` are installed; no Leaflet imports or assets remain.
-- [ ] The map renders the OSM raster tiles centred on the address at zoom 17 with the inline style (no external style URL, token, or new origin) and visible linked OSM attribution.
-- [ ] The worker URL setup and SSR `noExternal` config make the production build succeed; server rendering never imports MapLibre; the map chunk stays lazy and loads only on the contact page.
-- [ ] The `ClientOnly` + `Suspense` + `preconnect` + fallback behaviour and panel layout footprint are unchanged (fallback reserves space, address card stays above the map).
-- [ ] The map modules are renamed from Leaflet to MapLibre and the English/Polish dictionaries are regenerated with no copy changes.
-- [ ] `npm run gt:check`, type-check, lint, existing tests, and production build pass; a manual `/contact` check confirms tiles + attribution.
+- [x] `leaflet`, `react-leaflet`, and `@types/leaflet` are gone; `maplibre-gl` and `react-map-gl` are installed; no Leaflet imports or assets remain.
+- [x] The map renders the OSM raster tiles centred on the address at zoom 17 with the inline style (no external style URL, token, or new origin) and visible linked OSM attribution.
+- [x] The worker URL setup and SSR `noExternal` config make the production build succeed; server rendering never imports MapLibre; the map chunk stays lazy and loads only on the contact page.
+- [x] The `ClientOnly` + `Suspense` + `preconnect` + fallback behaviour and panel layout footprint are unchanged (fallback reserves space, address card stays above the map).
+- [x] The map modules are renamed from Leaflet to MapLibre and the English/Polish dictionaries are regenerated with no copy changes.
+- [x] `npm run gt:check`, type-check, lint, existing tests, and production build pass; a manual `/contact` check confirms tiles + attribution.
+
+## Comments
+
+- Implementation on 2026-12-28: swapped `leaflet`/`react-leaflet`/`@types/leaflet` for `maplibre-gl`/`react-map-gl`; renamed the lazy client-only map module to `react-maplibre`; added the inline OSM raster style with always-visible linked attribution; wired the Vite worker URL + `ssr.noExternal`; kept the marker and translated popup during the rename so the GT dictionaries carry no copy change. Verified `npm run gt:check`, `npm run type-check`, `npm run lint`, `npm test` (230 passing), `npm run build`, and a headless-Chrome `/contact` preview render (MapLibre canvas, marker, and attribution present).

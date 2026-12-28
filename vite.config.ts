@@ -45,6 +45,9 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
+  ssr: {
+    noExternal: ["maplibre-gl"],
+  },
   build: {
     rolldownOptions: {
       output: {
