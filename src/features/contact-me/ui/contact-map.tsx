@@ -10,7 +10,7 @@ const ReactMaplibre = lazy(() => import("./react-maplibre"));
 import { ContactAddressCard } from "./contact-address-card";
 
 // constants
-import { TILE_ORIGIN } from "./map-constants";
+import { TILE_ORIGIN } from "@/features/contact-me/domain/constants";
 
 // MapLibre is browser/WebGL-only, so it must never be evaluated on the server
 // ClientOnly gates SSR, Suspense covers the client-side chunk download; hoisted so every render reuses one element

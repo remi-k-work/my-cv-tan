@@ -11,7 +11,7 @@ import { useGT } from "gt-tanstack-start";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 
 // constants
-import { MAP_STYLE, OSM_MAX_TILE_ZOOM } from "./map-constants";
+import { MAP_STYLE, OSM_MAX_TILE_ZOOM } from "@/features/contact-me/domain/constants";
 
 // MapLibre runs its tile parsing in a Web Worker; let Vite bundle the worker as a self-contained asset
 setWorkerUrl(workerUrl);
