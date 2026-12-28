@@ -88,19 +88,18 @@ export const machineDocumentResponse = (document: MachineDocument): MachineDocum
   // Discovery documents advertise the AI index; the index never advertises itself; a served Twin names its canonical page first
   const link = pipe(
     Match.value(document),
-    Match.discriminators("kind")({
-      aiIndex: () => Option.none(),
+    Match.discriminatorsExhaustive("kind")({
+      aiIndex: () => Option.none<string>(),
       twin: (doc) => (doc.outcome === "ok" ? Option.some(joinLinkHeader([canonicalLink(doc.canonical), AI_INDEX_LINK])) : Option.some(AI_INDEX_LINK_HEADER)),
       robots: () => Option.some(AI_INDEX_LINK_HEADER),
       sitemap: () => Option.some(AI_INDEX_LINK_HEADER),
-    }),
-    Match.orElse(() => Option.some(AI_INDEX_LINK_HEADER))
+    })
   );
 
   // Fallbacks are no-store and noindex; protocol documents need no indexing directive, while the AI index stays out of search results
   const outcomeHeaders = pipe(
     Match.value(document),
-    Match.discriminators("outcome")({
+    Match.discriminatorsExhaustive("outcome")({
       unavailable: () => UNAVAILABLE_HEADERS,
       notFound: () => NO_STORE_HEADERS,
       ok: (doc) => ({
@@ -113,8 +112,7 @@ export const machineDocumentResponse = (document: MachineDocument): MachineDocum
           Match.orElse(() => ({}))
         ),
       }),
-    }),
-    Match.orElse(() => NO_STORE_HEADERS)
+    })
   );
 
   // Payload headers are absent from 304 responses; representation metadata and validators stay intact
