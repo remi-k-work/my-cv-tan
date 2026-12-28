@@ -2,9 +2,9 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 
 // services, features, and other libraries
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { setWorkerUrl } from "maplibre-gl";
-import { Map, Marker, NavigationControl, Popup } from "react-map-gl/maplibre";
+import { Map, Marker, NavigationControl, Popup, useMap } from "react-map-gl/maplibre";
 import { useGT } from "gt-tanstack-start";
 
 // assets
@@ -20,6 +20,20 @@ setWorkerUrl(workerUrl);
 const MAP_CENTER = { longitude: 21.98322537033913, latitude: 50.05142444038861 };
 const MAP_ZOOM = 17;
 
+// Locks rotation as soon as the map instance exists, rather than waiting for tiles to finish loading
+function FlatMapLock() {
+  const { current } = useMap();
+
+  useEffect(() => {
+    const map = current?.getMap();
+    // Keep pinch zoom and keyboard pan/zoom, only strip rotation and tilt
+    map?.touchZoomRotate.disableRotation();
+    map?.keyboard.disableRotation();
+  }, [current]);
+
+  return null;
+}
+
 export default function ReactMaplibre() {
   const t = useGT();
   const [popupOpen, setPopupOpen] = useState(false);
@@ -32,14 +46,10 @@ export default function ReactMaplibre() {
       dragRotate={false}
       pitchWithRotate={false}
       touchPitch={false}
-      onLoad={(event) => {
-        // Keep the map flat 2D while preserving pinch zoom and keyboard pan/zoom
-        event.target.touchZoomRotate.disableRotation();
-        event.target.keyboard.disableRotation();
-      }}
       style={{ width: "100%", height: "100%" }}
     >
       <NavigationControl position="top-left" showCompass={false} />
+      <FlatMapLock />
       <Marker
         {...MAP_CENTER}
         anchor="bottom"
@@ -53,7 +63,7 @@ export default function ReactMaplibre() {
           {...MAP_CENTER}
           anchor="bottom"
           offset={[0, -38.1]}
-          // The light popup would otherwise inherit the dark theme's light text and become unreadable
+          // MapLibre's light popup would otherwise inherit the dark theme's light text and become unreadable
           className="[&_.maplibregl-popup-content]:text-neutral-900"
           onClose={() => setPopupOpen(false)}
         >
