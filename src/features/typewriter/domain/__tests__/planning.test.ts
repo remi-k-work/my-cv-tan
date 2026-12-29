@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Effect, Random, String } from "effect";
+import { Array, Effect, Random, String } from "effect";
 import { planScript, planTypo } from "../actions";
 import { DeleteChars, TypeChars } from "../models";
 
@@ -18,19 +18,19 @@ describe("planTypo", () => {
 
   it.effect("inserts a random lowercase letter", () =>
     Effect.gen(function* () {
-      assert.strictEqual(yield* planTypo("hello").pipe(Random.withSeed("seed-18")), "hnello");
+      assert.strictEqual(yield* planTypo("hello").pipe(Random.withSeed("seed-114")), "hsello");
     })
   );
 
   it.effect("swaps adjacent characters", () =>
     Effect.gen(function* () {
-      assert.strictEqual(yield* planTypo("hello").pipe(Random.withSeed("seed-95")), "hlelo");
+      assert.strictEqual(yield* planTypo("hello").pipe(Random.withSeed("seed-399")), "hlelo");
     })
   );
 
   it.effect("only emits input characters or lowercase letters", () =>
     Effect.gen(function* () {
-      for (const seed of ["seed-1", "seed-4", "seed-15", "seed-18", "seed-21", "seed-29", "seed-32", "seed-95"]) {
+      for (const seed of ["seed-1", "seed-4", "seed-114", "seed-195", "seed-264", "seed-369", "seed-399"]) {
         const typo = yield* planTypo("hello").pipe(Random.withSeed(seed));
         for (const char of typo) {
           assert.isTrue(String.includes("hello", char) || /[a-z]/.test(char), `unexpected character: ${char}`);
@@ -65,6 +65,21 @@ describe("planScript", () => {
       assert.deepStrictEqual(ops[2], DeleteChars({ count: 4 }));
       assert.deepStrictEqual(ops[3], TypeChars({ text: "hi " }));
       assert.strictEqual(ops[4]._tag, "Pause");
+    })
+  );
+
+  it.effect("scales typo frequency to roughly 5-8 corrections per Manuscript", () =>
+    Effect.gen(function* () {
+      const manuscript = String.trim(String.repeat("This sentence is repeated to fill a representative manuscript. ", 18));
+      const counts = yield* Effect.forEach(Array.range(0, 19), (index) =>
+        Effect.map(planScript(manuscript).pipe(Random.withSeed(`manuscript-seed-${index}`)), (ops) =>
+          Array.length(Array.filter(ops, (op) => op._tag === "DeleteChars"))
+        )
+      );
+      const average = Array.reduce(counts, 0, (sum, count) => sum + count) / counts.length;
+
+      assert.isAtLeast(average, 5);
+      assert.isAtMost(average, 8);
     })
   );
 });

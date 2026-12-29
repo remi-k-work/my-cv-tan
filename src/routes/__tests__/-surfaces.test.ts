@@ -139,6 +139,8 @@ const assertPlainManuscript = (markup: string, expectedParagraphs: ReadonlyArray
     assert.notInclude(paragraph, "animate-cursor-blink");
     assert.notInclude(paragraph, "aria-hidden");
     assert.notInclude(paragraph, "▋");
+    assert.notInclude(paragraph, "min-h-12");
+    assert.notInclude(paragraph, "sm:min-h-auto");
   }
 };
 
@@ -482,6 +484,65 @@ it("the Experience detail route SSR markup carries the full Manuscript exactly o
   assertPlainManuscript(markup, [first, second]);
   assert.strictEqual(matchCount(markup, /distinctiveManuscriptMarker/g), 1);
   assert.notInclude(markup, "animate-rise");
+});
+
+it("the default animated Experience surface renders one plain static Manuscript without reading typewriter state", () => {
+  const first = "A distinctiveAnimatedManuscriptMarker sentence long enough to stand alone.";
+  const second = "Another manuscript sentence long enough to stand as its own paragraph.";
+  const experience = { ...sampleEmployment, txt: `${first} ${second}` };
+  const registry = AtomRegistry.make();
+  initializeRouteSurface("en");
+
+  try {
+    const markup = renderToStaticMarkup(
+      createElement(
+        GTProvider,
+        { locale: "en", translations: TRANSLATIONS },
+        createElement(RegistryContext, { value: registry }, createElement(ExperienceDetails, { experience, sharedElement: false }))
+      )
+    );
+
+    assertPlainManuscript(markup, [first, second]);
+    assert.strictEqual(matchCount(markup, /distinctiveAnimatedManuscriptMarker/g), 1);
+    assert.include(markup, "animate-rise");
+    assert.strictEqual(registry.getNodes().size, 0);
+  } finally {
+    registry.dispose();
+  }
+});
+
+it("the Experience Manuscript paragraphs use shared mobile-left, sm-centered presentation without a minimum-height guess", () => {
+  const first = "A distinctiveParagraphPresentation sentence long enough to stand alone.";
+  const second = "Another manuscript sentence long enough to stand as its own paragraph.";
+  const experience = { ...sampleEmployment, txt: `${first} ${second}` };
+  const markup = renderWithGT("en", createElement(ExperienceDetails, { experience, animated: false }));
+  const elements = proseParagraphElements(markup);
+
+  assert.strictEqual(elements.length, 2);
+  for (const paragraph of elements) {
+    assert.include(paragraph, "mx-auto");
+    assert.include(paragraph, "max-w-[35ch]");
+    assert.include(paragraph, "text-left");
+    assert.include(paragraph, "text-wrap");
+    assert.include(paragraph, "sm:max-w-prose");
+    assert.include(paragraph, "sm:text-center");
+    assert.notInclude(paragraph, "text-balance");
+    assert.notInclude(paragraph, "min-h-12");
+    assert.notInclude(paragraph, "sm:min-h-auto");
+  }
+});
+
+it("an empty or whitespace-only Manuscript renders no paragraphs and no cursor", () => {
+  const experience = { ...sampleEmployment, txt: "   \t\n " };
+  const animated = renderWithGT("en", createElement(ExperienceDetails, { experience, sharedElement: false }));
+  const staticView = renderWithGT("en", createElement(ExperienceDetails, { experience, animated: false }));
+
+  for (const markup of [animated, staticView]) {
+    assert.deepStrictEqual(proseParagraphs(markup), []);
+    assert.deepStrictEqual(proseParagraphElements(markup), []);
+    assert.notInclude(markup, "animate-cursor-blink");
+    assert.notInclude(markup, "▋");
+  }
 });
 
 it("the home route markup contains no typewriter prose or machinery", async () => {
