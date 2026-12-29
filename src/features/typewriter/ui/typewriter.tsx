@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
 import { typewriterAtom } from "@/features/typewriter/state/typewriter";
+import { PARAGRAPH_CLASS } from "./paragraph";
 
 // types
 interface TypewriterProps {
@@ -31,14 +32,5 @@ export function Typewriter({ fullText }: TypewriterProps) {
   // Whether or not the typewriter is still running
   const isRunning = isMounted && AsyncResult.isWaiting(typewriter);
 
-  return (
-    <p
-      className={cn(
-        "mx-auto min-h-12 max-w-[35ch] text-center text-wrap sm:min-h-auto sm:max-w-prose",
-        isRunning && "after:animate-cursor-blink after:content-['▋']"
-      )}
-    >
-      {currText}
-    </p>
-  );
+  return <p className={cn(PARAGRAPH_CLASS, isRunning && "after:animate-cursor-blink after:content-['▋']")}>{currText}</p>;
 }

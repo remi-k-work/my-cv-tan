@@ -110,10 +110,13 @@ const headersOf = async (input: HeadInput) => {
 // Counts every match of a global pattern in the rendered markup
 const matchCount = (markup: string, pattern: RegExp) => Array.length(Array.fromIterable(String.matchAll(markup, pattern)));
 
+// Matches the opening tag of a Manuscript prose paragraph, excluding header copy
+const PROSE_PARAGRAPH_OPEN = /<p[^>]*class="[^"]*\bmx-auto\b[^"]*"[^>]*>/;
+
 // Reads the Manuscript prose paragraphs from a rendered Experience markup, excluding header copy
 const proseParagraphs = (markup: string) =>
   pipe(
-    String.matchAll(markup, /<p[^>]*class="[^"]*\bmx-auto\b[^"]*"[^>]*>([^<]*)<\/p>/g),
+    String.matchAll(markup, new RegExp(`${PROSE_PARAGRAPH_OPEN.source}([^<]*)</p>`, "g")),
     Array.fromIterable,
     Array.map(([, text]) => text)
   );
@@ -121,10 +124,23 @@ const proseParagraphs = (markup: string) =>
 // Reads the complete prose paragraph elements, attributes included, so tests can inspect their markup
 const proseParagraphElements = (markup: string) =>
   pipe(
-    String.matchAll(markup, /<p[^>]*class="[^"]*\bmx-auto\b[^"]*"[^>]*>[\s\S]*?<\/p>/g),
+    String.matchAll(markup, new RegExp(`${PROSE_PARAGRAPH_OPEN.source}[\\s\\S]*?</p>`, "g")),
     Array.fromIterable,
     Array.map(([element]) => element)
   );
+
+// Asserts a rendered markup carries only plain, fully visible Manuscript paragraphs with no animation machinery
+const assertPlainManuscript = (markup: string, expectedParagraphs: ReadonlyArray<string>) => {
+  assert.deepStrictEqual(proseParagraphs(markup), expectedParagraphs);
+  assert.notInclude(markup, "animate-cursor-blink");
+  for (const paragraph of proseParagraphElements(markup)) {
+    assert.notInclude(paragraph, "opacity-0");
+    assert.notInclude(paragraph, "grid");
+    assert.notInclude(paragraph, "animate-cursor-blink");
+    assert.notInclude(paragraph, "aria-hidden");
+    assert.notInclude(paragraph, "▋");
+  }
+};
 
 const renderWithGT = (locale: SiteLanguage, content: ReactElement): string => {
   initializeRouteSurface(locale);
@@ -429,13 +445,15 @@ it("both Experience surfaces render sentence-aligned Manuscript paragraphs and S
 
   assert.deepStrictEqual(detailParagraphs, [first, second]);
   assert.deepStrictEqual(proseParagraphs(modal), detailParagraphs);
+  assert.notInclude(detail, "animate-rise");
+  assert.include(modal, "animate-rise");
 });
 
 it("the Experience detail surface renders one plain static Manuscript without reading typewriter state", () => {
   const first = "A distinctiveManuscriptMarker sentence long enough to stand alone.";
   const second = "Another manuscript sentence long enough to stand as its own paragraph.";
   const experience = { ...sampleEmployment, txt: `${first} ${second}` };
-  const registry = AtomRegistry.make({ defaultIdleTTL: 400 });
+  const registry = AtomRegistry.make();
   initializeRouteSurface("en");
 
   try {
@@ -447,17 +465,9 @@ it("the Experience detail surface renders one plain static Manuscript without re
       )
     );
 
-    assert.deepStrictEqual(proseParagraphs(markup), [first, second]);
+    assertPlainManuscript(markup, [first, second]);
     assert.strictEqual(matchCount(markup, /distinctiveManuscriptMarker/g), 1);
     assert.strictEqual(registry.getNodes().size, 0);
-    for (const paragraph of proseParagraphElements(markup)) {
-      assert.notInclude(paragraph, "opacity-0");
-      assert.notInclude(paragraph, "grid");
-      assert.notInclude(paragraph, "animate-cursor-blink");
-      assert.notInclude(paragraph, "aria-hidden");
-      assert.notInclude(paragraph, "▋");
-    }
-    assert.notInclude(markup, "animate-cursor-blink");
   } finally {
     registry.dispose();
   }
@@ -469,16 +479,9 @@ it("the Experience detail route SSR markup carries the full Manuscript exactly o
   const experience = { ...sampleEmployment, txt: `${first} ${second}` };
   const markup = await renderRoute(IndexRoute, { type: "experience", experience }, "en");
 
-  assert.deepStrictEqual(proseParagraphs(markup), [first, second]);
+  assertPlainManuscript(markup, [first, second]);
   assert.strictEqual(matchCount(markup, /distinctiveManuscriptMarker/g), 1);
-  assert.notInclude(markup, "animate-cursor-blink");
-  for (const paragraph of proseParagraphElements(markup)) {
-    assert.notInclude(paragraph, "opacity-0");
-    assert.notInclude(paragraph, "grid");
-    assert.notInclude(paragraph, "animate-cursor-blink");
-    assert.notInclude(paragraph, "aria-hidden");
-    assert.notInclude(paragraph, "▋");
-  }
+  assert.notInclude(markup, "animate-rise");
 });
 
 it("the home route markup contains no typewriter prose or machinery", async () => {
@@ -506,9 +509,8 @@ it("the home route markup contains no typewriter prose or machinery", async () =
     useLoaderData.mockRestore();
   }
 
-  assert.deepStrictEqual(proseParagraphs(markup), []);
+  assertPlainManuscript(markup, []);
   assert.notInclude(markup, "distinctiveModalManuscriptMarker");
-  assert.notInclude(markup, "animate-cursor-blink");
   assert.notInclude(markup, "after:content-['▋']");
   assert.notInclude(markup, "▋");
 });

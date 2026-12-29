@@ -1,5 +1,6 @@
 // services, features, and other libraries
 import { Array } from "effect";
+import { PARAGRAPH_CLASS } from "./paragraph";
 
 // types
 interface ManuscriptProps {
@@ -9,7 +10,7 @@ interface ManuscriptProps {
 // The static, SSR-first surface: every Paragraph is plain visible text with no animation machinery
 export function Manuscript({ paragraphs }: ManuscriptProps) {
   return Array.map(paragraphs, (paragraph, index) => (
-    <p key={index} className="mx-auto min-h-12 max-w-[35ch] text-center text-wrap sm:min-h-auto sm:max-w-prose">
+    <p key={index} className={PARAGRAPH_CLASS}>
       {paragraph}
     </p>
   ));
