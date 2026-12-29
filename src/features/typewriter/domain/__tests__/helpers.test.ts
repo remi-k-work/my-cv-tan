@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, String } from "effect";
 import { charCount, chunkTextBySentences, randomLetter } from "../helpers";
-import { LOWERCASE_LETTERS, MAX_CHUNK_LENGTH } from "../constants";
+import { LOWERCASE_LETTERS, MAX_CHUNK_LENGTH, MIN_CHUNK_LENGTH } from "../constants";
 
 describe("chunkTextBySentences", () => {
   it("packs whole sentences greedily up to the limit", () => {
@@ -25,8 +25,18 @@ describe("chunkTextBySentences", () => {
     const longSentence = "This single sentence is deliberately much longer than the tiny limit.";
     const text = `Short intro. ${longSentence} Final bit.`;
 
-    assert.isAbove(longSentence.length, 20);
+    assert.isAbove(charCount(longSentence), 20);
     assert.deepStrictEqual(chunkTextBySentences(text, 20, 0), ["Short intro.", longSentence, "Final bit."]);
+  });
+
+  it("measures limits in Unicode characters rather than UTF-16 code units", () => {
+    assert.deepStrictEqual(chunkTextBySentences("Hi 👋. Go 🎉.", 11, 0), ["Hi 👋. Go 🎉."]);
+
+    const first = "This first sentence fills most of the paragraph width.";
+    const tail = `Ok ${String.repeat("👋", 13)}.`;
+    assert.isTrue(charCount(tail) < 28);
+    assert.isAtLeast(String.length(tail), 28);
+    assert.deepStrictEqual(chunkTextBySentences(`${first} ${tail}`, 60, 28), [`${first} ${tail}`]);
   });
 
   it("does not split on abbreviations followed by lowercase continuation", () => {
@@ -71,20 +81,20 @@ describe("chunkTextBySentences", () => {
     const normalized = "First sentence here. Second sentence has more words! Third one?";
     const paragraphs = chunkTextBySentences(text, 30, 0);
 
-    assert.isAbove(paragraphs.length, 1);
-    assert.strictEqual(paragraphs.join(" "), normalized);
+    assert.isAbove(Array.length(paragraphs), 1);
+    assert.strictEqual(Array.join(paragraphs, " "), normalized);
     assert.deepStrictEqual(
       Array.flatMap(paragraphs, (paragraph) => String.split(paragraph, " ")),
       String.split(normalized, " ")
     );
   });
 
-  it("honours the page's own chunk length as a workable limit", () => {
-    const paragraphs = chunkTextBySentences(String.trim(String.repeat("Word. ", 40)), MAX_CHUNK_LENGTH, 0);
+  it("honours the page's own chunk and minimum lengths as workable limits", () => {
+    const paragraphs = chunkTextBySentences(String.trim(String.repeat("This sentence is repeated everywhere. ", 12)), MAX_CHUNK_LENGTH, MIN_CHUNK_LENGTH);
 
-    assert.isAbove(paragraphs.length, 1);
+    assert.isAbove(Array.length(paragraphs), 1);
     for (const paragraph of paragraphs) {
-      assert.isAtMost(paragraph.length, MAX_CHUNK_LENGTH);
+      assert.isAtMost(charCount(paragraph), MAX_CHUNK_LENGTH);
     }
   });
 });

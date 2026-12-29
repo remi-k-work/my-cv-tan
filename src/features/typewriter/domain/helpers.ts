@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Iterable, pipe, Random, Result, String } from "effect";
+import { Array, Iterable, Option, pipe, Random, Result, String } from "effect";
 
 // constants
 import { LOWERCASE_LETTERS } from "./constants";
@@ -11,13 +11,13 @@ const SENTENCE_BOUNDARY = /(?<=[.!?…]+["'”’»)\]}]*)\s+(?=\p{Lu})/u;
 const normalizeWhitespace = (text: string) => pipe(text, String.trim, String.replace(/\s+/gu, " "));
 
 const mergeShortTail = (paragraphs: Array<string>, minChunkLength: number): Array<string> => {
-  if (paragraphs.length < 2) return paragraphs;
+  if (Array.length(paragraphs) < 2) return paragraphs;
 
-  const tail = paragraphs[paragraphs.length - 1];
-  if (String.length(tail) >= minChunkLength) return paragraphs;
+  const tail = Array.last(paragraphs);
+  const predecessor = Array.last(Array.dropRight(paragraphs, 1));
+  if (Option.isNone(tail) || Option.isNone(predecessor) || charCount(tail.value) >= minChunkLength) return paragraphs;
 
-  const predecessor = paragraphs[paragraphs.length - 2];
-  const merged = Array.append(Array.take(paragraphs, paragraphs.length - 2), `${predecessor} ${tail}`);
+  const merged = Array.append(Array.dropRight(paragraphs, 2), `${predecessor.value} ${tail.value}`);
   return mergeShortTail(merged, minChunkLength);
 };
 
@@ -35,7 +35,7 @@ export const chunkTextBySentences = (text: string, maxLength: number, minChunkLe
       if (String.isEmpty(current)) return [sentence, Result.failVoid];
 
       const candidate = `${current} ${sentence}`;
-      return String.length(candidate) <= maxLength ? [candidate, Result.failVoid] : [sentence, Result.succeed(current)];
+      return charCount(candidate) <= maxLength ? [candidate, Result.failVoid] : [sentence, Result.succeed(current)];
     })
   );
 

@@ -108,6 +108,14 @@ const headersOf = async (input: HeadInput) => {
 // Counts every match of a global pattern in the rendered markup
 const matchCount = (markup: string, pattern: RegExp) => Array.length(Array.fromIterable(String.matchAll(markup, pattern)));
 
+// Reads the Manuscript prose paragraphs from a rendered Experience markup, excluding header copy
+const proseParagraphs = (markup: string) =>
+  pipe(
+    String.matchAll(markup, /<p[^>]*class="[^"]*\bmx-auto\b[^"]*"[^>]*>([^<]*)<\/p>/g),
+    Array.fromIterable,
+    Array.map(([, text]) => text)
+  );
+
 const renderWithGT = (locale: SiteLanguage, content: ReactElement): string => {
   initializeRouteSurface(locale);
   return renderToStaticMarkup(createElement(GTProvider, { locale, translations: TRANSLATIONS }, createElement(AtomRegistryProvider, null, content)));
@@ -405,17 +413,12 @@ it("both Experience surfaces render sentence-aligned Manuscript paragraphs and S
   const first = "First sentence has enough words to make a readable paragraph.";
   const second = "Second sentence is written long enough to stand apart.";
   const experience = { ...sampleEmployment, txt: `${first} ${second}` };
-  const surfaces = [
-    ["detail", renderWithGT("en", createElement(ExperienceDetails, { experience, animated: false }))],
-    ["modal", renderWithGT("en", createElement(ExperienceDetails, { experience, sharedElement: false }))],
-  ] as const;
+  const detail = renderWithGT("en", createElement(ExperienceDetails, { experience, animated: false }));
+  const modal = renderWithGT("en", createElement(ExperienceDetails, { experience, sharedElement: false }));
+  const detailParagraphs = proseParagraphs(detail);
 
-  for (const [name, markup] of surfaces) {
-    assert.include(markup, `>${first}</p>`, name);
-    assert.include(markup, `>${second}</p>`, name);
-    assert.strictEqual(Array.length(String.split(markup, first)) - 1, 1, name);
-    assert.strictEqual(Array.length(String.split(markup, second)) - 1, 1, name);
-  }
+  assert.deepStrictEqual(detailParagraphs, [first, second]);
+  assert.deepStrictEqual(proseParagraphs(modal), detailParagraphs);
 });
 
 it("every HTML route fails closed with its own canonical and no stale content", async () => {
