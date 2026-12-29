@@ -22,6 +22,7 @@ interface AnimatedParagraphProps {
   fullText: string;
   visibleText: string;
   isActive: boolean;
+  isCompleted: boolean;
   isRunning: boolean;
 }
 
@@ -45,11 +46,11 @@ function Caret({ isEmpty }: { isEmpty: boolean }) {
 
 // The inverted-sizer stack: the opacity-0 full text reserves the final box and stays in the
 // accessibility tree, while the aria-hidden typed copy and overlay cursor animate inside it
-function AnimatedParagraph({ fullText, visibleText, isActive, isRunning }: AnimatedParagraphProps) {
+function AnimatedParagraph({ fullText, visibleText, isActive, isCompleted, isRunning }: AnimatedParagraphProps) {
   return (
     <p className={cn(PARAGRAPH_CLASS, "grid")}>
       <span className="col-start-1 row-start-1 opacity-0">{fullText}</span>
-      <span aria-hidden="true" className="col-start-1 row-start-1">
+      <span aria-hidden="true" className={cn("col-start-1 row-start-1 transition-[color,opacity] duration-300 ease-in-out", isCompleted && "opacity-75")}>
         {visibleText}
         {isActive && isRunning ? <Caret isEmpty={visibleText.length === 0} /> : null}
       </span>
@@ -62,7 +63,7 @@ function CaretLeadIn({ paragraphs }: TypewriterProps) {
   return (
     <ManuscriptRhythm>
       {Array.map(paragraphs, (fullText, index) => (
-        <AnimatedParagraph key={index} fullText={fullText} visibleText="" isActive={index === 0} isRunning />
+        <AnimatedParagraph key={index} fullText={fullText} visibleText="" isActive={index === 0} isCompleted={false} isRunning />
       ))}
     </ManuscriptRhythm>
   );
@@ -93,7 +94,20 @@ function AnimatedTypewriter({ paragraphs }: TypewriterProps) {
       {Array.map(paragraphs, (fullText, index) => {
         const visibleText = index < currentFrame.index ? fullText : index === currentFrame.index ? currentFrame.text : "";
 
-        return <AnimatedParagraph key={index} fullText={fullText} visibleText={visibleText} isActive={index === activeIndex} isRunning={isRunning} />;
+        // Paragraphs before the active one, including the just-completed one during the breath handoff,
+        // dim gently while the final Paragraph keeps full strength through its closing breath
+        const isCompleted = index < activeIndex;
+
+        return (
+          <AnimatedParagraph
+            key={index}
+            fullText={fullText}
+            visibleText={visibleText}
+            isActive={index === activeIndex}
+            isCompleted={isCompleted}
+            isRunning={isRunning}
+          />
+        );
       })}
     </ManuscriptRhythm>
   );
