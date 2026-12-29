@@ -43,7 +43,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.3",
-    "@effect/tsgo": "^0.80.0",
+    "@effect/tsgo": "^0.81.1",
     "@effect/vitest": "^4.2.2",
     "@types/node": "^26.6.12",
     "@types/react": "19.3.4",
