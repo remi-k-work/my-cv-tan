@@ -9,18 +9,18 @@
     "provider": "tinyfish"
   },
   "agents": {
-    // "general": {
-    //   "model": {
-    //     "providerID": "nvidia",
-    //     "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    //   }
-    // },
-    // "explore": {
-    //   "model": {
-    //     "providerID": "nvidia",
-    //     "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    //   }
-    // },
+    "general": {
+      "model": {
+        "providerID": "nvidia",
+        "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+      }
+    },
+    "explore": {
+      "model": {
+        "providerID": "nvidia",
+        "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+      }
+    },
     "title": {
       "model": {
         "providerID": "nvidia",
@@ -70,9 +70,6 @@
       "package": "aisdk:@ai-sdk/openai-compatible",
       "settings": {
         "baseURL": "https://tokenharbor.ai/v1"
-      },
-      "headers": {
-        "Authorization": "Bearer custom-token"
       },
       "models": {
         "deepseek-v4.1-flash:free": {

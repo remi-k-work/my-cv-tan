@@ -7,7 +7,7 @@ interface ManuscriptProps {
 }
 
 // constants
-import { PARAGRAPH_CLASS } from "./paragraph";
+import { PARAGRAPH_CLASS } from "@/features/typewriter/domain/constants";
 
 // The static, SSR-first surface: every Paragraph is plain visible text with no animation machinery
 export function Manuscript({ paragraphs }: ManuscriptProps) {

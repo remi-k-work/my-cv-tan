@@ -4,8 +4,10 @@ import { AsyncResult } from "effect/reactivity";
 import { RuntimeAtom } from "@/lib/runtime-client";
 import { experienceAtom } from "@/features/modals/state/experience";
 import { manuscriptParagraphs } from "@/features/typewriter/domain/helpers";
-import { INTER_PARAGRAPH_BREATH, TYPING_BUDGET_MILLIS } from "@/features/typewriter/domain/constants";
-import { NOT_STARTED, typewriterSequence } from "@/features/typewriter/domain/stream";
+import { typewriterSequence } from "@/features/typewriter/domain/stream";
+
+// constants
+import { INTER_PARAGRAPH_BREATH, NOT_STARTED, TYPING_BUDGET_MILLIS } from "@/features/typewriter/domain/constants";
 
 // One global derived atom: the selected Experience builds the whole sequential Manuscript stream, and
 // clearing or switching the selection invalidates the node, interrupts the fiber, and replays from the start

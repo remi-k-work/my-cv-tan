@@ -13,7 +13,4 @@ export interface TypewriterFrame {
   readonly text: string;
 }
 
-// The frame before the first emission: nothing typed yet, so every paragraph renders empty
-export const NOT_STARTED: TypewriterFrame = { index: -1, text: "" };
-
 export const { TypeChars, DeleteChars, Pause } = Data.taggedEnum<TypewriterOp>();

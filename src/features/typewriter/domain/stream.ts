@@ -8,10 +8,7 @@ import type { TypewriterFrame, TypewriterOp } from "./models";
 
 // constants
 import { DELETING_SPEED, INTER_PARAGRAPH_BREATH, MIN_FRAME_HOLD_MILLIS, TYPING_BUDGET_MILLIS, TYPING_SPEED } from "./constants";
-import { NOT_STARTED, Pause } from "./models";
-
-export { NOT_STARTED };
-export type { TypewriterFrame };
+import { Pause } from "./models";
 
 const FRAME_HOLD_FLOOR = 60;
 const EXPECTED_TYPING_HOLD = (FRAME_HOLD_FLOOR + TYPING_SPEED) / 2;

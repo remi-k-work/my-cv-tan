@@ -1,10 +1,10 @@
 import { assert, it } from "@effect/vitest";
 import { Effect, Fiber, Random, Stream, String } from "effect";
 import { TestClock } from "effect/testing";
-import { NOT_STARTED, run, typewriterSequence, typewriterStream } from "../stream";
+import { run, typewriterSequence, typewriterStream } from "../stream";
 import { DeleteChars, Pause, TypeChars } from "../models";
 import type { TypewriterOp } from "../models";
-import { INTER_PARAGRAPH_BREATH, TYPING_BUDGET_MILLIS } from "../constants";
+import { INTER_PARAGRAPH_BREATH, NOT_STARTED, TYPING_BUDGET_MILLIS } from "../constants";
 import { manuscriptParagraphs } from "../helpers";
 
 const collectTimedFrames = <A>(stream: Stream.Stream<A>) =>

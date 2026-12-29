@@ -1,3 +1,6 @@
+// types
+import { TypewriterFrame } from "./models";
+
 // constants
 export const MAX_CHUNK_LENGTH = 80;
 export const MIN_CHUNK_LENGTH = 28;
@@ -6,6 +9,7 @@ export const INTER_PARAGRAPH_BREATH = 500;
 export const TYPING_SPEED = 80;
 export const DELETING_SPEED = 80;
 export const MIN_FRAME_HOLD_MILLIS = 5;
+
 // Maximum per-character typo roll; longer Manuscripts scale down toward the target corrections
 export const TYPO_PROBABILITY = 0.006;
 export const TARGET_TYPOS_PER_MANUSCRIPT = 6.5;
@@ -45,3 +49,9 @@ export const LOWERCASE_LETTERS = [
   "y",
   "z",
 ] as const;
+
+// The frame before the first emission: nothing typed yet, so every paragraph renders empty
+export const NOT_STARTED: TypewriterFrame = { index: -1, text: "" };
+
+// Shared paragraph presentation so the static Manuscript and animated Typewriter stay layout-identical
+export const PARAGRAPH_CLASS = "mx-auto max-w-[35ch] text-left text-wrap sm:max-w-prose sm:text-center";

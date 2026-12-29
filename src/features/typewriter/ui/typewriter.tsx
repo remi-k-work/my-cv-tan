@@ -9,7 +9,6 @@ import { Array } from "effect";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
 import { typewriterAtom } from "@/features/typewriter/state/typewriter";
-import { NOT_STARTED } from "@/features/typewriter/domain/stream";
 
 // components
 import { Manuscript } from "./manuscript";
@@ -27,7 +26,7 @@ interface AnimatedParagraphProps {
 }
 
 // constants
-import { PARAGRAPH_CLASS } from "./paragraph";
+import { NOT_STARTED, PARAGRAPH_CLASS } from "@/features/typewriter/domain/constants";
 
 // The inverted-sizer stack: the opacity-0 full text reserves the final box and stays in the
 // accessibility tree, while the aria-hidden typed copy and inline cursor animate inside it
