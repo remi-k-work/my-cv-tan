@@ -30,15 +30,28 @@ import { CARET_LEAD_IN_MILLIS, NOT_STARTED, PARAGRAPH_CLASS, PREVIEW_HOLD_MILLIS
 
 type OpeningPhase = "preview" | "blinking" | "typing";
 
+// The caret is a zero-width anchor with an absolutely positioned glyph: it adds no advance width,
+// cannot wrap onto a new line, and never changes the line box at a Paragraph edge
+function Caret({ isEmpty }: { isEmpty: boolean }) {
+  return (
+    <span aria-hidden="true" className="relative">
+      {/* Keep the empty anchor on the text baseline before typing starts, without adding a wrap
+          opportunity after the trailing typing space once characters are present */}
+      {isEmpty ? "\uFEFF" : null}
+      <span className="absolute bottom-0 left-0 animate-cursor-blink leading-none">▋</span>
+    </span>
+  );
+}
+
 // The inverted-sizer stack: the opacity-0 full text reserves the final box and stays in the
-// accessibility tree, while the aria-hidden typed copy and inline cursor animate inside it
+// accessibility tree, while the aria-hidden typed copy and overlay cursor animate inside it
 function AnimatedParagraph({ fullText, visibleText, isActive, isRunning }: AnimatedParagraphProps) {
   return (
     <p className={cn(PARAGRAPH_CLASS, "grid")}>
       <span className="col-start-1 row-start-1 opacity-0">{fullText}</span>
       <span aria-hidden="true" className="col-start-1 row-start-1">
         {visibleText}
-        {isActive && isRunning ? <span className="animate-cursor-blink">▋</span> : null}
+        {isActive && isRunning ? <Caret isEmpty={visibleText.length === 0} /> : null}
       </span>
     </p>
   );
@@ -66,8 +79,14 @@ function AnimatedTypewriter({ paragraphs }: TypewriterProps) {
   // Once the performance completes, converge back to the plain single-copy paragraph markup
   if (settled) return <Manuscript paragraphs={paragraphs} />;
 
+  // Once a Paragraph reaches its full text mid-stream, hand the caret to the next empty Paragraph
+  // for the breath; the final Paragraph keeps its caret through the closing breath instead
+  const currentParagraph = currentFrame.index >= 0 && currentFrame.index < paragraphs.length ? paragraphs[currentFrame.index] : undefined;
+  const isHandingOff =
+    isRunning && currentParagraph !== undefined && currentFrame.index < paragraphs.length - 1 && currentFrame.text.trimEnd() === currentParagraph.trimEnd();
+
   // Before the first frame the caret stays anchored on the first Paragraph, with no gap after lead-in
-  const activeIndex = currentFrame.index < 0 ? 0 : currentFrame.index;
+  const activeIndex = currentFrame.index < 0 ? 0 : isHandingOff ? currentFrame.index + 1 : currentFrame.index;
 
   return (
     <ManuscriptRhythm>
