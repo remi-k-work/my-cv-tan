@@ -70,16 +70,18 @@ describe("planScript", () => {
 
   it.effect("scales typo frequency to roughly 5-8 corrections per Manuscript", () =>
     Effect.gen(function* () {
-      const manuscript = String.trim(String.repeat("This sentence is repeated to fill a representative manuscript. ", 18));
-      const counts = yield* Effect.forEach(Array.range(0, 19), (index) =>
-        Effect.map(planScript(manuscript).pipe(Random.withSeed(`manuscript-seed-${index}`)), (ops) =>
-          Array.length(Array.filter(ops, (op) => op._tag === "DeleteChars"))
-        )
-      );
-      const average = Array.reduce(counts, 0, (sum, count) => sum + count) / counts.length;
+      for (const repetitions of [18, 23]) {
+        const manuscript = String.trim(String.repeat("This sentence is repeated to fill a representative manuscript. ", repetitions));
+        const counts = yield* Effect.forEach(Array.range(0, 99), (index) =>
+          Effect.map(planScript(manuscript).pipe(Random.withSeed(`manuscript-seed-${repetitions}-${index}`)), (ops) =>
+            Array.length(Array.filter(ops, (op) => op._tag === "DeleteChars"))
+          )
+        );
+        const average = Array.reduce(counts, 0, (sum, count) => sum + count) / counts.length;
 
-      assert.isAtLeast(average, 5);
-      assert.isAtMost(average, 8);
+        assert.isAtLeast(average, 5);
+        assert.isAtMost(average, 8);
+      }
     })
   );
 });

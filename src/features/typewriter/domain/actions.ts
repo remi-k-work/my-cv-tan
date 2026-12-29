@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Effect, Random, String, pipe } from "effect";
+import { Array, Effect, Number, Random, String, pipe } from "effect";
 import { charCount, randomLetter } from "./helpers";
 import { DeleteChars, Pause, TypeChars } from "./models";
 
@@ -7,10 +7,10 @@ import { DeleteChars, Pause, TypeChars } from "./models";
 import type { TypewriterOp } from "./models";
 
 // constants
-import { TYPO_PROBABILITY, TYPO_SKIP_SHARE, TYPO_SWAP_SHARE } from "./constants";
+import { TARGET_TYPOS_PER_MANUSCRIPT, TYPO_PROBABILITY, TYPO_SKIP_SHARE, TYPO_SWAP_SHARE } from "./constants";
 
 // Simulates a human typo for a single word; an adjacent-character swap, a skipped character, or an inserted random lowercase letter
-export const planTypo = Effect.fnUntraced(function* (word: string) {
+export const planTypo = Effect.fnUntraced(function* (word: string, probability = TYPO_PROBABILITY) {
   const chars = Array.fromIterable(word);
   const result: Array<string> = [];
   let i = 0;
@@ -21,7 +21,7 @@ export const planTypo = Effect.fnUntraced(function* (word: string) {
     const char = chars[i];
 
     // Most characters pass through untouched
-    if ((yield* Random.next) >= TYPO_PROBABILITY) {
+    if ((yield* Random.next) >= probability) {
       result.push(char);
       i += 1;
       continue;
@@ -67,13 +67,24 @@ const planWord = Effect.fnUntraced(function* (word: string, typo: (word: string)
   ];
 });
 
+// Scales the per-character typo roll down for longer texts so a Manuscript averages ~5-8 corrections
+const typoProbabilityFor = (fullText: string) => {
+  const characters = charCount(fullText);
+  if (characters <= 0) return TYPO_PROBABILITY;
+  return Number.min(TYPO_PROBABILITY, TARGET_TYPOS_PER_MANUSCRIPT / characters);
+};
+
 // Plans the full animation script for a text; type each word, and when the typo simulation alters a word, type the typo, pause, delete it
 // then type the correct word; the `typo` step is injectable so tests can force exact scenarios without depending on randomness
-export const planScript = (fullText: string, typo: (word: string) => Effect.Effect<string> = planTypo): Effect.Effect<ReadonlyArray<TypewriterOp>> =>
-  pipe(
+export const planScript = (fullText: string, typo?: (word: string) => Effect.Effect<string>): Effect.Effect<ReadonlyArray<TypewriterOp>> => {
+  const probability = typoProbabilityFor(fullText);
+  const injectTypo = typo ?? ((word: string) => planTypo(word, probability));
+
+  return pipe(
     fullText,
     String.split(" "),
     Array.filter(String.isNonEmpty),
-    Effect.forEach((word) => planWord(word, typo)),
+    Effect.forEach((word) => planWord(word, injectTypo)),
     Effect.map(Array.flatten)
   );
+};

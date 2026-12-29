@@ -5,9 +5,10 @@ export const TYPING_BUDGET_MILLIS = 25_000;
 export const INTER_PARAGRAPH_BREATH = 500;
 export const TYPING_SPEED = 80;
 export const DELETING_SPEED = 80;
-export const MIN_FRAME_HOLD_MILLIS = 10;
-// Targets roughly 5-8 typo corrections across an ~841-1325 character Manuscript
+export const MIN_FRAME_HOLD_MILLIS = 5;
+// Maximum per-character typo roll; longer Manuscripts scale down toward the target corrections
 export const TYPO_PROBABILITY = 0.006;
+export const TARGET_TYPOS_PER_MANUSCRIPT = 6.5;
 
 // The three typo kinds share the roll's remaining range equally: below the first share the typo
 // swaps the character with its neighbor, below the second it is skipped, and the rest inserts a

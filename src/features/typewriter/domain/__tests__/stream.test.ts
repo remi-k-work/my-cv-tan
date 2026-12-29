@@ -5,26 +5,30 @@ import { NOT_STARTED, run, typewriterSequence, typewriterStream } from "../strea
 import { DeleteChars, Pause, TypeChars } from "../models";
 import type { TypewriterOp } from "../models";
 import { INTER_PARAGRAPH_BREATH, TYPING_BUDGET_MILLIS } from "../constants";
+import { manuscriptParagraphs } from "../helpers";
 
-const collectStream = <A>(stream: Stream.Stream<A>) =>
-  Effect.gen(function* () {
-    const fiber = yield* Stream.runCollect(stream).pipe(Effect.forkChild);
-    yield* TestClock.adjust("1 hour");
-    return yield* Fiber.join(fiber);
-  });
-
-const collectTimedDurations = <A>(stream: Stream.Stream<A>) =>
+const collectTimedFrames = <A>(stream: Stream.Stream<A>) =>
   Effect.gen(function* () {
     const start = yield* TestClock.testClockWith((clock) => clock.currentTimeMillis);
     const fiber = yield* stream.pipe(
-      Stream.mapEffect(() => TestClock.testClockWith((clock) => clock.currentTimeMillis)),
+      Stream.mapEffect((frame) =>
+        Effect.map(
+          TestClock.testClockWith((clock) => clock.currentTimeMillis),
+          (at) => ({ frame, at })
+        )
+      ),
       Stream.runCollect,
       Effect.forkChild
     );
     yield* TestClock.adjust("1 hour");
-    const timestamps = yield* Fiber.join(fiber);
-    return timestamps.length === 0 ? 0 : timestamps[timestamps.length - 1] - start;
+    const timed = yield* Fiber.join(fiber);
+    const end = timed.length === 0 ? start : timed[timed.length - 1].at;
+    return { timed, start, end };
   });
+
+const collectStream = <A>(stream: Stream.Stream<A>) => Effect.map(collectTimedFrames(stream), ({ timed }) => timed.map(({ frame }) => frame));
+
+const collectTimedDuration = <A>(stream: Stream.Stream<A>) => Effect.map(collectTimedFrames(stream), ({ start, end }) => end - start);
 
 const collectFrames = (script: ReadonlyArray<TypewriterOp>) => collectStream(run(script));
 
@@ -73,9 +77,10 @@ it("defines the sentinel as nothing typed at index -1", () => {
   assert.deepStrictEqual(NOT_STARTED, { index: -1, text: "" });
 });
 
-it.effect("plays paragraphs sequentially with ordered {index, text} frames and a trailing breath", () =>
+it.effect("plays paragraphs sequentially with ordered {index, text} frames and a timed trailing breath", () =>
   Effect.gen(function* () {
-    const frames = yield* collectStream(typewriterSequence(["aa bb", "cc dd"], INTER_PARAGRAPH_BREATH, TYPING_BUDGET_MILLIS));
+    const { timed } = yield* collectTimedFrames(typewriterSequence(["aa bb", "cc dd"], INTER_PARAGRAPH_BREATH, TYPING_BUDGET_MILLIS));
+    const frames = timed.map(({ frame }) => frame);
 
     assert.isAbove(frames.length, 0);
     for (const frame of frames) {
@@ -96,9 +101,13 @@ it.effect("plays paragraphs sequentially with ordered {index, text} frames and a
     const firstSecondParagraph = indices.indexOf(1);
     assert.isBelow(lastFirstParagraph, firstSecondParagraph);
 
-    const firstParagraphFrames = frames.filter(({ index }) => index === 0);
-    assert.strictEqual(firstParagraphFrames.at(-1)?.text, "aa bb ");
-    assert.strictEqual(firstParagraphFrames.at(-2)?.text, "aa bb ");
+    const firstParagraphTimed = timed.filter(({ frame }) => frame.index === 0);
+    assert.isAtLeast(firstParagraphTimed.length, 2);
+    const previousFrame = firstParagraphTimed[firstParagraphTimed.length - 2];
+    const breathFrame = firstParagraphTimed[firstParagraphTimed.length - 1];
+    assert.strictEqual(previousFrame.frame.text, "aa bb ");
+    assert.strictEqual(breathFrame.frame.text, "aa bb ");
+    assert.strictEqual(breathFrame.at - previousFrame.at, INTER_PARAGRAPH_BREATH);
 
     assert.deepStrictEqual(frames.at(-1), { index: 1, text: "cc dd " });
   })
@@ -115,21 +124,26 @@ it.effect("keeps a representative Manuscript length within the typing budget", (
   Effect.gen(function* () {
     const text = String.trim(String.repeat("This sentence is repeated to fill a budgeted manuscript. ", 20));
 
-    const duration = yield* Random.withSeed("budget-seed")(collectTimedDurations(typewriterStream(text, TYPING_BUDGET_MILLIS)));
+    const duration = yield* Random.withSeed("budget-seed")(collectTimedDuration(typewriterStream(text, TYPING_BUDGET_MILLIS)));
 
     assert.isAtLeast(duration, 21_000);
     assert.isAtMost(duration, 29_000);
   })
 );
 
-it.effect("keeps a multi-paragraph sequence within the same total typing budget", () =>
+it.effect("keeps sentence-chunked Manuscripts within the same total typing budget", () =>
   Effect.gen(function* () {
-    const paragraph = String.trim(String.repeat("A sentence repeated to fill one paragraph of the manuscript. ", 10));
-    const sequence = typewriterSequence([paragraph, paragraph], INTER_PARAGRAPH_BREATH, TYPING_BUDGET_MILLIS);
+    for (const [index, repetitions] of [16, 23].entries()) {
+      const manuscript = String.trim(String.repeat("A sentence repeated to fill one paragraph of a longer manuscript. ", repetitions));
+      const paragraphs = manuscriptParagraphs(manuscript);
+      assert.isAbove(paragraphs.length, 1);
 
-    const duration = yield* Random.withSeed("sequence-budget-seed")(collectTimedDurations(sequence));
+      const duration = yield* Random.withSeed(`sequence-budget-seed-${index}`)(
+        collectTimedDuration(typewriterSequence(paragraphs, INTER_PARAGRAPH_BREATH, TYPING_BUDGET_MILLIS))
+      );
 
-    assert.isAtLeast(duration, 21_000);
-    assert.isAtMost(duration, 29_000);
+      assert.isAtLeast(duration, 21_000);
+      assert.isAtMost(duration, 29_000);
+    }
   })
 );

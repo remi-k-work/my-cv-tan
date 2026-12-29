@@ -46,17 +46,17 @@ function AnimatedParagraph({ fullText, visibleText, isActive, isRunning }: Anima
 // Mounted-only animated view: reading the module-scope atom here keeps SSR and hydration off the stream
 function AnimatedTypewriter({ paragraphs }: TypewriterProps) {
   const typewriter = useAtomValue(typewriterAtom);
-  const active = AsyncResult.getOrElse(typewriter, () => NOT_STARTED);
+  const currentFrame = AsyncResult.getOrElse(typewriter, () => NOT_STARTED);
   const isRunning = AsyncResult.isWaiting(typewriter);
-  const settled = !isRunning && paragraphs.length > 0 && active.index === paragraphs.length - 1;
+  const settled = !isRunning && paragraphs.length > 0 && currentFrame.index === paragraphs.length - 1;
 
   // Once the performance completes, converge back to the plain single-copy paragraph markup
   if (settled) return <Manuscript paragraphs={paragraphs} />;
 
   return Array.map(paragraphs, (fullText, index) => {
-    const visibleText = index < active.index ? fullText : index === active.index ? active.text : "";
+    const visibleText = index < currentFrame.index ? fullText : index === currentFrame.index ? currentFrame.text : "";
 
-    return <AnimatedParagraph key={index} fullText={fullText} visibleText={visibleText} isActive={index === active.index} isRunning={isRunning} />;
+    return <AnimatedParagraph key={index} fullText={fullText} visibleText={visibleText} isActive={index === currentFrame.index} isRunning={isRunning} />;
   });
 }
 

@@ -26,6 +26,8 @@ const randomFrame = (text: string, maxHoldMillis: number, scale = 1) =>
     holdMillis,
   }));
 
+const removalCount = (count: number, visibleChars: number) => Number.min(count, visibleChars);
+
 // Expands a single script op into the timed frames it produces, starting from the currently visible text
 const expandOp = (currText: string, typewriterOp: TypewriterOp, scale: number) =>
   Match.valueTags(typewriterOp, {
@@ -41,13 +43,13 @@ const expandOp = (currText: string, typewriterOp: TypewriterOp, scale: number) =
     // uses, so an astral character is removed whole rather than leaving a lone surrogate frame
     DeleteChars: ({ count }) => {
       const visible = Array.fromIterable(currText);
-      const removalCount = Number.min(count, visible.length);
+      const removedChars = removalCount(count, visible.length);
       // Array.range(1, 0) is [1], so this guard keeps an empty text (or a zero request) from
       // emitting a deletion frame for a character that is not there
-      if (removalCount <= 0) return Effect.succeed([]);
+      if (removedChars <= 0) return Effect.succeed([]);
 
       return pipe(
-        Array.range(1, removalCount),
+        Array.range(1, removedChars),
         Effect.forEach((removed) => randomFrame(Array.join(Array.take(visible, visible.length - removed), ""), DELETING_SPEED, scale))
       );
     },
@@ -81,24 +83,27 @@ export const run = (script: ReadonlyArray<TypewriterOp>, scale = 1) =>
 // Estimates the expected duration of a script at the base human-like timings; the random frame
 // holds average their range midpoint while pauses already carry their exact millisecond values
 const estimateBaselineMillis = (script: ReadonlyArray<TypewriterOp>) => {
-  let visibleChars = 0;
-  let total = 0;
+  const state = Array.reduce(script, { visibleChars: 0, total: 0 }, (state, op) =>
+    Match.valueTags(op, {
+      TypeChars: ({ text }) => {
+        const typedChars = charCount(text);
+        return {
+          visibleChars: state.visibleChars + typedChars,
+          total: state.total + typedChars * EXPECTED_TYPING_HOLD,
+        };
+      },
+      DeleteChars: ({ count }) => {
+        const removed = removalCount(count, state.visibleChars);
+        return {
+          visibleChars: state.visibleChars - removed,
+          total: state.total + removed * EXPECTED_DELETING_HOLD,
+        };
+      },
+      Pause: ({ millis }) => ({ visibleChars: state.visibleChars, total: state.total + millis }),
+    })
+  );
 
-  for (const op of script) {
-    if (op._tag === "TypeChars") {
-      const typedChars = charCount(op.text);
-      visibleChars += typedChars;
-      total += typedChars * EXPECTED_TYPING_HOLD;
-    } else if (op._tag === "DeleteChars") {
-      const removed = Math.min(op.count, visibleChars);
-      visibleChars -= removed;
-      total += removed * EXPECTED_DELETING_HOLD;
-    } else {
-      total += op.millis;
-    }
-  }
-
-  return total;
+  return state.total;
 };
 
 // The per-frame hold floor is the budget divided across the script's character workload, clamped
@@ -110,7 +115,15 @@ const timingScaleFor = (script: ReadonlyArray<TypewriterOp>, budgetMillis: numbe
 };
 
 const scalePauses = (script: ReadonlyArray<TypewriterOp>, scale: number): ReadonlyArray<TypewriterOp> =>
-  scale === 1 ? script : Array.map(script, (op) => (op._tag === "Pause" ? Pause({ millis: Math.max(1, Math.round(op.millis * scale)) }) : op));
+  scale === 1
+    ? script
+    : Array.map(script, (op): TypewriterOp =>
+        Match.valueTags(op, {
+          TypeChars: () => op,
+          DeleteChars: () => op,
+          Pause: ({ millis }) => Pause({ millis: Math.max(1, Math.round(millis * scale)) }),
+        })
+      );
 
 // Plans one paragraph's script and scales its timing to the paragraph's share of the budget
 const timedScript = (fullText: string, budgetMillis: number) =>

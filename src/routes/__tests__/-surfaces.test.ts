@@ -511,7 +511,7 @@ it("the default animated Experience surface renders one plain static Manuscript 
   }
 });
 
-it("the Experience Manuscript paragraphs use shared mobile-left, sm-centered presentation without a minimum-height guess", () => {
+it("the static Experience Manuscript paragraphs use mobile-left, sm-centered presentation without a minimum-height guess", () => {
   const first = "A distinctiveParagraphPresentation sentence long enough to stand alone.";
   const second = "Another manuscript sentence long enough to stand as its own paragraph.";
   const experience = { ...sampleEmployment, txt: `${first} ${second}` };

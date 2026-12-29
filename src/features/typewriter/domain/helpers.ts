@@ -2,7 +2,7 @@
 import { Array, Iterable, Option, pipe, Random, Result, String } from "effect";
 
 // constants
-import { LOWERCASE_LETTERS } from "./constants";
+import { LOWERCASE_LETTERS, MAX_CHUNK_LENGTH, MIN_CHUNK_LENGTH } from "./constants";
 
 // A sentence boundary is sentence-ending punctuation, optionally followed by a closing quote or
 // bracket, then whitespace, then an uppercase letter; abbreviations followed by lowercase stay put
@@ -44,6 +44,9 @@ export const chunkTextBySentences = (text: string, maxLength: number, minChunkLe
   const packed = String.isEmpty(current) ? paragraphs : Array.append(paragraphs, current);
   return mergeShortTail(packed, minChunkLength);
 };
+
+// The production Manuscript paragraph seam: one place decides how an Experience description is split
+export const manuscriptParagraphs = (text: string) => chunkTextBySentences(text, MAX_CHUNK_LENGTH, MIN_CHUNK_LENGTH);
 
 // Length of a text in user-visible characters (Unicode code points); typing emits one frame
 // per code point, so delete counts must be measured in the same unit to stay aligned; using

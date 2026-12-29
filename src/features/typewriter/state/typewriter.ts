@@ -3,8 +3,8 @@ import { Option, Stream } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { RuntimeAtom } from "@/lib/runtime-client";
 import { experienceAtom } from "@/features/modals/state/experience";
-import { chunkTextBySentences } from "@/features/typewriter/domain/helpers";
-import { INTER_PARAGRAPH_BREATH, MAX_CHUNK_LENGTH, MIN_CHUNK_LENGTH, TYPING_BUDGET_MILLIS } from "@/features/typewriter/domain/constants";
+import { manuscriptParagraphs } from "@/features/typewriter/domain/helpers";
+import { INTER_PARAGRAPH_BREATH, TYPING_BUDGET_MILLIS } from "@/features/typewriter/domain/constants";
 import { NOT_STARTED, typewriterSequence } from "@/features/typewriter/domain/stream";
 
 // One global derived atom: the selected Experience builds the whole sequential Manuscript stream, and
@@ -19,8 +19,7 @@ export const typewriterAtom = RuntimeAtom.atom(
 
     return Option.match(selected, {
       onNone: () => Stream.empty,
-      onSome: (experience) =>
-        typewriterSequence(chunkTextBySentences(experience.txt, MAX_CHUNK_LENGTH, MIN_CHUNK_LENGTH), INTER_PARAGRAPH_BREATH, TYPING_BUDGET_MILLIS),
+      onSome: (experience) => typewriterSequence(manuscriptParagraphs(experience.txt), INTER_PARAGRAPH_BREATH, TYPING_BUDGET_MILLIS),
     });
   },
   { initialValue: NOT_STARTED }
