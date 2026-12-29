@@ -5,7 +5,7 @@ import { run, typewriterWave } from "../stream";
 import { DeleteChars, Pause, TypeChars } from "../models";
 import type { TypewriterOp, TypewriterSnapshot } from "../models";
 import { EMPTY_SNAPSHOT, PARAGRAPH_FINISH_HOLD_MILLIS, TYPING_BUDGET_MILLIS, WAVE_STAGGER_MILLIS } from "../constants";
-import { manuscriptParagraphs } from "../helpers";
+import { charCount, manuscriptParagraphs } from "../helpers";
 
 const collectTimedFrames = <A>(stream: Stream.Stream<A>) =>
   Effect.gen(function* () {
@@ -64,6 +64,23 @@ const updatesFor = (timed: ReadonlyArray<{ frame: TypewriterSnapshot; at: number
     previous = current;
     return true;
   });
+};
+
+// Each whole-word correction shows up as one contiguous run of shrinking active text before the correct word retypes
+const correctionCountFor = (timed: ReadonlyArray<{ frame: TypewriterSnapshot; at: number }>, index: number) => {
+  const updates = updatesFor(timed, index);
+  let corrections = 0;
+  let previousWasDeleting = false;
+
+  for (let step = 1; step < updates.length; step++) {
+    const previous = Option.getOrThrow(entryFor(Option.getOrThrow(Array.get(updates, step - 1)).frame, index));
+    const current = Option.getOrThrow(entryFor(Option.getOrThrow(Array.get(updates, step)).frame, index));
+    const deleting = current.status === "active" && previous.status === "active" && charCount(current.text) < charCount(previous.text);
+    if (deleting && !previousWasDeleting) corrections += 1;
+    previousWasDeleting = deleting;
+  }
+
+  return corrections;
 };
 
 it.effect("emits one frame per character, then holds the pause", () =>
@@ -263,4 +280,29 @@ it.effect("keeps sentence-chunked manuscripts within the shared typing budget", 
       assert.isAtMost(duration, TYPING_BUDGET_MILLIS);
     }
   })
+);
+
+it.effect(
+  "shares the manuscript-level typo probability across paragraphs of varied length",
+  () =>
+    Effect.gen(function* () {
+      const paragraphs = [
+        String.trim(String.repeat("A short sentence sets the opening. ", 1)),
+        String.trim(String.repeat("A medium paragraph keeps typing alongside the rest of the prose. ", 4)),
+        String.trim(String.repeat("An unusually long paragraph would previously have capped its own typo rate. ", 16)),
+        String.trim(String.repeat("Another medium paragraph rounds out the varied manuscript lengths. ", 4)),
+        String.trim(String.repeat("A final short sentence closes the manuscript. ", 2)),
+      ];
+
+      const counts = yield* Effect.forEach(Array.range(0, 7), (seedIndex) =>
+        Effect.map(collectWave(paragraphs).pipe(Random.withSeed(`wave-typo-fairness-${seedIndex}`)), ({ timed }) =>
+          Array.reduce(paragraphs, 0, (total, _, index) => total + correctionCountFor(timed, index))
+        )
+      );
+      const average = Array.reduce(counts, 0, (sum, count) => sum + count) / counts.length;
+
+      assert.isAtLeast(average, 5);
+      assert.isAtMost(average, 8);
+    }),
+  15_000
 );

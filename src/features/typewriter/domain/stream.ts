@@ -1,6 +1,6 @@
 // services, features, and other libraries
 import { Array, Duration, Effect, Match, Number, Option, Random, Record, Stream, String, pipe } from "effect";
-import { planScript } from "./actions";
+import { manuscriptTypoProbability, planScript } from "./actions";
 import { charCount } from "./helpers";
 
 // types
@@ -221,11 +221,16 @@ export const typewriterWave = (paragraphs: ReadonlyArray<string>, budgetMillis =
 
   const staggerSpan = (Array.length(indexedParagraphs) - 1) * WAVE_STAGGER_MILLIS;
   const availableTypingBudget = Number.max(budgetMillis - staggerSpan - PARAGRAPH_FINISH_HOLD_MILLIS, 0);
+  const manuscriptText = Array.join(
+    Array.map(indexedParagraphs, ({ text }) => text),
+    " "
+  );
+  const typoProbability = manuscriptTypoProbability(manuscriptText);
 
   return Stream.unwrap(
     Effect.gen(function* () {
       const timedParagraphs = yield* Effect.forEach(indexedParagraphs, ({ index, text }, staggerPosition) =>
-        Effect.map(planScript(text), (plannedScript) => {
+        Effect.map(planScript(text, { typoProbability }), (plannedScript) => {
           const script = withoutTrailingPause(plannedScript);
           const scale = timingScaleFor(script, availableTypingBudget);
           return { index, staggerPosition, script: scalePauses(script, scale), scale, finalText: finalTextOf(script) };

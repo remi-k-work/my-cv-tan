@@ -6,9 +6,14 @@ Part of the [typewriter parallel spec](../spec.md).
 
 **Blocked by:** 01 — Wave Typewriter with concurrent Paragraphs and per-Paragraph snapshots
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] Typo probability is computed once per **Manuscript** from total character count and passed into every **Paragraph**'s script plan.
-- [ ] A whole **Manuscript** still averages ~5–8 corrections even when individual **Paragraph** lengths vary, including an unusually long **Paragraph** that would previously have capped independently.
-- [ ] Existing whole-word correction, swap/skip/insert typo kinds, pauses, code-point-safe deletion, and Wave pacing/state behavior are unchanged.
-- [ ] Planning and stream tests cover the manuscript-level probability across varied paragraph lengths, and the existing test suite, type-check, lint, translation checks, and build pass.
+- [x] Typo probability is computed once per **Manuscript** from total character count and passed into every **Paragraph**'s script plan.
+- [x] A whole **Manuscript** still averages ~5–8 corrections even when individual **Paragraph** lengths vary, including an unusually long **Paragraph** that would previously have capped independently.
+- [x] Existing whole-word correction, swap/skip/insert typo kinds, pauses, code-point-safe deletion, and Wave pacing/state behavior are unchanged.
+- [x] Planning and stream tests cover the manuscript-level probability across varied paragraph lengths, and the existing test suite, type-check, lint, translation checks, and build pass.
+
+## Comments
+
+- Implementation on 2026-12-29: exported `manuscriptTypoProbability` from the planning seam and changed `planScript` to accept an optional `{ typo, typoProbability }` options object, defaulting to that **Manuscript** helper. `typewriterWave` now derives the probability once from the joined non-empty **Paragraph** text and passes it to every **Paragraph**'s `planScript`.
+- Tests on 2026-12-29: added planning coverage for a varied-length **Manuscript** with an unusually long **Paragraph** averaging 5–8 corrections under the shared probability, and stream coverage that counts whole-word correction runs across varied **Paragraph** lengths. Verified `npm run type-check`, `npm run lint`, `npm test -- run` (56 files, 252 tests), `npm run gt:validate`, `npm run gt:check`, and `npm run build`.

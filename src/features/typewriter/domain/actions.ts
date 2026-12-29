@@ -67,18 +67,27 @@ const planWord = Effect.fnUntraced(function* (word: string, typo: (word: string)
   ];
 });
 
-// Scales the per-character typo roll down for longer texts so a Manuscript averages ~5-8 corrections
-const typoProbabilityFor = (fullText: string) => {
+// Scales the per-character typo roll down from the whole Manuscript's character count so it
+// averages ~5-8 corrections instead of letting each Paragraph derive its own cap
+export const manuscriptTypoProbability = (fullText: string) => {
   const characters = charCount(fullText);
   if (characters <= 0) return TYPO_PROBABILITY;
   return Number.min(TYPO_PROBABILITY, TARGET_TYPOS_PER_MANUSCRIPT / characters);
 };
 
+export interface PlanScriptOptions {
+  readonly typo?: (word: string) => Effect.Effect<string>;
+  readonly typoProbability?: number;
+}
+
 // Plans the full animation script for a text; type each word, and when the typo simulation alters a word, type the typo, pause, delete it
-// then type the correct word; the `typo` step is injectable so tests can force exact scenarios without depending on randomness
-export const planScript = (fullText: string, typo?: (word: string) => Effect.Effect<string>): Effect.Effect<ReadonlyArray<TypewriterOp>> => {
-  const probability = typoProbabilityFor(fullText);
-  const injectTypo = typo ?? ((word: string) => planTypo(word, probability));
+// then type the correct word; the `typo` step is injectable so tests can force exact scenarios without depending on randomness,
+// and `typoProbability` lets the caller share one Manuscript-level roll across every Paragraph
+export const planScript = (
+  fullText: string,
+  { typo, typoProbability = manuscriptTypoProbability(fullText) }: PlanScriptOptions = {}
+): Effect.Effect<ReadonlyArray<TypewriterOp>> => {
+  const injectTypo = typo ?? ((word: string) => planTypo(word, typoProbability));
 
   return pipe(
     fullText,

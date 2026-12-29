@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, Random, String } from "effect";
-import { planScript, planTypo } from "../actions";
+import { manuscriptTypoProbability, planScript, planTypo } from "../actions";
 import { DeleteChars, TypeChars } from "../models";
 
 describe("planTypo", () => {
@@ -43,7 +43,7 @@ describe("planTypo", () => {
 describe("planScript", () => {
   it.effect("types clean words directly with a trailing pause", () =>
     Effect.gen(function* () {
-      const ops = yield* planScript("hi", (word) => Effect.succeed(word));
+      const ops = yield* planScript("hi", { typo: (word) => Effect.succeed(word) });
 
       assert.strictEqual(ops.length, 2);
       assert.deepStrictEqual(ops[0], TypeChars({ text: "hi " }));
@@ -57,7 +57,7 @@ describe("planScript", () => {
 
   it.effect("types the typo, deletes it, then types the correct word", () =>
     Effect.gen(function* () {
-      const ops = yield* planScript("hi", (word) => Effect.succeed(`${word}x`));
+      const ops = yield* planScript("hi", { typo: (word) => Effect.succeed(`${word}x`) });
 
       assert.strictEqual(ops.length, 5);
       assert.deepStrictEqual(ops[0], TypeChars({ text: "hix " }));
@@ -82,6 +82,38 @@ describe("planScript", () => {
         assert.isAtLeast(average, 5);
         assert.isAtMost(average, 8);
       }
+    })
+  );
+
+  it.effect("shares one manuscript-level typo probability across paragraphs of varied length", () =>
+    Effect.gen(function* () {
+      const paragraphs = [
+        String.trim(String.repeat("A short sentence sets the opening. ", 1)),
+        String.trim(String.repeat("A medium paragraph keeps typing alongside the rest of the prose. ", 4)),
+        String.trim(String.repeat("An unusually long paragraph would previously have capped its own typo rate. ", 30)),
+        String.trim(String.repeat("A final short sentence closes the manuscript. ", 2)),
+      ];
+      const manuscript = Array.join(paragraphs, " ");
+      const typoProbability = manuscriptTypoProbability(manuscript);
+
+      // The whole Manuscript is long enough that its shared roll sits below the maximum, and
+      // below the independent cap an unusually long Paragraph would otherwise derive
+      assert.isBelow(typoProbability, manuscriptTypoProbability(paragraphs[2]));
+
+      const counts = yield* Effect.forEach(Array.range(0, 99), (seedIndex) =>
+        Effect.map(
+          Effect.forEach(paragraphs, (paragraph, paragraphIndex) =>
+            Effect.map(planScript(paragraph, { typoProbability }).pipe(Random.withSeed(`shared-typo-seed-${seedIndex}-${paragraphIndex}`)), (ops) =>
+              Array.length(Array.filter(ops, (op) => op._tag === "DeleteChars"))
+            )
+          ),
+          Array.reduce(0, (sum, count) => sum + count)
+        )
+      );
+      const average = Array.reduce(counts, 0, (sum, count) => sum + count) / counts.length;
+
+      assert.isAtLeast(average, 5);
+      assert.isAtMost(average, 8);
     })
   );
 });
