@@ -26,7 +26,9 @@ interface AnimatedParagraphProps {
 }
 
 // constants
-import { NOT_STARTED, PARAGRAPH_CLASS } from "@/features/typewriter/domain/constants";
+import { CARET_LEAD_IN_MILLIS, NOT_STARTED, PARAGRAPH_CLASS, PREVIEW_HOLD_MILLIS } from "@/features/typewriter/domain/constants";
+
+type OpeningPhase = "preview" | "blinking" | "typing";
 
 // The inverted-sizer stack: the opacity-0 full text reserves the final box and stays in the
 // accessibility tree, while the aria-hidden typed copy and inline cursor animate inside it
@@ -42,7 +44,19 @@ function AnimatedParagraph({ fullText, visibleText, isActive, isRunning }: Anima
   );
 }
 
-// Mounted-only animated view: reading the module-scope atom here keeps SSR and hydration off the stream
+// Client-only caret lead-in: the reserved-space stack stays empty with the caret on the first Paragraph
+function CaretLeadIn({ paragraphs }: TypewriterProps) {
+  return (
+    <ManuscriptRhythm>
+      {Array.map(paragraphs, (fullText, index) => (
+        <AnimatedParagraph key={index} fullText={fullText} visibleText="" isActive={index === 0} isRunning />
+      ))}
+    </ManuscriptRhythm>
+  );
+}
+
+// Mounted-only animated view: reading the module-scope atom here keeps SSR, hydration,
+// preview, and lead-in off the stream
 function AnimatedTypewriter({ paragraphs }: TypewriterProps) {
   const typewriter = useAtomValue(typewriterAtom);
   const currentFrame = AsyncResult.getOrElse(typewriter, () => NOT_STARTED);
@@ -52,26 +66,46 @@ function AnimatedTypewriter({ paragraphs }: TypewriterProps) {
   // Once the performance completes, converge back to the plain single-copy paragraph markup
   if (settled) return <Manuscript paragraphs={paragraphs} />;
 
+  // Before the first frame the caret stays anchored on the first Paragraph, with no gap after lead-in
+  const activeIndex = currentFrame.index < 0 ? 0 : currentFrame.index;
+
   return (
     <ManuscriptRhythm>
       {Array.map(paragraphs, (fullText, index) => {
         const visibleText = index < currentFrame.index ? fullText : index === currentFrame.index ? currentFrame.text : "";
 
-        return <AnimatedParagraph key={index} fullText={fullText} visibleText={visibleText} isActive={index === currentFrame.index} isRunning={isRunning} />;
+        return <AnimatedParagraph key={index} fullText={fullText} visibleText={visibleText} isActive={index === activeIndex} isRunning={isRunning} />;
       })}
     </ManuscriptRhythm>
   );
 }
 
 export function Typewriter({ paragraphs }: TypewriterProps) {
-  // The blinking cursor is a client-only flourish: on the server (and the hydration render that must match it)
-  // it stays absent, and the plain Manuscript appears only once the page is interactive
+  // The opening choreography is client-only: SSR, hydration, and the pre-mount render keep the plain
+  // Manuscript, and the Typewriter atom stays unread until the typing phase
   const [isMounted, setIsMounted] = useState(false);
+  const [phase, setPhase] = useState<OpeningPhase>("preview");
 
-  // The post-mount render is the point of this gate: it opts the animated stack in only once the page is interactive
+  // The post-mount render is the point of this gate: it opts the client-only opening in once the page is interactive
   useEffect(() => setIsMounted(true), []);
 
-  if (!isMounted) return <Manuscript paragraphs={paragraphs} />;
+  // Preview holds the plain Manuscript while the article rises, then the caret leads into typing
+  useEffect(() => {
+    if (!isMounted) return;
+
+    if (phase === "preview") {
+      const timeout = setTimeout(() => setPhase("blinking"), PREVIEW_HOLD_MILLIS);
+      return () => clearTimeout(timeout);
+    }
+
+    if (phase === "blinking") {
+      const timeout = setTimeout(() => setPhase("typing"), CARET_LEAD_IN_MILLIS);
+      return () => clearTimeout(timeout);
+    }
+  }, [isMounted, phase]);
+
+  if (!isMounted || phase === "preview") return <Manuscript paragraphs={paragraphs} />;
+  if (phase === "blinking") return <CaretLeadIn paragraphs={paragraphs} />;
 
   return <AnimatedTypewriter paragraphs={paragraphs} />;
 }

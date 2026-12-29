@@ -7,7 +7,9 @@ import { TypewriterFrame } from "./models";
 // constants
 export const MAX_CHUNK_LENGTH = 80;
 export const MIN_CHUNK_LENGTH = 28;
-export const TYPING_BUDGET_MILLIS = 25_000;
+export const PREVIEW_HOLD_MILLIS = 800;
+export const CARET_LEAD_IN_MILLIS = 200;
+export const TYPING_BUDGET_MILLIS = 24_000;
 export const INTER_PARAGRAPH_BREATH = 500;
 export const TYPING_SPEED = 80;
 export const DELETING_SPEED = 80;

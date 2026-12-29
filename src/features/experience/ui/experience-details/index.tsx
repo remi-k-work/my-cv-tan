@@ -32,7 +32,8 @@ export function ExperienceDetails({ experience, heading, headingLevel = 2, anima
       </ExperienceHeader>
       <ScreenShots experience={experience} priorityFirstFrame sharedElement={sharedElement} />
       <SkillsUsed skillsUsed={experience.skillsUsed} animated={animated} />
-      {animated ? <Typewriter paragraphs={paras} /> : <Manuscript paragraphs={paras} />}
+      {/* Keying by Experience restarts the opening phase at preview when the selection changes while mounted */}
+      {animated ? <Typewriter key={experience.slug} paragraphs={paras} /> : <Manuscript paragraphs={paras} />}
     </article>
   );
 }
