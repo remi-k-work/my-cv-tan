@@ -10,6 +10,8 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { Array, Effect, Option, String, pipe } from "effect";
+import { AtomRegistry } from "effect/reactivity";
+import { RegistryContext } from "@effect/atom-react";
 import { GTProvider } from "gt-react";
 import { initializeGT as initializeGTForTesting } from "gt-react/testing";
 import { createElement, type ComponentType, type ReactElement, type ReactNode } from "react";
@@ -114,6 +116,14 @@ const proseParagraphs = (markup: string) =>
     String.matchAll(markup, /<p[^>]*class="[^"]*\bmx-auto\b[^"]*"[^>]*>([^<]*)<\/p>/g),
     Array.fromIterable,
     Array.map(([, text]) => text)
+  );
+
+// Reads the complete prose paragraph elements, attributes included, so tests can inspect their markup
+const proseParagraphElements = (markup: string) =>
+  pipe(
+    String.matchAll(markup, /<p[^>]*class="[^"]*\bmx-auto\b[^"]*"[^>]*>[\s\S]*?<\/p>/g),
+    Array.fromIterable,
+    Array.map(([element]) => element)
   );
 
 const renderWithGT = (locale: SiteLanguage, content: ReactElement): string => {
@@ -419,6 +429,88 @@ it("both Experience surfaces render sentence-aligned Manuscript paragraphs and S
 
   assert.deepStrictEqual(detailParagraphs, [first, second]);
   assert.deepStrictEqual(proseParagraphs(modal), detailParagraphs);
+});
+
+it("the Experience detail surface renders one plain static Manuscript without reading typewriter state", () => {
+  const first = "A distinctiveManuscriptMarker sentence long enough to stand alone.";
+  const second = "Another manuscript sentence long enough to stand as its own paragraph.";
+  const experience = { ...sampleEmployment, txt: `${first} ${second}` };
+  const registry = AtomRegistry.make({ defaultIdleTTL: 400 });
+  initializeRouteSurface("en");
+
+  try {
+    const markup = renderToStaticMarkup(
+      createElement(
+        GTProvider,
+        { locale: "en", translations: TRANSLATIONS },
+        createElement(RegistryContext, { value: registry }, createElement(ExperienceDetails, { experience, animated: false }))
+      )
+    );
+
+    assert.deepStrictEqual(proseParagraphs(markup), [first, second]);
+    assert.strictEqual(matchCount(markup, /distinctiveManuscriptMarker/g), 1);
+    assert.strictEqual(registry.getNodes().size, 0);
+    for (const paragraph of proseParagraphElements(markup)) {
+      assert.notInclude(paragraph, "opacity-0");
+      assert.notInclude(paragraph, "grid");
+      assert.notInclude(paragraph, "animate-cursor-blink");
+      assert.notInclude(paragraph, "aria-hidden");
+      assert.notInclude(paragraph, "▋");
+    }
+    assert.notInclude(markup, "animate-cursor-blink");
+  } finally {
+    registry.dispose();
+  }
+});
+
+it("the Experience detail route SSR markup carries the full Manuscript exactly once as plain paragraphs", async () => {
+  const first = "A distinctiveManuscriptMarker sentence long enough to stand alone.";
+  const second = "Another manuscript sentence long enough to stand as its own paragraph.";
+  const experience = { ...sampleEmployment, txt: `${first} ${second}` };
+  const markup = await renderRoute(IndexRoute, { type: "experience", experience }, "en");
+
+  assert.deepStrictEqual(proseParagraphs(markup), [first, second]);
+  assert.strictEqual(matchCount(markup, /distinctiveManuscriptMarker/g), 1);
+  assert.notInclude(markup, "animate-cursor-blink");
+  for (const paragraph of proseParagraphElements(markup)) {
+    assert.notInclude(paragraph, "opacity-0");
+    assert.notInclude(paragraph, "grid");
+    assert.notInclude(paragraph, "animate-cursor-blink");
+    assert.notInclude(paragraph, "aria-hidden");
+    assert.notInclude(paragraph, "▋");
+  }
+});
+
+it("the home route markup contains no typewriter prose or machinery", async () => {
+  const summary = String.repeat("A long experience summary sentence that fills the slider excerpt completely. ", 4);
+  const marker = "A distinctiveModalManuscriptMarker sentence only appears inside the modal manuscript.";
+  const experience = { ...sampleEmployment, txt: `${summary}${marker}` };
+  const loaderData = { type: "overview", randomPageHighlights: pageHighlights, employment: [experience], portfolio: [] };
+  const component = IndexRoute.options.component;
+  if (component === undefined) throw new Error("Index route must declare a component");
+
+  initializeRouteSurface("en");
+  const router = minimalRouter("en");
+  await router.load();
+  const useLoaderData = vi.spyOn(IndexRoute, "useLoaderData").mockReturnValue(loaderData);
+  let markup: string;
+  try {
+    markup = renderToStaticMarkup(
+      createElement(
+        GTProvider,
+        { locale: "en", translations: TRANSLATIONS },
+        createElement(AtomRegistryProvider, null, createElement(RouterContextProvider, { router } as never, createElement(component)))
+      )
+    );
+  } finally {
+    useLoaderData.mockRestore();
+  }
+
+  assert.deepStrictEqual(proseParagraphs(markup), []);
+  assert.notInclude(markup, "distinctiveModalManuscriptMarker");
+  assert.notInclude(markup, "animate-cursor-blink");
+  assert.notInclude(markup, "after:content-['▋']");
+  assert.notInclude(markup, "▋");
 });
 
 it("every HTML route fails closed with its own canonical and no stale content", async () => {

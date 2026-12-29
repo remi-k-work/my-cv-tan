@@ -8,6 +8,7 @@ import { ExperienceHeader } from "@/features/experience/ui/experience-header";
 import { ExperienceLinks } from "@/features/experience/ui/experience-links";
 import { ScreenShots } from "@/features/experience/ui/screen-shots";
 import { SkillsUsed } from "./skills-used";
+import { Manuscript } from "@/features/typewriter/ui/manuscript";
 import { Typewriter } from "@/features/typewriter/ui/typewriter";
 
 // types
@@ -36,9 +37,7 @@ export function ExperienceDetails({ experience, heading, headingLevel = 2, anima
       </ExperienceHeader>
       <ScreenShots experience={experience} priorityFirstFrame sharedElement={sharedElement} />
       <SkillsUsed skillsUsed={experience.skillsUsed} animated={animated} />
-      {Array.map(paras, (para, index) => (
-        <Typewriter key={index} fullText={para} />
-      ))}
+      {animated ? Array.map(paras, (para, index) => <Typewriter key={index} fullText={para} />) : <Manuscript paragraphs={paras} />}
     </article>
   );
 }

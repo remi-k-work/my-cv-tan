@@ -6,14 +6,18 @@ Part of the [typewriter spec](../spec.md).
 
 **Blocked by:** 01 — Sentence-aligned Paragraphs for every Manuscript
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] `animated={false}` renders a static **Manuscript** of plain visible **Paragraph**s with no typewriter atom read, no stream or fiber, no blink, and no client-side text mutation.
-- [ ] The **Experience** detail route passes `animated={false}` and is completely static on first paint; view transitions still work with no double animation.
-- [ ] The modal (default `animated`) keeps its existing rise-in, skill-chip stagger, and current typewriter behavior at this stage.
-- [ ] The detail route's SSR markup contains the complete **Manuscript** text with exactly one occurrence of a distinctive sentence, and the prose contains no `opacity-0`, grid stack, cursor/blink class, or `aria-hidden` typed span.
-- [ ] The home route's SSR markup contains no typewriter prose or typewriter machinery (the modal is client state and never server-rendered).
-- [ ] The SSR surface test suite asserts the static detail markup, full copy presence, single-copy guarantee, and absence of hidden machinery.
-- [ ] No hidden duplicate, off-screen text, user-agent sniffing, bot detection, or `prefers-reduced-motion` handling is added.
-- [ ] Manual verification on a production build confirms the detail route is static on first paint, view-source and rendered DOM both show the full **Manuscript**, and view transitions show no double animation.
-- [ ] `npm run type-check`, `npm run lint`, `npm test`, and `npm run build` pass.
+- [x] `animated={false}` renders a static **Manuscript** of plain visible **Paragraph**s with no typewriter atom read, no stream or fiber, no blink, and no client-side text mutation.
+- [x] The **Experience** detail route passes `animated={false}` and is completely static on first paint; view transitions still work with no double animation.
+- [x] The modal (default `animated`) keeps its existing rise-in, skill-chip stagger, and current typewriter behavior at this stage.
+- [x] The detail route's SSR markup contains the complete **Manuscript** text with exactly one occurrence of a distinctive sentence, and the prose contains no `opacity-0`, grid stack, cursor/blink class, or `aria-hidden` typed span.
+- [x] The home route's SSR markup contains no typewriter prose or typewriter machinery (the modal is client state and never server-rendered).
+- [x] The SSR surface test suite asserts the static detail markup, full copy presence, single-copy guarantee, and absence of hidden machinery.
+- [x] No hidden duplicate, off-screen text, user-agent sniffing, bot detection, or `prefers-reduced-motion` handling is added.
+- [x] Manual verification on a production build confirms the detail route is static on first paint, view-source and rendered DOM both show the full **Manuscript**, and view transitions show no double animation.
+- [x] `npm run type-check`, `npm run lint`, `npm test`, and `npm run build` pass.
+
+## Comments
+
+- Implementation on 2026-12-29: added the static `Manuscript` UI in `src/features/typewriter/ui/manuscript.tsx` and split `ExperienceDetails` so `animated={false}` renders the plain paragraph list instead of `Typewriter`; the detail route already passed `animated={false}`, and the modal's rise-in, skill-chip stagger, and typewriter path are untouched. Expanded `src/routes/__tests__/-surfaces.test.ts` to prove the static surface reads zero atom nodes in a fresh registry, verify the detail route HTML carries the complete Manuscript once as plain paragraphs without hidden/animation machinery, and verify the home route markup carries no typewriter prose or machinery. Verified `npm run type-check`, `npm run lint`, `npm test` (56 files, 238 tests), and `npm run build`; production preview HTML for `/benefit-finance` returned 200 with seven plain prose paragraphs, one prose occurrence of the distinctive closing sentence, no blink/cursor/opacity-0/grid/aria-hidden machinery in prose, and `/` returned 200 with no prose paragraphs, blink, cursor glyph, or modal markup.
