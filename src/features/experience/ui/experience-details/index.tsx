@@ -1,7 +1,7 @@
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
 import { Array } from "effect";
-import { chunkTextByWords } from "@/features/typewriter/domain/helpers";
+import { chunkTextBySentences } from "@/features/typewriter/domain/helpers";
 
 // components
 import { ExperienceHeader } from "@/features/experience/ui/experience-header";
@@ -22,11 +22,11 @@ interface ExperienceDetailsProps {
 }
 
 // constants
-import { MAX_CHUNK_LENGTH } from "@/features/typewriter/domain/constants";
+import { MAX_CHUNK_LENGTH, MIN_CHUNK_LENGTH } from "@/features/typewriter/domain/constants";
 
 export function ExperienceDetails({ experience, heading, headingLevel = 2, animated = true, sharedElement = true }: ExperienceDetailsProps) {
   const { txt } = experience;
-  const paras = chunkTextByWords(txt, MAX_CHUNK_LENGTH);
+  const paras = chunkTextBySentences(txt, MAX_CHUNK_LENGTH, MIN_CHUNK_LENGTH);
 
   return (
     // The rise plays inside the overlay each time it opens; the details route yields its entrance to the view transition

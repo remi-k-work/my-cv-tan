@@ -4,25 +4,45 @@ import { Array, Iterable, pipe, Random, Result, String } from "effect";
 // constants
 import { LOWERCASE_LETTERS } from "./constants";
 
-// A helper function to split text while respecting word boundaries
-export const chunkTextByWords = (text: string, maxLength: number) => {
-  // Sanitize input and split into non-empty words
-  const words = pipe(text, String.split(/\s+/), Array.filter(String.isNonEmpty));
+// A sentence boundary is sentence-ending punctuation, optionally followed by a closing quote or
+// bracket, then whitespace, then an uppercase letter; abbreviations followed by lowercase stay put
+const SENTENCE_BOUNDARY = /(?<=[.!?…]+["'”’»)\]}]*)\s+(?=\p{Lu})/u;
 
-  // Thread the active chunk through the words, emitting it only when the next word does not fit
+const normalizeWhitespace = (text: string) => pipe(text, String.trim, String.replace(/\s+/gu, " "));
+
+const mergeShortTail = (paragraphs: Array<string>, minChunkLength: number): Array<string> => {
+  if (paragraphs.length < 2) return paragraphs;
+
+  const tail = paragraphs[paragraphs.length - 1];
+  if (String.length(tail) >= minChunkLength) return paragraphs;
+
+  const predecessor = paragraphs[paragraphs.length - 2];
+  const merged = Array.append(Array.take(paragraphs, paragraphs.length - 2), `${predecessor} ${tail}`);
+  return mergeShortTail(merged, minChunkLength);
+};
+
+// Splits prose into sentence-aligned paragraphs, packing whole sentences greedily up to maxLength
+export const chunkTextBySentences = (text: string, maxLength: number, minChunkLength: number) => {
+  const normalized = normalizeWhitespace(text);
+  if (String.isEmpty(normalized)) return [];
+
+  const sentences = pipe(normalized, String.split(SENTENCE_BOUNDARY), Array.map(String.trim), Array.filter(String.isNonEmpty));
+
+  // Thread the active paragraph through the sentences, emitting it only when the next sentence does not fit
   const [current, completed] = pipe(
-    words,
-    Array.mapAccum("", (current, word): readonly [string, Result.Result<string, void>] => {
-      if (String.isEmpty(current)) return [word, Result.failVoid];
+    sentences,
+    Array.mapAccum("", (current, sentence): readonly [string, Result.Result<string, void>] => {
+      if (String.isEmpty(current)) return [sentence, Result.failVoid];
 
-      const candidate = `${current} ${word}`;
-      return String.length(candidate) <= maxLength ? [candidate, Result.failVoid] : [word, Result.succeed(current)];
+      const candidate = `${current} ${sentence}`;
+      return String.length(candidate) <= maxLength ? [candidate, Result.failVoid] : [sentence, Result.succeed(current)];
     })
   );
 
-  // The active chunk has no following word to flush it, so append it after the completed chunks
-  const chunks = Array.getSuccesses(completed);
-  return String.isEmpty(current) ? chunks : Array.append(chunks, current);
+  // The active paragraph has no following sentence to flush it, so append it after the completed paragraphs
+  const paragraphs = Array.getSuccesses(completed);
+  const packed = String.isEmpty(current) ? paragraphs : Array.append(paragraphs, current);
+  return mergeShortTail(packed, minChunkLength);
 };
 
 // Length of a text in user-visible characters (Unicode code points); typing emits one frame

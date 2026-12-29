@@ -6,12 +6,16 @@ Part of the [typewriter spec](../spec.md).
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] The **Manuscript** splits on sentence boundaries, with a boundary recognized only after sentence-ending punctuation (optionally followed by a closing quote or bracket) and whitespace when the next non-space character is uppercase or end of text.
-- [ ] Whole sentences pack greedily into **Paragraph**s up to `MAX_CHUNK_LENGTH = 80`; a single longer sentence stays one oversized **Paragraph**.
-- [ ] A trailing **Paragraph** shorter than `MIN_CHUNK_LENGTH = 28` merges into its predecessor, repeating until the tail is not short or only one **Paragraph** remains.
-- [ ] Whitespace runs are normalized so no **Paragraph** starts or ends with whitespace; empty/whitespace-only text produces no **Paragraph**s; reassembly preserves every word.
-- [ ] The word chunker is removed from the codebase and its tests are replaced with sentence-chunker tests covering packing, orphan merge, oversized sentence, abbreviation safety, normalization, reassembly, and empty input.
-- [ ] Both **Experience** surfaces render the sentence-aligned **Paragraph**s; SSR first paint still contains the complete **Manuscript**.
-- [ ] `npm run type-check`, `npm run lint`, and `npm test` pass.
+- [x] The **Manuscript** splits on sentence boundaries, with a boundary recognized only after sentence-ending punctuation (optionally followed by a closing quote or bracket) and whitespace when the next non-space character is uppercase or end of text.
+- [x] Whole sentences pack greedily into **Paragraph**s up to `MAX_CHUNK_LENGTH = 80`; a single longer sentence stays one oversized **Paragraph**.
+- [x] A trailing **Paragraph** shorter than `MIN_CHUNK_LENGTH = 28` merges into its predecessor, repeating until the tail is not short or only one **Paragraph** remains.
+- [x] Whitespace runs are normalized so no **Paragraph** starts or ends with whitespace; empty/whitespace-only text produces no **Paragraph**s; reassembly preserves every word.
+- [x] The word chunker is removed from the codebase and its tests are replaced with sentence-chunker tests covering packing, orphan merge, oversized sentence, abbreviation safety, normalization, reassembly, and empty input.
+- [x] Both **Experience** surfaces render the sentence-aligned **Paragraph**s; SSR first paint still contains the complete **Manuscript**.
+- [x] `npm run type-check`, `npm run lint`, and `npm test` pass.
+
+## Comments
+
+- Implementation on 2026-12-29: replaced `chunkTextByWords` with `chunkTextBySentences(text, maxLength, minChunkLength)` in `src/features/typewriter/domain/helpers.ts` and added `MIN_CHUNK_LENGTH = 28`; `ExperienceDetails` now chunks with `MAX_CHUNK_LENGTH` and `MIN_CHUNK_LENGTH`, so both the modal and detail surfaces render sentence-aligned paragraphs while Typewriter SSR still emits the complete text. Replaced the helper tests and added a surface test covering both Experience surfaces and complete SSR text. Verified `npm run type-check`, `npm run lint`, and `npm test` (56 files, 234 tests passing).

@@ -1,52 +1,90 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, String } from "effect";
-import { charCount, chunkTextByWords, randomLetter } from "../helpers";
+import { charCount, chunkTextBySentences, randomLetter } from "../helpers";
 import { LOWERCASE_LETTERS, MAX_CHUNK_LENGTH } from "../constants";
 
-describe("chunkTextByWords", () => {
-  it("keeps every word, in order, and joins them with single spaces", () => {
-    assert.deepStrictEqual(chunkTextByWords("one two three", 80), ["one two three"]);
+describe("chunkTextBySentences", () => {
+  it("packs whole sentences greedily up to the limit", () => {
+    assert.deepStrictEqual(chunkTextBySentences("Alpha one. Beta two. Gamma three.", 25, 0), ["Alpha one. Beta two.", "Gamma three."]);
   });
 
-  it("packs as many words per chunk as the limit allows rather than splitting mid-word", () => {
-    assert.deepStrictEqual(chunkTextByWords("aa bb cc", 5), ["aa bb", "cc"]);
+  it("merges a short trailing paragraph into its predecessor", () => {
+    const first = "The first sentence fills most of the paragraph width.";
+    const tail = "Tiny tail.";
+
+    assert.deepStrictEqual(chunkTextBySentences(`${first} ${tail}`, 60, 0), [first, tail]);
+    assert.deepStrictEqual(chunkTextBySentences(`${first} ${tail}`, 60, 28), [`${first} ${tail}`]);
   });
 
-  it("never lets a chunk exceed the limit, unless a single word already does", () => {
-    const chunks = chunkTextByWords("aa bb cc dd ee ff gg hh", 5);
+  it("keeps merging a still-short tail until it reaches the minimum or only one paragraph remains", () => {
+    assert.deepStrictEqual(chunkTextBySentences("A. B. C. D.", 4, 6), ["A.", "B. C. D."]);
+    assert.deepStrictEqual(chunkTextBySentences("A. B. C. D.", 4, 20), ["A. B. C. D."]);
+  });
 
-    for (const chunk of chunks) {
-      assert.isAtMost(chunk.length, 5, `"${chunk}" exceeds the limit`);
+  it("keeps a single sentence longer than the limit whole as an oversized paragraph", () => {
+    const longSentence = "This single sentence is deliberately much longer than the tiny limit.";
+    const text = `Short intro. ${longSentence} Final bit.`;
+
+    assert.isAbove(longSentence.length, 20);
+    assert.deepStrictEqual(chunkTextBySentences(text, 20, 0), ["Short intro.", longSentence, "Final bit."]);
+  });
+
+  it("does not split on abbreviations followed by lowercase continuation", () => {
+    const cases: ReadonlyArray<readonly [string, Array<string>]> = [
+      ["Użyj np. rzeczy. Potem.", ["Użyj np. rzeczy.", "Potem."]],
+      ["To tzw. skrót. Dalej.", ["To tzw. skrót.", "Dalej."]],
+      ["To tzn. termin. Dalej.", ["To tzn. termin.", "Dalej."]],
+    ];
+
+    for (const [text, expected] of cases) {
+      assert.deepStrictEqual(chunkTextBySentences(text, 10, 0), expected);
     }
-    assert.deepStrictEqual(chunkTextByWords("aaa bbbbbbbbb ccc", 5), ["aaa", "bbbbbbbbb", "ccc"]);
   });
 
-  it("discards whitespace runs so no chunk starts or ends with one", () => {
-    assert.deepStrictEqual(chunkTextByWords("  one   two  ", 80), ["one two"]);
+  it("splits only before uppercase or the end of the text, including across closing quotes and brackets", () => {
+    assert.deepStrictEqual(chunkTextBySentences('He said "Done." Then (we left.) Next.', 20, 0), ['He said "Done."', "Then (we left.)", "Next."]);
+    assert.deepStrictEqual(chunkTextBySentences("First sentence. lowercase continues here. Final one! Ładny koniec.", 15, 0), [
+      "First sentence. lowercase continues here.",
+      "Final one!",
+      "Ładny koniec.",
+    ]);
   });
 
-  it("returns no chunk for text with no words in it", () => {
+  it("normalizes whitespace so no paragraph starts or ends with whitespace", () => {
+    const paragraphs = chunkTextBySentences("  First   sentence\there.  Second\nsentence  ", 22, 0);
+
+    assert.deepStrictEqual(paragraphs, ["First sentence here.", "Second sentence"]);
+    for (const paragraph of paragraphs) {
+      assert.strictEqual(paragraph, String.trim(paragraph));
+      assert.notInclude(paragraph, "  ");
+    }
+  });
+
+  it("returns no paragraphs for empty or whitespace-only text", () => {
     for (const text of ["", " ", "\t", "\n  \n"]) {
-      assert.deepStrictEqual(chunkTextByWords(text, 80), []);
+      assert.deepStrictEqual(chunkTextBySentences(text, 80, 28), []);
     }
   });
 
-  it("reproduces the original words exactly when reassembled", () => {
-    const text = "the quick brown fox jumps over the lazy dog and keeps running";
-    const words = String.split(text, " ");
+  it("reproduces every word in order when reassembled with single spaces", () => {
+    const text = "  First   sentence here. Second sentence has\nmore words!  Third one?  ";
+    const normalized = "First sentence here. Second sentence has more words! Third one?";
+    const paragraphs = chunkTextBySentences(text, 30, 0);
 
+    assert.isAbove(paragraphs.length, 1);
+    assert.strictEqual(paragraphs.join(" "), normalized);
     assert.deepStrictEqual(
-      Array.flatMap(chunkTextByWords(text, 12), (chunk) => String.split(chunk, " ")),
-      words
+      Array.flatMap(paragraphs, (paragraph) => String.split(paragraph, " ")),
+      String.split(normalized, " ")
     );
   });
 
   it("honours the page's own chunk length as a workable limit", () => {
-    const chunks = chunkTextByWords(String.trim(String.repeat("word ", 40)), MAX_CHUNK_LENGTH);
+    const paragraphs = chunkTextBySentences(String.trim(String.repeat("Word. ", 40)), MAX_CHUNK_LENGTH, 0);
 
-    assert.isAbove(chunks.length, 1);
-    for (const chunk of chunks) {
-      assert.isAtMost(chunk.length, MAX_CHUNK_LENGTH);
+    assert.isAbove(paragraphs.length, 1);
+    for (const paragraph of paragraphs) {
+      assert.isAtMost(paragraph.length, MAX_CHUNK_LENGTH);
     }
   });
 });

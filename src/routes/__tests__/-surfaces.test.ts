@@ -401,6 +401,23 @@ it("Experience routes render localized helper copy, complete accessible labels, 
   assert.include(polishSlideHeader, `title="${translate("More Info")}"`);
 });
 
+it("both Experience surfaces render sentence-aligned Manuscript paragraphs and SSR carries the complete text", () => {
+  const first = "First sentence has enough words to make a readable paragraph.";
+  const second = "Second sentence is written long enough to stand apart.";
+  const experience = { ...sampleEmployment, txt: `${first} ${second}` };
+  const surfaces = [
+    ["detail", renderWithGT("en", createElement(ExperienceDetails, { experience, animated: false }))],
+    ["modal", renderWithGT("en", createElement(ExperienceDetails, { experience, sharedElement: false }))],
+  ] as const;
+
+  for (const [name, markup] of surfaces) {
+    assert.include(markup, `>${first}</p>`, name);
+    assert.include(markup, `>${second}</p>`, name);
+    assert.strictEqual(Array.length(String.split(markup, first)) - 1, 1, name);
+    assert.strictEqual(Array.length(String.split(markup, second)) - 1, 1, name);
+  }
+});
+
 it("every HTML route fails closed with its own canonical and no stale content", async () => {
   const slug = "role (senior) & more";
   const homeData = { type: "overview", randomPageHighlights: pageHighlights, employment: [], portfolio: [samplePortfolio] } as const;
