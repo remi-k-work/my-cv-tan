@@ -114,7 +114,7 @@ const matchCount = (markup: string, pattern: RegExp) => Array.length(Array.fromI
 const PROSE_PARAGRAPH_OPEN = /<p[^>]*class="[^"]*\bmx-auto\b[^"]*"[^>]*>/;
 
 // Matches the shared Manuscript rhythm wrapper: 12 px mobile gaps and 16 px from sm up
-const MANUSCRIPT_RHYTHM_WRAPPER = /<div[^>]*class="[^"]*\bgap-3\b[^"]*\bsm:gap-4\b[^"]*"[^>]*>([\s\S]*?)<\/div>/;
+const MANUSCRIPT_RHYTHM_WRAPPER = /<div[^>]*class="[^"]*\bspace-y-3\b[^"]*\bsm:space-y-4\b[^"]*"[^>]*>([\s\S]*?)<\/div>/;
 
 // Reads the Manuscript prose paragraphs from a rendered Experience markup, excluding header copy
 const proseParagraphs = (markup: string) =>
@@ -134,7 +134,8 @@ const proseParagraphElements = (markup: string) =>
 
 // Asserts a rendered markup carries only plain, fully visible Manuscript paragraphs with no animation machinery
 const assertPlainManuscript = (markup: string, expectedParagraphs: ReadonlyArray<string>) => {
-  assert.deepStrictEqual(proseParagraphs(markup), expectedParagraphs);
+  const paragraphs = proseParagraphs(markup);
+  assert.deepStrictEqual(paragraphs, expectedParagraphs);
   if (expectedParagraphs.length > 0) {
     const wrapper = Option.getOrThrowWith(
       pipe(
@@ -144,7 +145,7 @@ const assertPlainManuscript = (markup: string, expectedParagraphs: ReadonlyArray
       () => new Error("The Manuscript must render inside the shared vertical-rhythm wrapper")
     );
     assert.strictEqual(matchCount(markup, new RegExp(MANUSCRIPT_RHYTHM_WRAPPER.source, "g")), 1);
-    assert.deepStrictEqual(proseParagraphs(wrapper), expectedParagraphs);
+    assert.deepStrictEqual(proseParagraphs(wrapper), paragraphs);
   }
   assert.notInclude(markup, "animate-cursor-blink");
   for (const paragraph of proseParagraphElements(markup)) {

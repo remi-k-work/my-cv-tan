@@ -13,11 +13,12 @@ interface ManuscriptRhythmProps {
 }
 
 // constants
-import { MANUSCRIPT_CLASS, PARAGRAPH_CLASS } from "@/features/typewriter/domain/constants";
+import { PARAGRAPH_CLASS } from "@/features/typewriter/domain/constants";
 
 // The shared vertical-rhythm wrapper keeps preview, typing, and settle layout-identical
+// Block flow preserves each Paragraph's full measure instead of shrinking short flex items
 export function ManuscriptRhythm({ children }: ManuscriptRhythmProps) {
-  return <div className={MANUSCRIPT_CLASS}>{children}</div>;
+  return <div className="space-y-3 sm:space-y-4">{children}</div>;
 }
 
 // The static, SSR-first surface: every Paragraph is plain visible text with no animation machinery

@@ -16,4 +16,5 @@ Part of the [typewriter polish spec](../spec.md).
 
 ## Comments
 
-- Implementation on 2026-12-29: added `MANUSCRIPT_CLASS` with `flex flex-col gap-3 sm:gap-4`, a shared `ManuscriptRhythm` wrapper rendered by both `Manuscript` and the animated `Typewriter`, and extended the SSR surface helper to require the shared wrapper containing the complete plain paragraphs once. Verified `npm run type-check`, `npm run lint`, `npm run gt:validate`, `npm run gt:check`, `npm test -- run` (56 files, 247 tests), and `npm run build`.
+- Implementation on 2026-12-29: added a shared `ManuscriptRhythm` wrapper rendered by both `Manuscript` and the animated `Typewriter`, and extended the SSR surface helper to require the shared wrapper containing the complete plain paragraphs once. Verified `npm run type-check`, `npm run lint`, `npm run gt:validate`, `npm run gt:check`, `npm test -- run` (56 files, 247 tests), and `npm run build`.
+- Code review fixes on 2026-12-29: replaced the flex-column gap wrapper with block-flow `space-y-3 sm:space-y-4` so short mobile paragraphs keep their full 35ch measure instead of shrinking to fit-content, inlined the single-use wrapper class out of `constants.ts`, and anchored the wrapper test to the markup's own extracted paragraphs. Re-verified the full gates.
