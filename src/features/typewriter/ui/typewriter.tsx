@@ -14,8 +14,8 @@ import { typewriterAtom } from "@/features/typewriter/state/typewriter";
 import { Manuscript, ManuscriptRhythm } from "./manuscript";
 
 // types
+import type { ParagraphStatus } from "@/features/typewriter/domain/models";
 type OpeningPhase = "preview" | "blinking" | "typing";
-type ParagraphStatus = "pending" | "active" | "completed";
 
 interface TypewriterProps {
   paragraphs: ReadonlyArray<string>;
@@ -25,11 +25,10 @@ interface AnimatedParagraphProps {
   fullText: string;
   visibleText: string;
   status: ParagraphStatus;
-  isRunning: boolean;
 }
 
 // constants
-import { CARET_LEAD_IN_MILLIS, NOT_STARTED, PARAGRAPH_CLASS, PREVIEW_HOLD_MILLIS } from "@/features/typewriter/domain/constants";
+import { CARET_LEAD_IN_MILLIS, EMPTY_SNAPSHOT, PARAGRAPH_CLASS, PREVIEW_HOLD_MILLIS } from "@/features/typewriter/domain/constants";
 
 // The caret is a zero-width anchor with an absolutely positioned glyph: it adds no advance width,
 // cannot wrap onto a new line, and never changes the line box at a Paragraph edge
@@ -46,7 +45,7 @@ function Caret({ isEmpty }: { isEmpty: boolean }) {
 
 // The inverted-sizer stack: the opacity-0 full text reserves the final box and stays in the
 // accessibility tree, while the aria-hidden typed copy and overlay cursor animate inside it
-function AnimatedParagraph({ fullText, visibleText, status, isRunning }: AnimatedParagraphProps) {
+function AnimatedParagraph({ fullText, visibleText, status }: AnimatedParagraphProps) {
   return (
     <p className={cn(PARAGRAPH_CLASS, "grid")}>
       <span className="col-start-1 row-start-1 opacity-0">{fullText}</span>
@@ -55,7 +54,7 @@ function AnimatedParagraph({ fullText, visibleText, status, isRunning }: Animate
         className={cn("col-start-1 row-start-1 transition-[color,opacity] duration-300 ease-in-out", status === "completed" && "opacity-75")}
       >
         {visibleText}
-        {status === "active" && isRunning ? <Caret isEmpty={visibleText.length === 0} /> : null}
+        {status === "active" ? <Caret isEmpty={visibleText.length === 0} /> : null}
       </span>
     </p>
   );
@@ -66,7 +65,7 @@ function CaretLeadIn({ paragraphs }: TypewriterProps) {
   return (
     <ManuscriptRhythm>
       {Array.map(paragraphs, (fullText, index) => (
-        <AnimatedParagraph key={index} fullText={fullText} visibleText="" status={index === 0 ? "active" : "pending"} isRunning />
+        <AnimatedParagraph key={index} fullText={fullText} visibleText="" status={index === 0 ? "active" : "pending"} />
       ))}
     </ManuscriptRhythm>
   );
@@ -76,32 +75,23 @@ function CaretLeadIn({ paragraphs }: TypewriterProps) {
 // preview, and lead-in off the stream
 function AnimatedTypewriter({ paragraphs }: TypewriterProps) {
   const typewriter = useAtomValue(typewriterAtom);
-  const currentFrame = AsyncResult.getOrElse(typewriter, () => NOT_STARTED);
+  const snapshot = AsyncResult.getOrElse(typewriter, () => EMPTY_SNAPSHOT);
   const isRunning = AsyncResult.isWaiting(typewriter);
-  const settled = !isRunning && paragraphs.length > 0 && currentFrame.index === paragraphs.length - 1;
+  const settled = !isRunning && paragraphs.every((paragraph, index) => paragraph.trim() === "" || snapshot[index]?.status === "completed");
 
   // Once the performance completes, converge back to the plain single-copy paragraph markup
   if (settled) return <Manuscript paragraphs={paragraphs} />;
 
-  // Once a Paragraph reaches its full text mid-stream, hand the caret to the next empty Paragraph
-  // for the breath; the final Paragraph keeps its caret through the closing breath instead
-  const currentParagraph = currentFrame.index >= 0 && currentFrame.index < paragraphs.length ? paragraphs[currentFrame.index] : undefined;
-  const isHandingOff =
-    isRunning && currentParagraph !== undefined && currentFrame.index < paragraphs.length - 1 && currentFrame.text.trimEnd() === currentParagraph.trimEnd();
-
-  // Before the first frame the caret stays anchored on the first Paragraph, with no gap after lead-in
-  const activeIndex = currentFrame.index < 0 ? 0 : isHandingOff ? currentFrame.index + 1 : currentFrame.index;
+  // Before the first snapshot arrives, keep the first Paragraph's caret anchored after lead-in
+  const hasSnapshotEntry = Object.keys(snapshot).length > 0;
 
   return (
     <ManuscriptRhythm>
       {Array.map(paragraphs, (fullText, index) => {
-        const visibleText = index < currentFrame.index ? fullText : index === currentFrame.index ? currentFrame.text : "";
+        const entry = snapshot[index];
+        const status: ParagraphStatus = entry?.status ?? (isRunning && !hasSnapshotEntry && index === 0 ? "active" : "pending");
 
-        // Paragraphs before the active one, including the just-completed one during the breath handoff,
-        // dim gently while the final Paragraph keeps full strength through its closing breath
-        const status: ParagraphStatus = index < activeIndex ? "completed" : index === activeIndex ? "active" : "pending";
-
-        return <AnimatedParagraph key={index} fullText={fullText} visibleText={visibleText} status={status} isRunning={isRunning} />;
+        return <AnimatedParagraph key={index} fullText={fullText} visibleText={entry?.text ?? ""} status={status} />;
       })}
     </ManuscriptRhythm>
   );

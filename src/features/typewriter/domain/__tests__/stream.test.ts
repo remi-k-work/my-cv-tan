@@ -1,10 +1,10 @@
 import { assert, it } from "@effect/vitest";
 import { Effect, Fiber, Random, Stream, String } from "effect";
 import { TestClock } from "effect/testing";
-import { run, typewriterSequence, typewriterStream } from "../stream";
+import { run, typewriterStream, typewriterWave } from "../stream";
 import { DeleteChars, Pause, TypeChars } from "../models";
-import type { TypewriterOp } from "../models";
-import { INTER_PARAGRAPH_BREATH, NOT_STARTED, TYPING_BUDGET_MILLIS } from "../constants";
+import type { TypewriterOp, TypewriterSnapshot } from "../models";
+import { EMPTY_SNAPSHOT, PARAGRAPH_FINISH_HOLD_MILLIS, TYPING_BUDGET_MILLIS, WAVE_STAGGER_MILLIS } from "../constants";
 import { manuscriptParagraphs } from "../helpers";
 
 const collectTimedFrames = <A>(stream: Stream.Stream<A>) =>
@@ -20,7 +20,16 @@ const collectTimedFrames = <A>(stream: Stream.Stream<A>) =>
       Stream.runCollect,
       Effect.forkChild
     );
-    yield* TestClock.adjust("1 hour");
+    // Concurrent streams register their sleeps across several scheduler hops, so advance the
+    // TestClock to each pending deadline only after the fibers have settled on their next wait
+    for (let turn = 0; turn < 10_000 && fiber.pollUnsafe() === undefined; turn++) {
+      yield* Effect.yieldNow;
+      const state = yield* TestClock.testClockWith((clock) => Effect.sync(() => clock.stateUnsafe()));
+      const next = state.sleeps[0]?.[0];
+      if (next !== undefined) {
+        yield* TestClock.setTime(Math.max(next, state.timestamp));
+      }
+    }
     const timed = yield* Fiber.join(fiber);
     const end = timed.length === 0 ? start : timed[timed.length - 1].at;
     return { timed, start, end };
@@ -31,6 +40,21 @@ const collectStream = <A>(stream: Stream.Stream<A>) => Effect.map(collectTimedFr
 const collectTimedDuration = <A>(stream: Stream.Stream<A>) => Effect.map(collectTimedFrames(stream), ({ start, end }) => end - start);
 
 const collectFrames = (script: ReadonlyArray<TypewriterOp>) => collectStream(run(script));
+
+const collectWave = (paragraphs: ReadonlyArray<string>, budgetMillis = TYPING_BUDGET_MILLIS) => collectTimedFrames(typewriterWave(paragraphs, budgetMillis));
+
+const entriesFor = (snapshot: TypewriterSnapshot, index: number) => snapshot[index];
+
+const updatesFor = (timed: ReadonlyArray<{ frame: TypewriterSnapshot; at: number }>, index: number) => {
+  let previous = "";
+  return timed.filter(({ frame }) => {
+    const entry = entriesFor(frame, index);
+    const current = entry === undefined ? "" : `${entry.status}:${entry.text}`;
+    if (current === previous) return false;
+    previous = current;
+    return true;
+  });
+};
 
 it.effect("emits one frame per character, then holds the pause", () =>
   Effect.gen(function* () {
@@ -73,77 +97,133 @@ it.effect("always finishes on the full text plus its trailing word space", () =>
   })
 );
 
-it("defines the sentinel as nothing typed at index -1", () => {
-  assert.deepStrictEqual(NOT_STARTED, { index: -1, text: "" });
+it("defines the sentinel as an empty all-pending snapshot", () => {
+  assert.deepStrictEqual(EMPTY_SNAPSHOT, {});
+  assert.deepStrictEqual(Object.keys(EMPTY_SNAPSHOT), []);
 });
 
-it.effect("plays paragraphs sequentially with ordered {index, text} frames and a timed trailing breath", () =>
+it.effect("starts every non-empty paragraph at its stagger offset and completes it in its original index slot", () =>
   Effect.gen(function* () {
-    const { timed } = yield* collectTimedFrames(typewriterSequence(["aa bb", "cc dd"], INTER_PARAGRAPH_BREATH, TYPING_BUDGET_MILLIS));
-    const frames = timed.map(({ frame }) => frame);
+    const { timed, start } = yield* collectWave(["aa bb", "cc dd"]);
 
-    assert.isAbove(frames.length, 0);
-    for (const frame of frames) {
-      assert.deepStrictEqual(Object.keys(frame).sort(), ["index", "text"]);
-      assert.isAtLeast(frame.index, 0);
-      assert.isAtMost(frame.index, 1);
+    assert.isAbove(timed.length, 0);
+    for (const { frame } of timed) {
+      for (const key of Object.keys(frame)) {
+        assert.isTrue(key === "0" || key === "1", `unexpected paragraph index: ${key}`);
+      }
     }
 
-    const indices = frames.map(({ index }) => index);
-    assert.deepStrictEqual(
-      indices,
-      [...indices].sort((a, b) => a - b)
-    );
-    assert.include(indices, 0);
-    assert.include(indices, 1);
+    const firstFor = (index: number) => timed.find(({ frame }) => entriesFor(frame, index) !== undefined);
+    const firstZero = firstFor(0);
+    const firstOne = firstFor(1);
+    assert.isDefined(firstZero);
+    assert.isDefined(firstOne);
+    assert.deepStrictEqual(entriesFor(firstZero.frame, 0), { text: "", status: "active" });
+    assert.deepStrictEqual(entriesFor(firstOne.frame, 1), { text: "", status: "active" });
+    assert.strictEqual(firstZero.at - start, 0);
+    assert.strictEqual(firstOne.at - start, WAVE_STAGGER_MILLIS);
 
-    const lastFirstParagraph = indices.lastIndexOf(0);
-    const firstSecondParagraph = indices.indexOf(1);
-    assert.isBelow(lastFirstParagraph, firstSecondParagraph);
-
-    const firstParagraphTimed = timed.filter(({ frame }) => frame.index === 0);
-    assert.isAtLeast(firstParagraphTimed.length, 2);
-    const previousFrame = firstParagraphTimed[firstParagraphTimed.length - 2];
-    const breathFrame = firstParagraphTimed[firstParagraphTimed.length - 1];
-    assert.strictEqual(previousFrame.frame.text, "aa bb ");
-    assert.strictEqual(breathFrame.frame.text, "aa bb ");
-    assert.strictEqual(breathFrame.at - previousFrame.at, INTER_PARAGRAPH_BREATH);
-
-    assert.deepStrictEqual(frames.at(-1), { index: 1, text: "cc dd " });
+    const last = timed[timed.length - 1].frame;
+    assert.deepStrictEqual(entriesFor(last, 0), { text: "aa bb ", status: "completed" });
+    assert.deepStrictEqual(entriesFor(last, 1), { text: "cc dd ", status: "completed" });
   })
 );
 
-it.effect("emits no frames for empty or whitespace-only paragraphs", () =>
+it.effect("runs later paragraphs concurrently without waiting for earlier ones to finish", () =>
   Effect.gen(function* () {
-    assert.deepStrictEqual(yield* collectStream(typewriterSequence([], INTER_PARAGRAPH_BREATH, TYPING_BUDGET_MILLIS)), []);
-    assert.deepStrictEqual(yield* collectStream(typewriterSequence(["", "   "], INTER_PARAGRAPH_BREATH, TYPING_BUDGET_MILLIS)), []);
+    const longParagraph = String.trim(String.repeat("word ", 40));
+    const { timed, start } = yield* collectWave([longParagraph, "hi"]);
+
+    const completedAt = (index: number) => timed.find(({ frame }) => entriesFor(frame, index)?.status === "completed")?.at;
+    const firstOne = timed.find(({ frame }) => entriesFor(frame, 1) !== undefined);
+
+    assert.isDefined(completedAt(0));
+    assert.isDefined(completedAt(1));
+    assert.isDefined(firstOne);
+    assert.strictEqual(firstOne.at - start, WAVE_STAGGER_MILLIS);
+    assert.isBelow(completedAt(1)!, completedAt(0)!);
   })
 );
 
-it.effect("keeps a representative Manuscript length within the typing budget", () =>
+it.effect("holds each paragraph active at full text for the finish hold before completing it", () =>
   Effect.gen(function* () {
-    const text = String.trim(String.repeat("This sentence is repeated to fill a budgeted manuscript. ", 20));
+    const paragraphs = ["aa bb", "cc dd ee"];
+    const { timed } = yield* collectWave(paragraphs);
 
-    const duration = yield* Random.withSeed("budget-seed")(collectTimedDuration(typewriterStream(text, TYPING_BUDGET_MILLIS)));
+    for (const [index, paragraph] of paragraphs.entries()) {
+      const updates = updatesFor(timed, index);
+      const completedIndex = updates.findIndex(({ frame }) => entriesFor(frame, index)?.status === "completed");
+      assert.isAbove(completedIndex, 0);
 
-    assert.isAtLeast(duration, 21_000);
-    assert.isAtMost(duration, 29_000);
+      const completed = updates[completedIndex];
+      const previous = updates[completedIndex - 1];
+      assert.deepStrictEqual(entriesFor(previous.frame, index), { text: `${paragraph} `, status: "active" });
+      assert.deepStrictEqual(entriesFor(completed.frame, index), { text: `${paragraph} `, status: "completed" });
+      assert.strictEqual(completed.at - previous.at, PARAGRAPH_FINISH_HOLD_MILLIS);
+
+      for (const { frame } of updates.slice(0, completedIndex)) {
+        assert.strictEqual(entriesFor(frame, index)?.status, "active");
+      }
+      for (const { frame } of updates.slice(completedIndex)) {
+        assert.strictEqual(entriesFor(frame, index)?.status, "completed");
+      }
+    }
   })
 );
 
-it.effect("keeps sentence-chunked Manuscripts within the same total typing budget", () =>
+it.effect("skips empty paragraphs while keeping original indices and stagger positions", () =>
+  Effect.gen(function* () {
+    const { timed, start } = yield* collectWave(["", "aa bb", "   ", "cc dd"]);
+
+    for (const { frame } of timed) {
+      assert.isUndefined(entriesFor(frame, 0));
+      assert.isUndefined(entriesFor(frame, 2));
+    }
+
+    const firstOne = timed.find(({ frame }) => entriesFor(frame, 1) !== undefined);
+    const firstThree = timed.find(({ frame }) => entriesFor(frame, 3) !== undefined);
+    assert.isDefined(firstOne);
+    assert.isDefined(firstThree);
+    assert.strictEqual(firstOne.at - start, 0);
+    assert.strictEqual(firstThree.at - start, WAVE_STAGGER_MILLIS);
+
+    const last = timed[timed.length - 1].frame;
+    assert.deepStrictEqual(entriesFor(last, 1), { text: "aa bb ", status: "completed" });
+    assert.deepStrictEqual(entriesFor(last, 3), { text: "cc dd ", status: "completed" });
+  })
+);
+
+it.effect("emits no snapshots for an empty or whitespace-only manuscript", () =>
+  Effect.gen(function* () {
+    assert.deepStrictEqual(yield* collectStream(typewriterWave([])), []);
+    assert.deepStrictEqual(yield* collectStream(typewriterWave(["", "   "])), []);
+  })
+);
+
+it.effect("keeps a long paragraph within the shared typing budget including stagger and finish hold", () =>
+  Effect.gen(function* () {
+    const paragraphs = [
+      String.trim(String.repeat("This sentence is repeated to fill a budgeted manuscript. ", 20)),
+      String.trim(String.repeat("Another paragraph is repeated to fill a longer manuscript. ", 12)),
+      String.trim(String.repeat("A third paragraph keeps typing alongside the others. ", 8)),
+    ];
+
+    const duration = yield* Random.withSeed("wave-budget-seed")(collectTimedDuration(typewriterWave(paragraphs, TYPING_BUDGET_MILLIS)));
+
+    assert.isAtMost(duration, TYPING_BUDGET_MILLIS);
+  })
+);
+
+it.effect("keeps sentence-chunked manuscripts within the shared typing budget", () =>
   Effect.gen(function* () {
     for (const [index, repetitions] of [16, 23].entries()) {
       const manuscript = String.trim(String.repeat("A sentence repeated to fill one paragraph of a longer manuscript. ", repetitions));
       const paragraphs = manuscriptParagraphs(manuscript);
       assert.isAbove(paragraphs.length, 1);
 
-      const duration = yield* Random.withSeed(`sequence-budget-seed-${index}`)(
-        collectTimedDuration(typewriterSequence(paragraphs, INTER_PARAGRAPH_BREATH, TYPING_BUDGET_MILLIS))
-      );
+      const duration = yield* Random.withSeed(`wave-chunked-budget-seed-${index}`)(collectTimedDuration(typewriterWave(paragraphs, TYPING_BUDGET_MILLIS)));
 
-      assert.isAtLeast(duration, 21_000);
-      assert.isAtMost(duration, 29_000);
+      assert.isAtMost(duration, TYPING_BUDGET_MILLIS);
     }
   })
 );

@@ -6,14 +6,19 @@ Part of the [typewriter parallel spec](../spec.md).
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] Wave is the only production **Typewriter** behavior; sequential stream composition, breath-handoff UI, presets, and concurrency/stagger knobs are removed.
-- [ ] All non-empty **Paragraph**s run concurrently with 300 ms top-to-bottom stagger and each **Paragraph**'s frames remain internally ordered.
-- [ ] Each **Paragraph** emits active empty state at its turn start, types at base human speed when it fits the shared cap, holds active full text for 250 ms, then becomes completed; long **Paragraph**s scale to fit the 24 s typing budget and typical performances finish around 18–25 s with a ~25 s worst case.
-- [ ] Each active **Paragraph** shows its own zero-width blinking caret from its empty turn start through typing and finish hold; completed **Paragraph**s dim to ~75% opacity and lose their caret; pending **Paragraph**s stay empty in reserved boxes.
-- [ ] Stage 1 preview/lead-in/settle, rhythm wrapper, responsive presentation, accessibility, modal rise/skill stagger, and detail-route SSR-first behavior are preserved unchanged.
-- [ ] The single global derived atom emits per-**Paragraph** snapshots with an empty sentinel, stays unread on SSR/hydration/preview/lead-in, interrupts all concurrent streams on selection change, and replays deterministically.
-- [ ] Domain stream tests cover stagger, concurrency, per-**Paragraph** status transitions, finish hold, budget bounds, empty inputs, and sentinel; existing planning and SSR tests stay green.
-- [ ] Manual production-build verification confirms concurrent carets, human pacing, zero layout shift, dimming readability, deterministic replay, and clean settle at mobile and desktop widths.
-- [ ] The existing test suite, type-check, lint, translation checks, and build pass.
+- [x] Wave is the only production **Typewriter** behavior; sequential stream composition, breath-handoff UI, presets, and concurrency/stagger knobs are removed.
+- [x] All non-empty **Paragraph**s run concurrently with 300 ms top-to-bottom stagger and each **Paragraph**'s frames remain internally ordered.
+- [x] Each **Paragraph** emits active empty state at its turn start, types at base human speed when it fits the shared cap, holds active full text for 250 ms, then becomes completed; long **Paragraph**s scale to fit the 24 s typing budget and typical performances finish around 18–25 s with a ~25 s worst case.
+- [x] Each active **Paragraph** shows its own zero-width blinking caret from its empty turn start through typing and finish hold; completed **Paragraph**s dim to ~75% opacity and lose their caret; pending **Paragraph**s stay empty in reserved boxes.
+- [x] Stage 1 preview/lead-in/settle, rhythm wrapper, responsive presentation, accessibility, modal rise/skill stagger, and detail-route SSR-first behavior are preserved unchanged.
+- [x] The single global derived atom emits per-**Paragraph** snapshots with an empty sentinel, stays unread on SSR/hydration/preview/lead-in, interrupts all concurrent streams on selection change, and replays deterministically.
+- [x] Domain stream tests cover stagger, concurrency, per-**Paragraph** status transitions, finish hold, budget bounds, empty inputs, and sentinel; existing planning and SSR tests stay green.
+- [x] Manual production-build verification confirms concurrent carets, human pacing, zero layout shift, dimming readability, deterministic replay, and clean settle at mobile and desktop widths.
+- [x] The existing test suite, type-check, lint, translation checks, and build pass.
+
+## Comments
+
+- Implementation on 2026-12-29: replaced the sequential `{index, text}` frame contract and `NOT_STARTED` sentinel with cumulative `TypewriterSnapshot` entries keyed by original **Paragraph** index plus `EMPTY_SNAPSHOT`; added `WAVE_STAGGER_MILLIS = 300` and `PARAGRAPH_FINISH_HOLD_MILLIS = 250`; added `typewriterWave` using `Stream.mergeAll(..., { concurrency: "unbounded" })`, preserving per-**Paragraph** order and emitting only text/status changes; removed the trailing planned word pause so each **Paragraph** completes exactly 250 ms after its last typed character; scaled only **Paragraph**s that exceed the shared available budget while accounting for rounded scaled frame holds; updated the global atom to reset to the empty snapshot and stream the Wave, and updated the UI to render per-**Paragraph** statuses, concurrent zero-width carets, completed dimming, replay, and plain **Manuscript** settle. Removed `typewriterSequence`, `TypewriterFrame`, `NOT_STARTED`, `INTER_PARAGRAPH_BREATH`, and the sequential breath-handoff derivation; added Wave domain tests for stagger, concurrency, status transitions, finish hold, budgets, empty inputs, and sentinel.
+- Verification on 2026-12-29: `npm run type-check`, `npm run lint`, `npm test -- run` (56 files, 250 tests), `npm run gt:validate`, `npm run gt:check`, and `npm run build` all pass. Headless Chrome against the production preview at 1280×900 and 375×812 confirmed preview → single-caret lead-in → staggered wave (~300 ms per **Paragraph**), up to 7 simultaneous carets, completed spans at 0.75 opacity, zero paragraph layout drift after the grid starts (0 px desktop, 1 px rounding mobile), clean return to plain paragraphs with no caret/grid/dimmer, and deterministic preview/lead-in replay after close and reopen.

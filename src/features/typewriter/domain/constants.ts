@@ -2,7 +2,7 @@
 import { cn } from "@/lib/utils";
 
 // types
-import { TypewriterFrame } from "./models";
+import type { TypewriterSnapshot } from "./models";
 
 // constants
 export const MAX_CHUNK_LENGTH = 80;
@@ -10,7 +10,8 @@ export const MIN_CHUNK_LENGTH = 28;
 export const PREVIEW_HOLD_MILLIS = 800;
 export const CARET_LEAD_IN_MILLIS = 200;
 export const TYPING_BUDGET_MILLIS = 24_000;
-export const INTER_PARAGRAPH_BREATH = 500;
+export const WAVE_STAGGER_MILLIS = 300;
+export const PARAGRAPH_FINISH_HOLD_MILLIS = 250;
 export const TYPING_SPEED = 80;
 export const DELETING_SPEED = 80;
 export const MIN_FRAME_HOLD_MILLIS = 5;
@@ -55,8 +56,8 @@ export const LOWERCASE_LETTERS = [
   "z",
 ] as const;
 
-// The frame before the first emission: nothing typed yet, so every paragraph renders empty
-export const NOT_STARTED: TypewriterFrame = { index: -1, text: "" };
+// The snapshot before the first emission: nothing typed yet, so every paragraph stays pending
+export const EMPTY_SNAPSHOT: TypewriterSnapshot = {};
 
 // Shared paragraph presentation so the static Manuscript and animated Typewriter stay layout-identical
 export const PARAGRAPH_CLASS = cn("mx-auto max-w-[35ch] text-left text-wrap sm:max-w-prose sm:text-center");

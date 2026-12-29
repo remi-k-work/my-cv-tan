@@ -8,9 +8,14 @@ export type TypewriterOp = Data.TaggedEnum<{
   readonly Pause: { readonly millis: number };
 }>;
 
-export interface TypewriterFrame {
-  readonly index: number;
+export type ParagraphStatus = "pending" | "active" | "completed";
+
+export interface ParagraphSnapshot {
   readonly text: string;
+  readonly status: ParagraphStatus;
 }
+
+// Each entry is keyed by the Paragraph's original index; missing entries stay pending
+export type TypewriterSnapshot = Readonly<Partial<Record<number, ParagraphSnapshot>>>;
 
 export const { TypeChars, DeleteChars, Pause } = Data.taggedEnum<TypewriterOp>();

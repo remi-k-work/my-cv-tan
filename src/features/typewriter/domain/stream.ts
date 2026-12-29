@@ -4,15 +4,21 @@ import { planScript } from "./actions";
 import { charCount } from "./helpers";
 
 // types
-import type { TypewriterFrame, TypewriterOp } from "./models";
+import type { ParagraphSnapshot, ParagraphStatus, TypewriterOp, TypewriterSnapshot } from "./models";
 
 // constants
-import { DELETING_SPEED, INTER_PARAGRAPH_BREATH, MIN_FRAME_HOLD_MILLIS, TYPING_BUDGET_MILLIS, TYPING_SPEED } from "./constants";
+import {
+  DELETING_SPEED,
+  EMPTY_SNAPSHOT,
+  MIN_FRAME_HOLD_MILLIS,
+  PARAGRAPH_FINISH_HOLD_MILLIS,
+  TYPING_BUDGET_MILLIS,
+  TYPING_SPEED,
+  WAVE_STAGGER_MILLIS,
+} from "./constants";
 import { Pause } from "./models";
 
 const FRAME_HOLD_FLOOR = 60;
-const EXPECTED_TYPING_HOLD = (FRAME_HOLD_FLOOR + TYPING_SPEED) / 2;
-const EXPECTED_DELETING_HOLD = (FRAME_HOLD_FLOOR + DELETING_SPEED) / 2;
 const MIN_TIMING_SCALE = MIN_FRAME_HOLD_MILLIS / FRAME_HOLD_FLOOR;
 
 const scaleDuration = (millis: number, scale: number) => Math.max(MIN_FRAME_HOLD_MILLIS, Math.round(millis * scale));
@@ -77,26 +83,29 @@ export const run = (script: ReadonlyArray<TypewriterOp>, scale = 1) =>
     Stream.mapEffect((frame) => Effect.as(Effect.sleep(Duration.millis(frame.holdMillis)), frame.text))
   );
 
-// Estimates the expected duration of a script at the base human-like timings; the random frame
-// holds average their range midpoint while pauses already carry their exact millisecond values
-const estimateBaselineMillis = (script: ReadonlyArray<TypewriterOp>) => {
+// Estimates the expected duration of a script at a timing scale; each random frame hold averages
+// its rounded range while pauses carry their scaled millisecond values
+const estimateScaledMillis = (script: ReadonlyArray<TypewriterOp>, scale: number) => {
+  const typingHold = (scaleDuration(FRAME_HOLD_FLOOR, scale) + scaleDuration(TYPING_SPEED, scale)) / 2;
+  const deletingHold = (scaleDuration(FRAME_HOLD_FLOOR, scale) + scaleDuration(DELETING_SPEED, scale)) / 2;
+
   const state = Array.reduce(script, { visibleChars: 0, total: 0 }, (state, op) =>
     Match.valueTags(op, {
       TypeChars: ({ text }) => {
         const typedChars = charCount(text);
         return {
           visibleChars: state.visibleChars + typedChars,
-          total: state.total + typedChars * EXPECTED_TYPING_HOLD,
+          total: state.total + typedChars * typingHold,
         };
       },
       DeleteChars: ({ count }) => {
         const removed = removalCount(count, state.visibleChars);
         return {
           visibleChars: state.visibleChars - removed,
-          total: state.total + removed * EXPECTED_DELETING_HOLD,
+          total: state.total + removed * deletingHold,
         };
       },
-      Pause: ({ millis }) => ({ visibleChars: state.visibleChars, total: state.total + millis }),
+      Pause: ({ millis }) => ({ visibleChars: state.visibleChars, total: state.total + Math.max(1, Math.round(millis * scale)) }),
     })
   );
 
@@ -104,11 +113,21 @@ const estimateBaselineMillis = (script: ReadonlyArray<TypewriterOp>) => {
 };
 
 // The per-frame hold floor is the budget divided across the script's character workload, clamped
-// between the minimum hold and the base typing speed; jitter and word/typo pauses scale with it
+// between the minimum hold and the base typing speed; the largest scale that fits accounts for the
+// rounded scaled frame holds so a long paragraph does not overshoot the available budget
 const timingScaleFor = (script: ReadonlyArray<TypewriterOp>, budgetMillis: number) => {
-  const baseline = estimateBaselineMillis(script);
-  if (baseline <= 0) return 1;
-  return pipe(budgetMillis / baseline, Number.clamp({ minimum: MIN_TIMING_SCALE, maximum: 1 }));
+  const baseline = estimateScaledMillis(script, 1);
+  if (baseline <= 0 || baseline <= budgetMillis) return 1;
+  if (estimateScaledMillis(script, MIN_TIMING_SCALE) > budgetMillis) return MIN_TIMING_SCALE;
+
+  let low = MIN_TIMING_SCALE;
+  let high = 1;
+  for (let step = 0; step < 40; step++) {
+    const mid = (low + high) / 2;
+    if (estimateScaledMillis(script, mid) <= budgetMillis) low = mid;
+    else high = mid;
+  }
+  return low;
 };
 
 const scalePauses = (script: ReadonlyArray<TypewriterOp>, scale: number): ReadonlyArray<TypewriterOp> =>
@@ -133,13 +152,67 @@ const timedScript = (fullText: string, budgetMillis: number) =>
 export const typewriterStream = (fullText: string, budgetMillis = TYPING_BUDGET_MILLIS) =>
   Stream.unwrap(Effect.map(timedScript(fullText, budgetMillis), ({ script, scale }) => run(script, scale)));
 
-// One sequential performance over all Paragraphs: each Paragraph's stream is concatenated after
-// the previous one, and its completion is followed by an unscaled breath that re-emits its text
-export const typewriterSequence = (
-  paragraphs: ReadonlyArray<string>,
-  breathMillis = INTER_PARAGRAPH_BREATH,
-  budgetMillis = TYPING_BUDGET_MILLIS
-): Stream.Stream<TypewriterFrame> => {
+interface ParagraphUpdate {
+  readonly index: number;
+  readonly snapshot: ParagraphSnapshot;
+}
+
+interface TimedParagraph {
+  readonly index: number;
+  readonly position: number;
+  readonly script: ReadonlyArray<TypewriterOp>;
+  readonly scale: number;
+  readonly finalText: string;
+}
+
+const paragraphUpdate = (index: number, text: string, status: ParagraphStatus): ParagraphUpdate => ({
+  index,
+  snapshot: { text, status },
+});
+
+// The text a completed Paragraph settles on after all of its typed and deleted characters
+const finalTextOf = (script: ReadonlyArray<TypewriterOp>) =>
+  Array.reduce(script, "", (text, typewriterOp) =>
+    Match.valueTags(typewriterOp, {
+      TypeChars: ({ text: typed }) => `${text}${typed}`,
+      DeleteChars: ({ count }) => {
+        const visible = Array.fromIterable(text);
+        const removed = removalCount(count, visible.length);
+        return Array.join(Array.take(visible, visible.length - removed), "");
+      },
+      Pause: () => text,
+    })
+  );
+
+// The finish hold replaces the planned trailing word pause so every Paragraph settles exactly
+// PARAGRAPH_FINISH_HOLD_MILLIS after its last typed character
+const withoutTrailingPause = (script: ReadonlyArray<TypewriterOp>) => {
+  const last = Array.last(script);
+  return Option.isSome(last) && last.value._tag === "Pause" ? Array.dropRight(script, 1) : script;
+};
+
+// One Paragraph in the wave: enters active and empty at its stagger offset, emits each typed frame
+// in order, then waits out the unscaled finish hold before completing at its final text
+const waveParagraphStream = ({ index, position, script, scale, finalText }: TimedParagraph) =>
+  Stream.concat(
+    Stream.fromEffect(
+      Effect.as(position === 0 ? Effect.void : Effect.sleep(Duration.millis(position * WAVE_STAGGER_MILLIS)), paragraphUpdate(index, "", "active"))
+    ),
+    Stream.concat(
+      // Pause frames re-emit the same text after their wait; only actual text changes are snapshots
+      run(script, scale).pipe(
+        Stream.mapAccum(
+          () => "",
+          (previous, text): readonly [string, ReadonlyArray<ParagraphUpdate>] => [text, text === previous ? [] : [paragraphUpdate(index, text, "active")]]
+        )
+      ),
+      Stream.fromEffect(Effect.as(Effect.sleep(Duration.millis(PARAGRAPH_FINISH_HOLD_MILLIS)), paragraphUpdate(index, finalText, "completed")))
+    )
+  );
+
+// One Wave-only performance over all non-empty Paragraphs: every Paragraph runs concurrently from
+// its stagger offset against the shared typing budget, emitting cumulative per-Paragraph snapshots
+export const typewriterWave = (paragraphs: ReadonlyArray<string>, budgetMillis = TYPING_BUDGET_MILLIS): Stream.Stream<TypewriterSnapshot> => {
   const [, indexed] = pipe(
     paragraphs,
     Array.mapAccum(0, (index, text) => [index + 1, { index, text }] as const)
@@ -148,21 +221,28 @@ export const typewriterSequence = (
 
   if (Array.isArrayEmpty(indexedParagraphs)) return Stream.empty;
 
-  const totalChars = Array.reduce(indexedParagraphs, 0, (total, { text }) => total + charCount(text));
-  const availableTypingBudget = Math.max(budgetMillis - breathMillis * Array.length(indexedParagraphs), 0);
+  const staggerSpan = (Array.length(indexedParagraphs) - 1) * WAVE_STAGGER_MILLIS;
+  const availableTypingBudget = Math.max(budgetMillis - staggerSpan - PARAGRAPH_FINISH_HOLD_MILLIS, 0);
 
-  return pipe(
-    Stream.fromIterable(indexedParagraphs),
-    Stream.flatMap(({ index, text }) => {
-      const paragraphBudget = totalChars > 0 ? (availableTypingBudget * charCount(text)) / totalChars : 0;
-      return Stream.unwrap(
-        Effect.map(timedScript(text, paragraphBudget), ({ script, scale }) => {
-          const withBreath = Array.append(script, Pause({ millis: breathMillis }));
-          return pipe(
-            run(withBreath, scale),
-            Stream.map((frameText): TypewriterFrame => ({ index, text: frameText }))
-          );
+  return Stream.unwrap(
+    Effect.gen(function* () {
+      const timedParagraphs = yield* Effect.forEach(indexedParagraphs, ({ index, text }, position) =>
+        Effect.map(planScript(text), (plannedScript) => {
+          const script = withoutTrailingPause(plannedScript);
+          const scale = timingScaleFor(script, availableTypingBudget);
+          return { index, position, script: scalePauses(script, scale), scale, finalText: finalTextOf(script) };
         })
+      );
+      const paragraphStreams = Array.map(timedParagraphs, waveParagraphStream);
+
+      return Stream.mergeAll(paragraphStreams, { concurrency: "unbounded" }).pipe(
+        Stream.mapAccum(
+          () => EMPTY_SNAPSHOT,
+          (snapshot, update): readonly [TypewriterSnapshot, ReadonlyArray<TypewriterSnapshot>] => {
+            const updated: TypewriterSnapshot = { ...snapshot, [update.index]: update.snapshot };
+            return [updated, [updated]];
+          }
+        )
       );
     })
   );
