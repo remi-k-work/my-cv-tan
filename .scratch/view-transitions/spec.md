@@ -22,7 +22,7 @@ Adopt the browser View Transition API through TanStack Router's first-class `vie
 8. As a visitor, I want transitions to settle in roughly a third of a second, so that the site feels snappy rather than sluggish.
 9. As a visitor, I want page transitions to use the same easing family as the site's springs, so that the two motion systems feel like one design language.
 10. As a visitor arriving directly on a page, I want content present and complete immediately, so that I can start reading without waiting for an entrance animation.
-11. As a visitor opening an **Experience** page, I want the typewriter text effect to play after the page settles, so that the signature effect is visible rather than swallowed by the transition.
+11. As a visitor opening an **Experience** page, I want the full manuscript to be readable immediately and stay static (no typewriter), so that the detail page is stable and fully indexable without animation.
 12. As a visitor opening the experience modal from the overview, I want the modal to keep its existing rise-in entrance, so that in-page interaction feels unchanged.
 13. As a visitor on a browser without view-transition support, I want navigation to stay instant and fully functional, so that the enhancement never gates the content.
 14. As a visitor landing on a not-found page, I want it to transition like every other page, so that error states feel part of the same site.
@@ -91,7 +91,7 @@ Adopt the browser View Transition API through TanStack Router's first-class `vie
   3. Legacy `/exp` links still land on the overview.
   4. Rapid clicks: navigation stays correct; note any #8776 console noise.
   5. First paint on all four pages: instant, no leftover entrance animation.
-  6. Modal from the overview keeps its rise-in; detail page shows no double animation; typewriter types after settle.
+  6. Modal from the overview keeps its rise-in; detail page shows no double animation and its manuscript is static (no typewriter).
   7. Firefox below the types-support threshold: instant swap, no errors.
   8. Skip link and focus on main content unchanged.
 - Snapshot caveats: ambient CSS (float/spark/screenshot cycling) freezes inside rasterized snapshots; imperceptible at 150–300ms, and Live Root keeps chrome live. Keep route loaders cheap with intent preload so final content — not a pending state — is what gets snapshotted.

@@ -177,3 +177,15 @@ _Avoid_: animation type, transition name, VT type
 **Shared element**:
 A named part of the UI that appears on both pages of a navigation and is morphed by the browser between its two positions instead of cross-fading with the **Page region**; currently the accent halo and an **Experience**'s screenshot panel.
 _Avoid_: view-transition name, transition name
+
+**Manuscript**:
+One **Experience**'s description prose read as a single passage — the complete text a **Typewriter** reveals and that every **Surface** publishes in full.
+_Avoid_: full text, body copy, description block
+
+**Paragraph**:
+One sentence-aligned block of a **Manuscript** — the unit a **Typewriter** types in order and that a **Surface** lays out as one text block.
+_Avoid_: chunk, para, slice
+
+**Typewriter**:
+The signature effect that reveals a **Manuscript** one **Paragraph** at a time, top to bottom, with one cursor.
+_Avoid_: typing animation, type effect, chunk typewriter
