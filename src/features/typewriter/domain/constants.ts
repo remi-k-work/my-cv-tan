@@ -1,6 +1,3 @@
-// services, features, and other libraries
-import { cn } from "@/lib/utils";
-
 // types
 import { TypewriterFrame } from "./models";
 
@@ -57,4 +54,4 @@ export const LOWERCASE_LETTERS = [
 export const NOT_STARTED: TypewriterFrame = { index: -1, text: "" };
 
 // Shared paragraph presentation so the static Manuscript and animated Typewriter stay layout-identical
-export const PARAGRAPH_CLASS = cn("mx-auto text-center text-wrap");
+export const PARAGRAPH_CLASS = "mx-auto max-w-[35ch] text-left text-wrap sm:max-w-prose sm:text-center";
