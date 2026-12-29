@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Option, pipe } from "effect";
+import { Array, Match, Option, pipe } from "effect";
 import { msg } from "gt-i18n";
 import { experiencePageReference } from "@/features/experience/domain/page-projection";
 import { experiencePageAddress } from "@/domain/experience-address";
@@ -253,18 +253,15 @@ const experienceGraph = (localizer: Localizer, identity: ExperienceGraphIdentity
   };
 };
 
-const pageContentGraph = (localizer: Localizer, input: PageProjection): PageContentGraph => {
-  switch (input.type) {
-    case "overview":
-      return overviewGraph(localizer, input.identity, input);
-    case "education":
-      return educationGraph(localizer, input.identity, input.educationList);
-    case "contact":
-      return contactGraph(localizer, input.identity);
-    case "experience":
-      return experienceGraph(localizer, input.identity, input.experience);
-  }
-};
+const pageContentGraph = (localizer: Localizer, input: PageProjection): PageContentGraph =>
+  Match.value(input).pipe(
+    Match.discriminatorsExhaustive("type")({
+      overview: (content) => overviewGraph(localizer, content.identity, content),
+      education: (content) => educationGraph(localizer, content.identity, content.educationList),
+      contact: (content) => contactGraph(localizer, content.identity),
+      experience: (content) => experienceGraph(localizer, content.identity, content.experience),
+    })
+  );
 
 export const pageGraph = (localizer: Localizer, input: PageProjection) => {
   const { entities, person } = pageContentGraph(localizer, input);

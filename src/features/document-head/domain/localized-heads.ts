@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Option, pipe } from "effect";
+import { Array, Match, Option, pipe } from "effect";
 import { canonicalLink } from "@/domain/links";
 import { identityMeta, indexablePageHead } from "./page-head";
 
@@ -35,18 +35,15 @@ const ROOT_LINKS: ReadonlyArray<LinkTag> = [
 
 const NOT_FOUND_ROUTE_HEAD: PageHead = { meta: [], links: [] };
 
-const pageHeadCacheKey = (page: PageContent, address: PageAddress): object => {
-  switch (page.type) {
-    case "overview":
-      return page.portfolio;
-    case "education":
-      return page.educationList;
-    case "experience":
-      return page.experience;
-    case "contact":
-      return address;
-  }
-};
+const pageHeadCacheKey = (page: PageContent, address: PageAddress): object =>
+  Match.value(page).pipe(
+    Match.discriminatorsExhaustive("type")({
+      overview: ({ portfolio }) => portfolio,
+      education: ({ educationList }) => educationList,
+      experience: ({ experience }) => experience,
+      contact: () => address,
+    })
+  );
 
 interface CachedPageHead {
   readonly canonical: string;
