@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Data } from "effect";
+import { Data, Record } from "effect";
 
 // types
 export type TypewriterOp = Data.TaggedEnum<{
@@ -16,6 +16,6 @@ export interface ParagraphSnapshot {
 }
 
 // Each entry is keyed by the Paragraph's original index; missing entries stay pending
-export type TypewriterSnapshot = Readonly<Partial<Record<number, ParagraphSnapshot>>>;
+export type TypewriterSnapshot = Record.ReadonlyRecord<string, ParagraphSnapshot>;
 
 export const { TypeChars, DeleteChars, Pause } = Data.taggedEnum<TypewriterOp>();

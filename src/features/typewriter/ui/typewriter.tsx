@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
-import { Array } from "effect";
+import { Array, Option, Record, String } from "effect";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
 import { typewriterAtom } from "@/features/typewriter/state/typewriter";
@@ -77,21 +77,34 @@ function AnimatedTypewriter({ paragraphs }: TypewriterProps) {
   const typewriter = useAtomValue(typewriterAtom);
   const snapshot = AsyncResult.getOrElse(typewriter, () => EMPTY_SNAPSHOT);
   const isRunning = AsyncResult.isWaiting(typewriter);
-  const settled = !isRunning && paragraphs.every((paragraph, index) => paragraph.trim() === "" || snapshot[index]?.status === "completed");
+  const settled =
+    !isRunning &&
+    Array.every(
+      paragraphs,
+      (paragraph, index) => String.isEmpty(String.trim(paragraph)) || Option.exists(Record.get(snapshot, `${index}`), ({ status }) => status === "completed")
+    );
 
   // Once the performance completes, converge back to the plain single-copy paragraph markup
   if (settled) return <Manuscript paragraphs={paragraphs} />;
 
   // Before the first snapshot arrives, keep the first Paragraph's caret anchored after lead-in
-  const hasSnapshotEntry = Object.keys(snapshot).length > 0;
+  const hasSnapshotEntry = Array.isArrayNonEmpty(Record.keys(snapshot));
 
   return (
     <ManuscriptRhythm>
       {Array.map(paragraphs, (fullText, index) => {
-        const entry = snapshot[index];
-        const status: ParagraphStatus = entry?.status ?? (isRunning && !hasSnapshotEntry && index === 0 ? "active" : "pending");
+        const entry = Record.get(snapshot, `${index}`);
+        const fallbackStatus: ParagraphStatus = isRunning && !hasSnapshotEntry && index === 0 ? "active" : "pending";
+        const status = Option.match(entry, {
+          onNone: () => fallbackStatus,
+          onSome: ({ status }) => status,
+        });
+        const visibleText = Option.match(entry, {
+          onNone: () => "",
+          onSome: ({ text }) => text,
+        });
 
-        return <AnimatedParagraph key={index} fullText={fullText} visibleText={entry?.text ?? ""} status={status} />;
+        return <AnimatedParagraph key={index} fullText={fullText} visibleText={visibleText} status={status} />;
       })}
     </ManuscriptRhythm>
   );

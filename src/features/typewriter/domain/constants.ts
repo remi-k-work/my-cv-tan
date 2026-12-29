@@ -1,8 +1,9 @@
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
+import { Record } from "effect";
 
 // types
-import type { TypewriterSnapshot } from "./models";
+import type { ParagraphSnapshot, TypewriterSnapshot } from "./models";
 
 // constants
 export const MAX_CHUNK_LENGTH = 80;
@@ -57,7 +58,7 @@ export const LOWERCASE_LETTERS = [
 ] as const;
 
 // The snapshot before the first emission: nothing typed yet, so every paragraph stays pending
-export const EMPTY_SNAPSHOT: TypewriterSnapshot = {};
+export const EMPTY_SNAPSHOT: TypewriterSnapshot = Record.empty<string, ParagraphSnapshot>();
 
 // Shared paragraph presentation so the static Manuscript and animated Typewriter stay layout-identical
 export const PARAGRAPH_CLASS = cn("mx-auto max-w-[35ch] text-left text-wrap sm:max-w-prose sm:text-center");

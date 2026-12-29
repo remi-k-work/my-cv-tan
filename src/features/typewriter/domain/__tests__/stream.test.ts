@@ -1,7 +1,7 @@
 import { assert, it } from "@effect/vitest";
-import { Effect, Fiber, Random, Stream, String } from "effect";
+import { Array, Effect, Fiber, Number, Option, Random, Record, Stream, String } from "effect";
 import { TestClock } from "effect/testing";
-import { run, typewriterStream, typewriterWave } from "../stream";
+import { run, typewriterWave } from "../stream";
 import { DeleteChars, Pause, TypeChars } from "../models";
 import type { TypewriterOp, TypewriterSnapshot } from "../models";
 import { EMPTY_SNAPSHOT, PARAGRAPH_FINISH_HOLD_MILLIS, TYPING_BUDGET_MILLIS, WAVE_STAGGER_MILLIS } from "../constants";
@@ -22,20 +22,26 @@ const collectTimedFrames = <A>(stream: Stream.Stream<A>) =>
     );
     // Concurrent streams register their sleeps across several scheduler hops, so advance the
     // TestClock to each pending deadline only after the fibers have settled on their next wait
-    for (let turn = 0; turn < 10_000 && fiber.pollUnsafe() === undefined; turn++) {
+    let turn = 0;
+    while (turn < 10_000 && Option.isNone(Option.fromNullishOr(fiber.pollUnsafe()))) {
+      turn += 1;
       yield* Effect.yieldNow;
       const state = yield* TestClock.testClockWith((clock) => Effect.sync(() => clock.stateUnsafe()));
-      const next = state.sleeps[0]?.[0];
-      if (next !== undefined) {
-        yield* TestClock.setTime(Math.max(next, state.timestamp));
-      }
+      const nextDeadline = Option.map(Array.head(state.sleeps), ([timestamp]) => timestamp);
+      yield* Option.match(nextDeadline, {
+        onNone: () => Effect.void,
+        onSome: (next) => TestClock.setTime(Number.max(next, state.timestamp)),
+      });
     }
     const timed = yield* Fiber.join(fiber);
-    const end = timed.length === 0 ? start : timed[timed.length - 1].at;
+    const end = Option.match(Array.last(timed), {
+      onNone: () => start,
+      onSome: ({ at }) => at,
+    });
     return { timed, start, end };
   });
 
-const collectStream = <A>(stream: Stream.Stream<A>) => Effect.map(collectTimedFrames(stream), ({ timed }) => timed.map(({ frame }) => frame));
+const collectStream = <A>(stream: Stream.Stream<A>) => Effect.map(collectTimedFrames(stream), ({ timed }) => Array.map(timed, ({ frame }) => frame));
 
 const collectTimedDuration = <A>(stream: Stream.Stream<A>) => Effect.map(collectTimedFrames(stream), ({ start, end }) => end - start);
 
@@ -43,13 +49,17 @@ const collectFrames = (script: ReadonlyArray<TypewriterOp>) => collectStream(run
 
 const collectWave = (paragraphs: ReadonlyArray<string>, budgetMillis = TYPING_BUDGET_MILLIS) => collectTimedFrames(typewriterWave(paragraphs, budgetMillis));
 
-const entriesFor = (snapshot: TypewriterSnapshot, index: number) => snapshot[index];
+const entryFor = (snapshot: TypewriterSnapshot, index: number) => Record.get(snapshot, `${index}`);
+
+const statusFor = (snapshot: TypewriterSnapshot, index: number) => Option.map(entryFor(snapshot, index), ({ status }) => status);
 
 const updatesFor = (timed: ReadonlyArray<{ frame: TypewriterSnapshot; at: number }>, index: number) => {
   let previous = "";
-  return timed.filter(({ frame }) => {
-    const entry = entriesFor(frame, index);
-    const current = entry === undefined ? "" : `${entry.status}:${entry.text}`;
+  return Array.filter(timed, ({ frame }) => {
+    const current = Option.match(entryFor(frame, index), {
+      onNone: () => "",
+      onSome: (entry) => String.concat(String.concat(entry.status, ":"), entry.text),
+    });
     if (current === previous) return false;
     previous = current;
     return true;
@@ -88,18 +98,9 @@ it.effect("deletes astral characters whole instead of leaving lone surrogates", 
   })
 );
 
-it.effect("always finishes on the full text plus its trailing word space", () =>
-  Effect.gen(function* () {
-    const frames = yield* collectStream(typewriterStream("hello world"));
-
-    assert.isAbove(frames.length, 0);
-    assert.strictEqual(frames[frames.length - 1], "hello world ");
-  })
-);
-
 it("defines the sentinel as an empty all-pending snapshot", () => {
   assert.deepStrictEqual(EMPTY_SNAPSHOT, {});
-  assert.deepStrictEqual(Object.keys(EMPTY_SNAPSHOT), []);
+  assert.deepStrictEqual(Record.keys(EMPTY_SNAPSHOT), []);
 });
 
 it.effect("starts every non-empty paragraph at its stagger offset and completes it in its original index slot", () =>
@@ -107,25 +108,57 @@ it.effect("starts every non-empty paragraph at its stagger offset and completes 
     const { timed, start } = yield* collectWave(["aa bb", "cc dd"]);
 
     assert.isAbove(timed.length, 0);
-    for (const { frame } of timed) {
-      for (const key of Object.keys(frame)) {
+    Array.forEach(timed, ({ frame }) => {
+      Array.forEach(Record.keys(frame), (key) => {
         assert.isTrue(key === "0" || key === "1", `unexpected paragraph index: ${key}`);
-      }
-    }
+      });
+    });
 
-    const firstFor = (index: number) => timed.find(({ frame }) => entriesFor(frame, index) !== undefined);
+    const firstFor = (index: number) => Option.getOrThrow(Array.findFirst(timed, ({ frame }) => Option.isSome(entryFor(frame, index))));
     const firstZero = firstFor(0);
     const firstOne = firstFor(1);
-    assert.isDefined(firstZero);
-    assert.isDefined(firstOne);
-    assert.deepStrictEqual(entriesFor(firstZero.frame, 0), { text: "", status: "active" });
-    assert.deepStrictEqual(entriesFor(firstOne.frame, 1), { text: "", status: "active" });
+    assert.deepStrictEqual(Option.getOrThrow(entryFor(firstZero.frame, 0)), { text: "", status: "active" });
+    assert.deepStrictEqual(Option.getOrThrow(entryFor(firstOne.frame, 1)), { text: "", status: "active" });
     assert.strictEqual(firstZero.at - start, 0);
     assert.strictEqual(firstOne.at - start, WAVE_STAGGER_MILLIS);
 
-    const last = timed[timed.length - 1].frame;
-    assert.deepStrictEqual(entriesFor(last, 0), { text: "aa bb ", status: "completed" });
-    assert.deepStrictEqual(entriesFor(last, 1), { text: "cc dd ", status: "completed" });
+    const last = Option.getOrThrow(Array.last(timed)).frame;
+    assert.deepStrictEqual(Option.getOrThrow(entryFor(last, 0)), { text: "aa bb ", status: "completed" });
+    assert.deepStrictEqual(Option.getOrThrow(entryFor(last, 1)), { text: "cc dd ", status: "completed" });
+  })
+);
+
+it.effect("emits each paragraph's progression in order from active empty to completed full text", () =>
+  Effect.gen(function* () {
+    const paragraphs = ["aa bb", "cc dd"];
+    const { timed } = yield* collectWave(paragraphs);
+
+    Array.forEach(paragraphs, (paragraph, index) => {
+      const updates = updatesFor(timed, index);
+      assert.isAbove(updates.length, 2);
+      assert.deepStrictEqual(Option.getOrThrow(entryFor(Option.getOrThrow(Array.get(updates, 0)).frame, index)), {
+        text: "",
+        status: "active",
+      });
+      assert.deepStrictEqual(Option.getOrThrow(entryFor(Option.getOrThrow(Array.last(updates)).frame, index)), {
+        text: `${paragraph} `,
+        status: "completed",
+      });
+
+      for (let step = 1; step < updates.length; step++) {
+        const previous = Option.getOrThrow(Array.get(updates, step - 1));
+        const current = Option.getOrThrow(Array.get(updates, step));
+        const previousEntry = Option.getOrThrow(entryFor(previous.frame, index));
+        const currentEntry = Option.getOrThrow(entryFor(current.frame, index));
+        assert.isAtLeast(current.at, previous.at);
+        assert.strictEqual(previousEntry.status, "active");
+        if (currentEntry.status === "active") {
+          assert.notStrictEqual(currentEntry.text, previousEntry.text);
+        } else {
+          assert.strictEqual(currentEntry.status, "completed");
+        }
+      }
+    });
   })
 );
 
@@ -134,14 +167,15 @@ it.effect("runs later paragraphs concurrently without waiting for earlier ones t
     const longParagraph = String.trim(String.repeat("word ", 40));
     const { timed, start } = yield* collectWave([longParagraph, "hi"]);
 
-    const completedAt = (index: number) => timed.find(({ frame }) => entriesFor(frame, index)?.status === "completed")?.at;
-    const firstOne = timed.find(({ frame }) => entriesFor(frame, 1) !== undefined);
+    const completedAt = (index: number) =>
+      Option.map(
+        Array.findFirst(timed, ({ frame }) => Option.exists(statusFor(frame, index), (status) => status === "completed")),
+        ({ at }) => at
+      );
+    const firstOne = Option.getOrThrow(Array.findFirst(timed, ({ frame }) => Option.isSome(entryFor(frame, 1))));
 
-    assert.isDefined(completedAt(0));
-    assert.isDefined(completedAt(1));
-    assert.isDefined(firstOne);
     assert.strictEqual(firstOne.at - start, WAVE_STAGGER_MILLIS);
-    assert.isBelow(completedAt(1)!, completedAt(0)!);
+    assert.isBelow(Option.getOrThrow(completedAt(1)), Option.getOrThrow(completedAt(0)));
   })
 );
 
@@ -150,24 +184,26 @@ it.effect("holds each paragraph active at full text for the finish hold before c
     const paragraphs = ["aa bb", "cc dd ee"];
     const { timed } = yield* collectWave(paragraphs);
 
-    for (const [index, paragraph] of paragraphs.entries()) {
+    Array.forEach(paragraphs, (paragraph, index) => {
       const updates = updatesFor(timed, index);
-      const completedIndex = updates.findIndex(({ frame }) => entriesFor(frame, index)?.status === "completed");
+      const completedIndex = Option.getOrThrow(
+        Array.findFirstIndex(updates, ({ frame }) => Option.exists(statusFor(frame, index), (status) => status === "completed"))
+      );
       assert.isAbove(completedIndex, 0);
 
-      const completed = updates[completedIndex];
-      const previous = updates[completedIndex - 1];
-      assert.deepStrictEqual(entriesFor(previous.frame, index), { text: `${paragraph} `, status: "active" });
-      assert.deepStrictEqual(entriesFor(completed.frame, index), { text: `${paragraph} `, status: "completed" });
+      const completed = Option.getOrThrow(Array.get(updates, completedIndex));
+      const previous = Option.getOrThrow(Array.get(updates, completedIndex - 1));
+      assert.deepStrictEqual(Option.getOrThrow(entryFor(previous.frame, index)), { text: `${paragraph} `, status: "active" });
+      assert.deepStrictEqual(Option.getOrThrow(entryFor(completed.frame, index)), { text: `${paragraph} `, status: "completed" });
       assert.strictEqual(completed.at - previous.at, PARAGRAPH_FINISH_HOLD_MILLIS);
 
-      for (const { frame } of updates.slice(0, completedIndex)) {
-        assert.strictEqual(entriesFor(frame, index)?.status, "active");
-      }
-      for (const { frame } of updates.slice(completedIndex)) {
-        assert.strictEqual(entriesFor(frame, index)?.status, "completed");
-      }
-    }
+      Array.forEach(Array.take(updates, completedIndex), ({ frame }) => {
+        assert.strictEqual(Option.getOrThrow(statusFor(frame, index)), "active");
+      });
+      Array.forEach(Array.drop(updates, completedIndex), ({ frame }) => {
+        assert.strictEqual(Option.getOrThrow(statusFor(frame, index)), "completed");
+      });
+    });
   })
 );
 
@@ -175,21 +211,19 @@ it.effect("skips empty paragraphs while keeping original indices and stagger pos
   Effect.gen(function* () {
     const { timed, start } = yield* collectWave(["", "aa bb", "   ", "cc dd"]);
 
-    for (const { frame } of timed) {
-      assert.isUndefined(entriesFor(frame, 0));
-      assert.isUndefined(entriesFor(frame, 2));
-    }
+    Array.forEach(timed, ({ frame }) => {
+      assert.isTrue(Option.isNone(entryFor(frame, 0)));
+      assert.isTrue(Option.isNone(entryFor(frame, 2)));
+    });
 
-    const firstOne = timed.find(({ frame }) => entriesFor(frame, 1) !== undefined);
-    const firstThree = timed.find(({ frame }) => entriesFor(frame, 3) !== undefined);
-    assert.isDefined(firstOne);
-    assert.isDefined(firstThree);
+    const firstOne = Option.getOrThrow(Array.findFirst(timed, ({ frame }) => Option.isSome(entryFor(frame, 1))));
+    const firstThree = Option.getOrThrow(Array.findFirst(timed, ({ frame }) => Option.isSome(entryFor(frame, 3))));
     assert.strictEqual(firstOne.at - start, 0);
     assert.strictEqual(firstThree.at - start, WAVE_STAGGER_MILLIS);
 
-    const last = timed[timed.length - 1].frame;
-    assert.deepStrictEqual(entriesFor(last, 1), { text: "aa bb ", status: "completed" });
-    assert.deepStrictEqual(entriesFor(last, 3), { text: "cc dd ", status: "completed" });
+    const last = Option.getOrThrow(Array.last(timed)).frame;
+    assert.deepStrictEqual(Option.getOrThrow(entryFor(last, 1)), { text: "aa bb ", status: "completed" });
+    assert.deepStrictEqual(Option.getOrThrow(entryFor(last, 3)), { text: "cc dd ", status: "completed" });
   })
 );
 
@@ -216,7 +250,10 @@ it.effect("keeps a long paragraph within the shared typing budget including stag
 
 it.effect("keeps sentence-chunked manuscripts within the shared typing budget", () =>
   Effect.gen(function* () {
-    for (const [index, repetitions] of [16, 23].entries()) {
+    for (const [index, repetitions] of [
+      [0, 16],
+      [1, 23],
+    ]) {
       const manuscript = String.trim(String.repeat("A sentence repeated to fill one paragraph of a longer manuscript. ", repetitions));
       const paragraphs = manuscriptParagraphs(manuscript);
       assert.isAbove(paragraphs.length, 1);

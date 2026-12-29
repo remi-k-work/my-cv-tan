@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Duration, Effect, Match, Number, Option, Random, Stream, String, pipe } from "effect";
+import { Array, Duration, Effect, Match, Number, Option, Random, Record, Stream, String, pipe } from "effect";
 import { planScript } from "./actions";
 import { charCount } from "./helpers";
 
@@ -21,7 +21,11 @@ import { Pause } from "./models";
 const FRAME_HOLD_FLOOR = 60;
 const MIN_TIMING_SCALE = MIN_FRAME_HOLD_MILLIS / FRAME_HOLD_FLOOR;
 
-const scaleDuration = (millis: number, scale: number) => Math.max(MIN_FRAME_HOLD_MILLIS, Math.round(millis * scale));
+const scaleDuration = (millis: number, scale: number) => Number.max(MIN_FRAME_HOLD_MILLIS, Number.round(millis * scale, 0));
+
+const scalePauseMillis = (millis: number, scale: number) => Number.max(1, Number.round(millis * scale, 0));
+
+const retainedVisibleChars = (visible: ReadonlyArray<string>, count: number) => Array.take(visible, visible.length - removalCount(count, visible.length));
 
 const randomFrame = (text: string, maxHoldMillis: number, scale = 1) =>
   Effect.map(Random.nextIntBetween(scaleDuration(FRAME_HOLD_FLOOR, scale), scaleDuration(maxHoldMillis, scale)), (holdMillis) => ({
@@ -53,7 +57,7 @@ const expandOp = (currText: string, typewriterOp: TypewriterOp, scale: number) =
 
       return pipe(
         Array.range(1, removedChars),
-        Effect.forEach((removed) => randomFrame(Array.join(Array.take(visible, visible.length - removed), ""), DELETING_SPEED, scale))
+        Effect.forEach((removed) => randomFrame(Array.join(retainedVisibleChars(visible, removed), ""), DELETING_SPEED, scale))
       );
     },
     // A pause re-emits the unchanged text after its hold so the pause actually elapses inside the stream
@@ -83,11 +87,11 @@ export const run = (script: ReadonlyArray<TypewriterOp>, scale = 1) =>
     Stream.mapEffect((frame) => Effect.as(Effect.sleep(Duration.millis(frame.holdMillis)), frame.text))
   );
 
-// Estimates the expected duration of a script at a timing scale; each random frame hold averages
-// its rounded range while pauses carry their scaled millisecond values
-const estimateScaledMillis = (script: ReadonlyArray<TypewriterOp>, scale: number) => {
-  const typingHold = (scaleDuration(FRAME_HOLD_FLOOR, scale) + scaleDuration(TYPING_SPEED, scale)) / 2;
-  const deletingHold = (scaleDuration(FRAME_HOLD_FLOOR, scale) + scaleDuration(DELETING_SPEED, scale)) / 2;
+// Upper-bounds a script's duration at a timing scale using each random frame's maximum rounded
+// hold and each pause's scaled millisecond value, so a scaled Paragraph cannot overshoot its budget
+const worstCaseScaledMillis = (script: ReadonlyArray<TypewriterOp>, scale: number) => {
+  const typingHold = scaleDuration(TYPING_SPEED, scale);
+  const deletingHold = scaleDuration(DELETING_SPEED, scale);
 
   const state = Array.reduce(script, { visibleChars: 0, total: 0 }, (state, op) =>
     Match.valueTags(op, {
@@ -105,7 +109,7 @@ const estimateScaledMillis = (script: ReadonlyArray<TypewriterOp>, scale: number
           total: state.total + removed * deletingHold,
         };
       },
-      Pause: ({ millis }) => ({ visibleChars: state.visibleChars, total: state.total + Math.max(1, Math.round(millis * scale)) }),
+      Pause: ({ millis }) => ({ visibleChars: state.visibleChars, total: state.total + scalePauseMillis(millis, scale) }),
     })
   );
 
@@ -113,18 +117,18 @@ const estimateScaledMillis = (script: ReadonlyArray<TypewriterOp>, scale: number
 };
 
 // The per-frame hold floor is the budget divided across the script's character workload, clamped
-// between the minimum hold and the base typing speed; the largest scale that fits accounts for the
-// rounded scaled frame holds so a long paragraph does not overshoot the available budget
+// between the minimum hold and the base typing speed; the largest scale whose worst-case duration
+// fits the budget keeps base speed for typical Paragraphs while guaranteeing a long one stays inside
 const timingScaleFor = (script: ReadonlyArray<TypewriterOp>, budgetMillis: number) => {
-  const baseline = estimateScaledMillis(script, 1);
+  const baseline = worstCaseScaledMillis(script, 1);
   if (baseline <= 0 || baseline <= budgetMillis) return 1;
-  if (estimateScaledMillis(script, MIN_TIMING_SCALE) > budgetMillis) return MIN_TIMING_SCALE;
+  if (worstCaseScaledMillis(script, MIN_TIMING_SCALE) > budgetMillis) return MIN_TIMING_SCALE;
 
   let low = MIN_TIMING_SCALE;
   let high = 1;
   for (let step = 0; step < 40; step++) {
     const mid = (low + high) / 2;
-    if (estimateScaledMillis(script, mid) <= budgetMillis) low = mid;
+    if (worstCaseScaledMillis(script, mid) <= budgetMillis) low = mid;
     else high = mid;
   }
   return low;
@@ -137,20 +141,9 @@ const scalePauses = (script: ReadonlyArray<TypewriterOp>, scale: number): Readon
         Match.valueTags(op, {
           TypeChars: () => op,
           DeleteChars: () => op,
-          Pause: ({ millis }) => Pause({ millis: Math.max(1, Math.round(millis * scale)) }),
+          Pause: ({ millis }) => Pause({ millis: scalePauseMillis(millis, scale) }),
         })
       );
-
-// Plans one paragraph's script and scales its timing to the paragraph's share of the budget
-const timedScript = (fullText: string, budgetMillis: number) =>
-  Effect.map(planScript(fullText), (script) => {
-    const scale = timingScaleFor(script, budgetMillis);
-    return { script: scalePauses(script, scale), scale };
-  });
-
-// Plans the script for the full text, then plays it back as one stream; the single production-facing seam
-export const typewriterStream = (fullText: string, budgetMillis = TYPING_BUDGET_MILLIS) =>
-  Stream.unwrap(Effect.map(timedScript(fullText, budgetMillis), ({ script, scale }) => run(script, scale)));
 
 interface ParagraphUpdate {
   readonly index: number;
@@ -159,7 +152,7 @@ interface ParagraphUpdate {
 
 interface TimedParagraph {
   readonly index: number;
-  readonly position: number;
+  readonly staggerPosition: number;
   readonly script: ReadonlyArray<TypewriterOp>;
   readonly scale: number;
   readonly finalText: string;
@@ -174,29 +167,34 @@ const paragraphUpdate = (index: number, text: string, status: ParagraphStatus): 
 const finalTextOf = (script: ReadonlyArray<TypewriterOp>) =>
   Array.reduce(script, "", (text, typewriterOp) =>
     Match.valueTags(typewriterOp, {
-      TypeChars: ({ text: typed }) => `${text}${typed}`,
-      DeleteChars: ({ count }) => {
-        const visible = Array.fromIterable(text);
-        const removed = removalCount(count, visible.length);
-        return Array.join(Array.take(visible, visible.length - removed), "");
-      },
+      TypeChars: ({ text: typed }) => String.concat(text, typed),
+      DeleteChars: ({ count }) => Array.join(retainedVisibleChars(Array.fromIterable(text), count), ""),
       Pause: () => text,
     })
   );
 
 // The finish hold replaces the planned trailing word pause so every Paragraph settles exactly
 // PARAGRAPH_FINISH_HOLD_MILLIS after its last typed character
-const withoutTrailingPause = (script: ReadonlyArray<TypewriterOp>) => {
-  const last = Array.last(script);
-  return Option.isSome(last) && last.value._tag === "Pause" ? Array.dropRight(script, 1) : script;
-};
+const withoutTrailingPause = (script: ReadonlyArray<TypewriterOp>) =>
+  Option.match(Array.last(script), {
+    onNone: () => script,
+    onSome: (typewriterOp) =>
+      Match.valueTags(typewriterOp, {
+        TypeChars: () => script,
+        DeleteChars: () => script,
+        Pause: () => Array.dropRight(script, 1),
+      }),
+  });
 
 // One Paragraph in the wave: enters active and empty at its stagger offset, emits each typed frame
 // in order, then waits out the unscaled finish hold before completing at its final text
-const waveParagraphStream = ({ index, position, script, scale, finalText }: TimedParagraph) =>
+const waveParagraphStream = ({ index, staggerPosition, script, scale, finalText }: TimedParagraph) =>
   Stream.concat(
     Stream.fromEffect(
-      Effect.as(position === 0 ? Effect.void : Effect.sleep(Duration.millis(position * WAVE_STAGGER_MILLIS)), paragraphUpdate(index, "", "active"))
+      Effect.as(
+        staggerPosition === 0 ? Effect.void : Effect.sleep(Duration.millis(staggerPosition * WAVE_STAGGER_MILLIS)),
+        paragraphUpdate(index, "", "active")
+      )
     ),
     Stream.concat(
       // Pause frames re-emit the same text after their wait; only actual text changes are snapshots
@@ -222,15 +220,15 @@ export const typewriterWave = (paragraphs: ReadonlyArray<string>, budgetMillis =
   if (Array.isArrayEmpty(indexedParagraphs)) return Stream.empty;
 
   const staggerSpan = (Array.length(indexedParagraphs) - 1) * WAVE_STAGGER_MILLIS;
-  const availableTypingBudget = Math.max(budgetMillis - staggerSpan - PARAGRAPH_FINISH_HOLD_MILLIS, 0);
+  const availableTypingBudget = Number.max(budgetMillis - staggerSpan - PARAGRAPH_FINISH_HOLD_MILLIS, 0);
 
   return Stream.unwrap(
     Effect.gen(function* () {
-      const timedParagraphs = yield* Effect.forEach(indexedParagraphs, ({ index, text }, position) =>
+      const timedParagraphs = yield* Effect.forEach(indexedParagraphs, ({ index, text }, staggerPosition) =>
         Effect.map(planScript(text), (plannedScript) => {
           const script = withoutTrailingPause(plannedScript);
           const scale = timingScaleFor(script, availableTypingBudget);
-          return { index, position, script: scalePauses(script, scale), scale, finalText: finalTextOf(script) };
+          return { index, staggerPosition, script: scalePauses(script, scale), scale, finalText: finalTextOf(script) };
         })
       );
       const paragraphStreams = Array.map(timedParagraphs, waveParagraphStream);
@@ -239,7 +237,7 @@ export const typewriterWave = (paragraphs: ReadonlyArray<string>, budgetMillis =
         Stream.mapAccum(
           () => EMPTY_SNAPSHOT,
           (snapshot, update): readonly [TypewriterSnapshot, ReadonlyArray<TypewriterSnapshot>] => {
-            const updated: TypewriterSnapshot = { ...snapshot, [update.index]: update.snapshot };
+            const updated = Record.set(snapshot, `${update.index}`, update.snapshot);
             return [updated, [updated]];
           }
         )
