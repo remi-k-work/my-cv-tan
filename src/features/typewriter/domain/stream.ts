@@ -211,10 +211,7 @@ const waveParagraphStream = ({ index, staggerPosition, script, scale, finalText 
 // One Wave-only performance over all non-empty Paragraphs: every Paragraph runs concurrently from
 // its stagger offset against the shared typing budget, emitting cumulative per-Paragraph snapshots
 export const typewriterWave = (paragraphs: ReadonlyArray<string>, budgetMillis = TYPING_BUDGET_MILLIS): Stream.Stream<TypewriterSnapshot> => {
-  const [, indexed] = pipe(
-    paragraphs,
-    Array.mapAccum(0, (index, text) => [index + 1, { index, text }] as const)
-  );
+  const indexed = Array.map(paragraphs, (text, index) => ({ index, text }));
   const indexedParagraphs = Array.filter(indexed, ({ text }) => !String.isEmpty(String.trim(text)));
 
   if (Array.isArrayEmpty(indexedParagraphs)) return Stream.empty;

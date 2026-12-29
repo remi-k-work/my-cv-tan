@@ -37,10 +37,11 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
       return yield* resolutionLock.withPermit(
         Effect.gen(function* () {
           const cached = Option.fromNullishOr(resolutions.get(matches));
-          const matchState = routeMatchState(matches);
           return yield* Option.match(cached, {
             onNone: () =>
               Effect.gen(function* () {
+                // Only a miss projects the chain; a hit replays its already-resolved state
+                const matchState = routeMatchState(matches);
                 const fresh = yield* Effect.cached(
                   Effect.map(localized[matchState.language], (heads): HeadResolution => ({ heads, state: matchState })).pipe(
                     Effect.catchTag("LocalizerResolutionError", (error) =>
