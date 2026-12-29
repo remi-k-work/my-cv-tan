@@ -14,11 +14,12 @@ import { typewriterAtom } from "@/features/typewriter/state/typewriter";
 import { Manuscript, ManuscriptRhythm } from "./manuscript";
 
 // types
+type OpeningPhase = "preview" | "blinking" | "typing";
+type ParagraphStatus = "pending" | "active" | "completed";
+
 interface TypewriterProps {
   paragraphs: ReadonlyArray<string>;
 }
-
-type ParagraphStatus = "pending" | "active" | "completed";
 
 interface AnimatedParagraphProps {
   fullText: string;
@@ -29,8 +30,6 @@ interface AnimatedParagraphProps {
 
 // constants
 import { CARET_LEAD_IN_MILLIS, NOT_STARTED, PARAGRAPH_CLASS, PREVIEW_HOLD_MILLIS } from "@/features/typewriter/domain/constants";
-
-type OpeningPhase = "preview" | "blinking" | "typing";
 
 // The caret is a zero-width anchor with an absolutely positioned glyph: it adds no advance width,
 // cannot wrap onto a new line, and never changes the line box at a Paragraph edge
