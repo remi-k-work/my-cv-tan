@@ -8,12 +8,14 @@ import { cn } from "@/lib/utils";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
 import { typewriterAtom } from "@/features/typewriter/state/typewriter";
-import { PARAGRAPH_CLASS } from "./paragraph";
 
 // types
 interface TypewriterProps {
   fullText: string;
 }
+
+// constants
+import { PARAGRAPH_CLASS } from "./paragraph";
 
 export function Typewriter({ fullText }: TypewriterProps) {
   // One atom per text via the family, so that typewriter animates independently

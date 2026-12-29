@@ -1,11 +1,13 @@
 // services, features, and other libraries
 import { Array } from "effect";
-import { PARAGRAPH_CLASS } from "./paragraph";
 
 // types
 interface ManuscriptProps {
   paragraphs: ReadonlyArray<string>;
 }
+
+// constants
+import { PARAGRAPH_CLASS } from "./paragraph";
 
 // The static, SSR-first surface: every Paragraph is plain visible text with no animation machinery
 export function Manuscript({ paragraphs }: ManuscriptProps) {

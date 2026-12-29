@@ -9,18 +9,18 @@
     "provider": "tinyfish"
   },
   "agents": {
-    "general": {
-      "model": {
-        "providerID": "nvidia",
-        "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-      }
-    },
-    "explore": {
-      "model": {
-        "providerID": "nvidia",
-        "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-      }
-    },
+    // "general": {
+    //   "model": {
+    //     "providerID": "nvidia",
+    //     "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    //   }
+    // },
+    // "explore": {
+    //   "model": {
+    //     "providerID": "nvidia",
+    //     "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    //   }
+    // },
     "title": {
       "model": {
         "providerID": "nvidia",
