@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Effect, Number, Random, String, pipe } from "effect";
+import { Array, Effect, Number, Option, Random, String, pipe } from "effect";
 import { charCount, randomLetter } from "./helpers";
 import { DeleteChars, Pause, TypeChars } from "./models";
 
@@ -75,7 +75,7 @@ export const manuscriptTypoProbability = (fullText: string) => {
   return Number.min(TYPO_PROBABILITY, TARGET_TYPOS_PER_MANUSCRIPT / characters);
 };
 
-export interface PlanScriptOptions {
+interface PlanScriptOptions {
   readonly typo?: (word: string) => Effect.Effect<string>;
   readonly typoProbability?: number;
 }
@@ -83,11 +83,14 @@ export interface PlanScriptOptions {
 // Plans the full animation script for a text; type each word, and when the typo simulation alters a word, type the typo, pause, delete it
 // then type the correct word; the `typo` step is injectable so tests can force exact scenarios without depending on randomness,
 // and `typoProbability` lets the caller share one Manuscript-level roll across every Paragraph
-export const planScript = (
-  fullText: string,
-  { typo, typoProbability = manuscriptTypoProbability(fullText) }: PlanScriptOptions = {}
-): Effect.Effect<ReadonlyArray<TypewriterOp>> => {
-  const injectTypo = typo ?? ((word: string) => planTypo(word, typoProbability));
+export const planScript = (fullText: string, options?: PlanScriptOptions): Effect.Effect<ReadonlyArray<TypewriterOp>> => {
+  const maybeOptions = Option.fromNullishOr(options);
+  const typo = Option.flatMap(maybeOptions, (option) => Option.fromNullishOr(option.typo));
+  const typoProbability = Option.getOrElse(
+    Option.flatMap(maybeOptions, (option) => Option.fromNullishOr(option.typoProbability)),
+    () => manuscriptTypoProbability(fullText)
+  );
+  const injectTypo = Option.getOrElse(typo, () => (word: string) => planTypo(word, typoProbability));
 
   return pipe(
     fullText,

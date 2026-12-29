@@ -66,21 +66,25 @@ const updatesFor = (timed: ReadonlyArray<{ frame: TypewriterSnapshot; at: number
   });
 };
 
+const entryAt = (updates: ReadonlyArray<{ frame: TypewriterSnapshot; at: number }>, step: number, index: number) =>
+  Option.getOrThrow(entryFor(Option.getOrThrow(Array.get(updates, step)).frame, index));
+
 // Each whole-word correction shows up as one contiguous run of shrinking active text before the correct word retypes
 const correctionCountFor = (timed: ReadonlyArray<{ frame: TypewriterSnapshot; at: number }>, index: number) => {
   const updates = updatesFor(timed, index);
-  let corrections = 0;
-  let previousWasDeleting = false;
+  const counted = Array.reduce(updates, { corrections: 0, previousWasDeleting: false }, (state, _, step) => {
+    if (step === 0) return state;
 
-  for (let step = 1; step < updates.length; step++) {
-    const previous = Option.getOrThrow(entryFor(Option.getOrThrow(Array.get(updates, step - 1)).frame, index));
-    const current = Option.getOrThrow(entryFor(Option.getOrThrow(Array.get(updates, step)).frame, index));
+    const previous = entryAt(updates, step - 1, index);
+    const current = entryAt(updates, step, index);
     const deleting = current.status === "active" && previous.status === "active" && charCount(current.text) < charCount(previous.text);
-    if (deleting && !previousWasDeleting) corrections += 1;
-    previousWasDeleting = deleting;
-  }
+    return {
+      corrections: state.corrections + (deleting && !state.previousWasDeleting ? 1 : 0),
+      previousWasDeleting: deleting,
+    };
+  });
 
-  return corrections;
+  return counted.corrections;
 };
 
 it.effect("emits one frame per character, then holds the pause", () =>
@@ -299,7 +303,7 @@ it.effect(
           Array.reduce(paragraphs, 0, (total, _, index) => total + correctionCountFor(timed, index))
         )
       );
-      const average = Array.reduce(counts, 0, (sum, count) => sum + count) / counts.length;
+      const average = Array.reduce(counts, 0, (sum, count) => sum + count) / Array.length(counts);
 
       assert.isAtLeast(average, 5);
       assert.isAtMost(average, 8);

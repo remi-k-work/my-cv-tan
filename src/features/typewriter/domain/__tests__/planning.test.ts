@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Random, String } from "effect";
+import { Array, Effect, Option, Random, String } from "effect";
 import { manuscriptTypoProbability, planScript, planTypo } from "../actions";
 import { DeleteChars, TypeChars } from "../models";
 
@@ -98,7 +98,7 @@ describe("planScript", () => {
 
       // The whole Manuscript is long enough that its shared roll sits below the maximum, and
       // below the independent cap an unusually long Paragraph would otherwise derive
-      assert.isBelow(typoProbability, manuscriptTypoProbability(paragraphs[2]));
+      assert.isBelow(typoProbability, manuscriptTypoProbability(Option.getOrThrow(Array.get(paragraphs, 2))));
 
       const counts = yield* Effect.forEach(Array.range(0, 99), (seedIndex) =>
         Effect.map(
@@ -110,7 +110,7 @@ describe("planScript", () => {
           Array.reduce(0, (sum, count) => sum + count)
         )
       );
-      const average = Array.reduce(counts, 0, (sum, count) => sum + count) / counts.length;
+      const average = Array.reduce(counts, 0, (sum, count) => sum + count) / Array.length(counts);
 
       assert.isAtLeast(average, 5);
       assert.isAtMost(average, 8);
