@@ -183,9 +183,9 @@ One **Experience**'s description prose read as a single passage — the complete
 _Avoid_: full text, body copy, description block
 
 **Paragraph**:
-One sentence-aligned block of a **Manuscript** — the unit a **Typewriter** types in order and that a **Surface** lays out as one text block.
+One sentence-aligned block of a **Manuscript** — the unit a **Typewriter** types and that a **Surface** lays out as one text block.
 _Avoid_: chunk, para, slice
 
 **Typewriter**:
-The signature effect that reveals a **Manuscript** one **Paragraph** at a time, top to bottom, with one cursor.
+The signature effect that reveals a **Manuscript** by typing its **Paragraph**s concurrently in a top-to-bottom staggered wave, each active **Paragraph** with its own cursor.
 _Avoid_: typing animation, type effect, chunk typewriter
