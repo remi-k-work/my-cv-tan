@@ -11,7 +11,7 @@ import { AsyncResult } from "effect/reactivity";
 import { typewriterAtom } from "@/features/typewriter/state/typewriter";
 
 // components
-import { Manuscript } from "./manuscript";
+import { Manuscript, ManuscriptRhythm } from "./manuscript";
 
 // types
 interface TypewriterProps {
@@ -52,11 +52,15 @@ function AnimatedTypewriter({ paragraphs }: TypewriterProps) {
   // Once the performance completes, converge back to the plain single-copy paragraph markup
   if (settled) return <Manuscript paragraphs={paragraphs} />;
 
-  return Array.map(paragraphs, (fullText, index) => {
-    const visibleText = index < currentFrame.index ? fullText : index === currentFrame.index ? currentFrame.text : "";
+  return (
+    <ManuscriptRhythm>
+      {Array.map(paragraphs, (fullText, index) => {
+        const visibleText = index < currentFrame.index ? fullText : index === currentFrame.index ? currentFrame.text : "";
 
-    return <AnimatedParagraph key={index} fullText={fullText} visibleText={visibleText} isActive={index === currentFrame.index} isRunning={isRunning} />;
-  });
+        return <AnimatedParagraph key={index} fullText={fullText} visibleText={visibleText} isActive={index === currentFrame.index} isRunning={isRunning} />;
+      })}
+    </ManuscriptRhythm>
+  );
 }
 
 export function Typewriter({ paragraphs }: TypewriterProps) {

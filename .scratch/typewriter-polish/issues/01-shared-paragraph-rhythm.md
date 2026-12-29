@@ -6,10 +6,14 @@ Part of the [typewriter polish spec](../spec.md).
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] Static **Manuscript** and animated **Typewriter** use one shared rhythm wrapper with 12 px mobile / 16 px `sm`+ vertical gaps.
-- [ ] **Paragraph** alignment, measures, `text-wrap`, and absence of a minimum-height guess remain unchanged.
-- [ ] The detail route, default animated pre-mount render, and settled **Manuscript** use the same wrapper and presentation.
-- [ ] Existing SSR surface tests are extended for the shared rhythm wrapper and continue to prove the complete **Manuscript** appears once with no grid, `opacity-0` sizer, cursor, blink class, `aria-hidden` typed span, or typewriter atom read in SSR.
-- [ ] The existing test suite, type-check, lint, translation checks, and build pass.
+- [x] Static **Manuscript** and animated **Typewriter** use one shared rhythm wrapper with 12 px mobile / 16 px `sm`+ vertical gaps.
+- [x] **Paragraph** alignment, measures, `text-wrap`, and absence of a minimum-height guess remain unchanged.
+- [x] The detail route, default animated pre-mount render, and settled **Manuscript** use the same wrapper and presentation.
+- [x] Existing SSR surface tests are extended for the shared rhythm wrapper and continue to prove the complete **Manuscript** appears once with no grid, `opacity-0` sizer, cursor, blink class, `aria-hidden` typed span, or typewriter atom read in SSR.
+- [x] The existing test suite, type-check, lint, translation checks, and build pass.
+
+## Comments
+
+- Implementation on 2026-12-29: added `MANUSCRIPT_CLASS` with `flex flex-col gap-3 sm:gap-4`, a shared `ManuscriptRhythm` wrapper rendered by both `Manuscript` and the animated `Typewriter`, and extended the SSR surface helper to require the shared wrapper containing the complete plain paragraphs once. Verified `npm run type-check`, `npm run lint`, `npm run gt:validate`, `npm run gt:check`, `npm test -- run` (56 files, 247 tests), and `npm run build`.

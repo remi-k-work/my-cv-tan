@@ -56,5 +56,8 @@ export const LOWERCASE_LETTERS = [
 // The frame before the first emission: nothing typed yet, so every paragraph renders empty
 export const NOT_STARTED: TypewriterFrame = { index: -1, text: "" };
 
+// Shared vertical rhythm so the static Manuscript and animated Typewriter stay layout-identical
+export const MANUSCRIPT_CLASS = cn("flex flex-col gap-3 sm:gap-4");
+
 // Shared paragraph presentation so the static Manuscript and animated Typewriter stay layout-identical
 export const PARAGRAPH_CLASS = cn("mx-auto max-w-[35ch] text-left text-wrap sm:max-w-prose sm:text-center");
