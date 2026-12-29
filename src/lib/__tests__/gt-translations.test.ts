@@ -1,14 +1,14 @@
 import { assert, it } from "@effect/vitest";
-import { Effect, Record } from "effect";
+import { Array, Effect, Order, Record } from "effect";
 import { msg } from "gt-i18n";
 import { SITE_LANGUAGES } from "@/domain/language";
 import { loadTranslations, loadTranslationsEffect, resolveLocalizer } from "@/lib/gt-translations";
 import gtConfig from "../../../gt.config.json";
 
 it("GT config and SiteLanguage declare the same locale set", () => {
-  const configuredLanguages = [gtConfig.defaultLocale, ...gtConfig.locales].sort();
+  const configuredLanguages = Array.sort([gtConfig.defaultLocale, ...gtConfig.locales], Order.String);
 
-  assert.deepStrictEqual(configuredLanguages, [...SITE_LANGUAGES].sort());
+  assert.deepStrictEqual(configuredLanguages, Array.sort([...SITE_LANGUAGES], Order.String));
 });
 
 it.effect("translation loading preserves dictionaries across locale variants and the GT Promise adapter", () =>

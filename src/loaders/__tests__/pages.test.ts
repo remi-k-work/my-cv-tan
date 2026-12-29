@@ -1,6 +1,6 @@
 import { isNotFound } from "@tanstack/react-router";
 import { assert, it } from "@effect/vitest";
-import { Cause, Deferred, Effect, Exit, Fiber, Layer, Option, Result } from "effect";
+import { Array, Cause, Deferred, Effect, Exit, Fiber, Layer, Option, Result } from "effect";
 import { TestClock } from "effect/testing";
 import { Data } from "@/features/data/services/data";
 import { HtmlUnavailableFallback } from "@/features/html-unavailable-fallback/services/html-unavailable-fallback";
@@ -108,17 +108,17 @@ it.effect("loadIndex publishes the same deduplicated, crawlable overview groups 
     if (result.type === "overview") {
       const catalog = discoveryCatalog(experienceList);
       const publishedSlugs = (kind: "employment" | "portfolio") =>
-        catalog.experiences.flatMap(({ experience }) => (experience.kind === kind ? [experience.slug] : []));
+        Array.flatMap(catalog.experiences, ({ experience }) => (experience.kind === kind ? [experience.slug] : []));
 
       assert.deepStrictEqual(result.randomPageHighlights, pageHighlights);
       assert.deepStrictEqual(result.employment, [sampleEmployment]);
       assert.deepStrictEqual(result.portfolio, [sampleProject]);
       assert.deepStrictEqual(
-        result.employment.map(({ slug }) => slug),
+        Array.map(result.employment, ({ slug }) => slug),
         publishedSlugs("employment")
       );
       assert.deepStrictEqual(
-        result.portfolio.map(({ slug }) => slug),
+        Array.map(result.portfolio, ({ slug }) => slug),
         publishedSlugs("portfolio")
       );
     }

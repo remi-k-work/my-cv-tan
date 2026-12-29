@@ -114,7 +114,10 @@ describe("randomLetter", () => {
     Effect.gen(function* () {
       for (let draw = 0; draw < 20; draw++) {
         const letter = yield* randomLetter;
-        assert.isTrue(LOWERCASE_LETTERS.includes(letter), `"${letter}" is not a lowercase letter`);
+        assert.isTrue(
+          Array.some(LOWERCASE_LETTERS, (char) => char === letter),
+          `"${letter}" is not a lowercase letter`
+        );
       }
     })
   );
