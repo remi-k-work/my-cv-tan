@@ -23,6 +23,11 @@ type SlideDelay = keyof typeof SLIDE_DELAY_CLASSES;
 type FloatDelay = keyof typeof FLOAT_DELAY_CLASSES;
 
 // constants
+// The skill badges are painted in 2.5D (their SVG carries an extruded bottom wall and a raised medallion); this
+// wrapper adds the x-axis perspective on top so the top edge recedes and shrinks while the bottom edge comes
+// forward and widens. Baked perspective keeps the float and slide keyframes untouched.
+const SKILL_TILT_CLASS = "[transform:perspective(200px)_rotateX(22deg)]";
+
 // Kept as literal class strings so Tailwind can generate them
 const SLIDE_PHASE_CLASSES = {
   stay: "max-lg:animate-slide-bt lg:animate-slide-lr [--_dest-opacity:1]",
@@ -48,16 +53,18 @@ const FLOAT_DELAY_CLASSES = {
 
 function SkillIcon({ src, alt, delay, phase = "stay" }: SkillSource & { delay?: SlideDelay; phase?: SlidePhase }) {
   return (
-    <img
-      src={src}
-      alt={alt}
-      className={cn(
-        "max-h-24 w-full max-w-24 opacity-0",
-        "max-lg:translate-y-full lg:-translate-x-full",
-        SLIDE_PHASE_CLASSES[phase],
-        delay !== undefined && SLIDE_DELAY_CLASSES[delay]
-      )}
-    />
+    <div className={SKILL_TILT_CLASS}>
+      <img
+        src={src}
+        alt={alt}
+        className={cn(
+          "max-h-24 w-full max-w-24 opacity-0",
+          "max-lg:translate-y-full lg:-translate-x-full",
+          SLIDE_PHASE_CLASSES[phase],
+          delay !== undefined && SLIDE_DELAY_CLASSES[delay]
+        )}
+      />
+    </div>
   );
 }
 

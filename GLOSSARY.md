@@ -170,6 +170,10 @@ _Avoid_: main content, content region, page body
 The persistent site frame — the header navigation and skills rail — that stays live and unchanged while the **Page region** transitions between pages.
 _Avoid_: header, shell, frame, navigation
 
+**Skill badge**:
+One tech-stack emblem displayed in the skills rail as part of the **chrome**.
+_Avoid_: skill icon, skill logo, skill tile
+
 **transition types**:
 The directional labels a navigation carries that decide which animation the **Page region** plays: forward when entering an **Experience** page, backward when leaving one, and none — a plain cross-fade — for lateral moves between **Static pages**.
 _Avoid_: animation type, transition name, VT type
