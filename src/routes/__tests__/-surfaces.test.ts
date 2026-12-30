@@ -642,6 +642,41 @@ it("overview Experience sliders expose accessible carousel semantics in SSR for 
     );
     assert.notInclude(markup, "/ 00", locale);
 
+    const scrubberTracks = tagsWith(markup, (tag) =>
+      pipe(
+        attrOf(tag, "class"),
+        Option.exists((className) => String.includes(className, "[grid-area:scrubber]"))
+      )
+    );
+    assert.strictEqual(Array.length(scrubberTracks), 2, locale);
+    for (const tag of scrubberTracks) {
+      assert.isTrue(attrIs(tag, "aria-hidden", "true"), locale);
+      assert.isTrue(Option.isNone(attrOf(tag, "role")), locale);
+    }
+    const scrubberFills = tagsWith(markup, (tag) =>
+      pipe(
+        attrOf(tag, "class"),
+        Option.exists((className) => String.includes(className, "origin-left") && String.includes(className, "bg-accent"))
+      )
+    );
+    assert.strictEqual(Array.length(scrubberFills), 2, locale);
+    for (const tag of scrubberFills) assert.isTrue(attrIs(tag, "style", "transform:scaleX(0)"), locale);
+    for (const tag of regionTags) {
+      assert.isTrue(
+        pipe(
+          attrOf(tag, "class"),
+          Option.exists(
+            (className) =>
+              String.includes(className, "grid-rows-[auto_1fr_auto]") &&
+              String.includes(className, "scrubber_scrubber") &&
+              String.includes(className, "viewport_viewport") &&
+              String.includes(className, "prevnext_dots")
+          )
+        ),
+        locale
+      );
+    }
+
     const singleMarkup = await renderOverviewRoute(singleLoaderData, locale);
     const singleCounters = pipe(
       String.matchAll(singleMarkup, /<span\b[^>]*\btabular-nums\b[^>]*>([^<]*)<\/span>/g),
@@ -649,6 +684,22 @@ it("overview Experience sliders expose accessible carousel semantics in SSR for 
       Array.map(([, text]) => text)
     );
     assert.deepStrictEqual(singleCounters, ["01 / 01", "01 / 01"], locale);
+    const singleScrubberTracks = tagsWith(singleMarkup, (tag) =>
+      pipe(
+        attrOf(tag, "class"),
+        Option.exists((className) => String.includes(className, "[grid-area:scrubber]"))
+      )
+    );
+    assert.strictEqual(Array.length(singleScrubberTracks), 0, locale);
+    for (const tag of tagsWith(singleMarkup, (tag) => attrIs(tag, "role", "region"))) {
+      assert.isFalse(
+        pipe(
+          attrOf(tag, "class"),
+          Option.exists((className) => String.includes(className, "scrubber_scrubber"))
+        ),
+        locale
+      );
+    }
 
     const liveRegions = pipe(
       String.matchAll(markup, /<div\b[^>]*>([^<]*)<\/div>/g),

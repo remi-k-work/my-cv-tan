@@ -8,12 +8,14 @@ import useEmblaCarousel from "embla-carousel-react";
 import { useGT } from "gt-tanstack-start";
 import { useEmblaSelect } from "@/features/experience/hooks/use-embla-select";
 import { useEmblaParallax } from "@/features/experience/hooks/use-embla-parallax";
+import { useEmblaProgress } from "@/features/experience/hooks/use-embla-progress";
 
 // components
 import { Slide } from "./slide";
 import { Dot } from "./buttons/dot";
 import { Next } from "./buttons/next";
 import { Prev } from "./buttons/prev";
+import { ProgressScrubber } from "./progress-scrubber";
 
 // types
 import type { EmblaCarouselType } from "embla-carousel";
@@ -68,6 +70,7 @@ export function ExperienceSlider({ experienceList, labelledBy }: ExperienceSlide
   const t = useGT();
   const [emblaRef, emblaApi] = useEmblaCarousel();
   useEmblaParallax(emblaApi);
+  const progress = useEmblaProgress(emblaApi);
   const navigationState = useEmblaSelect(emblaApi);
   const { selectedIndex } = navigationState;
 
@@ -75,6 +78,7 @@ export function ExperienceSlider({ experienceList, labelledBy }: ExperienceSlide
   const frameLayoutId = useId();
 
   const total = Array.length(experienceList);
+  const hasScrubber = total > 1;
   const positionLabel = (number: number) => t`${{ number }} of ${{ total }}`;
   const announcement = positionLabel(selectedIndex + 1);
   const carouselLabel = t`carousel`;
@@ -82,11 +86,17 @@ export function ExperienceSlider({ experienceList, labelledBy }: ExperienceSlide
 
   return (
     <div
-      className="grid grid-cols-[auto_1fr] grid-rows-[1fr_auto] gap-4 [grid-template-areas:'viewport_viewport''prevnext_dots']"
+      className={cn(
+        "grid grid-cols-[auto_1fr] gap-4",
+        hasScrubber
+          ? "grid-rows-[auto_1fr_auto] [grid-template-areas:'scrubber_scrubber''viewport_viewport''prevnext_dots']"
+          : "grid-rows-[1fr_auto] [grid-template-areas:'viewport_viewport''prevnext_dots']"
+      )}
       role="region"
       aria-roledescription={carouselLabel}
       aria-labelledby={labelledBy}
     >
+      {hasScrubber && <ProgressScrubber progress={progress} />}
       <div ref={emblaRef} className="overflow-clip [grid-area:viewport]">
         <div className="flex touch-pan-y touch-pinch-zoom">
           {Array.map(experienceList, (experience, index) => (

@@ -7,17 +7,19 @@ Date: 2026-12-30
 
 The overview page's two **Experience** sliders are visually polished but semantically invisible. Screen-reader users hear an unlabelled pile of articles with no announcement that this is a carousel, how many slides there are, or which one is current. Keyboard users tab through links and buttons hidden off-screen inside slides they cannot see, because the engine only translates slides sideways. The two sliders also sit side by side on the same page with no distinct names, so landmark navigation cannot tell the **Experience** list from the **Portfolio projects** list.
 
-Visually the slider is a full-width single-card carousel with no affordance that more content exists to the side. Swiping and the prev/next buttons work, but the experience is flat compared with the rest of the site's motion language: there is no sense of depth between the current slide and its neighbours and no compact sense of position beyond a row of icon dots.
+Visually the slider is a full-width single-card carousel with no affordance that more content exists to the side. Swiping and the prev/next buttons work, but the experience is flat compared with the rest of the site's motion language: there is no sense of depth between the current slide and its neighbours, no continuous progress cue while dragging between snaps, and no compact sense of position beyond a row of icon dots.
 
 ## Solution
 
-Ship the accessibility and visual upgrades in three sequential passes on the current engine (`embla-carousel-react` 8.6.0 — no version change, no new dependencies, no reduced-motion handling per ADR-0011).
+Ship the accessibility and visual upgrades in four sequential passes on the current engine (`embla-carousel-react` 8.6.0 — no version change, no new dependencies, no reduced-motion handling per ADR-0011).
 
 **P0 — accessibility semantics.** Make the slider a conforming non-auto-rotating carousel: an accessible region named by its existing visible panel heading, each slide exposed as a labelled "N of M" group, inactive slides made inert so their hidden links and buttons leave the tab order and accessibility tree, and a visually-hidden polite live region announcing the current slide position. Do this server-first: the semantics are present in the SSR HTML on first paint and are deterministic through hydration.
 
 **P1 — peek-and-depth "wow".** Turn the slider into a partially-peeking card rail on every breakpoint so neighbours are visible; dim and scale the non-selected slides; add a zero-padded `01 / 05` counter next to the prev/next controls; and spring-scale the selected dot on top of its existing shared-element frame. Everything works with embla's default centre alignment and trim-snaps containment, keeps all slides in the DOM, and leaves touch gestures and SSR output untouched.
 
 **P2 — screenshot parallax.** Translate the cycling screenshot layer inside its clipped frame in proportion to how far each slide is from the centre of the rail, so the frame pans across the picture as a user drags, swipes, or steps between slides. The centred active slide sits at identity; peeking neighbours show an offset even at rest. The screenshot fade cycle, tilt/glare, and SSR-first markup stay intact; the slider's static wider inner layer is server-rendered, while parallax transforms are applied only after hydration.
+
+**P3 — rail progress scrubber.** Add a thin, decorative progress track at the top of each multi-slide slider, spanning the full width above the viewport. Its accent fill scales from the left with the rail's continuous scroll progress, spring-smoothed through the shared snappy spring token, so it moves while a visitor drags, swipes, or steps between snaps. The track is hidden from assistive technology, omitted for single-slide panels, and server-rendered as an empty track matching the first slide before hydration.
 
 ## User Stories
 
@@ -69,12 +71,18 @@ Ship the accessibility and visual upgrades in three sequential passes on the cur
 46. As a visitor on the detail page or in the more-info modal, I want the screenshot presentation untouched, so that parallax remains a slider-only effect.
 47. As a visitor with tilt and glare enabled, I want parallax to compose without fighting the tilted card, so that both effects stay on their own elements.
 48. As the site owner, I want parallax to run only after hydration with no change to server markup or shared-element screenshot naming, so that SSR output, crawlers, and view transitions are unaffected.
+49. As a visitor dragging, swiping, or stepping through a multi-slide rail, I want a thin progress track at the top of the slider whose fill follows the rail's continuous scroll position, so that I can feel how far through the set I am between snaps.
+50. As a visitor at rest, I want the progress track empty on the first slide and full on the last slide, so that its endpoints match the rail's bounds.
+51. As a visitor activating prev/next or a dot, I want the fill to ease into its new position through the site's snappy spring rather than snapping abruptly, so that the scrubber matches the motion language of the dots and selection.
+52. As a screen-reader user, I want the progress track hidden from assistive technology, so that it is not announced as a noisy, continuously changing widget while the counter, dots, and live region already report my position.
+53. As a visitor with only one slide in a panel, I want the progress track omitted entirely, so that there is no meaningless empty or full bar and no extra empty grid row.
+54. As the site owner, I want the progress track server-rendered as an empty bar at the first slide with no layout shift on hydration, and no new dependencies, translated strings, or `prefers-reduced-motion` branch, so that SSR, crawlers, and ADR-0011 stay intact.
 
 ## Implementation Decisions
 
 ### Scope and sequencing
 
-- Three sequential passes in one effort: **P0** (accessibility, no visual change) shipped and verified first; **P1** (peek + depth + counter + spring dots) shipped second as a separate reviewable change; **P2** (screenshot parallax) added after P1 was seen live, as its own reviewable pass.
+- Four sequential passes in one effort: **P0** (accessibility, no visual change) shipped and verified first; **P1** (peek + depth + counter + spring dots) shipped second as a separate reviewable change; **P2** (screenshot parallax) added after P1 was seen live, as its own reviewable pass; **P3** (rail progress scrubber) promoted from the research report's remaining shortlist after P2 was live-tuned and reviewed, as its own reviewable pass.
 - Engine stays at the installed `embla-carousel-react` 8.6.0. No version bump, no embla plugins (including no v9-only accessibility or SSR plugins), no new dependencies, no new test infrastructure.
 - Embla's 9.0.0 RC and `embla-carousel-accessibility` were evaluated and rejected for now: the plugin leaves most of P0 to hand-rolling (no `aria-labelledby` support, region attributes on the viewport rather than the panel wrapper, no `inert`, no live-region element, English-only defaults, no server-side application), the RC distribution has an install-tag trap and post-RC fixes still unreleased. Revisit after a stable 9.0.0 ships.
 - `prefers-reduced-motion` stays out of scope per ADR-0011.
@@ -106,6 +114,15 @@ Ship the accessibility and visual upgrades in three sequential passes on the cur
 - **Scope:** overview slider only. The shared **ScreenShots** presentation on the detail route and in the more-info modal is unchanged unless the effect is explicitly requested there.
 - **Unchanged:** the time-driven screenshot fade cycle, all slides in the DOM, `overflow-clip` frames, the shared-element view-transition name on the clipped outer frame (never on the moving layer), touch gestures, and the SSR-first posture (the static wider layer is in server markup; no parallax transform is server-rendered). No new translated strings.
 
+### P3 — rail progress scrubber
+
+- **Placement:** a full-width thin track at the very top of the slider grid, spanning both columns above the viewport (a `scrubber_scrubber` grid area), so it leaves the viewport-to-controls spacing untouched and reads as a rail-wide progress line above the cards. The row is rendered only when the panel has more than one **Experience**; the grid template is chosen from the experience list length, so single-item panels have no extra row or gap and SSR layout matches.
+- **Measure:** the fill follows embla's raw `scrollProgress()` clamped to 0..1 — empty on the first snap, full on the last, continuous with drag and snap tweens. This is a truthful scroll position rather than a slide-index interpolation; with trimmed snaps the edge intervals are slightly shorter and the bar reflects that.
+- **Driving:** a separate `useEmblaProgress` hook mirrors the parallax hook's effect-owned subscription to `scroll`, `reInit`, and `select`, pushing progress into a motion value (no React state and no re-render per scroll frame). The motion value is passed through `useSpring` with the shared `SPRINGS.snappy` token, and a presentational `ProgressScrubber` renders the fill with `scaleX` from a left origin. Progress is never folded into the navigation-state hook because that state drives slide `inert` and must re-render only on snap changes.
+- **Look and semantics:** the track is full-width, rounded-full, thin, and muted (`bg-surface-1` against the panel's `bg-surface-2`) with an accent fill (`bg-accent`). It is purely decorative: `aria-hidden="true"` and no `progressbar` role, because the counter, dots, and polite live region already report position and a continuously changing progressbar would be noisy for assistive technology.
+- **SSR:** the track is server-rendered as an empty fill at `scaleX(0)`, matching progress 0 on the first slide; the fill only moves after hydration. No new dependencies, no translated strings, and no `prefers-reduced-motion` branch (ADR-0011).
+- **Unchanged:** touch gestures, parallax, dim/scale, peek widths, counter, spring dots, live region, inert semantics, all-slides-in-DOM SSR posture, and the detail route/more-info modal.
+
 ## Testing Decisions
 
 - **What makes a good test here:** assert the external contract of the rendered surface — the attributes, labels, localized copy, and inert/peek/counter output a visitor or crawler receives in server HTML — not internal hook wiring, component state, or embla internals.
@@ -120,6 +137,7 @@ Ship the accessibility and visual upgrades in three sequential passes on the cur
   - peek width classes are present on slide wrappers and non-selected dim/scale classes are present on non-selected slides.
   - existing `Dot` snapshot-ish render assertions still pass with the spring-scale change.
 - **P2 seam:** parallax is applied only after hydration as inline transforms; the server markup carries only the static wider inner layer and no parallax transform, so no SSR assertion is added for it; the existing SSR regression assertions (semantics, peek width, counter, no blur, shared-element naming) must stay green. If a pure tween-math helper falls out of the implementation, it may be tested at the existing test seam; otherwise verification is manual only and no new harness is introduced.
+- **P3 seam:** extend the same route-surface SSR test: multi-item overview markup carries two decorative scrubber tracks (`aria-hidden="true"`, no role) inside the carousel regions, each with a `scaleX(0)` fill and the top scrubber grid row; single-item overview markup omits both the scrubber and its grid row entirely. No pure math helper or new test harness is needed; live drag/step behaviour, spring smoothing, placement, and hydration cleanliness are verified manually.
 - **No new automated seams:** no jsdom/testing-library/component tests, no browser-mode tests, because the repo has no component-test infrastructure and adding it for this feature is disproportionate. Hydration equality follows from the deterministic SSR props; behaviour (keyboard tab order, live-region announcements, swipe physics, transition feel) is verified manually.
 - **Manual verification matrix:**
   1. Production build: overview page suggests both carousels at first paint (role/labels/inert/counter in view-source or curl HTML).
@@ -129,12 +147,13 @@ Ship the accessibility and visual upgrades in three sequential passes on the cur
   5. Regression pass: tilt/glare still work, screenshots still cycle, more-info modal and detail route still work, shared-element screenshot morph untouched, no hydration warnings in console.
   6. Parallax pass: dragging, swiping, prev/next, and dot jumps move the screenshot layer inside each clipped frame in the opposite direction to the slide travel; the centred slide sits at identity; peeking neighbours show an offset at rest; header/excerpt/links stay stationary; the fade cycle still runs; detail page and modal screenshots are unaffected; no hydration warnings or console errors.
   7. The existing test suite, `type-check`, `lint`, and `gt:validate` stay green (new gt literals require regenerating committed dictionaries per the repo's gt workflow).
+  8. Scrubber pass: the top track spans the slider width above the viewport in every multi-slide panel; the fill moves continuously during drag/swipe, settles through the snappy spring on prev/next and dot jumps, is empty on the first slide and full on the last; single-item panels show no track or blank row; SSR first paint shows the empty track; no hydration warnings or console errors.
 
 ## Out of Scope
 
 - Migrating to embla 9.0.0 RC or adopting `embla-carousel-accessibility` / `embla-carousel-ssr` (parked until GA).
 - `prefers-reduced-motion` handling of any kind (ADR-0011).
-- Staggered slide-content entrance choreography, progress scrubber, coverflow/3D deck, velocity/skew effects, and free-scroll/drag-free marquees — all deliberately parked; P2 was the one parked effect promoted after P1 was seen live.
+- Staggered slide-content entrance choreography, coverflow/3D deck, velocity/skew effects, and free-scroll/drag-free marquees — all deliberately parked; P2 (screenshot parallax) was promoted after P1 was seen live, and P3 (rail progress scrubber) was promoted as the one remaining recommended item from the research report's shortlist.
 - Any new lightbox or expansion animation (the more-info modal and native view transitions already cover expansion).
 - Autoplay, loop mode, breakpoint option sets, and explicit embla option objects.
 - Adding a DOM/component/browser test harness or new dependencies.
@@ -149,4 +168,5 @@ Ship the accessibility and visual upgrades in three sequential passes on the cur
 - P1's peek is what makes the dim/scale effect visible; without partial widths the side slides are fully off-screen. Keep them in the same pass.
 - The counter's total comes from the experience list length (deterministic for SSR) while the dot row and controls still use the embla-derived snap count; for the current one-slide-per-snap, trimmed-snaps layout both agree. Single-item panels therefore read `01 / 01` with disabled controls.
 - P2 tuning (layer overscan and maximum counter-translation per slide step) is intentionally live-tuned by eye through the hook's exported constants; the dated values tried and the crop-versus-travel trade-offs are recorded in ticket 04's comments rather than duplicated here. Active slide identity at centre, no blur or 3D; the user chose stronger pure pan over an offset-linked zoom-settle mechanism, accepting the larger static crop. P2 was promoted after the user accepted the P1 pass and confirmed the physical-phone gesture pass; embla v9 remains deferred (`latest` 8.6.0, `next` 9.0.0-rc04 as of 2026-12-30).
+- P3 follows the research report's scroll→motion-value pipe and uses the shared `SPRINGS.snappy` token with no hand-tuned constants; the user chose the top-of-grid placement so the track sits in the previously unused space above the viewport. The report's remaining ideas (staggered entrance, coverflow, velocity/skew, lightbox, drag-free) stay parked, and embla v9 remains deferred until a stable release.
 - Adding new gt tagged-template literals changes the committed dictionaries: run the repo's gt generate step and commit the dictionary updates; the translation-coverage test should confirm no untranslated literals remain.
