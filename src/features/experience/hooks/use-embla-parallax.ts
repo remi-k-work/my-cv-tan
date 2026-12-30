@@ -10,8 +10,8 @@ import type { EmblaCarouselType, EmblaEventType } from "embla-carousel";
 // constants
 import { PARALLAX_LAYER_ATTRIBUTE } from "@/features/experience/domain/constants";
 
-// Maximum counter-translation of the screenshot layer, as a percentage of the layer's own width.
-// The layer's painted overhang and the rail's clip determine how much of this travel stays in view.
+// Maximum counter-translation of the screenshot layer, as a percentage of the layer's own width
+// The layer's painted overhang and the rail's clip determine how much of this travel stays in view
 export const PARALLAX_MAX_OFFSET_PERCENT = 32;
 const PARALLAX_LAYER_SELECTOR = `[${PARALLAX_LAYER_ATTRIBUTE}]`;
 
