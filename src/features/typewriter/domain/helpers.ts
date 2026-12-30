@@ -1,6 +1,9 @@
 // services, features, and other libraries
 import { Array, Iterable, Option, pipe, Random, Result, String } from "effect";
 
+// types
+import type { OrphanTail } from "./models";
+
 // constants
 import { LOWERCASE_LETTERS, MAX_CHUNK_LENGTH, MIN_CHUNK_LENGTH } from "./constants";
 
@@ -47,11 +50,6 @@ export const chunkTextBySentences = (text: string, maxLength: number, minChunkLe
 
 // The production Manuscript paragraph seam: one place decides how an Experience description is split
 export const manuscriptParagraphs = (text: string) => chunkTextBySentences(text, MAX_CHUNK_LENGTH, MIN_CHUNK_LENGTH);
-
-export interface OrphanTail {
-  readonly head: string;
-  readonly tail: string;
-}
 
 // Splits a Paragraph into its preceding head and its last two whitespace-separated words, so a
 // static Manuscript can bind the tail without inserting invisible characters into the copy

@@ -10,6 +10,11 @@ export type TypewriterOp = Data.TaggedEnum<{
 
 export type ParagraphStatus = "pending" | "active" | "completed";
 
+export interface OrphanTail {
+  readonly head: string;
+  readonly tail: string;
+}
+
 export interface ParagraphSnapshot {
   readonly text: string;
   readonly status: ParagraphStatus;
