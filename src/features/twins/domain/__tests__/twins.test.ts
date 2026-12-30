@@ -45,7 +45,7 @@ it("the home twin's two experience listings are one split: every experience exac
     pipe(
       String.split(md, `## ${title}\n`),
       Array.get(1),
-      Option.map((section) => String.split(section, "\n## ")[0]),
+      Option.map((section) => Array.headNonEmpty(String.split(section, "\n## "))),
       Option.getOrElse(() => "")
     );
   const employment = sectionOf("Experience");
@@ -58,7 +58,7 @@ it("the home twin's two experience listings are one split: every experience exac
 
     assert.include(own, twin, `${slug} is listed under its own kind`);
     assert.notInclude(other, twin, `${slug} is not filed under the other kind`);
-    assert.strictEqual(String.split(md, twin).length - 1, 1, `${slug} is advertised exactly once`);
+    assert.strictEqual(Array.length(String.split(md, twin)) - 1, 1, `${slug} is advertised exactly once`);
   }
 
   const listed = [...hrefsOf(employment), ...hrefsOf(projects)];

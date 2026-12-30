@@ -840,8 +840,14 @@ it("the animated Typewriter Paragraph presentation keeps plain text-wrap with th
       ),
       () => new Error("Paragraph must declare a class attribute")
     );
-  const staticClasses = classOf(proseParagraphElements(staticMarkup)[0] ?? "");
-  const animatedClasses = classOf(proseParagraphElements(animatedMarkup)[0] ?? "");
+  const firstElementOf = (markup: string) =>
+    pipe(
+      proseParagraphElements(markup),
+      Array.head,
+      Option.getOrElse(() => "")
+    );
+  const staticClasses = classOf(firstElementOf(staticMarkup));
+  const animatedClasses = classOf(firstElementOf(animatedMarkup));
   const animatedTokens = String.split(animatedClasses, " ");
 
   for (const className of Array.filter(String.split(staticClasses, " "), (className) => className !== "text-pretty")) {

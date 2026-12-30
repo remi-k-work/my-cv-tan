@@ -1,4 +1,6 @@
 import { assert, it } from "@effect/vitest";
+// Aliased because the file also uses the native String.raw template tag, which has no Effect module equivalent
+import { String as EffectString, pipe } from "effect";
 import { escapeMd, escapeMdInline, mdBody, mdBulletList, mdDocument, mdFact, mdHeading, mdLink, mdQuote } from "../markdown";
 
 it("mdHeading renders one escaped line, and drops a blank one rather than leaving a stray marker", () => {
@@ -156,18 +158,12 @@ it("escapeMd never deletes an authored character, whatever the input carries", (
     "\r\nCRLF line",
   ];
 
+  // Normalize line endings and blank-line runs identically on both surfaces, so only the escapes escapeMd adds can differ
+  const normalize = (text: string) => pipe(text, EffectString.replace(/\r\n?/g, "\n"), EffectString.replace(/\n{3,}/g, "\n\n"), EffectString.trim);
+
   for (const source of hostile) {
-    const decoded = escapeMd(source).replace(/\\(?=[\\!"#$%&'()*+,\-./:;<=>?@[\]^_`{|}~])/g, "");
-    assert.strictEqual(
-      decoded
-        .replace(/\r\n?/g, "\n")
-        .replace(/\n{3,}/g, "\n\n")
-        .trim(),
-      source
-        .replace(/\r\n?/g, "\n")
-        .replace(/\n{3,}/g, "\n\n")
-        .trim()
-    );
+    const decoded = EffectString.replace(escapeMd(source), /\\(?=[\\!"#$%&'()*+,\-./:;<=>?@[\]^_`{|}~])/g, "");
+    assert.strictEqual(normalize(decoded), normalize(source));
   }
 });
 

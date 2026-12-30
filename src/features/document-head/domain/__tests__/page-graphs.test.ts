@@ -56,7 +56,7 @@ it("the complete contact graph keeps site entities first and adds the contact re
   assert.strictEqual(person?.["name"], "Remi Forge");
   assert.strictEqual(person?.["description"], testLocalizer("en").translate(PERSON_DESCRIPTION));
   assert.deepStrictEqual(person?.["contactPoint"], { "@id": contactPoint?.["@id"] });
-  assert.strictEqual(Array.filter(graph, (node) => node["@id"] === person?.["@id"]).length, 1);
+  assert.strictEqual(Array.length(Array.filter(graph, (node) => node["@id"] === person?.["@id"])), 1);
 });
 
 it("translates the home location message while the postal locality stays authored", () => {
@@ -97,7 +97,7 @@ it("every Experience subject shares its page identity and one identified primary
     assert.deepStrictEqual(subject?.mainEntityOfPage, { "@id": page?.["@id"] });
     assert.deepStrictEqual(page?.primaryImageOfPage, imageReference);
     assert.deepStrictEqual(subject?.image, imageReference);
-    assert.strictEqual(Array.filter(graph, (node) => node["@type"] === "ImageObject").length, 1);
+    assert.strictEqual(Array.length(Array.filter(graph, (node) => node["@type"] === "ImageObject")), 1);
   }
 });
 

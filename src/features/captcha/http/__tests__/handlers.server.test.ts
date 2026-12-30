@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Array, Effect, String } from "effect";
 import { Headers } from "effect/http";
 import { Captcha } from "@/features/captcha/services/captcha";
 import { makeCaptchaHttpHandler } from "../handlers.server";
@@ -18,7 +18,7 @@ it.effect("GET /api/captcha returns an SVG, non-cacheable headers, and a verifia
       const response = yield* Effect.promise(() => webHandler.handler(new Request("https://www.remiforge.dev/api/captcha")));
       const svg = yield* Effect.promise(() => response.text());
       const setCookie = response.headers.get("set-cookie") ?? "";
-      const cookiePair = setCookie.split(";", 1)[0];
+      const cookiePair = Array.headNonEmpty(String.split(setCookie, ";"));
 
       assert.strictEqual(response.status, 200);
       assert.include(response.headers.get("content-type") ?? "", "image/svg+xml");

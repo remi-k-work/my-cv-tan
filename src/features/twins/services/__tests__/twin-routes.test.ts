@@ -125,7 +125,7 @@ it("an unknown slug is a noindex 404 that still names the queried twin", async (
   );
   assert.deepStrictEqual(
     Array.sort(
-      Array.map(facts, (fact) => String.split(fact, ":")[0]),
+      Array.map(facts, (fact) => Array.headNonEmpty(String.split(fact, ":"))),
       Order.String
     ),
     ["author", "description", "lang", "title"]

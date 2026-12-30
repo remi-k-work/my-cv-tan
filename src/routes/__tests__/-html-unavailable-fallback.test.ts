@@ -1,6 +1,6 @@
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, HeadContent, RouterContextProvider } from "@tanstack/react-router";
 import { assert, it } from "@effect/vitest";
-import { Layer, ManagedRuntime } from "effect";
+import { Array, Layer, ManagedRuntime, String } from "effect";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Route as RootRoute } from "@/routes/__root";
@@ -16,6 +16,9 @@ import { BRANDED_TITLE, UNAVAILABLE_COPY } from "@/domain/site";
 import { absoluteUrl } from "@/domain/urls";
 import { unavailableData } from "@/testing/data";
 import { initializeTranslations, testTranslate } from "@/testing/translations";
+
+// Counts every match of a global pattern; an absent match counts as zero
+const matchCount = (markup: string, pattern: RegExp) => Array.length(Array.fromIterable(String.matchAll(markup, pattern)));
 
 await initializeTranslations();
 
@@ -62,12 +65,12 @@ it("a required-data failure produces the complete unavailable HTML fallback", as
     assert.include(response.headers.get("Link") ?? "", "llms.txt");
     assert.strictEqual(await response.text(), "<!doctype html><title>Error</title>");
 
-    assert.strictEqual((markup.match(/<title>/g) ?? []).length, 1);
+    assert.strictEqual(matchCount(markup, /<title>/g), 1);
     assert.include(markup, `<title>${BRANDED_TITLE(translate(UNAVAILABLE_COPY.title))}</title>`);
     assert.include(markup, `<meta name="description" content="${translate(UNAVAILABLE_COPY.description)}"`);
-    assert.strictEqual((markup.match(/<meta name="robots"/g) ?? []).length, 1);
+    assert.strictEqual(matchCount(markup, /<meta name="robots"/g), 1);
     assert.include(markup, `<meta name="robots" content="${NOINDEX_FOLLOW}"`);
-    assert.strictEqual((markup.match(/<link rel="canonical"/g) ?? []).length, 1);
+    assert.strictEqual(matchCount(markup, /<link rel="canonical"/g), 1);
     assert.include(markup, `<link rel="canonical" href="${absoluteUrl(EDUCATION_PATH)}"`);
     assert.notInclude(markup, "application/ld+json");
   } finally {
