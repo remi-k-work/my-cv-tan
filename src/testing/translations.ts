@@ -13,10 +13,13 @@ const cachedLocalizers = MutableHashMap.empty<SiteLanguage, Localizer>();
 
 export const initializeTranslations = (): Promise<void> =>
   Effect.runPromise(
-    Effect.forEach(SITE_LANGUAGES, (language) =>
-      resolveLocalizer(language).pipe(Effect.tap((localizer) => Effect.sync(() => MutableHashMap.set(cachedLocalizers, language, localizer))))
+    Effect.forEach(
+      SITE_LANGUAGES,
+      (language) => resolveLocalizer(language).pipe(Effect.tap((localizer) => Effect.sync(() => MutableHashMap.set(cachedLocalizers, language, localizer)))),
+      // Only the cache publication matters, so the resolved localizers are never collected
+      { discard: true }
     )
-  ).then(() => undefined);
+  );
 
 export const testLocalizer = (language: SiteLanguage): Localizer =>
   Option.getOrThrowWith(

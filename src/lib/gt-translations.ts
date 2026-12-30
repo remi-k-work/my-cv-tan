@@ -18,7 +18,9 @@ const TRANSLATION_LOADERS = {
 const TranslationDictionaryValue = Schema.Union([Schema.String, Schema.Array(Schema.Unknown)]);
 const TranslationDictionary = Schema.Record(Schema.String, TranslationDictionaryValue);
 const decodeTranslationDictionary = Schema.decodeUnknownEffect(TranslationDictionary);
-const resolutionError = (cause: unknown) => (cause instanceof LocalizerResolutionError ? cause : new LocalizerResolutionError({ cause }));
+// The import failure and the decode ParseError are both raw causes: nothing upstream ever raises
+// the localizer error itself, so wrapping never has to unwrap a previous LocalizerResolutionError
+const resolutionError = (cause: unknown) => new LocalizerResolutionError({ cause });
 
 // The committed dictionaries are the single source of copy; GT owns hashing and lookup, so this
 // module never re-implements them. Import and validation failures share the localizer error type.
