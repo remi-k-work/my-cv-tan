@@ -562,6 +562,35 @@ it("overview Experience sliders expose accessible carousel semantics in SSR for 
     );
     for (const tag of slideTags) assert.isFalse(hasAttr(tag, "aria-hidden"), locale);
 
+    const slideClasses = Array.map(slideTags, (tag) => pipe(attrOf(tag, "class"), Option.getOrThrow));
+    for (const className of slideClasses) {
+      const tokens = String.split(className, " ");
+      assert.include(tokens, "basis-[86%]", locale);
+      assert.include(tokens, "sm:basis-[80%]", locale);
+      assert.include(tokens, "transition-[scale,opacity]", locale);
+      assert.include(tokens, "duration-400", locale);
+      assert.isFalse(
+        Array.some(tokens, (token) => String.includes(token, "blur")),
+        locale
+      );
+      assert.isFalse(
+        Array.some(tokens, (token) => String.includes(token, "saturate")),
+        locale
+      );
+    }
+    assert.deepStrictEqual(
+      Array.map(slideClasses, (className) => {
+        const tokens = String.split(className, " ");
+        return Array.contains(tokens, "scale-[0.94]") && Array.contains(tokens, "opacity-60");
+      }),
+      [false, true, false, true, true],
+      locale
+    );
+    for (const tag of tagsWith(markup, (tag) => String.startsWith(tag, "<article"))) {
+      assert.notInclude(tag, "scale-[0.94]", locale);
+      assert.notInclude(tag, "opacity-60", locale);
+    }
+
     for (const experience of Array.appendAll(employment, portfolio)) {
       assert.include(markup, experience.role, locale);
       assert.include(markup, experience.company, locale);

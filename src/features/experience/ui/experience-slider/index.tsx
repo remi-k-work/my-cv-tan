@@ -5,6 +5,7 @@ import { useId } from "react";
 import { Array } from "effect";
 import useEmblaCarousel from "embla-carousel-react";
 import { useGT } from "gt-tanstack-start";
+import { cn } from "@/lib/utils";
 import { useEmblaSelect } from "@/features/experience/hooks/use-embla-select";
 
 // components
@@ -46,11 +47,12 @@ function SliderControls({ emblaApi, frameLayoutId, navigationState }: SliderCont
         <Next disabled={!canScrollNext} onNext={() => emblaApi?.scrollNext()} />
       </div>
       <ul className="flex flex-wrap items-center justify-end gap-1 [grid-area:dots]">
-        {Array.map(Array.allocate(snapCount), (_, index) => (
-          <li key={index}>
-            <Dot index={index} selected={index === selectedIndex} onSelect={() => emblaApi?.scrollTo(index)} frameLayoutId={frameLayoutId} />
-          </li>
-        ))}
+        {snapCount > 0 &&
+          Array.makeBy(snapCount, (index) => (
+            <li key={index}>
+              <Dot index={index} selected={index === selectedIndex} onSelect={() => emblaApi?.scrollTo(index)} frameLayoutId={frameLayoutId} />
+            </li>
+          ))}
       </ul>
     </>
   );
@@ -83,7 +85,10 @@ export function ExperienceSlider({ experienceList, labelledBy }: ExperienceSlide
           {Array.map(experienceList, (experience, index) => (
             <div
               key={experience.slug}
-              className="min-w-0 shrink-0 grow-0 basis-full ps-4"
+              className={cn(
+                "min-w-0 shrink-0 grow-0 basis-[86%] ps-4 transition-[scale,opacity] duration-400 ease-in-out sm:basis-[80%]",
+                index !== selectedIndex && "scale-[0.94] opacity-60"
+              )}
               role="group"
               aria-roledescription={slideLabel}
               aria-label={positionLabel(index + 1)}

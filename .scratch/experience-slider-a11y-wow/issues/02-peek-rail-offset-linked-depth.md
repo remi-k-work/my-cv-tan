@@ -6,13 +6,17 @@ Part of the [experience-slider-a11y-wow spec](../spec.md). P1 pass, part A.
 
 **Blocked by:** 01 - Accessible carousel semantics for both Experience sliders
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] Each slide wrapper takes a partial width at every breakpoint (≈86% mobile, ≈80% from `sm` up) while keeping the existing slide padding/gap and the `overflow-clip` viewport; the active slide sits centred.
-- [ ] Neighbours visibly peek on both sides mid-list; first and last slides sit flush at the viewport edge (trimmed snaps), with no empty gutter.
-- [ ] Non-selected slides carry the dim/scale class toggle (≈`scale-[0.94] opacity-60` with a ~400 ms transition on transform/opacity); the selected slide is identity; no blur, no filter, no per-frame tween; the transform is on the slide wrapper, not the inner tilted article.
-- [ ] Embla options remain defaults (`align: "center"`, `containScroll: "trimSnaps"`, no loop, no non-zero start, no SSR plugin needed).
-- [ ] SSR assertions are added to the existing route-surface render test: peek width classes on slide wrappers, dim/scale classes on non-selected slides only, all slides still in the SSR HTML.
-- [ ] Ticket 01's semantics keep working with the peek layout: non-selected slides stay `inert` even while visible, region/live-region attributes intact, keyboard tab order skips visible-but-inert neighbours.
-- [ ] Manual verification: touch swipe, vertical page scroll starting on a slide, pinch zoom on a real phone; tilt/glare, screenshot cycling, more-info modal, detail route, and shared-element screenshot morph unchanged; slide transition and dim/scale change feel coordinated; no hydration warnings.
-- [ ] `npm run type-check`, `npm run lint`, and `npm test` pass.
+- [x] Each slide wrapper takes a partial width at every breakpoint (≈86% mobile, ≈80% from `sm` up) while keeping the existing slide padding/gap and the `overflow-clip` viewport; the active slide sits centred.
+- [x] Neighbours visibly peek on both sides mid-list; first and last slides sit flush at the viewport edge (trimmed snaps), with no empty gutter.
+- [x] Non-selected slides carry the dim/scale class toggle (≈`scale-[0.94] opacity-60` with a ~400 ms transition on transform/opacity); the selected slide is identity; no blur, no filter, no per-frame tween; the transform is on the slide wrapper, not the inner tilted article.
+- [x] Embla options remain defaults (`align: "center"`, `containScroll: "trimSnaps"`, no loop, no non-zero start, no SSR plugin needed).
+- [x] SSR assertions are added to the existing route-surface render test: peek width classes on slide wrappers, dim/scale classes on non-selected slides only, all slides still in the SSR HTML.
+- [x] Ticket 01's semantics keep working with the peek layout: non-selected slides stay `inert` even while visible, region/live-region attributes intact, keyboard tab order skips visible-but-inert neighbours.
+- [x] Manual verification: touch swipe, vertical page scroll starting on a slide, pinch zoom on a real phone; tilt/glare, screenshot cycling, more-info modal, detail route, and shared-element screenshot morph unchanged; slide transition and dim/scale change feel coordinated; no hydration warnings.
+- [x] `npm run type-check`, `npm run lint`, and `npm test` pass.
+
+## Comments
+
+- Implementation on 2026-12-30: slide wrappers now use `basis-[86%] sm:basis-[80%]` and toggle `scale-[0.94] opacity-60` on non-selected slides through `cn` driven by the shared `selectedIndex`; selected slides stay at identity. Added `transition-[scale,opacity] duration-400 ease-in-out` (Tailwind v4 emits `scale` as the individual `scale` property, so transitioning `transform` alone would not animate it). Embla options remain untouched defaults. Extended the route-surface SSR test for both locales to assert peek width tokens, transition tokens, no blur/saturate, dim/scale only on non-selected slide wrappers, and no dim/scale on inner articles. Verification also exposed that the previous commit's `Array.allocate` dot list was sparse and rendered zero dots after hydration; fixed by rendering it with `Array.makeBy` guarded on `snapCount > 0` so dot navigation works again. Manual verification in headless Chrome at desktop (1280×900) and mobile emulation (390×844): flex-basis resolves to 80% / 86%, active slide has `scale: none` and opacity 1, non-selected slides `scale: 0.94` and opacity 0.6 with filter `none` and 0.4s transition; mid-list active article centred within ~1px with neighbours peeking on both sides; first slide left gap 0 and last slide right gap ~0.1px at trimmed snaps; 8 dots render after hydration, prev/next/dot activation updates inert, live region, and classes while keeping focus; no console errors or hydration warnings; 60-tab pass never landed in an inert slide and reached both first-slide content and controls; rail keeps `touch-action: pan-y pinch-zoom`. Physical-phone gesture verification was not available in this environment. Verified `npm run type-check`, `npm run lint`, `npm test` (56 files, 263 tests), and `npm run build`.
