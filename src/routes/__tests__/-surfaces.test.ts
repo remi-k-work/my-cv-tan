@@ -521,22 +521,32 @@ it("overview Experience sliders expose accessible carousel semantics in SSR for 
       Array.map(([tag]) => tag),
       Array.filter(predicate)
     );
+  const tagsWithClasses = (markup: string, ...tokens: ReadonlyArray<string>) =>
+    tagsWith(markup, (tag) =>
+      pipe(
+        attrOf(tag, "class"),
+        Option.exists((className) => Array.every(tokens, (token) => String.includes(className, token)))
+      )
+    );
   const matchIndex = (match: RegExpMatchArray) => Option.getOrThrow(Option.fromNullishOr(match.index));
-  const isInsideInert = (markup: string, position: number) =>
+  const isInsideAncestor = (markup: string, position: number, isAncestor: (tag: string) => boolean) =>
     pipe(
       String.matchAll(markup, /<\/?div\b[^>]*>/g),
       Array.fromIterable,
       Array.filter((match) => matchIndex(match) < position),
       Array.reduce<ReadonlyArray<boolean>, RegExpMatchArray>([], (stack, [tag]) =>
-        String.startsWith(tag, "</") ? Array.dropRight(stack, 1) : Array.append(stack, hasAttr(tag, "inert"))
+        String.startsWith(tag, "</") ? Array.dropRight(stack, 1) : Array.append(stack, isAncestor(tag))
       ),
       Array.some((inside) => inside)
     );
+  const isInsideInert = (markup: string, position: number) => isInsideAncestor(markup, position, (tag) => hasAttr(tag, "inert"));
 
   for (const locale of SITE_LANGUAGES) {
     const markup = await renderOverviewRoute(loaderData, locale);
     const translate = testTranslate(locale);
     const carouselLabel = translate("carousel");
+    const isInsideCarouselRegion = (candidateMarkup: string, position: number) =>
+      isInsideAncestor(candidateMarkup, position, (tag) => attrIs(tag, "role", "region") && attrIs(tag, "aria-roledescription", carouselLabel));
     const slideLabel = translate("slide");
     const position = (number: number, total: number) => translate(msg`${{ number }} of ${{ total }}`);
 
@@ -642,23 +652,24 @@ it("overview Experience sliders expose accessible carousel semantics in SSR for 
     );
     assert.notInclude(markup, "/ 00", locale);
 
-    const scrubberTracks = tagsWith(markup, (tag) =>
-      pipe(
-        attrOf(tag, "class"),
-        Option.exists((className) => String.includes(className, "[grid-area:scrubber]"))
+    const scrubberTrackMatches = pipe(
+      String.matchAll(markup, /<div\b[^>]*>/g),
+      Array.fromIterable,
+      Array.filter(([tag]) =>
+        pipe(
+          attrOf(tag, "class"),
+          Option.exists((className) => String.includes(className, "[grid-area:scrubber]"))
+        )
       )
     );
-    assert.strictEqual(Array.length(scrubberTracks), 2, locale);
-    for (const tag of scrubberTracks) {
+    assert.strictEqual(Array.length(scrubberTrackMatches), 2, locale);
+    for (const match of scrubberTrackMatches) {
+      const [tag] = match;
       assert.isTrue(attrIs(tag, "aria-hidden", "true"), locale);
       assert.isTrue(Option.isNone(attrOf(tag, "role")), locale);
+      assert.isTrue(isInsideCarouselRegion(markup, matchIndex(match)), locale);
     }
-    const scrubberFills = tagsWith(markup, (tag) =>
-      pipe(
-        attrOf(tag, "class"),
-        Option.exists((className) => String.includes(className, "origin-left") && String.includes(className, "bg-accent"))
-      )
-    );
+    const scrubberFills = tagsWithClasses(markup, "origin-left", "bg-accent");
     assert.strictEqual(Array.length(scrubberFills), 2, locale);
     for (const tag of scrubberFills) assert.isTrue(attrIs(tag, "style", "transform:scaleX(0)"), locale);
     for (const tag of regionTags) {
@@ -684,12 +695,7 @@ it("overview Experience sliders expose accessible carousel semantics in SSR for 
       Array.map(([, text]) => text)
     );
     assert.deepStrictEqual(singleCounters, ["01 / 01", "01 / 01"], locale);
-    const singleScrubberTracks = tagsWith(singleMarkup, (tag) =>
-      pipe(
-        attrOf(tag, "class"),
-        Option.exists((className) => String.includes(className, "[grid-area:scrubber]"))
-      )
-    );
+    const singleScrubberTracks = tagsWithClasses(singleMarkup, "[grid-area:scrubber]");
     assert.strictEqual(Array.length(singleScrubberTracks), 0, locale);
     for (const tag of tagsWith(singleMarkup, (tag) => attrIs(tag, "role", "region"))) {
       assert.isFalse(

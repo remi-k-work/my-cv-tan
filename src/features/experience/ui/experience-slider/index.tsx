@@ -70,7 +70,7 @@ export function ExperienceSlider({ experienceList, labelledBy }: ExperienceSlide
   const t = useGT();
   const [emblaRef, emblaApi] = useEmblaCarousel();
   useEmblaParallax(emblaApi);
-  const progress = useEmblaProgress(emblaApi);
+  const smoothProgress = useEmblaProgress(emblaApi);
   const navigationState = useEmblaSelect(emblaApi);
   const { selectedIndex } = navigationState;
 
@@ -96,7 +96,7 @@ export function ExperienceSlider({ experienceList, labelledBy }: ExperienceSlide
       aria-roledescription={carouselLabel}
       aria-labelledby={labelledBy}
     >
-      {hasScrubber && <ProgressScrubber progress={progress} />}
+      {hasScrubber && <ProgressScrubber progress={smoothProgress} />}
       <div ref={emblaRef} className="overflow-clip [grid-area:viewport]">
         <div className="flex touch-pan-y touch-pinch-zoom">
           {Array.map(experienceList, (experience, index) => (
