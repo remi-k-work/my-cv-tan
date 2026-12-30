@@ -48,6 +48,23 @@ export const chunkTextBySentences = (text: string, maxLength: number, minChunkLe
 // The production Manuscript paragraph seam: one place decides how an Experience description is split
 export const manuscriptParagraphs = (text: string) => chunkTextBySentences(text, MAX_CHUNK_LENGTH, MIN_CHUNK_LENGTH);
 
+export interface OrphanTail {
+  readonly head: string;
+  readonly tail: string;
+}
+
+// Splits a Paragraph into its preceding head and its last two whitespace-separated words, so a
+// static Manuscript can bind the tail without inserting invisible characters into the copy
+export const splitOrphanTail = (paragraph: string): Option.Option<OrphanTail> => {
+  const words = pipe(normalizeWhitespace(paragraph), String.split(" "), Array.filter(String.isNonEmpty));
+  if (Array.length(words) < 2) return Option.none();
+
+  return Option.some({
+    head: pipe(words, Array.dropRight(2), Array.join(" ")),
+    tail: pipe(words, Array.takeRight(2), Array.join(" ")),
+  });
+};
+
 // Length of a text in user-visible characters (Unicode code points); typing emits one frame
 // per code point, so delete counts must be measured in the same unit to stay aligned; using
 // `String.length` would split surrogate pairs and delete past the intended word

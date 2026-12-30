@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, String } from "effect";
-import { charCount, chunkTextBySentences, randomLetter } from "../helpers";
+import { Array, Effect, Option, String } from "effect";
+import { charCount, chunkTextBySentences, randomLetter, splitOrphanTail } from "../helpers";
 import { LOWERCASE_LETTERS, MAX_CHUNK_LENGTH, MIN_CHUNK_LENGTH } from "../constants";
 
 describe("chunkTextBySentences", () => {
@@ -96,6 +96,44 @@ describe("chunkTextBySentences", () => {
     for (const paragraph of paragraphs) {
       assert.isAtMost(charCount(paragraph), MAX_CHUNK_LENGTH);
     }
+  });
+});
+
+describe("splitOrphanTail", () => {
+  it("signals no tail for empty and whitespace-only paragraphs", () => {
+    for (const paragraph of ["", " ", "\t", "\n  \n"]) {
+      assert.deepStrictEqual(splitOrphanTail(paragraph), Option.none());
+    }
+  });
+
+  it("signals no tail for a single word", () => {
+    for (const paragraph of ["Samotne", "Word.", "  Samotne  "]) {
+      assert.deepStrictEqual(splitOrphanTail(paragraph), Option.none());
+    }
+  });
+
+  it("binds an exactly two-word paragraph with an empty head", () => {
+    assert.deepStrictEqual(splitOrphanTail("two words"), Option.some({ head: "", tail: "two words" }));
+  });
+
+  it("splits many words into the preceding head and the final two words", () => {
+    assert.deepStrictEqual(splitOrphanTail("one two three four five"), Option.some({ head: "one two three", tail: "four five" }));
+  });
+
+  it("normalizes irregular whitespace to single separating spaces", () => {
+    assert.deepStrictEqual(splitOrphanTail("  one\t two\n\nthree   four  "), Option.some({ head: "one two", tail: "three four" }));
+  });
+
+  it("keeps punctuation and closing quotes attached to the tail words", () => {
+    assert.deepStrictEqual(splitOrphanTail('He said "well done."'), Option.some({ head: "He said", tail: '"well done."' }));
+    assert.deepStrictEqual(
+      splitOrphanTail("The sentence closes with a “quoted phrase.”"),
+      Option.some({ head: "The sentence closes with a", tail: "“quoted phrase.”" })
+    );
+  });
+
+  it("preserves Polish diacritics exactly", () => {
+    assert.deepStrictEqual(splitOrphanTail("Zażółć gęślą jaźń"), Option.some({ head: "Zażółć", tail: "gęślą jaźń" }));
   });
 });
 

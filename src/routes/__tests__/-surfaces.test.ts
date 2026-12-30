@@ -116,12 +116,25 @@ const PROSE_PARAGRAPH_OPEN = /<p[^>]*class="[^"]*\bmx-auto\b[^"]*"[^>]*>/;
 // Matches the shared Manuscript rhythm wrapper: 12 px mobile gaps and 16 px from sm up
 const MANUSCRIPT_RHYTHM_WRAPPER = /<div[^>]*class="[^"]*\bspace-y-3\b[^"]*\bsm:space-y-4\b[^"]*"[^>]*>([\s\S]*?)<\/div>/;
 
-// Reads the Manuscript prose paragraphs from a rendered Experience markup, excluding header copy
+// Matches the inline glue span binding a static Paragraph's final two words
+const GLUE_SPAN = /<span[^>]*\bwhitespace-nowrap\b[^>]*>([^<]*)<\/span>/;
+
+// Matches the inner markup of a Manuscript prose paragraph, including the optional glue span
+const PROSE_PARAGRAPH_CONTENT = new RegExp(`${PROSE_PARAGRAPH_OPEN.source}([\\s\\S]*?)</p>`, "g");
+
+// Reads the inner markup of each Manuscript prose paragraph, excluding header copy
+const proseParagraphContents = (markup: string) =>
+  pipe(
+    String.matchAll(markup, PROSE_PARAGRAPH_CONTENT),
+    Array.fromIterable,
+    Array.map(([, content]) => content)
+  );
+
+// Reads the Manuscript prose paragraphs' text across the glue span, excluding header copy
 const proseParagraphs = (markup: string) =>
   pipe(
-    String.matchAll(markup, new RegExp(`${PROSE_PARAGRAPH_OPEN.source}([^<]*)</p>`, "g")),
-    Array.fromIterable,
-    Array.map(([, text]) => text)
+    proseParagraphContents(markup),
+    Array.map((content) => pipe(content, String.replace(new RegExp(GLUE_SPAN.source, "g"), "$1")))
   );
 
 // Reads the complete prose paragraph elements, attributes included, so tests can inspect their markup
@@ -526,6 +539,63 @@ it("the default animated Experience surface renders one plain static Manuscript 
   }
 });
 
+it("static Manuscript renders bind the last two words of every multi-word paragraph without changing the copy", async () => {
+  const fixtures = [
+    {
+      paragraph: "A distinctiveGlueMarker paragraph has plenty of words for the contract.",
+      head: "A distinctiveGlueMarker paragraph has plenty of words for",
+      tail: "the contract.",
+    },
+    {
+      paragraph: "Extraordinarily internationalization.",
+      head: "",
+      tail: "Extraordinarily internationalization.",
+    },
+    {
+      paragraph: "The sentence closes with a “quoted phrase.”",
+      head: "The sentence closes with a",
+      tail: "“quoted phrase.”",
+    },
+    {
+      paragraph: "Zażółć gęślą jaźń podczas pięknej pogody.",
+      head: "Zażółć gęślą jaźń podczas",
+      tail: "pięknej pogody.",
+    },
+  ];
+  const expectedParagraphs = Array.map(fixtures, ({ paragraph }) => paragraph);
+  const expectedContents = Array.map(fixtures, ({ head, tail }) =>
+    head === "" ? `<span class="whitespace-nowrap">${tail}</span>` : `${head} <span class="whitespace-nowrap">${tail}</span>`
+  );
+  const experience = { ...sampleEmployment, txt: Array.join(expectedParagraphs, " ") };
+  const detailMarkup = await renderRoute(IndexRoute, { type: "experience", experience }, "en");
+  const preMountMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience, sharedElement: false }));
+
+  for (const [name, markup] of [
+    ["detail route", detailMarkup],
+    ["default animated pre-mount", preMountMarkup],
+  ] as const) {
+    assertPlainManuscript(markup, expectedParagraphs);
+    assert.strictEqual(matchCount(markup, /distinctiveGlueMarker/g), 1, name);
+    assert.deepStrictEqual(proseParagraphContents(markup), expectedContents, name);
+    for (const element of proseParagraphElements(markup)) {
+      assert.notInclude(element, "\u00A0", name);
+      assert.notInclude(element, "\u2060", name);
+      assert.notInclude(element, "\u200B", name);
+      assert.notInclude(element, "<wbr", name);
+    }
+  }
+});
+
+it("a single-word Manuscript Paragraph renders unchanged without a glue span", () => {
+  const paragraph = "Samotne";
+  const experience = { ...sampleEmployment, txt: paragraph };
+  const markup = renderWithGT("en", createElement(ExperienceDetails, { experience, animated: false }));
+
+  assertPlainManuscript(markup, [paragraph]);
+  assert.deepStrictEqual(proseParagraphContents(markup), [paragraph]);
+  assert.notInclude(markup, "whitespace-nowrap");
+});
+
 it("the static Experience Manuscript paragraphs use mobile-left, sm-centered presentation without a minimum-height guess", () => {
   const first = "A distinctiveParagraphPresentation sentence long enough to stand alone.";
   const second = "Another manuscript sentence long enough to stand as its own paragraph.";
@@ -557,6 +627,7 @@ it("an empty or whitespace-only Manuscript renders no paragraphs and no cursor",
     assert.deepStrictEqual(proseParagraphElements(markup), []);
     assert.notInclude(markup, "animate-cursor-blink");
     assert.notInclude(markup, "▋");
+    assert.notInclude(markup, "whitespace-nowrap");
   }
 });
 
