@@ -9,7 +9,7 @@ import {
   RouterContextProvider,
   RouterProvider,
 } from "@tanstack/react-router";
-import { Array, Effect, Option, String, pipe } from "effect";
+import { Array, Effect, HashSet, Option, String, pipe } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { RegistryContext } from "@effect/atom-react";
 import { msg } from "gt-i18n";
@@ -199,6 +199,28 @@ const minimalRouter = (language: SiteLanguage) => {
   const home = createRoute({ getParentRoute: () => root, path: "/", component: () => null });
 
   return createRouter({ routeTree: root.addChildren([home]), history: createMemoryHistory({ initialEntries: ["/"] }) });
+};
+
+// The overview route renders Link elements inside the slider, so its surface needs the router context
+const renderOverviewRoute = async (loaderData: unknown, locale: SiteLanguage): Promise<string> => {
+  const component = IndexRoute.options.component;
+  if (component === undefined) throw new Error("Index route must declare a component");
+
+  initializeRouteSurface(locale);
+  const router = minimalRouter(locale);
+  await router.load();
+  const useLoaderData = vi.spyOn(IndexRoute, "useLoaderData").mockReturnValue(loaderData);
+  try {
+    return renderToStaticMarkup(
+      createElement(
+        GTProvider,
+        { locale, translations: TRANSLATIONS },
+        createElement(AtomRegistryProvider, null, createElement(RouterContextProvider, { router } as never, createElement(component)))
+      )
+    );
+  } finally {
+    useLoaderData.mockRestore();
+  }
 };
 
 it("the document shell keeps html lang tied to the negotiated site language", async () => {
@@ -479,101 +501,113 @@ it("overview Experience sliders expose accessible carousel semantics in SSR for 
   ];
   const loaderData = { type: "overview", randomPageHighlights: pageHighlights, employment, portfolio } as const;
 
-  const attrOf = (tag: string, name: string) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
-  const hasAttr = (tag: string, name: string) => new RegExp(`\\s${name}(?:=""|(?=\\s|>))`).test(tag);
+  const attrOf = (tag: string, name: string) => Option.map(String.match(tag, new RegExp(`\\s${name}="([^"]*)"`)), ([, value]) => value);
+  const attrIs = (tag: string, name: string, expected: string) => pipe(attrOf(tag, name), Option.contains(expected));
+  const hasAttr = (tag: string, name: string) => Option.isSome(String.match(tag, new RegExp(`\\s${name}(?:=""|(?=\\s|>))`)));
   const tagsWith = (markup: string, predicate: (tag: string) => boolean) =>
-    globalThis.Array.from(markup.matchAll(/<[a-z]+[^>]*>/g), ([tag]) => tag).filter(predicate);
-  const isInsideInert = (markup: string, position: number) => {
-    const stack: boolean[] = [];
-    for (const match of markup.matchAll(/<\/?div\b[^>]*>/g)) {
-      if ((match.index ?? 0) >= position) break;
-      if (match[0].startsWith("</")) stack.pop();
-      else stack.push(hasAttr(match[0], "inert"));
-    }
-    return stack.some(Boolean);
-  };
-
-  const component = IndexRoute.options.component;
-  if (component === undefined) throw new Error("Index route must declare a component");
+    pipe(
+      String.matchAll(markup, /<[a-z]+[^>]*>/g),
+      Array.fromIterable,
+      Array.map(([tag]) => tag),
+      Array.filter(predicate)
+    );
+  const matchIndex = (match: RegExpMatchArray) => Option.getOrThrow(Option.fromNullishOr(match.index));
+  const isInsideInert = (markup: string, position: number) =>
+    pipe(
+      String.matchAll(markup, /<\/?div\b[^>]*>/g),
+      Array.fromIterable,
+      Array.filter((match) => matchIndex(match) < position),
+      Array.reduce<ReadonlyArray<boolean>, RegExpMatchArray>([], (stack, [tag]) =>
+        String.startsWith(tag, "</") ? Array.dropRight(stack, 1) : Array.append(stack, hasAttr(tag, "inert"))
+      ),
+      Array.some((inside) => inside)
+    );
 
   for (const locale of SITE_LANGUAGES) {
-    initializeRouteSurface(locale);
-    const router = minimalRouter(locale);
-    await router.load();
-    const useLoaderData = vi.spyOn(IndexRoute, "useLoaderData").mockReturnValue(loaderData);
-    let markup: string;
-    try {
-      markup = renderToStaticMarkup(
-        createElement(
-          GTProvider,
-          { locale, translations: TRANSLATIONS },
-          createElement(AtomRegistryProvider, null, createElement(RouterContextProvider, { router } as never, createElement(component)))
-        )
-      );
-    } finally {
-      useLoaderData.mockRestore();
-    }
+    const markup = await renderOverviewRoute(loaderData, locale);
     const translate = testTranslate(locale);
     const carouselLabel = translate("carousel");
     const slideLabel = translate("slide");
     const position = (number: number, total: number) => translate(msg`${{ number }} of ${{ total }}`);
 
-    const regionTags = tagsWith(markup, (tag) => attrOf(tag, "role") === "region" && attrOf(tag, "aria-roledescription") === carouselLabel);
-    assert.strictEqual(regionTags.length, 2, locale);
+    const regionTags = tagsWith(markup, (tag) => attrIs(tag, "role", "region") && attrIs(tag, "aria-roledescription", carouselLabel));
+    assert.strictEqual(Array.length(regionTags), 2, locale);
 
-    const headingIds = globalThis.Array.from(markup.matchAll(/<h[1-6]\b[^>]*\bid="([^"]+)"[^>]*>([^<]*)<\/h[1-6]>/g))
-      .filter(([, , text]) => text === translate("Experience") || text === translate("Portfolio Projects"))
-      .map(([, id]) => id);
-    assert.strictEqual(headingIds.length, 2, locale);
-    assert.strictEqual(new Set(headingIds).size, 2, locale);
-
-    const labelledBy = regionTags.map((tag) => attrOf(tag, "aria-labelledby"));
-    assert.isTrue(
-      labelledBy.every((id) => id !== undefined),
-      locale
+    const headingIds = pipe(
+      String.matchAll(markup, /<h[1-6]\b[^>]*\bid="([^"]+)"[^>]*>([^<]*)<\/h[1-6]>/g),
+      Array.fromIterable,
+      Array.filter(([, , text]) => text === translate("Experience") || text === translate("Portfolio Projects")),
+      Array.map(([, id]) => id)
     );
-    assert.strictEqual(new Set(labelledBy).size, 2, locale);
-    for (const headingId of headingIds) assert.include(labelledBy, headingId, locale);
+    assert.strictEqual(Array.length(headingIds), 2, locale);
+    assert.strictEqual(HashSet.size(HashSet.fromIterable(headingIds)), 2, locale);
 
-    const slideTags = tagsWith(markup, (tag) => attrOf(tag, "role") === "group" && attrOf(tag, "aria-roledescription") === slideLabel);
-    assert.strictEqual(slideTags.length, 5, locale);
+    const labelledBy = Array.map(regionTags, (tag) => attrOf(tag, "aria-labelledby"));
+    assert.isTrue(Array.every(labelledBy, Option.isSome), locale);
+    const labelledByIds = Array.map(labelledBy, Option.getOrThrow);
+    assert.strictEqual(HashSet.size(HashSet.fromIterable(labelledByIds)), 2, locale);
+    for (const headingId of headingIds) assert.include(labelledByIds, headingId, locale);
+
+    const slideTags = tagsWith(markup, (tag) => attrIs(tag, "role", "group") && attrIs(tag, "aria-roledescription", slideLabel));
+    assert.strictEqual(Array.length(slideTags), 5, locale);
     assert.deepStrictEqual(
-      slideTags.map((tag) => attrOf(tag, "aria-label")),
+      Array.map(slideTags, (tag) => pipe(attrOf(tag, "aria-label"), Option.getOrThrow)),
       [position(1, 2), position(2, 2), position(1, 3), position(2, 3), position(3, 3)],
       locale
     );
     assert.deepStrictEqual(
-      slideTags.map((tag) => hasAttr(tag, "inert")),
+      Array.map(slideTags, (tag) => hasAttr(tag, "inert")),
       [false, true, false, true, true],
       locale
     );
     for (const tag of slideTags) assert.isFalse(hasAttr(tag, "aria-hidden"), locale);
 
-    for (const experience of [...employment, ...portfolio]) {
+    for (const experience of Array.appendAll(employment, portfolio)) {
       assert.include(markup, experience.role, locale);
       assert.include(markup, experience.company, locale);
     }
 
-    const slidesContainers = tagsWith(markup, (tag) => attrOf(tag, "class")?.includes("touch-pan-y") ?? false);
-    assert.strictEqual(slidesContainers.length, 2, locale);
-    for (const tag of slidesContainers) assert.isUndefined(attrOf(tag, "aria-live"), locale);
+    const slidesContainers = tagsWith(markup, (tag) =>
+      pipe(
+        attrOf(tag, "class"),
+        Option.exists((className) => String.includes(className, "touch-pan-y"))
+      )
+    );
+    assert.strictEqual(Array.length(slidesContainers), 2, locale);
+    for (const tag of slidesContainers) assert.isTrue(Option.isNone(attrOf(tag, "aria-live")), locale);
 
-    const dotLists = tagsWith(markup, (tag) => tag.startsWith("<ul") && (attrOf(tag, "class")?.includes("[grid-area:dots]") ?? false));
-    assert.strictEqual(dotLists.length, 2, locale);
-    for (const tag of dotLists) assert.isUndefined(attrOf(tag, "aria-live"), locale);
+    const dotLists = tagsWith(
+      markup,
+      (tag) =>
+        String.startsWith(tag, "<ul") &&
+        pipe(
+          attrOf(tag, "class"),
+          Option.exists((className) => String.includes(className, "[grid-area:dots]"))
+        )
+    );
+    assert.strictEqual(Array.length(dotLists), 2, locale);
+    for (const tag of dotLists) assert.isTrue(Option.isNone(attrOf(tag, "aria-live")), locale);
 
-    const liveRegions = globalThis.Array.from(markup.matchAll(/<div\b[^>]*>([^<]*)<\/div>/g)).filter(
-      (match) => attrOf(match[0], "aria-live") === "polite"
-    ) as (RegExpMatchArray & { index: number })[];
-    assert.strictEqual(liveRegions.length, 2, locale);
+    const liveRegions = pipe(
+      String.matchAll(markup, /<div\b[^>]*>([^<]*)<\/div>/g),
+      Array.fromIterable,
+      Array.filter((match) => attrIs(match[0], "aria-live", "polite"))
+    );
+    assert.strictEqual(Array.length(liveRegions), 2, locale);
     assert.deepStrictEqual(
-      liveRegions.map((match) => match[1]),
+      Array.map(liveRegions, (match) => match[1]),
       [position(1, 2), position(1, 3)],
       locale
     );
     for (const match of liveRegions) {
-      assert.include(attrOf(match[0], "class") ?? "", "sr-only", locale);
-      assert.isFalse(isInsideInert(markup, match.index), locale);
+      assert.isTrue(
+        pipe(
+          attrOf(match[0], "class"),
+          Option.exists((className) => String.includes(className, "sr-only"))
+        ),
+        locale
+      );
+      assert.isFalse(isInsideInert(markup, matchIndex(match)), locale);
     }
   }
 });
@@ -777,25 +811,7 @@ it("the home route markup contains no typewriter prose or machinery", async () =
   const marker = "A distinctiveModalManuscriptMarker sentence only appears inside the modal manuscript.";
   const experience = { ...sampleEmployment, txt: `${summary}${marker}` };
   const loaderData = { type: "overview", randomPageHighlights: pageHighlights, employment: [experience], portfolio: [] };
-  const component = IndexRoute.options.component;
-  if (component === undefined) throw new Error("Index route must declare a component");
-
-  initializeRouteSurface("en");
-  const router = minimalRouter("en");
-  await router.load();
-  const useLoaderData = vi.spyOn(IndexRoute, "useLoaderData").mockReturnValue(loaderData);
-  let markup: string;
-  try {
-    markup = renderToStaticMarkup(
-      createElement(
-        GTProvider,
-        { locale: "en", translations: TRANSLATIONS },
-        createElement(AtomRegistryProvider, null, createElement(RouterContextProvider, { router } as never, createElement(component)))
-      )
-    );
-  } finally {
-    useLoaderData.mockRestore();
-  }
+  const markup = await renderOverviewRoute(loaderData, "en");
 
   assertPlainManuscript(markup, []);
   assert.notInclude(markup, "distinctiveModalManuscriptMarker");

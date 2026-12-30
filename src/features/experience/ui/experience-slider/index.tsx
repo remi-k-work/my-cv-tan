@@ -2,6 +2,7 @@
 import { useId } from "react";
 
 // services, features, and other libraries
+import { Array } from "effect";
 import useEmblaCarousel from "embla-carousel-react";
 import { useGT } from "gt-tanstack-start";
 import { useEmblaSelect } from "@/features/experience/hooks/use-embla-select";
@@ -45,7 +46,7 @@ function SliderControls({ emblaApi, frameLayoutId, navigationState }: SliderCont
         <Next disabled={!canScrollNext} onNext={() => emblaApi?.scrollNext()} />
       </div>
       <ul className="flex flex-wrap items-center justify-end gap-1 [grid-area:dots]">
-        {Array.from({ length: snapCount }, (_, index) => (
+        {Array.map(Array.allocate(snapCount), (_, index) => (
           <li key={index}>
             <Dot index={index} selected={index === selectedIndex} onSelect={() => emblaApi?.scrollTo(index)} frameLayoutId={frameLayoutId} />
           </li>
@@ -64,7 +65,7 @@ export function ExperienceSlider({ experienceList, labelledBy }: ExperienceSlide
   // Unique per slider, so the selected dot's frame springs within this carousel and never across the two on the homepage
   const frameLayoutId = useId();
 
-  const total = experienceList.length;
+  const total = Array.length(experienceList);
   const positionLabel = (number: number) => t`${{ number }} of ${{ total }}`;
   const announcement = positionLabel(selectedIndex + 1);
   const carouselLabel = t`carousel`;
@@ -79,7 +80,7 @@ export function ExperienceSlider({ experienceList, labelledBy }: ExperienceSlide
     >
       <div ref={emblaRef} className="overflow-clip [grid-area:viewport]">
         <div className="-ms-4 flex touch-pan-y touch-pinch-zoom">
-          {experienceList.map((experience, index) => (
+          {Array.map(experienceList, (experience, index) => (
             <div
               key={experience.slug}
               className="min-w-0 shrink-0 grow-0 basis-full ps-4"
