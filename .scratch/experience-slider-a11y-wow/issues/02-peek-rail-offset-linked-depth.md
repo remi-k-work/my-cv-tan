@@ -14,7 +14,7 @@ Part of the [experience-slider-a11y-wow spec](../spec.md). P1 pass, part A.
 - [x] Embla options remain defaults (`align: "center"`, `containScroll: "trimSnaps"`, no loop, no non-zero start, no SSR plugin needed).
 - [x] SSR assertions are added to the existing route-surface render test: peek width classes on slide wrappers, dim/scale classes on non-selected slides only, all slides still in the SSR HTML.
 - [x] Ticket 01's semantics keep working with the peek layout: non-selected slides stay `inert` even while visible, region/live-region attributes intact, keyboard tab order skips visible-but-inert neighbours.
-- [x] Manual verification: touch swipe, vertical page scroll starting on a slide, pinch zoom on a real phone; tilt/glare, screenshot cycling, more-info modal, detail route, and shared-element screenshot morph unchanged; slide transition and dim/scale change feel coordinated; no hydration warnings.
+- [ ] Manual verification: touch swipe, vertical page scroll starting on a slide, pinch zoom on a real phone; tilt/glare, screenshot cycling, more-info modal, detail route, and shared-element screenshot morph unchanged; slide transition and dim/scale change feel coordinated; no hydration warnings. (Headless Chrome desktop + mobile emulation verified the CSS/layout/accessibility contract, no hydration warnings, and unchanged tilt/shared-element markup; physical-phone gesture verification remains.)
 - [x] `npm run type-check`, `npm run lint`, and `npm test` pass.
 
 ## Comments
