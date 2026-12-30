@@ -25,9 +25,6 @@ const scaleDuration = (millis: number, scale: number) => Number.max(MIN_FRAME_HO
 
 const scalePauseMillis = (millis: number, scale: number) => Number.max(1, Number.round(millis * scale, 0));
 
-const retainedVisibleChars = (visible: ReadonlyArray<string>, count: number) =>
-  Array.take(visible, Array.length(visible) - removalCount(count, Array.length(visible)));
-
 const randomFrame = (text: string, maxHoldMillis: number, scale = 1) =>
   Effect.map(Random.nextIntBetween(scaleDuration(FRAME_HOLD_FLOOR, scale), scaleDuration(maxHoldMillis, scale)), (holdMillis) => ({
     text,
@@ -58,7 +55,7 @@ const expandOp = (currText: string, typewriterOp: TypewriterOp, scale: number) =
 
       return pipe(
         Array.range(1, removedChars),
-        Effect.forEach((removed) => randomFrame(Array.join(retainedVisibleChars(visible, removed), ""), DELETING_SPEED, scale))
+        Effect.forEach((removed) => randomFrame(Array.join(Array.dropRight(visible, removed), ""), DELETING_SPEED, scale))
       );
     },
     // A pause re-emits the unchanged text after its hold so the pause actually elapses inside the stream
@@ -169,7 +166,7 @@ const finalTextOf = (script: ReadonlyArray<TypewriterOp>) =>
   Array.reduce(script, "", (text, typewriterOp) =>
     Match.valueTags(typewriterOp, {
       TypeChars: ({ text: typed }) => String.concat(text, typed),
-      DeleteChars: ({ count }) => Array.join(retainedVisibleChars(Array.fromIterable(text), count), ""),
+      DeleteChars: ({ count }) => Array.join(Array.dropRight(Array.fromIterable(text), count), ""),
       Pause: () => text,
     })
   );

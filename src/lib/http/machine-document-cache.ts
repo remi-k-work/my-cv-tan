@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Cache, Context, Duration, Effect, Exit, Layer, Option, pipe } from "effect";
+import { Cache, Context, Duration, Effect, Exit, Layer, Option } from "effect";
 import { Digest } from "effect/crypto";
 import { cacheSuccessful } from "@/lib/cache";
 import { machineDocumentResponse } from "./machine-documents";
@@ -32,20 +32,17 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
       capacity: RESPONSE_CAPACITY,
     });
     // Reuse the prepared envelope per key; on a miss build it once and store it, so repeated recovery never re-reads or re-encodes the body
-    const prepareRecovery = (document: RecoveryDocument) => {
+    const prepareRecovery = Effect.fnUntraced(function* (document: RecoveryDocument) {
       const key = recoveryCacheKey(document);
-      return Cache.getOption(recoveryResponses, key).pipe(
-        Effect.flatMap(
-          Option.match({
-            onSome: (responder) => Effect.succeed(responder),
-            onNone: () => {
-              const responder = machineDocumentResponse(document);
-              return Cache.set(recoveryResponses, key, responder).pipe(Effect.as(responder));
-            },
-          })
-        )
-      );
-    };
+      const cached = yield* Cache.getOption(recoveryResponses, key);
+      return yield* Option.match(cached, {
+        onSome: (responder) => Effect.succeed(responder),
+        onNone: () => {
+          const responder = machineDocumentResponse(document);
+          return Cache.set(recoveryResponses, key, responder).pipe(Effect.as(responder));
+        },
+      });
+    });
 
     const prepareResponse = Effect.fnUntraced(function* (text: string, identity: MachineDocumentIdentity) {
       const body = TEXT_ENCODER.encode(text);
@@ -73,16 +70,6 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
       return (request: Request) => Effect.sync(() => responder(request));
     });
 
-    // Builds the per-key Unavailable/NotFound recovery envelope used by both
-    // fixed-location handlers and keyed handlers, so each handler composes recovery
-    // from one shared source rather than repeating the same document construction
-    const buildFallback = (kind: "twin" | "aiIndex" | "sitemap", contentLocation: string, makeBody: () => string): UnavailableDocument => ({
-      kind,
-      outcome: "unavailable",
-      contentLocation,
-      body: makeBody(),
-    });
-
     const serveCached = Effect.fnUntraced(function* <A, R>(
       source: Effect.Effect<A, RequiredDataError, R>,
       render: (value: A) => string,
@@ -95,8 +82,13 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
           Effect.flatMap((text) => prepareResponse(text, identity))
         )
       );
-      const fallback = buildFallback(identity.kind, identity.contentLocation, () => unavailableBody);
-      // Fixed-location handlers compose recovery once; requests only select their fresh Response
+      // The fallback envelope is prepared once here; requests only select their fresh Response
+      const fallback: UnavailableDocument = {
+        kind: identity.kind,
+        outcome: "unavailable",
+        contentLocation: identity.contentLocation,
+        body: unavailableBody,
+      };
       const recovered = recoverUnavailable(response, () => fallback);
       return (request: Request) => Effect.map(recovered, (responder) => responder(request));
     });
@@ -110,16 +102,13 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
       const responses = yield* Cache.makeWith(
         Effect.fnUntraced(function* (key: Key) {
           const value = yield* source(key);
-          return yield* pipe(
-            value,
-            Option.match({
-              onNone: () => Effect.succeed(Option.none<MachineDocumentResponder>()),
-              onSome: (a) => {
-                const { text, identity } = render(a);
-                return Effect.asSome(prepareResponse(text, identity));
-              },
-            })
-          );
+          return yield* Option.match(value, {
+            onNone: () => Effect.succeed(Option.none<MachineDocumentResponder>()),
+            onSome: (a) => {
+              const { text, identity } = render(a);
+              return Effect.asSome(prepareResponse(text, identity));
+            },
+          });
         }),
         {
           capacity: RESPONSE_CAPACITY,
