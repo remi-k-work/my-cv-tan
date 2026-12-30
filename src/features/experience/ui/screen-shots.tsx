@@ -13,6 +13,7 @@ interface ScreenShotsProps {
   experience: Experience;
   priorityFirstFrame?: boolean;
   sharedElement?: boolean;
+  parallax?: boolean;
 }
 
 // constants
@@ -32,26 +33,37 @@ export function ScreenShots({
   experience: { slug, role, company, imageName, liveLink, videoLink },
   priorityFirstFrame = false,
   sharedElement = true,
+  parallax = false,
 }: ScreenShotsProps) {
   const t = useGT();
 
+  const frames = Array.map(FADE_CYCLE, ({ suffix, className }, index) => (
+    <img
+      key={suffix}
+      className={cn("col-span-full row-span-full aspect-video animate-fade-in-out opacity-0", parallax && "size-full object-cover", className)}
+      src={experienceImagePath(imageName, suffix)}
+      width={SCREENSHOT_WIDTH}
+      height={SCREENSHOT_HEIGHT}
+      alt={`${role}, ${company}`}
+      loading={index === 0 && priorityFirstFrame ? "eager" : "lazy"}
+      decoding="async"
+    />
+  ));
+
+  // The parallax layer is wider and taller than its clipped frame so the frame can pan across it;
+  // the shared-element name stays on the clipped frame, never on the moving layer
   const shots = (
     <div
-      className={cn("grid overflow-clip rounded-lg transition duration-300 ease-in-out", "group-hover:scale-105")}
+      className={cn("grid overflow-clip rounded-lg transition duration-300 ease-in-out", "group-hover:scale-105", parallax && "relative aspect-video")}
       style={sharedElement ? { viewTransitionName: `shot-${slug}` } : undefined}
     >
-      {Array.map(FADE_CYCLE, ({ suffix, className }, index) => (
-        <img
-          key={suffix}
-          className={cn("col-span-full row-span-full aspect-video animate-fade-in-out opacity-0", className)}
-          src={experienceImagePath(imageName, suffix)}
-          width={SCREENSHOT_WIDTH}
-          height={SCREENSHOT_HEIGHT}
-          alt={`${role}, ${company}`}
-          loading={index === 0 && priorityFirstFrame ? "eager" : "lazy"}
-          decoding="async"
-        />
-      ))}
+      {parallax ? (
+        <div className="absolute -inset-y-[9%] -left-[9%] grid w-[118%]" data-parallax-layer>
+          {frames}
+        </div>
+      ) : (
+        frames
+      )}
     </div>
   );
 

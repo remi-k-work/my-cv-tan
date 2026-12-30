@@ -7,6 +7,7 @@ import { Array, String } from "effect";
 import useEmblaCarousel from "embla-carousel-react";
 import { useGT } from "gt-tanstack-start";
 import { useEmblaSelect } from "@/features/experience/hooks/use-embla-select";
+import { useEmblaParallax } from "@/features/experience/hooks/use-embla-parallax";
 
 // components
 import { Slide } from "./slide";
@@ -66,6 +67,7 @@ function SliderControls({ emblaApi, frameLayoutId, navigationState, total }: Sli
 export function ExperienceSlider({ experienceList, labelledBy }: ExperienceSliderProps) {
   const t = useGT();
   const [emblaRef, emblaApi] = useEmblaCarousel();
+  useEmblaParallax(emblaApi);
   const navigationState = useEmblaSelect(emblaApi);
   const { selectedIndex } = navigationState;
 

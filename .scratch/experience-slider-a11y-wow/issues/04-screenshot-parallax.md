@@ -6,15 +6,19 @@ Part of the [experience-slider-a11y-wow spec](../spec.md). P2 pass.
 
 **Blocked by:** None (P0 and P1 tickets 01–03 are implemented)
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] Only the screenshot media layer moves; its wrapper is roughly 115–120% of the clipped frame's width, and it counter-translates against slide travel so the frame pans across the picture.
-- [ ] The counter-translation is driven by distance from the centred snap with a fixed factor around 0.10–0.15; the centred active slide is at identity; peeking neighbours show an offset at rest; amplitude is tuned by eye without changing the approach.
-- [ ] The tween uses the embla v8 reference pattern: an effect subscribes to `scroll`, `reInit`, and `select`, gates per-frame writes to slides in view, writes the layer's transform directly, and triggers no React re-render on scroll frames.
-- [ ] Slide header, excerpt, links, and the whole card are untouched by parallax; the inner layer is inside the existing clipped frame, and `viewTransitionName` stays on the clipped outer frame.
-- [ ] The screenshot fade cycle (`animate-fade-in-out` cycling) still runs independently; tilt/glare, `inert`, live region, peek widths, dim/scale classes, counter, and spring dot keep working.
-- [ ] The effect is limited to the overview slider; the detail route and more-info modal screenshots render and behave as before.
-- [ ] SSR markup is unchanged (no inline transform is server-rendered); existing SSR regression assertions for both locales still pass; no new test seam is added (a pure tween-math helper may be tested at the existing seam if one falls out).
-- [ ] No `prefers-reduced-motion` branch, no new dependency, no new gt literal/dictionary change.
-- [ ] Manual verification: drag, swipe, prev/next, and dot jumps move the screenshot layer opposite to slide travel; centred slide at identity; peeking neighbours offset at rest; text stationary; fade cycle intact; detail/modal unaffected; no hydration warnings or console errors.
-- [ ] `npm run type-check`, `npm run lint`, `npm test`, and `npm run build` pass.
+- [x] Only the screenshot media layer moves; its wrapper is roughly 115–120% of the clipped frame's width, and it counter-translates against slide travel so the frame pans across the picture.
+- [x] The counter-translation is driven by distance from the centred snap with a fixed factor around 0.10–0.15; the centred active slide is at identity; peeking neighbours show an offset at rest; amplitude is tuned by eye without changing the approach.
+- [x] The tween uses the embla v8 reference pattern: an effect subscribes to `scroll`, `reInit`, and `select`, gates per-frame writes to slides in view, writes the layer's transform directly, and triggers no React re-render on scroll frames.
+- [x] Slide header, excerpt, links, and the whole card are untouched by parallax; the inner layer is inside the existing clipped frame, and `viewTransitionName` stays on the clipped outer frame.
+- [x] The screenshot fade cycle (`animate-fade-in-out` cycling) still runs independently; tilt/glare, `inert`, live region, peek widths, dim/scale classes, counter, and spring dot keep working.
+- [x] The effect is limited to the overview slider; the detail route and more-info modal screenshots render and behave as before.
+- [x] SSR markup is unchanged (no inline transform is server-rendered); existing SSR regression assertions for both locales still pass; no new test seam is added (a pure tween-math helper may be tested at the existing seam if one falls out).
+- [x] No `prefers-reduced-motion` branch, no new dependency, no new gt literal/dictionary change.
+- [x] Manual verification: drag, swipe, prev/next, and dot jumps move the screenshot layer opposite to slide travel; centred slide at identity; peeking neighbours offset at rest; text stationary; fade cycle intact; detail/modal unaffected; no hydration warnings or console errors.
+- [x] `npm run type-check`, `npm run lint`, `npm test`, and `npm run build` pass.
+
+## Comments
+
+- Implementation on 2026-12-30: added a `ScreenShots` `parallax` opt-in (used only by the overview slider's `Slide`) that wraps the cycling images in an inner `[data-parallax-layer]` sized 118% × 118% of the clipped 16:9 frame, keeping `viewTransitionName` on the clipped outer frame and leaving detail/modal markup untouched by the default `parallax = false`. Added `useEmblaParallax` in the Embla v8 reference shape: a mount effect subscribes to `scroll`, `reInit`, and `select`, queries each slide's layer, gates `scroll`-frame writes to `slidesInView()`, and writes `transform: translateX(...)` directly with no React state. The pure `parallaxOffsetPercent` helper uses a 0.12 progress-gap factor and clamps to 7.5% of the layer width so the 9% overhang per side never exposes an edge; a test at the existing route-surface seam covers identity, counter-direction, factor range, and bound. Headless Chrome against the production preview: 16 layers across both overview sliders, layer width 1.18× frame, outer frame keeps the shared-element name, active slide `translateX(0%)`, right neighbour `translateX(-1.55%)` at rest, next/dot/drag update opposite offsets with active at identity, fade animation still `fade-in-out`, text untouched, detail route has 0 parallax layers, and no console errors or hydration warnings. Verified `npm run type-check`, `npm run lint`, `npm test` (56 files, 264 tests), and `npm run build`.

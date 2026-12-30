@@ -45,6 +45,7 @@ import { AnimatedParagraph } from "@/features/typewriter/ui/typewriter";
 import { Captcha } from "@/features/captcha/ui/captcha";
 import { Dot } from "@/features/experience/ui/experience-slider/buttons/dot";
 import { SlideHeader } from "@/features/experience/ui/experience-slider/slide/header";
+import { parallaxOffsetPercent } from "@/features/experience/hooks/use-embla-parallax";
 import type { MatchChain } from "@/features/document-head/domain/route-matches";
 import type { PageHead } from "@/features/document-head/domain/page-head";
 import type { SharedGTProviderProps } from "gt-react";
@@ -671,6 +672,25 @@ it("overview Experience sliders expose accessible carousel semantics in SSR for 
       assert.isFalse(isInsideInert(markup, matchIndex(match)), locale);
     }
   }
+});
+
+it("parallax tween math keeps the centred slide at identity and counter-translates with a bounded offset", () => {
+  assert.strictEqual(parallaxOffsetPercent(0.5, 0.5), 0);
+
+  const rightNeighbour = parallaxOffsetPercent(0.6, 0.5);
+  const leftNeighbour = parallaxOffsetPercent(0.4, 0.5);
+  assert.isBelow(rightNeighbour, 0);
+  assert.isAbove(leftNeighbour, 0);
+  assert.closeTo(rightNeighbour, -leftNeighbour, 1e-9);
+
+  const factorSample = parallaxOffsetPercent(0.1, 0);
+  assert.isAtLeast(factorSample, -1.5);
+  assert.isAtMost(factorSample, -1);
+
+  const extreme = parallaxOffsetPercent(1, 0);
+  assert.isAtLeast(extreme, -8);
+  assert.isBelow(extreme, -1);
+  assert.closeTo(parallaxOffsetPercent(0, 1), -extreme, 1e-9);
 });
 
 it("both Experience surfaces render sentence-aligned Manuscript paragraphs and SSR carries the complete text", () => {

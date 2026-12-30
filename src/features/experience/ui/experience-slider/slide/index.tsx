@@ -27,7 +27,7 @@ export function Slide({ experience, experience: { slug, txt } }: SlideProps) {
   return (
     <motion.article className="@container relative rounded-xl bg-surface-1 p-3 select-none" style={style} {...handlers}>
       <SlideHeader experience={experience} />
-      <ScreenShots experience={experience} />
+      <ScreenShots experience={experience} parallax />
       <Link className={cn("mx-auto mt-3 block text-center", "hover:text-accent")} to="/{-$slug}" params={{ slug }}>
         {excerpt(txt, SLIDE_EXCERPT_LENGTH)}
       </Link>
