@@ -472,13 +472,7 @@ it("Experience routes render localized helper copy, complete accessible labels, 
       Array.map(([, name]) => name)
     );
   const shotNameOf = (markup: string, surface: string) =>
-    Option.getOrThrowWith(
-      pipe(
-        String.match(markup, /view-transition-name:([^";]+)/),
-        Option.map(([, name]) => name)
-      ),
-      () => new Error(`The ${surface} detail surface must carry the shared screenshot name`)
-    );
+    Option.getOrThrowWith(pipe(shotNamesOf(markup), Array.head), () => new Error(`The ${surface} detail surface must carry the shared screenshot name`));
   const employmentShotName = shotNameOf(liveMarkup, "Employment");
   const portfolioShotName = shotNameOf(videoMarkup, "Portfolio project");
 
