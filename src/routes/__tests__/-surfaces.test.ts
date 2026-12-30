@@ -45,7 +45,7 @@ import { AnimatedParagraph } from "@/features/typewriter/ui/typewriter";
 import { Captcha } from "@/features/captcha/ui/captcha";
 import { Dot } from "@/features/experience/ui/experience-slider/buttons/dot";
 import { SlideHeader } from "@/features/experience/ui/experience-slider/slide/header";
-import { parallaxOffsetPercent } from "@/features/experience/hooks/use-embla-parallax";
+import { PARALLAX_MAX_OFFSET_PERCENT, parallaxOffsetPercent } from "@/features/experience/hooks/use-embla-parallax";
 import type { MatchChain } from "@/features/document-head/domain/route-matches";
 import type { PageHead } from "@/features/document-head/domain/page-head";
 import type { SharedGTProviderProps } from "gt-react";
@@ -676,23 +676,24 @@ it("overview Experience sliders expose accessible carousel semantics in SSR for 
 
 it("parallax tween math keeps the centred slide at identity and counter-translates one full travel per slide step", () => {
   const snapStep = 0.15;
+  const maxOffset = PARALLAX_MAX_OFFSET_PERCENT;
   assert.strictEqual(parallaxOffsetPercent(0.5, 0.5, snapStep), 0);
 
   const rightNeighbour = parallaxOffsetPercent(0.65, 0.5, snapStep);
   const leftNeighbour = parallaxOffsetPercent(0.35, 0.5, snapStep);
-  assert.closeTo(rightNeighbour, -16, 1e-9);
-  assert.closeTo(leftNeighbour, 16, 1e-9);
+  assert.closeTo(rightNeighbour, -maxOffset, 1e-9);
+  assert.closeTo(leftNeighbour, maxOffset, 1e-9);
 
   const halfway = parallaxOffsetPercent(0.575, 0.5, snapStep);
-  assert.closeTo(halfway, -8, 1e-9);
+  assert.closeTo(halfway, -maxOffset / 2, 1e-9);
 
   // Longer rails use a smaller progress step for the same one-slide travel
-  assert.closeTo(parallaxOffsetPercent(0.23, 0.2, 0.03), -16, 1e-9);
-  assert.closeTo(parallaxOffsetPercent(0.2, 0.23, 0.03), 16, 1e-9);
+  assert.closeTo(parallaxOffsetPercent(0.23, 0.2, 0.03), -maxOffset, 1e-9);
+  assert.closeTo(parallaxOffsetPercent(0.2, 0.23, 0.03), maxOffset, 1e-9);
 
-  // Beyond one slide step the offset clamps rather than exposing the layer edge
-  assert.strictEqual(parallaxOffsetPercent(1, 0, snapStep), -16);
-  assert.strictEqual(parallaxOffsetPercent(0, 1, snapStep), 16);
+  // Beyond one slide step the offset clamps at the configured maximum
+  assert.strictEqual(parallaxOffsetPercent(1, 0, snapStep), -maxOffset);
+  assert.strictEqual(parallaxOffsetPercent(0, 1, snapStep), maxOffset);
 
   // A single-slide rail has no step and stays at identity
   assert.strictEqual(parallaxOffsetPercent(0, 0.5, 0), 0);

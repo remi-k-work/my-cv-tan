@@ -10,15 +10,15 @@ import type { EmblaCarouselType, EmblaEventType } from "embla-carousel";
 // constants
 import { PARALLAX_LAYER_ATTRIBUTE } from "@/features/experience/domain/constants";
 
-// The layer is 150% of the clipped frame, leaving 25% of frame width on each side; 16% of the
-// layer width (= 24% of frame width) stays inside that overhang so the frame never exposes an edge.
-const PARALLAX_MAX_OFFSET_PERCENT = 16;
+// Maximum counter-translation of the screenshot layer, as a percentage of the layer's own width.
+// The layer's painted overhang and the rail's clip determine how much of this travel stays in view.
+export const PARALLAX_MAX_OFFSET_PERCENT = 32;
 const PARALLAX_LAYER_SELECTOR = `[${PARALLAX_LAYER_ATTRIBUTE}]`;
 
 // Turns the gap between a slide's snap and the rail's scroll progress into the layer's
 // counter-translation as a percentage of the layer width. snapStep is the normalized progress
-// covered by one slide width, so one slide step reaches the full safe overhang regardless of how
-// many slides the rail holds; distances beyond that clamp and a single-slide rail stays at identity
+// covered by one slide width, so one slide step reaches the maximum offset regardless of how many
+// slides the rail holds; distances beyond that clamp and a single-slide rail stays at identity
 export const parallaxOffsetPercent = (scrollSnap: number, scrollProgress: number, snapStep: number): number => {
   if (snapStep <= 0) return 0;
   const stepsFromSnap = (scrollProgress - scrollSnap) / snapStep;
