@@ -10,17 +10,20 @@ import type { EmblaCarouselType, EmblaEventType } from "embla-carousel";
 // constants
 import { PARALLAX_LAYER_ATTRIBUTE } from "@/features/experience/domain/constants";
 
-const PARALLAX_FACTOR = 0.12;
-
 // The layer is 118% of the clipped frame, leaving 9% of frame width on each side; 7.5% of the
 // layer width stays inside that overhang so the frame never exposes an edge.
 const PARALLAX_MAX_OFFSET_PERCENT = 7.5;
 const PARALLAX_LAYER_SELECTOR = `[${PARALLAX_LAYER_ATTRIBUTE}]`;
 
 // Turns the gap between a slide's snap and the rail's scroll progress into the layer's
-// counter-translation as a percentage of the layer width, clamped to the painted overhang
-export const parallaxOffsetPercent = (scrollSnap: number, scrollProgress: number): number =>
-  Number.clamp((scrollProgress - scrollSnap) * PARALLAX_FACTOR * 100, { minimum: -PARALLAX_MAX_OFFSET_PERCENT, maximum: PARALLAX_MAX_OFFSET_PERCENT });
+// counter-translation as a percentage of the layer width. snapStep is the normalized progress
+// covered by one slide width, so one slide step reaches the full safe overhang regardless of how
+// many slides the rail holds; distances beyond that clamp and a single-slide rail stays at identity
+export const parallaxOffsetPercent = (scrollSnap: number, scrollProgress: number, snapStep: number): number => {
+  if (snapStep <= 0) return 0;
+  const stepsFromSnap = (scrollProgress - scrollSnap) / snapStep;
+  return Number.clamp(stepsFromSnap * PARALLAX_MAX_OFFSET_PERCENT, { minimum: -PARALLAX_MAX_OFFSET_PERCENT, maximum: PARALLAX_MAX_OFFSET_PERCENT });
+};
 
 // Embla's reference parallax tween: subscribe once, write each visible slide's layer transform
 // directly on scroll frames (no React state), and re-measure layers when Embla re-initialises
@@ -44,13 +47,19 @@ export function useEmblaParallax(emblaApi: EmblaCarouselType | undefined): void 
         Array.forEach(engine.slideRegistry[snapIndex], (slideIndex) => {
           if (isScrollEvent && !Array.contains(slidesInView, slideIndex)) return;
 
+          // One slide width of rail travel is the distance between adjacent snaps for centred slides
+          const snapStep = Option.match(Array.get(engine.slideRects, slideIndex), {
+            onNone: () => 0,
+            onSome: (rect) => (engine.limit.length > 0 ? rect.width / engine.limit.length : 0),
+          });
+
           pipe(
             Array.get(tweenNodes.current, slideIndex),
             Option.flatMap(Option.fromNullishOr),
             Option.match({
               onNone: () => {},
               onSome: (layer) => {
-                layer.style.transform = `translateX(${parallaxOffsetPercent(scrollSnap, scrollProgress)}%)`;
+                layer.style.transform = `translateX(${parallaxOffsetPercent(scrollSnap, scrollProgress, snapStep)}%)`;
               },
             })
           );
