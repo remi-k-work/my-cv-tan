@@ -2,10 +2,10 @@
 import { useId } from "react";
 
 // services, features, and other libraries
+import { cn } from "@/lib/utils";
 import { Array, String } from "effect";
 import useEmblaCarousel from "embla-carousel-react";
 import { useGT } from "gt-tanstack-start";
-import { cn } from "@/lib/utils";
 import { useEmblaSelect } from "@/features/experience/hooks/use-embla-select";
 
 // components
@@ -49,7 +49,7 @@ function SliderControls({ emblaApi, frameLayoutId, navigationState, total }: Sli
       <div className="flex items-center gap-4 [grid-area:prevnext]">
         <Prev disabled={!canScrollPrev} onPrev={() => emblaApi?.scrollPrev()} />
         <Next disabled={!canScrollNext} onNext={() => emblaApi?.scrollNext()} />
-        <span className="text-sm tracking-widest text-text-2 tabular-nums">{counter}</span>
+        <span className="text-sm tracking-widest text-text-2 tabular-nums select-none">{counter}</span>
       </div>
       <ul className="flex flex-wrap items-center justify-end gap-1 [grid-area:dots]">
         {snapCount > 0 &&
@@ -86,12 +86,12 @@ export function ExperienceSlider({ experienceList, labelledBy }: ExperienceSlide
       aria-labelledby={labelledBy}
     >
       <div ref={emblaRef} className="overflow-clip [grid-area:viewport]">
-        <div className="-ms-4 flex touch-pan-y touch-pinch-zoom">
+        <div className="flex touch-pan-y touch-pinch-zoom">
           {Array.map(experienceList, (experience, index) => (
             <div
               key={experience.slug}
               className={cn(
-                "min-w-0 shrink-0 grow-0 basis-[86%] ps-4 transition-[scale,opacity] duration-400 ease-in-out sm:basis-[80%]",
+                "min-w-0 shrink-0 grow-0 basis-[86%] transition-[scale,opacity] duration-400 ease-in-out sm:basis-[80%]",
                 index !== selectedIndex && "scale-[0.94] opacity-60"
               )}
               role="group"
