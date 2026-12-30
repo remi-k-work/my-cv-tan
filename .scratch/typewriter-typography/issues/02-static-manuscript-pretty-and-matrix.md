@@ -1,0 +1,21 @@
+# 02: Static Manuscript text-pretty and viewport matrix verification
+
+Part of the [typewriter typography spec](../spec.md).
+
+**What to build:** Add the progressive-enhancement half of the typography fix and verify the whole change against the real content corpus. Split **Paragraph** presentation into one shared geometry/measure/alignment base with two named classes: the static **Manuscript** class using `text-pretty` (no `text-wrap` utility) and the animated **Typewriter** class keeping `text-wrap`; **Manuscript** renders with the static class, while the caret lead-in and animated paragraphs keep the animated class and untouched typed text. Unsupported engines silently fall back to wrap. Retire the comment claiming static and animated **Paragraph**s stay layout-identical, documenting that they share geometry and differ deliberately in wrap style for sizer prefix stability. Update the SSR surface test contract: static **Manuscript** paragraphs assert `text-pretty` present, `text-wrap` and `text-balance` absent, and unchanged geometry classes; animated-path expectations stay on `text-wrap`. Then run the manual browser matrix across all 16 **Experience**s at 320, 375, 414, 640, 768, and 1280 px: count single-word last lines per **Paragraph** before/after via a temporary `Range.getClientRects()` console script, confirm the glued two-word span never exceeds the measure, and eyeball the preview-to-blinking box-height shift and the one settle re-wrap on the longest (403-character) **Paragraph** at mobile and desktop widths. Record before/after counts and eyeball outcome in the research note. If the settle re-wrap is objectionable, apply the spec's fallback (extend verification to the animated phase only after proving the sizer contains the typed prefix every frame, or reconsider the approach) rather than shipping a visible jump. Confirm copy-paste byte-identity, find-in-page, screen-reader output, unchanged rhythm/measures/alignment, static SSR markup, animated typing behavior, and all existing gates.
+
+**Blocked by:** 01 - Static Manuscript orphan-word glue
+
+**Status:** ready-for-agent
+
+- [ ] Paragraph presentation is derived from one shared geometry/measure/alignment base with named static (`text-pretty`, no `text-wrap`) and animated (`text-wrap`) classes; **Manuscript** uses the static class and the animated **Typewriter** keeps the animated class with untouched typed text and sizer.
+- [ ] The obsolete "static Manuscript and animated Typewriter stay layout-identical" documentation is corrected to describe the intentional wrap-style difference.
+- [ ] The global base paragraph rule, rhythm wrapper, measures, alignment, chunking, and all timing/typo knobs are untouched.
+- [ ] SSR surface tests assert the static class contract (`text-pretty` present; `text-wrap` and `text-balance` absent; geometry classes unchanged) and keep the animated path on `text-wrap`; the glue markup contract and complete-copy-once guarantees from ticket 01 remain green.
+- [ ] Manual browser matrix across all 16 **Experience**s at 320, 375, 414, 640, 768, and 1280 px records before/after single-word last-line counts in the research note, targeting zero single-word last lines after the change.
+- [ ] The matrix verifies the glued two-word span's rendered width never exceeds the **Paragraph** measure at any tested width.
+- [ ] The preview-to-blinking box shift and settle re-wrap are eyeballed on the longest **Paragraph** at mobile and desktop widths; if the settle re-wrap is objectionable, the spec's fallback is applied rather than shipping a visible jump, and the outcome is recorded.
+- [ ] Copy-paste of a settled/static **Paragraph** is byte-identical to the authored text, find-in-page finds tail words, and screen-reader inspection reads the **Paragraph** once without extra announcements.
+- [ ] Animated typing still uses plain `text-wrap` with an unglued typed prefix, the sizer never lets text outgrow the reserved box, and settle returns the static **Manuscript** with glue and `text-pretty`.
+- [ ] Static SSR markup contains complete plain **Paragraph**s once with no animation machinery; rhythm, measures, and alignment are unchanged.
+- [ ] The existing test suite, type-check, lint, translation checks, and build pass.
