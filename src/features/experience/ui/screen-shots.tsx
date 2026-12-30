@@ -4,7 +4,6 @@ import { Array, Option } from "effect";
 import { useGT } from "gt-tanstack-start";
 import { validatedHref } from "@/domain/urls";
 import { experienceImagePath } from "@/features/experience/domain/images";
-import { PARALLAX_LAYER_ATTRIBUTE } from "@/features/experience/domain/constants";
 
 // types
 import type { Experience } from "@/features/experience/domain/models";
@@ -18,15 +17,14 @@ interface ScreenShotsProps {
 }
 
 // constants
+import { PARALLAX_LAYER_ATTRIBUTE } from "@/features/experience/domain/constants";
 import { EXPERIENCE_SCREENSHOT_VARIANTS, SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH } from "@/features/experience/domain/images";
 
 // Delays stay literal so Tailwind can generate the animation classes; the shared variants keep the UI and image sitemap aligned
-const FADE_DELAY_CLASSES = {
-  a: "[animation-delay:-9.6s]",
-  b: "[animation-delay:6.4s]",
-  c: "[animation-delay:22.4s]",
-} as const satisfies Record<ExperienceScreenshotVariant, string>;
-
+const FADE_DELAY_CLASSES = { a: "[animation-delay:-9.6s]", b: "[animation-delay:6.4s]", c: "[animation-delay:22.4s]" } as const satisfies Record<
+  ExperienceScreenshotVariant,
+  string
+>;
 const FADE_CYCLE = Array.map(EXPERIENCE_SCREENSHOT_VARIANTS, (suffix) => ({ suffix, className: FADE_DELAY_CLASSES[suffix] }));
 
 // The experience's cycling screenshots; links to the project's video or live site when it has one
@@ -59,7 +57,7 @@ export function ScreenShots({
       style={sharedElement ? { viewTransitionName: `shot-${slug}` } : undefined}
     >
       {parallax ? (
-        <div className="absolute -inset-y-[9%] -left-[9%] grid w-[118%]" {...{ [PARALLAX_LAYER_ATTRIBUTE]: "" }}>
+        <div className="absolute inset-y-[-9%] left-[-9%] grid w-[118%]" {...{ [PARALLAX_LAYER_ATTRIBUTE]: "" }}>
           {frames}
         </div>
       ) : (
