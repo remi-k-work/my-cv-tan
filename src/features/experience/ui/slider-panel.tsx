@@ -20,7 +20,7 @@ export function SliderPanel({ title, experienceList }: SliderPanelProps) {
     <section className="rounded-xl bg-surface-2 p-4" aria-labelledby={headingId}>
       <div className="mx-auto w-full max-w-4xl">
         <PanelCaption id={headingId}>{title}</PanelCaption>
-        <ExperienceSlider experienceList={experienceList} />
+        <ExperienceSlider experienceList={experienceList} labelledBy={headingId} />
       </div>
     </section>
   );

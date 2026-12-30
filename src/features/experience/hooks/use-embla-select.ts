@@ -4,16 +4,16 @@ import { useEffect, useState } from "react";
 // types
 import type { EmblaCarouselType } from "embla-carousel";
 
-interface EmblaSelectState {
+export interface EmblaSelectState {
   selectedIndex: number;
   snapCount: number;
   canScrollPrev: boolean;
   canScrollNext: boolean;
 }
 
-// Tracks the navigation state of an Embla carousel in a single subscription,
-// so the controls that consume it re-render on scroll without making the
-// slide viewport re-render.
+// Tracks the navigation state of an Embla carousel in a single subscription owned by the slider,
+// so the controls and per-slide inert state share one source of truth that re-renders on snap
+// changes (not on scroll frames).
 export function useEmblaSelect(emblaApi: EmblaCarouselType | undefined): EmblaSelectState {
   const [state, setState] = useState<EmblaSelectState>({ selectedIndex: 0, snapCount: 0, canScrollPrev: false, canScrollNext: true });
 

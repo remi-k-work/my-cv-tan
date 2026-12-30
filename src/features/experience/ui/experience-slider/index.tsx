@@ -3,6 +3,7 @@ import { useId } from "react";
 
 // services, features, and other libraries
 import useEmblaCarousel from "embla-carousel-react";
+import { useGT } from "gt-tanstack-start";
 import { useEmblaSelect } from "@/features/experience/hooks/use-embla-select";
 
 // components
@@ -13,19 +14,29 @@ import { Prev } from "./buttons/prev";
 
 // types
 import type { EmblaCarouselType } from "embla-carousel";
+import type { EmblaSelectState } from "@/features/experience/hooks/use-embla-select";
 import type { ExperienceList } from "@/features/experience/domain/models";
 
 interface ExperienceSliderProps {
   experienceList: ExperienceList;
+  labelledBy: string;
+}
+
+interface SliderControlsProps {
+  emblaApi: EmblaCarouselType | undefined;
+  frameLayoutId: string;
+  navigationState: EmblaSelectState;
 }
 
 // Declared at module scope (not nested inside ExperienceSlider) so that re-rendering the slider
 // never recreates this component's type and forces its subtree to remount — which would reset the
 // carousel navigation state and re-subscribe to Embla events; the same module-scope rule is applied
-// to the route pages in src/routes/{-$slug}.tsx for the same reason; see also the comment on
-// useEmblaSelect: the controls exist so scrolling re-renders only them, not the slide viewport
-function SliderControls({ emblaApi, frameLayoutId }: { emblaApi: EmblaCarouselType | undefined; frameLayoutId: string }) {
-  const { selectedIndex, snapCount, canScrollPrev, canScrollNext } = useEmblaSelect(emblaApi);
+// to the route pages in src/routes/{-$slug}.tsx for the same reason. The slider owns the single
+// navigation-state subscription so its state drives both these controls and per-slide inert: the
+// viewport re-renders on snap changes (not on scroll frames), and the controls receive that state
+// as a prop instead of subscribing themselves
+function SliderControls({ emblaApi, frameLayoutId, navigationState }: SliderControlsProps) {
+  const { selectedIndex, snapCount, canScrollPrev, canScrollNext } = navigationState;
 
   return (
     <>
@@ -44,24 +55,48 @@ function SliderControls({ emblaApi, frameLayoutId }: { emblaApi: EmblaCarouselTy
   );
 }
 
-export function ExperienceSlider({ experienceList }: ExperienceSliderProps) {
+export function ExperienceSlider({ experienceList, labelledBy }: ExperienceSliderProps) {
+  const t = useGT();
   const [emblaRef, emblaApi] = useEmblaCarousel();
+  const navigationState = useEmblaSelect(emblaApi);
+  const { selectedIndex } = navigationState;
 
   // Unique per slider, so the selected dot's frame springs within this carousel and never across the two on the homepage
   const frameLayoutId = useId();
 
+  const total = experienceList.length;
+  const positionLabel = (number: number) => t`${{ number }} of ${{ total }}`;
+  const announcement = positionLabel(selectedIndex + 1);
+  const carouselLabel = t`carousel`;
+  const slideLabel = t`slide`;
+
   return (
-    <div className="grid grid-cols-[auto_1fr] grid-rows-[1fr_auto] gap-4 [grid-template-areas:'viewport_viewport''prevnext_dots']">
+    <div
+      className="grid grid-cols-[auto_1fr] grid-rows-[1fr_auto] gap-4 [grid-template-areas:'viewport_viewport''prevnext_dots']"
+      role="region"
+      aria-roledescription={carouselLabel}
+      aria-labelledby={labelledBy}
+    >
       <div ref={emblaRef} className="overflow-clip [grid-area:viewport]">
         <div className="-ms-4 flex touch-pan-y touch-pinch-zoom">
-          {experienceList.map((experience) => (
-            <div key={experience.slug} className="min-w-0 shrink-0 grow-0 basis-full ps-4">
+          {experienceList.map((experience, index) => (
+            <div
+              key={experience.slug}
+              className="min-w-0 shrink-0 grow-0 basis-full ps-4"
+              role="group"
+              aria-roledescription={slideLabel}
+              aria-label={positionLabel(index + 1)}
+              inert={index !== selectedIndex}
+            >
               <Slide experience={experience} />
             </div>
           ))}
         </div>
       </div>
-      <SliderControls emblaApi={emblaApi} frameLayoutId={frameLayoutId} />
+      <div className="sr-only" aria-live="polite">
+        {announcement}
+      </div>
+      <SliderControls emblaApi={emblaApi} frameLayoutId={frameLayoutId} navigationState={navigationState} />
     </div>
   );
 }

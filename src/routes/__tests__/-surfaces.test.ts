@@ -12,6 +12,7 @@ import {
 import { Array, Effect, Option, String, pipe } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { RegistryContext } from "@effect/atom-react";
+import { msg } from "gt-i18n";
 import { GTProvider } from "gt-react";
 import { initializeGT as initializeGTForTesting } from "gt-react/testing";
 import { createElement, type ComponentType, type ReactElement, type ReactNode } from "react";
@@ -464,6 +465,117 @@ it("Experience routes render localized helper copy, complete accessible labels, 
   assert.include(polishDetail, `title="${translate("GitHub Repo")}"`);
   assert.include(polishDetail, `title="${translate("Watch Video")}"`);
   assert.include(polishSlideHeader, `title="${translate("More Info")}"`);
+});
+
+it("overview Experience sliders expose accessible carousel semantics in SSR for both locales", async () => {
+  const employment = [
+    { ...sampleEmployment, slug: "employer-one", role: "Lead Platform Engineer", company: "Northwind Labs" },
+    { ...sampleEmployment, slug: "employer-two", role: "Software Architect", company: "Contoso Systems" },
+  ];
+  const portfolio = [
+    { ...samplePortfolio, slug: "project-one", role: "Analytics Dashboard", company: "Project One" },
+    { ...samplePortfolio, slug: "project-two", role: "Design System", company: "Project Two" },
+    { ...samplePortfolio, slug: "project-three", role: "Mobile Companion", company: "Project Three" },
+  ];
+  const loaderData = { type: "overview", randomPageHighlights: pageHighlights, employment, portfolio } as const;
+
+  const attrOf = (tag: string, name: string) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
+  const hasAttr = (tag: string, name: string) => new RegExp(`\\s${name}(?:=""|(?=\\s|>))`).test(tag);
+  const tagsWith = (markup: string, predicate: (tag: string) => boolean) =>
+    globalThis.Array.from(markup.matchAll(/<[a-z]+[^>]*>/g), ([tag]) => tag).filter(predicate);
+  const isInsideInert = (markup: string, position: number) => {
+    const stack: boolean[] = [];
+    for (const match of markup.matchAll(/<\/?div\b[^>]*>/g)) {
+      if ((match.index ?? 0) >= position) break;
+      if (match[0].startsWith("</")) stack.pop();
+      else stack.push(hasAttr(match[0], "inert"));
+    }
+    return stack.some(Boolean);
+  };
+
+  const component = IndexRoute.options.component;
+  if (component === undefined) throw new Error("Index route must declare a component");
+
+  for (const locale of SITE_LANGUAGES) {
+    initializeRouteSurface(locale);
+    const router = minimalRouter(locale);
+    await router.load();
+    const useLoaderData = vi.spyOn(IndexRoute, "useLoaderData").mockReturnValue(loaderData);
+    let markup: string;
+    try {
+      markup = renderToStaticMarkup(
+        createElement(
+          GTProvider,
+          { locale, translations: TRANSLATIONS },
+          createElement(AtomRegistryProvider, null, createElement(RouterContextProvider, { router } as never, createElement(component)))
+        )
+      );
+    } finally {
+      useLoaderData.mockRestore();
+    }
+    const translate = testTranslate(locale);
+    const carouselLabel = translate("carousel");
+    const slideLabel = translate("slide");
+    const position = (number: number, total: number) => translate(msg`${{ number }} of ${{ total }}`);
+
+    const regionTags = tagsWith(markup, (tag) => attrOf(tag, "role") === "region" && attrOf(tag, "aria-roledescription") === carouselLabel);
+    assert.strictEqual(regionTags.length, 2, locale);
+
+    const headingIds = globalThis.Array.from(markup.matchAll(/<h[1-6]\b[^>]*\bid="([^"]+)"[^>]*>([^<]*)<\/h[1-6]>/g))
+      .filter(([, , text]) => text === translate("Experience") || text === translate("Portfolio Projects"))
+      .map(([, id]) => id);
+    assert.strictEqual(headingIds.length, 2, locale);
+    assert.strictEqual(new Set(headingIds).size, 2, locale);
+
+    const labelledBy = regionTags.map((tag) => attrOf(tag, "aria-labelledby"));
+    assert.isTrue(
+      labelledBy.every((id) => id !== undefined),
+      locale
+    );
+    assert.strictEqual(new Set(labelledBy).size, 2, locale);
+    for (const headingId of headingIds) assert.include(labelledBy, headingId, locale);
+
+    const slideTags = tagsWith(markup, (tag) => attrOf(tag, "role") === "group" && attrOf(tag, "aria-roledescription") === slideLabel);
+    assert.strictEqual(slideTags.length, 5, locale);
+    assert.deepStrictEqual(
+      slideTags.map((tag) => attrOf(tag, "aria-label")),
+      [position(1, 2), position(2, 2), position(1, 3), position(2, 3), position(3, 3)],
+      locale
+    );
+    assert.deepStrictEqual(
+      slideTags.map((tag) => hasAttr(tag, "inert")),
+      [false, true, false, true, true],
+      locale
+    );
+    for (const tag of slideTags) assert.isFalse(hasAttr(tag, "aria-hidden"), locale);
+
+    for (const experience of [...employment, ...portfolio]) {
+      assert.include(markup, experience.role, locale);
+      assert.include(markup, experience.company, locale);
+    }
+
+    const slidesContainers = tagsWith(markup, (tag) => attrOf(tag, "class")?.includes("touch-pan-y") ?? false);
+    assert.strictEqual(slidesContainers.length, 2, locale);
+    for (const tag of slidesContainers) assert.isUndefined(attrOf(tag, "aria-live"), locale);
+
+    const dotLists = tagsWith(markup, (tag) => tag.startsWith("<ul") && (attrOf(tag, "class")?.includes("[grid-area:dots]") ?? false));
+    assert.strictEqual(dotLists.length, 2, locale);
+    for (const tag of dotLists) assert.isUndefined(attrOf(tag, "aria-live"), locale);
+
+    const liveRegions = globalThis.Array.from(markup.matchAll(/<div\b[^>]*>([^<]*)<\/div>/g)).filter(
+      (match) => attrOf(match[0], "aria-live") === "polite"
+    ) as (RegExpMatchArray & { index: number })[];
+    assert.strictEqual(liveRegions.length, 2, locale);
+    assert.deepStrictEqual(
+      liveRegions.map((match) => match[1]),
+      [position(1, 2), position(1, 3)],
+      locale
+    );
+    for (const match of liveRegions) {
+      assert.include(attrOf(match[0], "class") ?? "", "sr-only", locale);
+      assert.isFalse(isInsideInert(markup, match.index), locale);
+    }
+  }
 });
 
 it("both Experience surfaces render sentence-aligned Manuscript paragraphs and SSR carries the complete text", () => {

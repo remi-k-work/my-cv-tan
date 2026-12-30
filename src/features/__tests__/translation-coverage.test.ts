@@ -27,6 +27,7 @@ const PLACEHOLDER_SAMPLES: SampleValues = {
   company: "Acme",
   title: "Developer",
   number: 3,
+  total: 5,
 };
 
 const IDENTITY_SOURCES: ReadonlyArray<string> = [
