@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
 // Aliased because the file also uses the native String.raw template tag, which has no Effect module equivalent
-import { String as EffectString, pipe } from "effect";
+import { String, pipe } from "effect";
 import { escapeMd, escapeMdInline, mdBody, mdBulletList, mdDocument, mdFact, mdHeading, mdLink, mdQuote } from "../markdown";
 
 it("mdHeading renders one escaped line, and drops a blank one rather than leaving a stray marker", () => {
@@ -79,9 +79,9 @@ it("Markdown escaping leaves ordinary prose byte-identical", () => {
 });
 
 it("escapeMd preserves literal backslashes while escaping adjacent Markdown punctuation", () => {
-  assert.strictEqual(escapeMd(String.raw`C:\src\test`), String.raw`C:\\src\\test`);
-  assert.strictEqual(escapeMdInline(String.raw`literal \* text`), String.raw`literal \\\* text`);
-  assert.strictEqual(escapeMdInline(String.raw`\![alt](url) <b>&`), String.raw`\\\!\[alt\](url) \<b>\&`);
+  assert.strictEqual(escapeMd(String.String.raw`C:\src\test`), String.String.raw`C:\\src\\test`);
+  assert.strictEqual(escapeMdInline(String.String.raw`literal \* text`), String.String.raw`literal \\\* text`);
+  assert.strictEqual(escapeMdInline(String.String.raw`\![alt](url) <b>&`), String.String.raw`\\\!\[alt\](url) \<b>\&`);
 });
 
 it("escapeMd leaves markers that cannot build structure at their indentation untouched", () => {
@@ -159,10 +159,10 @@ it("escapeMd never deletes an authored character, whatever the input carries", (
   ];
 
   // Normalize line endings and blank-line runs identically on both surfaces, so only the escapes escapeMd adds can differ
-  const normalize = (text: string) => pipe(text, EffectString.replace(/\r\n?/g, "\n"), EffectString.replace(/\n{3,}/g, "\n\n"), EffectString.trim);
+  const normalize = (text: string) => pipe(text, String.replace(/\r\n?/g, "\n"), String.replace(/\n{3,}/g, "\n\n"), String.trim);
 
   for (const source of hostile) {
-    const decoded = EffectString.replace(escapeMd(source), /\\(?=[\\!"#$%&'()*+,\-./:;<=>?@[\]^_`{|}~])/g, "");
+    const decoded = String.replace(escapeMd(source), /\\(?=[\\!"#$%&'()*+,\-./:;<=>?@[\]^_`{|}~])/g, "");
     assert.strictEqual(normalize(decoded), normalize(source));
   }
 });

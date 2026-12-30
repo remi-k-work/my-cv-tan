@@ -82,14 +82,11 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
           Effect.flatMap((text) => prepareResponse(text, identity))
         )
       );
+
       // The fallback envelope is prepared once here; requests only select their fresh Response
-      const fallback: UnavailableDocument = {
-        kind: identity.kind,
-        outcome: "unavailable",
-        contentLocation: identity.contentLocation,
-        body: unavailableBody,
-      };
+      const fallback: UnavailableDocument = { kind: identity.kind, outcome: "unavailable", contentLocation: identity.contentLocation, body: unavailableBody };
       const recovered = recoverUnavailable(response, () => fallback);
+
       return (request: Request) => Effect.map(recovered, (responder) => responder(request));
     });
 
@@ -132,6 +129,7 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
             onSome: Effect.succeed,
           })
         );
+
         return Effect.map(
           recoverUnavailable(response, () => unavailable(key)),
           (responder) => responder(request)

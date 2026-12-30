@@ -6,6 +6,19 @@ import { charCount } from "./helpers";
 // types
 import type { ParagraphSnapshot, ParagraphStatus, TypewriterOp, TypewriterSnapshot } from "./models";
 
+interface ParagraphUpdate {
+  readonly index: number;
+  readonly snapshot: ParagraphSnapshot;
+}
+
+interface TimedParagraph {
+  readonly index: number;
+  readonly staggerPosition: number;
+  readonly script: ReadonlyArray<TypewriterOp>;
+  readonly scale: number;
+  readonly finalText: string;
+}
+
 // constants
 import {
   DELETING_SPEED,
@@ -22,15 +35,12 @@ const FRAME_HOLD_FLOOR = 60;
 const MIN_TIMING_SCALE = MIN_FRAME_HOLD_MILLIS / FRAME_HOLD_FLOOR;
 
 const scaleDuration = (millis: number, scale: number) => Number.max(MIN_FRAME_HOLD_MILLIS, Number.round(millis * scale, 0));
-
 const scalePauseMillis = (millis: number, scale: number) => Number.max(1, Number.round(millis * scale, 0));
-
 const randomFrame = (text: string, maxHoldMillis: number, scale = 1) =>
   Effect.map(Random.nextIntBetween(scaleDuration(FRAME_HOLD_FLOOR, scale), scaleDuration(maxHoldMillis, scale)), (holdMillis) => ({
     text,
     holdMillis,
   }));
-
 const removalCount = (count: number, visibleChars: number) => Number.min(count, visibleChars);
 
 // Expands a single script op into the timed frames it produces, starting from the currently visible text
@@ -142,19 +152,6 @@ const scalePauses = (script: ReadonlyArray<TypewriterOp>, scale: number): Readon
           Pause: ({ millis }) => Pause({ millis: scalePauseMillis(millis, scale) }),
         })
       );
-
-interface ParagraphUpdate {
-  readonly index: number;
-  readonly snapshot: ParagraphSnapshot;
-}
-
-interface TimedParagraph {
-  readonly index: number;
-  readonly staggerPosition: number;
-  readonly script: ReadonlyArray<TypewriterOp>;
-  readonly scale: number;
-  readonly finalText: string;
-}
 
 const paragraphUpdate = (index: number, text: string, status: ParagraphStatus): ParagraphUpdate => ({
   index,
