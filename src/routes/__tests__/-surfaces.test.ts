@@ -680,19 +680,19 @@ it("parallax tween math keeps the centred slide at identity and counter-translat
 
   const rightNeighbour = parallaxOffsetPercent(0.65, 0.5, snapStep);
   const leftNeighbour = parallaxOffsetPercent(0.35, 0.5, snapStep);
-  assert.closeTo(rightNeighbour, -7.5, 1e-9);
-  assert.closeTo(leftNeighbour, 7.5, 1e-9);
+  assert.closeTo(rightNeighbour, -16, 1e-9);
+  assert.closeTo(leftNeighbour, 16, 1e-9);
 
   const halfway = parallaxOffsetPercent(0.575, 0.5, snapStep);
-  assert.closeTo(halfway, -3.75, 1e-9);
+  assert.closeTo(halfway, -8, 1e-9);
 
   // Longer rails use a smaller progress step for the same one-slide travel
-  assert.closeTo(parallaxOffsetPercent(0.23, 0.2, 0.03), -7.5, 1e-9);
-  assert.closeTo(parallaxOffsetPercent(0.2, 0.23, 0.03), 7.5, 1e-9);
+  assert.closeTo(parallaxOffsetPercent(0.23, 0.2, 0.03), -16, 1e-9);
+  assert.closeTo(parallaxOffsetPercent(0.2, 0.23, 0.03), 16, 1e-9);
 
   // Beyond one slide step the offset clamps rather than exposing the layer edge
-  assert.strictEqual(parallaxOffsetPercent(1, 0, snapStep), -7.5);
-  assert.strictEqual(parallaxOffsetPercent(0, 1, snapStep), 7.5);
+  assert.strictEqual(parallaxOffsetPercent(1, 0, snapStep), -16);
+  assert.strictEqual(parallaxOffsetPercent(0, 1, snapStep), 16);
 
   // A single-slide rail has no step and stays at identity
   assert.strictEqual(parallaxOffsetPercent(0, 0.5, 0), 0);

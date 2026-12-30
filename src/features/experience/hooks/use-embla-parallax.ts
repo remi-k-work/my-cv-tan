@@ -10,9 +10,9 @@ import type { EmblaCarouselType, EmblaEventType } from "embla-carousel";
 // constants
 import { PARALLAX_LAYER_ATTRIBUTE } from "@/features/experience/domain/constants";
 
-// The layer is 118% of the clipped frame, leaving 9% of frame width on each side; 7.5% of the
-// layer width stays inside that overhang so the frame never exposes an edge.
-const PARALLAX_MAX_OFFSET_PERCENT = 7.5;
+// The layer is 150% of the clipped frame, leaving 25% of frame width on each side; 16% of the
+// layer width (= 24% of frame width) stays inside that overhang so the frame never exposes an edge.
+const PARALLAX_MAX_OFFSET_PERCENT = 16;
 const PARALLAX_LAYER_SELECTOR = `[${PARALLAX_LAYER_ATTRIBUTE}]`;
 
 // Turns the gap between a slide's snap and the rail's scroll progress into the layer's

@@ -57,7 +57,7 @@ export function ScreenShots({
       style={sharedElement ? { viewTransitionName: `shot-${slug}` } : undefined}
     >
       {parallax ? (
-        <div className="absolute inset-y-[-9%] left-[-9%] grid w-[118%]" {...{ [PARALLAX_LAYER_ATTRIBUTE]: "" }}>
+        <div className="absolute inset-y-[-25%] left-[-25%] grid w-[150%]" {...{ [PARALLAX_LAYER_ATTRIBUTE]: "" }}>
           {frames}
         </div>
       ) : (
