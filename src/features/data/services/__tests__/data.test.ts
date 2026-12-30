@@ -10,7 +10,7 @@ import educationPl from "@/assets/data/pl/education.json";
 const sortedUniqueSlugs = (experiences: ReadonlyArray<{ readonly slug: string }>) => {
   const slugs = Array.map(experiences, ({ slug }) => slug);
 
-  assert.strictEqual(HashSet.size(HashSet.fromIterable(slugs)), slugs.length, "the published bundle keeps unique canonical routes");
+  assert.strictEqual(HashSet.size(HashSet.fromIterable(slugs)), Array.length(slugs), "the published bundle keeps unique canonical routes");
   return Array.sort(slugs, Order.String);
 };
 

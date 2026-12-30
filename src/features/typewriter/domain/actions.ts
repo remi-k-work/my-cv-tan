@@ -15,7 +15,7 @@ export const planTypo = Effect.fnUntraced(function* (word: string, probability =
   const result: Array<string> = [];
   let i = 0;
 
-  while (i < chars.length) {
+  while (i < Array.length(chars)) {
     // The character under the cursor, read once: every branch below either keeps it, swaps it, or
     // drops it, so naming it keeps the stride arithmetic from repeating the subscript
     const char = chars[i];
@@ -30,7 +30,7 @@ export const planTypo = Effect.fnUntraced(function* (word: string, probability =
     const roll = yield* Random.next;
 
     // Swap with the adjacent character, consuming both
-    if (roll < TYPO_SWAP_SHARE && i < chars.length - 1) {
+    if (roll < TYPO_SWAP_SHARE && i < Array.length(chars) - 1) {
       result.push(chars[i + 1], char);
       i += 2;
       continue;

@@ -10,9 +10,9 @@ describe("excerpt", () => {
   it("cuts at the last word boundary inside the limit and counts the suffix in the budget", () => {
     // The suffix is part of the budget, so the whole result — ellipsis included — stays within it
     assert.strictEqual(excerpt("one two three four", 12), "one two…");
-    assert.strictEqual(excerpt("one two three four", 12).length <= 12, true);
+    assert.strictEqual(String.length(excerpt("one two three four", 12)) <= 12, true);
     // The suffix can no longer push a truncated summary past the limit a search engine enforces
-    assert.strictEqual(excerpt("word ", 7).length <= 7, true);
+    assert.strictEqual(String.length(excerpt("word ", 7)) <= 7, true);
   });
 
   it("counts astral characters as one and never splits a surrogate pair", () => {

@@ -13,7 +13,7 @@ const EXCERPT_SUFFIX = "…";
 const GRAPHEME_SEGMENTER = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
 const graphemes = (text: string) => Array.map(Array.fromIterable(GRAPHEME_SEGMENTER.segment(text)), ({ segment }) => segment);
-const EXCERPT_SUFFIX_LENGTH = graphemes(EXCERPT_SUFFIX).length;
+const EXCERPT_SUFFIX_LENGTH = Array.length(graphemes(EXCERPT_SUFFIX));
 
 // Keep headlines consistent across route metadata, JSON-LD, UI headings, and Twins; the English
 // source is the same function resolved through SOURCE_LOCALIZER
@@ -43,7 +43,7 @@ export const excerpt = (text: string, maxLength: number) => {
   if (limit <= 0) return "";
 
   const chars = graphemes(text);
-  if (chars.length <= limit) return text;
+  if (Array.length(chars) <= limit) return text;
 
   const budget = Number.max(0, limit - EXCERPT_SUFFIX_LENGTH);
   const cut = Array.take(chars, budget);

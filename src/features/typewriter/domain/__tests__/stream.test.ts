@@ -128,7 +128,7 @@ it.effect("starts every non-empty paragraph at its stagger offset and completes 
   Effect.gen(function* () {
     const { timed, start } = yield* collectWave(["aa bb", "cc dd"]);
 
-    assert.isAbove(timed.length, 0);
+    assert.isAbove(Array.length(timed), 0);
     Array.forEach(timed, ({ frame }) => {
       Array.forEach(Record.keys(frame), (key) => {
         assert.isTrue(key === "0" || key === "1", `unexpected paragraph index: ${key}`);
@@ -156,7 +156,7 @@ it.effect("emits each paragraph's progression in order from active empty to comp
 
     Array.forEach(paragraphs, (paragraph, index) => {
       const updates = updatesFor(timed, index);
-      assert.isAbove(updates.length, 2);
+      assert.isAbove(Array.length(updates), 2);
       assert.deepStrictEqual(Option.getOrThrow(entryFor(Option.getOrThrow(Array.get(updates, 0)).frame, index)), {
         text: "",
         status: "active",
@@ -166,7 +166,7 @@ it.effect("emits each paragraph's progression in order from active empty to comp
         status: "completed",
       });
 
-      for (let step = 1; step < updates.length; step++) {
+      for (let step = 1; step < Array.length(updates); step++) {
         const previous = Option.getOrThrow(Array.get(updates, step - 1));
         const current = Option.getOrThrow(Array.get(updates, step));
         const previousEntry = Option.getOrThrow(entryFor(previous.frame, index));
@@ -277,7 +277,7 @@ it.effect("keeps sentence-chunked manuscripts within the shared typing budget", 
     ]) {
       const manuscript = String.trim(String.repeat("A sentence repeated to fill one paragraph of a longer manuscript. ", repetitions));
       const paragraphs = manuscriptParagraphs(manuscript);
-      assert.isAbove(paragraphs.length, 1);
+      assert.isAbove(Array.length(paragraphs), 1);
 
       const duration = yield* Random.withSeed(`wave-chunked-budget-seed-${index}`)(collectTimedDuration(typewriterWave(paragraphs, TYPING_BUDGET_MILLIS)));
 

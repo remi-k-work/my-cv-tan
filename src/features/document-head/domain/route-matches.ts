@@ -77,7 +77,7 @@ export const routeMatchState = (matches: MatchChain): RouteMatchState => {
     Option.getOrElse(() => FALLBACK_LANGUAGE)
   );
   // A root-only chain has no Page leaf, even if malformed root data resembles Page content
-  const hasPageLeaf = matches.length > 1;
+  const hasPageLeaf = Array.length(matches) > 1;
   const leaf = hasPageLeaf ? Array.last(matches) : Option.none<MatchChain[number]>();
   const notFound = Array.some(matches, (match) => match.status === "notFound" || match._notFound === true);
   const succeeded = hasPageLeaf && Array.every(matches, (match) => match.status === "success");

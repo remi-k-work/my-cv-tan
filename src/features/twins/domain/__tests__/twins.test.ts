@@ -110,7 +110,7 @@ it("every static twin enumerates its siblings and the AI index from the one decl
       Option.getOrElse(() => "")
     );
 
-    assert.strictEqual(matchCount(links, /^- \[/gm), STATIC_PAGE_PATHS.length, `${path} sibling count`);
+    assert.strictEqual(matchCount(links, /^- \[/gm), Array.length(STATIC_PAGE_PATHS), `${path} sibling count`);
     assert.include(links, "[llms.txt](https://www.remiforge.dev/llms.txt)");
     assert.notInclude(links, STATIC_PAGES[path].twinPath);
     for (const sibling of Array.filter(STATIC_PAGE_PATHS, (other) => other !== path)) {

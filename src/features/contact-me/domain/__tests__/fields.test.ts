@@ -8,11 +8,11 @@ import { STRENGTH } from "@/features/captcha/domain/constants";
 const decode = <S extends Schema.Codec<unknown, string, never>>(schema: S, value: string) => Schema.decodeResult(schema)(value);
 
 it("an email at the declared maximum decodes, and one past it fails", () => {
-  const atLimit = `${String.repeat("a", EMAIL_MAX_LENGTH - "@example.com".length)}@example.com`;
-  assert.strictEqual(atLimit.length, EMAIL_MAX_LENGTH);
+  const atLimit = `${String.repeat("a", EMAIL_MAX_LENGTH - String.length("@example.com"))}@example.com`;
+  assert.strictEqual(String.length(atLimit), EMAIL_MAX_LENGTH);
   assert.isTrue(Result.isSuccess(decode(EmailField.schema, atLimit)));
 
-  const overLimit = `${String.repeat("a", EMAIL_MAX_LENGTH + 1 - "@example.com".length)}@example.com`;
+  const overLimit = `${String.repeat("a", EMAIL_MAX_LENGTH + 1 - String.length("@example.com"))}@example.com`;
   assert.isTrue(Result.isFailure(decode(EmailField.schema, overLimit)));
 });
 

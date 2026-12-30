@@ -42,7 +42,7 @@ it("rejects slugs the grammar excludes: dotted assets, suffixes, uppercase, spac
 it("rejects every root file and asset namespace in public/, since a slug may not shadow published assets", () => {
   const publicNames = Array.map(readdirSync(join(process.cwd(), "public"), { withFileTypes: true }), (entry) => entry.name);
 
-  assert.isAbove(publicNames.length, 0, "public/ has root assets to reserve");
+  assert.isAbove(Array.length(publicNames), 0, "public/ has root assets to reserve");
 
   for (const name of publicNames) {
     assert.deepStrictEqual(decodeExperience(experience(name)), Option.none(), `${name} must not be an experience slug`);

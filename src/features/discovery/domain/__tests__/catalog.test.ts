@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { Option } from "effect";
+import { Array, Option } from "effect";
 import { vi } from "vite-plus/test";
 import { buildAiIndex } from "../ai-index";
 import { discoveryCatalog } from "../catalog";
@@ -30,7 +30,7 @@ it("the first authored Experience owns a duplicate slug and its listing group", 
   const catalog = discoveryCatalog([sampleEmployment, duplicate]);
   const { employment, projects } = catalog.experienceListings();
 
-  assert.strictEqual(employment.length, 1);
+  assert.strictEqual(Array.length(employment), 1);
   const firstAddress = catalog.experiences[0]?.address;
   assert.isDefined(firstAddress);
   assert.strictEqual(employment[0]?.title, experiencePageReference(sampleEmployment, SOURCE_LOCALIZER, firstAddress).title);

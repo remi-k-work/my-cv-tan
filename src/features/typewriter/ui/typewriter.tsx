@@ -54,7 +54,7 @@ export function AnimatedParagraph({ fullText, visibleText, status }: AnimatedPar
         className={cn("col-start-1 row-start-1 transition-[color,opacity] duration-300 ease-in-out", status === "completed" && "opacity-75")}
       >
         {visibleText}
-        {status === "active" ? <Caret isEmpty={visibleText.length === 0} /> : null}
+        {status === "active" ? <Caret isEmpty={String.isEmpty(visibleText)} /> : null}
       </span>
     </p>
   );

@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { Cause, Effect, Exit, Layer, Result } from "effect";
+import { Array, Cause, Effect, Exit, Layer, Result } from "effect";
 import { RpcClient } from "effect/rpc";
 import { Captcha } from "@/features/captcha/services/captcha";
 import { Send } from "@/features/contact-me/services/send";
@@ -49,7 +49,7 @@ it.effect("contactForm rejects invalid captcha with CaptchaError before calling 
         const error = Cause.findError(rejected.cause);
         assert.isTrue(Result.isSuccess(error) && error.success._tag === "CaptchaError");
       }
-      assert.strictEqual(sent.length, 0);
+      assert.strictEqual(Array.length(sent), 0);
 
       yield* Effect.scoped(
         Effect.flatMap(RpcClient.make(RpcContactMe), (client) => client.contactForm(payload(answer))).pipe(

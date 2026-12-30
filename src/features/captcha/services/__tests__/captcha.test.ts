@@ -30,7 +30,7 @@ describe("Captcha", () => {
 
       for (const { svg } of yield* Effect.replicateEffect(issue(), 16)) {
         const captcha = captchaFromSvg(svg);
-        assert.strictEqual(captcha.length, STRENGTH);
+        assert.strictEqual(String.length(captcha), STRENGTH);
         assert.isTrue(
           Array.every(Array.fromIterable(captcha), (char) => String.includes(PERMITTED_CHARS, char)),
           `"${captcha}" left the alphabet`
@@ -98,7 +98,7 @@ describe("Captcha", () => {
       const { svg, cookie } = yield* issue();
       const captcha = captchaFromSvg(svg);
       const segments = String.split(cookie.value, ".");
-      if (segments.length !== 2) return assert.fail("an issued commitment must contain salt and tag segments");
+      if (Array.length(segments) !== 2) return assert.fail("an issued commitment must contain salt and tag segments");
       const [salt, tag] = segments;
       const decodedTag = Base64Url.decode(tag);
       if (Result.isFailure(decodedTag)) return assert.fail("an issued commitment tag must be valid base64url");

@@ -36,7 +36,7 @@ it("every advertised download is published by the sitemap, the AI index and the 
   const index = buildAiIndex(catalog);
   const twin = twinDocument(buildEducationTwin([]));
 
-  assert.strictEqual(catalog.documents.length, DOWNLOADABLE_DOCUMENTS.length);
+  assert.strictEqual(Array.length(catalog.documents), Array.length(DOWNLOADABLE_DOCUMENTS));
   for (const document of DOWNLOADABLE_DOCUMENTS) {
     const url = absoluteUrl(encodeUrlPath(document.path));
 
@@ -56,8 +56,8 @@ it("every authored experience reaches the sitemap, the AI index and the home twi
 
   const expectedCanonicals = HashSet.fromIterable(Array.map(experiences, (experience) => experiencePageAddress(experience.slug).canonical));
   const expectedTwins = HashSet.fromIterable(Array.map(experiences, (experience) => experiencePageAddress(experience.slug).twinUrl));
-  assert.strictEqual(HashSet.size(expectedCanonicals), experiences.length, "the authored experiences have duplicate canonical URLs");
-  assert.strictEqual(HashSet.size(expectedTwins), experiences.length, "the authored experiences have duplicate twin URLs");
+  assert.strictEqual(HashSet.size(expectedCanonicals), Array.length(experiences), "the authored experiences have duplicate canonical URLs");
+  assert.strictEqual(HashSet.size(expectedTwins), Array.length(experiences), "the authored experiences have duplicate twin URLs");
 
   const sitemapLocations = capturesOf(sitemap, /<loc>([^<]+)<\/loc>/g);
   const nonExperienceLocations = HashSet.fromIterable([

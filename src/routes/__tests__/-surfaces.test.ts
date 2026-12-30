@@ -151,7 +151,7 @@ const proseParagraphElements = (markup: string) =>
 const assertPlainManuscript = (markup: string, expectedParagraphs: ReadonlyArray<string>) => {
   const paragraphs = proseParagraphs(markup);
   assert.deepStrictEqual(paragraphs, expectedParagraphs);
-  if (expectedParagraphs.length > 0) {
+  if (Array.isReadonlyArrayNonEmpty(expectedParagraphs)) {
     const wrapper = Option.getOrThrowWith(
       pipe(
         String.match(markup, MANUSCRIPT_RHYTHM_WRAPPER),
@@ -813,7 +813,7 @@ it("the static Experience Manuscript paragraphs use mobile-left, sm-centered pre
   const markup = renderWithGT("en", createElement(ExperienceDetails, { experience, animated: false }));
   const elements = proseParagraphElements(markup);
 
-  assert.strictEqual(elements.length, 2);
+  assert.strictEqual(Array.length(elements), 2);
   for (const paragraph of elements) {
     assert.include(paragraph, "mx-auto");
     assert.include(paragraph, "max-w-[35ch]");

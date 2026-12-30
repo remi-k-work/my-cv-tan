@@ -45,7 +45,7 @@ describe("planScript", () => {
     Effect.gen(function* () {
       const ops = yield* planScript("hi", { typo: (word) => Effect.succeed(word) });
 
-      assert.strictEqual(ops.length, 2);
+      assert.strictEqual(Array.length(ops), 2);
       assert.deepStrictEqual(ops[0], TypeChars({ text: "hi " }));
       assert.strictEqual(ops[1]._tag, "Pause");
       if (ops[1]._tag === "Pause") {
@@ -59,7 +59,7 @@ describe("planScript", () => {
     Effect.gen(function* () {
       const ops = yield* planScript("hi", { typo: (word) => Effect.succeed(`${word}x`) });
 
-      assert.strictEqual(ops.length, 5);
+      assert.strictEqual(Array.length(ops), 5);
       assert.deepStrictEqual(ops[0], TypeChars({ text: "hix " }));
       assert.strictEqual(ops[1]._tag, "Pause");
       assert.deepStrictEqual(ops[2], DeleteChars({ count: 4 }));
@@ -77,7 +77,7 @@ describe("planScript", () => {
             Array.length(Array.filter(ops, (op) => op._tag === "DeleteChars"))
           )
         );
-        const average = Array.reduce(counts, 0, (sum, count) => sum + count) / counts.length;
+        const average = Array.reduce(counts, 0, (sum, count) => sum + count) / Array.length(counts);
 
         assert.isAtLeast(average, 5);
         assert.isAtMost(average, 8);

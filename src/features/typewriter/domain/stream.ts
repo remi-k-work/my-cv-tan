@@ -25,7 +25,8 @@ const scaleDuration = (millis: number, scale: number) => Number.max(MIN_FRAME_HO
 
 const scalePauseMillis = (millis: number, scale: number) => Number.max(1, Number.round(millis * scale, 0));
 
-const retainedVisibleChars = (visible: ReadonlyArray<string>, count: number) => Array.take(visible, visible.length - removalCount(count, visible.length));
+const retainedVisibleChars = (visible: ReadonlyArray<string>, count: number) =>
+  Array.take(visible, Array.length(visible) - removalCount(count, Array.length(visible)));
 
 const randomFrame = (text: string, maxHoldMillis: number, scale = 1) =>
   Effect.map(Random.nextIntBetween(scaleDuration(FRAME_HOLD_FLOOR, scale), scaleDuration(maxHoldMillis, scale)), (holdMillis) => ({
@@ -50,7 +51,7 @@ const expandOp = (currText: string, typewriterOp: TypewriterOp, scale: number) =
     // uses, so an astral character is removed whole rather than leaving a lone surrogate frame
     DeleteChars: ({ count }) => {
       const visible = Array.fromIterable(currText);
-      const removedChars = removalCount(count, visible.length);
+      const removedChars = removalCount(count, Array.length(visible));
       // Array.range(1, 0) is [1], so this guard keeps an empty text (or a zero request) from
       // emitting a deletion frame for a character that is not there
       if (removedChars <= 0) return Effect.succeed([]);

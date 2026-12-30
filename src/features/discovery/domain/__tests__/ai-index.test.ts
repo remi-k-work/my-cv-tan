@@ -8,11 +8,11 @@ it("llms.txt reserves every H2 section for a non-empty Markdown-link file list",
   const txt = buildAiIndex(discoveryCatalog([sampleEmployment]));
   const sections = Array.drop(String.split(txt, /^## /m), 1);
 
-  assert.isAbove(sections.length, 0);
+  assert.isAbove(Array.length(sections), 0);
   for (const section of sections) {
     const items = Array.filter(Array.drop(String.split(section, "\n"), 1), String.hasNonWhitespace);
 
-    assert.isAbove(items.length, 0, `empty file list: ${Array.headNonEmpty(String.split(section, "\n"))}`);
+    assert.isAbove(Array.length(items), 0, `empty file list: ${Array.headNonEmpty(String.split(section, "\n"))}`);
     for (const item of items) assert.isTrue(String.startsWith(item, "- [") && String.includes(item, "]("), `not a linked file-list item: ${item}`);
   }
 

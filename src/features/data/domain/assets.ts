@@ -12,16 +12,16 @@ type LocalizedAsset<A> = Record<SiteLanguage, Option.Option<A>>;
 // Localized records share canonical URLs, so every language must publish the same unique slugs
 const slugSet = (experiences: ReadonlyArray<Pick<Experience, "slug">>) => HashSet.fromIterable(Array.map(experiences, ({ slug }) => slug));
 
-const hasUniqueSlugs = (experiences: ReadonlyArray<Pick<Experience, "slug">>) => HashSet.size(slugSet(experiences)) === experiences.length;
+const hasUniqueSlugs = (experiences: ReadonlyArray<Pick<Experience, "slug">>) => HashSet.size(slugSet(experiences)) === Array.length(experiences);
 
 const haveSameExperienceSlugs = (left: ReadonlyArray<Pick<Experience, "slug">>, right: ReadonlyArray<Pick<Experience, "slug">>) => {
   const leftSlugs = slugSet(left);
   const rightSlugs = slugSet(right);
 
   return (
-    HashSet.size(leftSlugs) === left.length &&
-    HashSet.size(rightSlugs) === right.length &&
-    left.length === right.length &&
+    HashSet.size(leftSlugs) === Array.length(left) &&
+    HashSet.size(rightSlugs) === Array.length(right) &&
+    Array.length(left) === Array.length(right) &&
     HashSet.isSubset(rightSlugs, leftSlugs)
   );
 };

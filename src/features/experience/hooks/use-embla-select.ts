@@ -1,6 +1,9 @@
 // react
 import { useEffect, useState } from "react";
 
+// services, features, and other libraries
+import { Array } from "effect";
+
 // types
 import type { EmblaCarouselType } from "embla-carousel";
 
@@ -23,7 +26,7 @@ export function useEmblaSelect(emblaApi: EmblaCarouselType | undefined): EmblaSe
     const onSelect = (api: EmblaCarouselType) =>
       setState({
         selectedIndex: api.selectedScrollSnap(),
-        snapCount: api.scrollSnapList().length,
+        snapCount: Array.length(api.scrollSnapList()),
         canScrollPrev: api.canScrollPrev(),
         canScrollNext: api.canScrollNext(),
       });
