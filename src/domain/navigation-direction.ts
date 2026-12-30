@@ -14,7 +14,7 @@ interface NavigationTransition {
 }
 
 const isOverview = (pathname: string) => pathname === HOME_PATH;
-const isStaticPage = (pathname: string) => Array.some(STATIC_PAGE_PATHS, (path) => path === pathname);
+const isStaticPage = (pathname: string) => Array.contains(STATIC_PAGE_PATHS, pathname);
 
 // Legacy /exp and /exp/* URLs redirect to the overview; sliding them would imply a depth they no longer have
 const isLegacyExperienceAddress = (pathname: string) => pathname === "/exp" || String.startsWith(pathname, "/exp/");
