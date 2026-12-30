@@ -4,6 +4,7 @@ import { Array, Option } from "effect";
 import { useGT } from "gt-tanstack-start";
 import { validatedHref } from "@/domain/urls";
 import { experienceImagePath } from "@/features/experience/domain/images";
+import { PARALLAX_LAYER_ATTRIBUTE } from "@/features/experience/domain/constants";
 
 // types
 import type { Experience } from "@/features/experience/domain/models";
@@ -58,7 +59,7 @@ export function ScreenShots({
       style={sharedElement ? { viewTransitionName: `shot-${slug}` } : undefined}
     >
       {parallax ? (
-        <div className="absolute -inset-y-[9%] -left-[9%] grid w-[118%]" data-parallax-layer>
+        <div className="absolute -inset-y-[9%] -left-[9%] grid w-[118%]" {...{ [PARALLAX_LAYER_ATTRIBUTE]: "" }}>
           {frames}
         </div>
       ) : (

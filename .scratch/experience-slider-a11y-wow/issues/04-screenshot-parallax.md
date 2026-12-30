@@ -14,7 +14,7 @@ Part of the [experience-slider-a11y-wow spec](../spec.md). P2 pass.
 - [x] Slide header, excerpt, links, and the whole card are untouched by parallax; the inner layer is inside the existing clipped frame, and `viewTransitionName` stays on the clipped outer frame.
 - [x] The screenshot fade cycle (`animate-fade-in-out` cycling) still runs independently; tilt/glare, `inert`, live region, peek widths, dim/scale classes, counter, and spring dot keep working.
 - [x] The effect is limited to the overview slider; the detail route and more-info modal screenshots render and behave as before.
-- [x] SSR markup is unchanged (no inline transform is server-rendered); existing SSR regression assertions for both locales still pass; no new test seam is added (a pure tween-math helper may be tested at the existing seam if one falls out).
+- [x] SSR markup adds only the static wider inner layer (no inline transform is server-rendered); detail/modal markup is unchanged; existing SSR regression assertions for both locales still pass; no new test seam is added (a pure tween-math helper may be tested at the existing seam if one falls out).
 - [x] No `prefers-reduced-motion` branch, no new dependency, no new gt literal/dictionary change.
 - [x] Manual verification: drag, swipe, prev/next, and dot jumps move the screenshot layer opposite to slide travel; centred slide at identity; peeking neighbours offset at rest; text stationary; fade cycle intact; detail/modal unaffected; no hydration warnings or console errors.
 - [x] `npm run type-check`, `npm run lint`, `npm test`, and `npm run build` pass.

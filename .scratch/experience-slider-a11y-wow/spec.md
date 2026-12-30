@@ -17,7 +17,7 @@ Ship the accessibility and visual upgrades in three sequential passes on the cur
 
 **P1 — peek-and-depth "wow".** Turn the slider into a partially-peeking card rail on every breakpoint so neighbours are visible; dim and scale the non-selected slides; add a zero-padded `01 / 05` counter next to the prev/next controls; and spring-scale the selected dot on top of its existing shared-element frame. Everything works with embla's default centre alignment and trim-snaps containment, keeps all slides in the DOM, and leaves touch gestures and SSR output untouched.
 
-**P2 — screenshot parallax.** Translate the cycling screenshot layer inside its clipped frame in proportion to how far each slide is from the centre of the rail, so the frame pans across the picture as a user drags, swipes, or steps between slides. The centred active slide sits at identity; peeking neighbours show an offset even at rest. The screenshot fade cycle, tilt/glare, DOM structure, and SSR markup stay untouched.
+**P2 — screenshot parallax.** Translate the cycling screenshot layer inside its clipped frame in proportion to how far each slide is from the centre of the rail, so the frame pans across the picture as a user drags, swipes, or steps between slides. The centred active slide sits at identity; peeking neighbours show an offset even at rest. The screenshot fade cycle, tilt/glare, and SSR-first markup stay intact; the slider's static wider inner layer is server-rendered, while parallax transforms are applied only after hydration.
 
 ## User Stories
 
@@ -104,7 +104,7 @@ Ship the accessibility and visual upgrades in three sequential passes on the cur
 - **Geometry:** the screenshot media layer becomes wider than its clipped frame (roughly 115–120%) and counter-translates against the slide's travel, so the frame pans across the image in the opposite direction to the card's motion. The centred active slide is at identity; peeking neighbours show an offset even at rest. Travel is governed by a small fixed factor (roughly 0.1–0.15) applied to the distance between the slide's snap and the rail's scroll progress, tuned by eye in one pass.
 - **Mechanism:** follow embla's reference parallax tween — subscribe in an effect to `scroll`, `reInit`, and `select` on the v8 API (no v9-only `slideFocus`), gate per-frame writes so only slides in view are updated, and write the layer's transform directly with no React re-render. No motion-value bridge and no new dependencies; motion stays on tilt, glare, and the selected-dot spring. No `prefers-reduced-motion` branch (ADR-0011).
 - **Scope:** overview slider only. The shared **ScreenShots** presentation on the detail route and in the more-info modal is unchanged unless the effect is explicitly requested there.
-- **Unchanged:** the time-driven screenshot fade cycle, all slides in the DOM, `overflow-clip` frames, the shared-element view-transition name on the clipped outer frame (never on the moving layer), touch gestures, and the SSR-first markup. No new translated strings.
+- **Unchanged:** the time-driven screenshot fade cycle, all slides in the DOM, `overflow-clip` frames, the shared-element view-transition name on the clipped outer frame (never on the moving layer), touch gestures, and the SSR-first posture (the static wider layer is in server markup; no parallax transform is server-rendered). No new translated strings.
 
 ## Testing Decisions
 
@@ -119,7 +119,7 @@ Ship the accessibility and visual upgrades in three sequential passes on the cur
   - the counter renders zero-padded `01 / 0N` on first paint;
   - peek width classes are present on slide wrappers and non-selected dim/scale classes are present on non-selected slides.
   - existing `Dot` snapshot-ish render assertions still pass with the spring-scale change.
-- **P2 seam:** parallax is applied only after hydration as inline transforms and changes no server markup, so no SSR assertion is added for it; the existing SSR regression assertions (semantics, peek width, counter, no blur, shared-element naming) must stay green. If a pure tween-math helper falls out of the implementation, it may be tested at the existing test seam; otherwise verification is manual only and no new harness is introduced.
+- **P2 seam:** parallax is applied only after hydration as inline transforms; the server markup carries only the static wider inner layer and no parallax transform, so no SSR assertion is added for it; the existing SSR regression assertions (semantics, peek width, counter, no blur, shared-element naming) must stay green. If a pure tween-math helper falls out of the implementation, it may be tested at the existing test seam; otherwise verification is manual only and no new harness is introduced.
 - **No new automated seams:** no jsdom/testing-library/component tests, no browser-mode tests, because the repo has no component-test infrastructure and adding it for this feature is disproportionate. Hydration equality follows from the deterministic SSR props; behaviour (keyboard tab order, live-region announcements, swipe physics, transition feel) is verified manually.
 - **Manual verification matrix:**
   1. Production build: overview page suggests both carousels at first paint (role/labels/inert/counter in view-source or curl HTML).
