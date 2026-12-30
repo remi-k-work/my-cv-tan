@@ -437,27 +437,50 @@ it("education, certificates, captcha, and contact surfaces render localized tagg
   }
 });
 
-it("Experience routes render localized helper copy, complete accessible labels, and a non-duplicated screenshot name", async () => {
+it("Experience routes render localized helper copy, complete accessible labels, and per-kind non-duplicated screenshot names", async () => {
   const liveExperience = { ...sampleEmployment, liveLink: "https://example.com/live" };
   const videoExperience = { ...samplePortfolio, videoLink: "https://example.com/video" };
-  const homeData = { type: "overview", randomPageHighlights: pageHighlights, employment: [], portfolio: [] };
+  const secondEmployment = { ...liveExperience, slug: "sample-role-two", role: "Second Full-Stack Developer" };
+  const secondPortfolio = { ...videoExperience, slug: "sample-project-two", role: "Second Portfolio Project" };
+  const homeData = {
+    type: "overview",
+    randomPageHighlights: pageHighlights,
+    employment: [liveExperience, secondEmployment],
+    portfolio: [videoExperience, secondPortfolio],
+  };
   const detailData = { type: "experience", experience: { ...liveExperience, videoLink: "https://example.com/video" } };
-  const [homeMarkup, detailMarkup] = await Promise.all([renderRoute(IndexRoute, homeData, "en"), renderRoute(IndexRoute, detailData, "en")]);
+  const portfolioDetailData = { type: "experience", experience: videoExperience };
+  const [homeMarkup, detailMarkup, portfolioDetailMarkup] = await Promise.all([
+    renderOverviewRoute(homeData, "en"),
+    renderRoute(IndexRoute, detailData, "en"),
+    renderRoute(IndexRoute, portfolioDetailData, "en"),
+  ]);
   const slideHeaderMarkup = renderWithGT("en", createElement(SlideHeader, { experience: liveExperience }));
   const dotMarkup = renderWithGT("en", createElement(Dot, { index: 2, selected: false, onSelect: () => {}, frameLayoutId: "test-frame" }));
   const selectedDotMarkup = renderWithGT("en", createElement(Dot, { index: 2, selected: true, onSelect: () => {}, frameLayoutId: "test-frame" }));
   const liveMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience: liveExperience }));
   const videoMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience: videoExperience }));
   const modalMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience: liveExperience, sharedElement: false }));
-  // The detail page must carry the shared-element name; the modal suppresses it so the slider
-  // underneath never mounts a duplicate. Read the name from one surface, assert the other relates
-  const sharedShotName = Option.getOrThrowWith(
+  const portfolioModalMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience: videoExperience, sharedElement: false }));
+  // Detail pages must carry their kind's shared-element name; the modal suppresses it so the slider
+  // underneath never mounts a duplicate. Read each name from a rendered detail surface, then relate
+  // it to the overview and the matching detail route instead of restating separate literal copies
+  const shotNamesOf = (markup: string) =>
     pipe(
-      String.match(liveMarkup, /view-transition-name:([^";]+)/),
-      Option.map(([, name]) => name)
-    ),
-    () => new Error("The detail surface must carry the shared screenshot name")
-  );
+      String.matchAll(markup, /view-transition-name:([^";]+)/g),
+      Array.fromIterable,
+      Array.map(([, name]) => name)
+    );
+  const shotNameOf = (markup: string, surface: string) =>
+    Option.getOrThrowWith(
+      pipe(
+        String.match(markup, /view-transition-name:([^";]+)/),
+        Option.map(([, name]) => name)
+      ),
+      () => new Error(`The ${surface} detail surface must carry the shared screenshot name`)
+    );
+  const employmentShotName = shotNameOf(liveMarkup, "Employment");
+  const portfolioShotName = shotNameOf(videoMarkup, "Portfolio project");
 
   assert.include(homeMarkup, ">Experience<");
   assert.include(homeMarkup, ">Portfolio Projects<");
@@ -468,8 +491,24 @@ it("Experience routes render localized helper copy, complete accessible labels, 
   assert.include(dotMarkup, 'style="transform:none"');
   assert.include(selectedDotMarkup, 'style="transform:scale(1.25)"');
   assert.include(detailMarkup, '<h1 class="text-xl">Full-Stack Developer at Sample Co</h1>');
-  assert.include(detailMarkup, `view-transition-name:${sharedShotName}`);
-  assert.notInclude(modalMarkup, `view-transition-name:${sharedShotName}`);
+  assert.notStrictEqual(employmentShotName, portfolioShotName);
+  assert.deepStrictEqual(shotNamesOf(detailMarkup), [employmentShotName]);
+  assert.deepStrictEqual(shotNamesOf(portfolioDetailMarkup), [portfolioShotName]);
+  assert.notInclude(modalMarkup, "view-transition-name");
+  assert.notInclude(portfolioModalMarkup, "view-transition-name");
+  assert.deepStrictEqual(shotNamesOf(homeMarkup), [employmentShotName, portfolioShotName]);
+  const slideStarts = pipe(
+    String.matchAll(homeMarkup, /<div\b[^>]*role="group"[^>]*>/g),
+    Array.fromIterable,
+    Array.map((match) => Option.getOrThrowWith(Option.fromNullishOr(match.index), () => new Error("Every slide tag must report its position")))
+  );
+  const slideMarkups = Array.map(slideStarts, (start, index) =>
+    homeMarkup.slice(
+      start,
+      Option.getOrElse(Array.get(slideStarts, index + 1), () => homeMarkup.length)
+    )
+  );
+  assert.deepStrictEqual(Array.map(slideMarkups, shotNamesOf), [[employmentShotName], [], [portfolioShotName], []]);
   assert.include(detailMarkup, ">Skills Used<");
   assert.include(detailMarkup, 'title="Live Link"');
   assert.include(detailMarkup, 'title="GitHub Repo"');
@@ -479,7 +518,7 @@ it("Experience routes render localized helper copy, complete accessible labels, 
   assert.include(liveMarkup, 'aria-label="Full-Stack Developer, Sample Co — Live Link"');
   assert.include(videoMarkup, 'aria-label="Full-Stack Developer, Sample Co — Watch Video"');
 
-  const [polishHome, polishDetail] = await Promise.all([renderRoute(IndexRoute, homeData, "pl"), renderRoute(IndexRoute, detailData, "pl")]);
+  const [polishHome, polishDetail] = await Promise.all([renderOverviewRoute(homeData, "pl"), renderRoute(IndexRoute, detailData, "pl")]);
   const polishSlideHeader = renderWithGT("pl", createElement(SlideHeader, { experience: liveExperience }));
   const translate = testTranslate("pl");
 

@@ -29,7 +29,7 @@ const FADE_CYCLE = Array.map(EXPERIENCE_SCREENSHOT_VARIANTS, (suffix) => ({ suff
 
 // The experience's cycling screenshots; links to the project's video or live site when it has one
 export function ScreenShots({
-  experience: { slug, role, company, imageName, liveLink, videoLink },
+  experience: { kind, role, company, imageName, liveLink, videoLink },
   priorityFirstFrame = false,
   sharedElement = true,
   parallax = false,
@@ -50,11 +50,11 @@ export function ScreenShots({
   ));
 
   // The parallax layer is wider and taller than its clipped frame so the frame can pan across it;
-  // the shared-element name stays on the clipped frame, never on the moving layer
+  // the per-kind shared-element name stays on the clipped frame, never on the moving layer
   const shots = (
     <div
       className={cn("grid overflow-clip rounded-lg transition duration-300 ease-in-out", "group-hover:scale-105", parallax && "relative aspect-video")}
-      style={sharedElement ? { viewTransitionName: `shot-${slug}` } : undefined}
+      style={sharedElement ? { viewTransitionName: `experience-shot-${kind}` } : undefined}
     >
       {parallax ? (
         <div className="absolute inset-y-[-25%] left-[-25%] grid w-[150%]" {...{ [PARALLAX_LAYER_ATTRIBUTE]: "" }}>

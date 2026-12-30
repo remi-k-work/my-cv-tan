@@ -16,18 +16,19 @@ import type { Experience } from "@/features/experience/domain/models";
 
 interface SlideProps {
   experience: Experience;
+  sharedElement: boolean;
 }
 
 // constants
 const SLIDE_EXCERPT_LENGTH = 240;
 
-export function Slide({ experience, experience: { slug, txt } }: SlideProps) {
+export function Slide({ experience, experience: { slug, txt }, sharedElement }: SlideProps) {
   const { style, handlers, glareStyle } = useTilt();
 
   return (
     <motion.article className="@container relative rounded-xl bg-surface-1 p-3 select-none" style={style} {...handlers}>
       <SlideHeader experience={experience} />
-      <ScreenShots experience={experience} parallax />
+      <ScreenShots experience={experience} parallax sharedElement={sharedElement} />
       <Link className={cn("mx-auto mt-3 block text-center", "hover:text-accent")} to="/{-$slug}" params={{ slug }}>
         {excerpt(txt, SLIDE_EXCERPT_LENGTH)}
       </Link>

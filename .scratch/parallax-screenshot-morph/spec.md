@@ -1,6 +1,6 @@
 # Clean shared-screenshot morph under parallax
 
-Status: ready-for-agent
+Status: implemented
 Date: 2026-12-30
 Scope: Fix the overview-to-detail **Shared element** morph for an **Experience** screenshot after the slider parallax effect introduced a permanent crop on the overview card. Keep the morph, replace per-slug screenshot names with per-kind static names on the selected slide and detail page, hide the old cropped snapshot, align the morph timing with the directional page slide, extend the existing SSR naming assertions, and reconcile the affected view-transitions and experience-slider documentation. No change to the parallax mechanism, the **Page region** transition, the modal, or the documented back-navigation caveat.
 

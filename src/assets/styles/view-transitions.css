@@ -115,3 +115,20 @@ html:active-view-transition-type(nav-back)::view-transition-new(page) {
 ::view-transition-new(skills-rail) {
   animation: none;
 }
+
+/* The overview parallax crops the old snapshot, so hide it and let the full detail screenshot glide */
+::view-transition-group(experience-shot-employment),
+::view-transition-group(experience-shot-portfolio) {
+  animation-duration: var(--vt-duration-slide);
+  animation-timing-function: var(--vt-ease-smooth);
+}
+
+::view-transition-old(experience-shot-employment),
+::view-transition-old(experience-shot-portfolio) {
+  display: none;
+}
+
+::view-transition-new(experience-shot-employment),
+::view-transition-new(experience-shot-portfolio) {
+  animation: none;
+}
