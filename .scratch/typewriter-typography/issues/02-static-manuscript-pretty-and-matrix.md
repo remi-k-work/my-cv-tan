@@ -6,16 +6,20 @@ Part of the [typewriter typography spec](../spec.md).
 
 **Blocked by:** 01 - Static Manuscript orphan-word glue
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] Paragraph presentation is derived from one shared geometry/measure/alignment base with named static (`text-pretty`, no `text-wrap`) and animated (`text-wrap`) classes; **Manuscript** uses the static class and the animated **Typewriter** keeps the animated class with untouched typed text and sizer.
-- [ ] The obsolete "static Manuscript and animated Typewriter stay layout-identical" documentation is corrected to describe the intentional wrap-style difference.
-- [ ] The global base paragraph rule, rhythm wrapper, measures, alignment, chunking, and all timing/typo knobs are untouched.
-- [ ] SSR surface tests assert the static class contract (`text-pretty` present; `text-wrap` and `text-balance` absent; geometry classes unchanged) and keep the animated path on `text-wrap`; the glue markup contract and complete-copy-once guarantees from ticket 01 remain green.
-- [ ] Manual browser matrix across all 16 **Experience**s at 320, 375, 414, 640, 768, and 1280 px records before/after single-word last-line counts in the research note, targeting zero single-word last lines after the change.
-- [ ] The matrix verifies the glued two-word span's rendered width never exceeds the **Paragraph** measure at any tested width.
-- [ ] The preview-to-blinking box shift and settle re-wrap are eyeballed on the longest **Paragraph** at mobile and desktop widths; if the settle re-wrap is objectionable, the spec's fallback is applied rather than shipping a visible jump, and the outcome is recorded.
-- [ ] Copy-paste of a settled/static **Paragraph** is byte-identical to the authored text, find-in-page finds tail words, and screen-reader inspection reads the **Paragraph** once without extra announcements.
-- [ ] Animated typing still uses plain `text-wrap` with an unglued typed prefix, the sizer never lets text outgrow the reserved box, and settle returns the static **Manuscript** with glue and `text-pretty`.
-- [ ] Static SSR markup contains complete plain **Paragraph**s once with no animation machinery; rhythm, measures, and alignment are unchanged.
-- [ ] The existing test suite, type-check, lint, translation checks, and build pass.
+- [x] Paragraph presentation is derived from one shared geometry/measure/alignment base with named static (`text-pretty`, no `text-wrap`) and animated (`text-wrap`) classes; **Manuscript** uses the static class and the animated **Typewriter** keeps the animated class with untouched typed text and sizer.
+- [x] The obsolete "static Manuscript and animated Typewriter stay layout-identical" documentation is corrected to describe the intentional wrap-style difference.
+- [x] The global base paragraph rule, rhythm wrapper, measures, alignment, chunking, and all timing/typo knobs are untouched.
+- [x] SSR surface tests assert the static class contract (`text-pretty` present; `text-wrap` and `text-balance` absent; geometry classes unchanged) and keep the animated path on `text-wrap`; the glue markup contract and complete-copy-once guarantees from ticket 01 remain green.
+- [x] Manual browser matrix across all 16 **Experience**s at 320, 375, 414, 640, 768, and 1280 px records before/after single-word last-line counts in the research note, targeting zero single-word last lines after the change.
+- [x] The matrix verifies the glued two-word span's rendered width never exceeds the **Paragraph** measure at any tested width.
+- [x] The preview-to-blinking box shift and settle re-wrap are eyeballed on the longest **Paragraph** at mobile and desktop widths; if the settle re-wrap is objectionable, the spec's fallback is applied rather than shipping a visible jump, and the outcome is recorded.
+- [x] Copy-paste of a settled/static **Paragraph** is byte-identical to the authored text, find-in-page finds tail words, and screen-reader inspection reads the **Paragraph** once without extra announcements.
+- [x] Animated typing still uses plain `text-wrap` with an unglued typed prefix, the sizer never lets text outgrow the reserved box, and settle returns the static **Manuscript** with glue and `text-pretty`.
+- [x] Static SSR markup contains complete plain **Paragraph**s once with no animation machinery; rhythm, measures, and alignment are unchanged.
+- [x] The existing test suite, type-check, lint, translation checks, and build pass.
+
+## Comments
+
+- Implementation on 2026-12-30: split paragraph presentation into shared `PARAGRAPH_BASE_CLASS` with `MANUSCRIPT_PARAGRAPH_CLASS` (`text-pretty`) and `TYPEWRITER_PARAGRAPH_CLASS` (`text-wrap`), switched static `Manuscript` to the static class, corrected the layout-identical comment, and extended the SSR surface tests with the static class contract and animated class contract. Manual headless-Chrome matrix across all 16 Polish **Experience**s (73 **Paragraph**s) at 320/375/414/640/768/1280 px recorded 26/17/17/8/7/7 single-word last lines before vs 0 after, with no glued-span overflow. Longest 403-char Paragraph modal check at 375 and 1280 px showed 0 px preview-to-blinking and typing-to-settle box-height shifts, and sizer monitoring recorded 0 violations over 5,536 and 4,568 frames. Matrix and checks recorded in `_scratchpad/typewriter-orphan-words.md` §9. Verified `npm test` (56 files, 262 tests), `npm run type-check`, `npm run lint`, `npm run gt:validate`, `npm run gt:check`, and `npm run build`.

@@ -60,5 +60,9 @@ export const LOWERCASE_LETTERS = [
 // The snapshot before the first emission: nothing typed yet, so every paragraph stays pending
 export const EMPTY_SNAPSHOT: TypewriterSnapshot = Record.empty<string, ParagraphSnapshot>();
 
-// Shared paragraph presentation so the static Manuscript and animated Typewriter stay layout-identical
-export const PARAGRAPH_CLASS = cn("mx-auto max-w-[35ch] text-left text-wrap sm:max-w-prose sm:text-center");
+// Shared Paragraph geometry, measure, and alignment; the two surfaces differ deliberately in wrap
+// style: static Manuscript optimizes the settled rag with text-pretty, while animated Typewriter
+// keeps greedy text-wrap so the grid sizer's typed prefix stays stable on every frame
+const PARAGRAPH_BASE_CLASS = cn("mx-auto max-w-[35ch] text-left sm:max-w-prose sm:text-center");
+export const MANUSCRIPT_PARAGRAPH_CLASS = cn(PARAGRAPH_BASE_CLASS, "text-pretty");
+export const TYPEWRITER_PARAGRAPH_CLASS = cn(PARAGRAPH_BASE_CLASS, "text-wrap");

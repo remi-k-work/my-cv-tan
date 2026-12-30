@@ -28,7 +28,7 @@ interface AnimatedParagraphProps {
 }
 
 // constants
-import { CARET_LEAD_IN_MILLIS, EMPTY_SNAPSHOT, PARAGRAPH_CLASS, PREVIEW_HOLD_MILLIS } from "@/features/typewriter/domain/constants";
+import { CARET_LEAD_IN_MILLIS, EMPTY_SNAPSHOT, PREVIEW_HOLD_MILLIS, TYPEWRITER_PARAGRAPH_CLASS } from "@/features/typewriter/domain/constants";
 
 // The caret is a zero-width anchor with an absolutely positioned glyph: it adds no advance width,
 // cannot wrap onto a new line, and never changes the line box at a Paragraph edge
@@ -47,7 +47,7 @@ function Caret({ isEmpty }: { isEmpty: boolean }) {
 // accessibility tree, while the aria-hidden typed copy and overlay cursor animate inside it
 function AnimatedParagraph({ fullText, visibleText, status }: AnimatedParagraphProps) {
   return (
-    <p className={cn(PARAGRAPH_CLASS, "grid")}>
+    <p className={cn(TYPEWRITER_PARAGRAPH_CLASS, "grid")}>
       <span className="col-start-1 row-start-1 opacity-0">{fullText}</span>
       <span
         aria-hidden="true"

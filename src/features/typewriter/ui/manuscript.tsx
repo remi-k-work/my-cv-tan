@@ -14,7 +14,7 @@ interface ManuscriptRhythmProps {
 }
 
 // constants
-import { PARAGRAPH_CLASS } from "@/features/typewriter/domain/constants";
+import { MANUSCRIPT_PARAGRAPH_CLASS } from "@/features/typewriter/domain/constants";
 
 // The shared vertical-rhythm wrapper keeps preview, typing, and settle layout-identical
 // Block flow preserves each Paragraph's full measure instead of shrinking short flex items
@@ -23,12 +23,13 @@ export function ManuscriptRhythm({ children }: ManuscriptRhythmProps) {
 }
 
 // The static, SSR-first surface: every Paragraph is plain visible text with no animation machinery;
-// multi-word Paragraphs bind their last two words in a nowrap span so no orphan word lands alone
+// multi-word Paragraphs bind their last two words in a nowrap span so no orphan word lands alone;
+// it shares geometry with the animated Typewriter but deliberately uses text-pretty instead of text-wrap
 export function Manuscript({ paragraphs }: ManuscriptProps) {
   return (
     <ManuscriptRhythm>
       {Array.map(paragraphs, (paragraph, index) => (
-        <p key={index} className={PARAGRAPH_CLASS}>
+        <p key={index} className={MANUSCRIPT_PARAGRAPH_CLASS}>
           {Option.match(splitOrphanTail(paragraph), {
             onNone: () => paragraph,
             onSome: ({ head, tail }) => (
