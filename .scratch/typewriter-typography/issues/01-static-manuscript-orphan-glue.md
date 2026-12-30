@@ -6,14 +6,18 @@ Part of the [typewriter typography spec](../spec.md).
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] Static **Manuscript** renders bind the last two whitespace-separated words of every multi-word **Paragraph** in a `whitespace-nowrap` inline span, with the preceding text rendered as before and a single separating space.
-- [ ] Empty, whitespace-only, and single-word **Paragraph**s render the original string with no glue span.
-- [ ] The splitter splits on whitespace only and preserves every character (punctuation, closing quotes, Polish diacritics); no non-breaking space or word-joiner is inserted and authored content/data is untouched.
-- [ ] Pure splitter unit tests cover empty, whitespace-only, one word, exactly two words, many words, irregular whitespace, punctuation, and diacritics at the existing domain test seam.
-- [ ] SSR surface tests pin the glue markup contract on static **Manuscript** renders (detail route and default animated pre-mount render) and prove the concatenated plain text matches the authored **Paragraph**s exactly once; existing single-word/empty fixture behavior and plain-**Manuscript** no-machinery invariants remain asserted.
-- [ ] The test plain-text extraction helper reads across the glue span while keeping the "complete copy exactly once" guarantee intact.
-- [ ] Paragraph presentation, measures, alignment, vertical rhythm, animated **Typewriter** markup/classes, chunking, timing knobs, and SSR/hydration safety are unchanged.
-- [ ] Manual spot check at mobile and desktop widths confirms no single-word last lines, no glued-pair overflow of the measure, clean copy-paste/find-in-page/screen-reader behavior, and no new layout-shift regressions beyond the accepted single settle re-wrap.
-- [ ] The existing test suite, type-check, lint, translation checks, and build pass.
+- [x] Static **Manuscript** renders bind the last two whitespace-separated words of every multi-word **Paragraph** in a `whitespace-nowrap` inline span, with the preceding text rendered as before and a single separating space.
+- [x] Empty, whitespace-only, and single-word **Paragraph**s render the original string with no glue span.
+- [x] The splitter splits on whitespace only and preserves every character (punctuation, closing quotes, Polish diacritics); no non-breaking space or word-joiner is inserted and authored content/data is untouched.
+- [x] Pure splitter unit tests cover empty, whitespace-only, one word, exactly two words, many words, irregular whitespace, punctuation, and diacritics at the existing domain test seam.
+- [x] SSR surface tests pin the glue markup contract on static **Manuscript** renders (detail route and default animated pre-mount render) and prove the concatenated plain text matches the authored **Paragraph**s exactly once; existing single-word/empty fixture behavior and plain-**Manuscript** no-machinery invariants remain asserted.
+- [x] The test plain-text extraction helper reads across the glue span while keeping the "complete copy exactly once" guarantee intact.
+- [x] Paragraph presentation, measures, alignment, vertical rhythm, animated **Typewriter** markup/classes, chunking, timing knobs, and SSR/hydration safety are unchanged.
+- [x] Manual spot check at mobile and desktop widths confirms no single-word last lines, no glued-pair overflow of the measure, clean copy-paste/find-in-page/screen-reader behavior, and no new layout-shift regressions beyond the accepted single settle re-wrap.
+- [x] The existing test suite, type-check, lint, translation checks, and build pass.
+
+## Comments
+
+- Implementation on 2026-12-30: added pure `splitOrphanTail` with `OrphanTail` contract, wired static `Manuscript` to bind final two words in a `whitespace-nowrap` span, and extended domain and SSR surface tests. Headless Chrome spot check across all 16 experiences at 375 px and 1280 px found zero single-word last lines, no glued-pair overflow, and no invisible characters. Verified `npm test` (56 files, 261 tests), `npm run type-check`, `npm run lint`, `npm run gt:validate`, `npm run gt:check`, and `npm run build`.
