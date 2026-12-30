@@ -444,6 +444,7 @@ it("Experience routes render localized helper copy, complete accessible labels, 
   const [homeMarkup, detailMarkup] = await Promise.all([renderRoute(IndexRoute, homeData, "en"), renderRoute(IndexRoute, detailData, "en")]);
   const slideHeaderMarkup = renderWithGT("en", createElement(SlideHeader, { experience: liveExperience }));
   const dotMarkup = renderWithGT("en", createElement(Dot, { index: 2, selected: false, onSelect: () => {}, frameLayoutId: "test-frame" }));
+  const selectedDotMarkup = renderWithGT("en", createElement(Dot, { index: 2, selected: true, onSelect: () => {}, frameLayoutId: "test-frame" }));
   const liveMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience: liveExperience }));
   const videoMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience: videoExperience }));
   const modalMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience: liveExperience, sharedElement: false }));
@@ -463,6 +464,8 @@ it("Experience routes render localized helper copy, complete accessible labels, 
   assert.include(slideHeaderMarkup, 'aria-label="More Info — Full-Stack Developer, Sample Co"');
   assert.include(dotMarkup, 'title="Go to Slide 3"');
   assert.include(dotMarkup, 'aria-label="Go to Slide 3"');
+  assert.include(dotMarkup, 'style="transform:none"');
+  assert.include(selectedDotMarkup, 'style="transform:scale(1.25)"');
   assert.include(detailMarkup, '<h1 class="text-xl">Full-Stack Developer at Sample Co</h1>');
   assert.include(detailMarkup, `view-transition-name:${sharedShotName}`);
   assert.notInclude(modalMarkup, `view-transition-name:${sharedShotName}`);
@@ -500,6 +503,12 @@ it("overview Experience sliders expose accessible carousel semantics in SSR for 
     { ...samplePortfolio, slug: "project-three", role: "Mobile Companion", company: "Project Three" },
   ];
   const loaderData = { type: "overview", randomPageHighlights: pageHighlights, employment, portfolio } as const;
+  const singleLoaderData = {
+    type: "overview",
+    randomPageHighlights: pageHighlights,
+    employment: [sampleEmployment],
+    portfolio: [samplePortfolio],
+  } as const;
 
   const attrOf = (tag: string, name: string) => Option.map(String.match(tag, new RegExp(`\\s${name}="([^"]*)"`)), ([, value]) => value);
   const attrIs = (tag: string, name: string, expected: string) => pipe(attrOf(tag, name), Option.contains(expected));
@@ -616,6 +625,29 @@ it("overview Experience sliders expose accessible carousel semantics in SSR for 
     );
     assert.strictEqual(Array.length(dotLists), 2, locale);
     for (const tag of dotLists) assert.isTrue(Option.isNone(attrOf(tag, "aria-live")), locale);
+
+    const prevNextAreas = pipe(String.matchAll(markup, /<div\b[^>]*\[grid-area:prevnext\][^>]*>([\s\S]*?)<\/div>/g), Array.fromIterable);
+    assert.strictEqual(Array.length(prevNextAreas), 2, locale);
+    assert.deepStrictEqual(
+      Array.map(prevNextAreas, ([, content]) =>
+        pipe(
+          String.match(content, /<span\b[^>]*\btabular-nums\b[^>]*>([^<]*)<\/span>/),
+          Option.map(([, text]) => text),
+          Option.getOrThrow
+        )
+      ),
+      ["01 / 02", "01 / 03"],
+      locale
+    );
+    assert.notInclude(markup, "/ 00", locale);
+
+    const singleMarkup = await renderOverviewRoute(singleLoaderData, locale);
+    const singleCounters = pipe(
+      String.matchAll(singleMarkup, /<span\b[^>]*\btabular-nums\b[^>]*>([^<]*)<\/span>/g),
+      Array.fromIterable,
+      Array.map(([, text]) => text)
+    );
+    assert.deepStrictEqual(singleCounters, ["01 / 01", "01 / 01"], locale);
 
     const liveRegions = pipe(
       String.matchAll(markup, /<div\b[^>]*>([^<]*)<\/div>/g),

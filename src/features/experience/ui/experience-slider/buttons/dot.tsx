@@ -44,7 +44,9 @@ export function Dot({ index, selected, onSelect, frameLayoutId }: DotProps) {
           aria-hidden="true"
         />
       )}
-      {selected ? <ViewfinderCircleIconS className="size-6" aria-hidden="true" /> : <ViewfinderCircleIconO className="size-6" aria-hidden="true" />}
+      <motion.span className="inline-flex" initial={false} animate={{ scale: selected ? 1.25 : 1 }} transition={SPRINGS.snappy}>
+        {selected ? <ViewfinderCircleIconS className="size-6" aria-hidden="true" /> : <ViewfinderCircleIconO className="size-6" aria-hidden="true" />}
+      </motion.span>
     </Button>
   );
 }

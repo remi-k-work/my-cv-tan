@@ -2,7 +2,7 @@
 import { useId } from "react";
 
 // services, features, and other libraries
-import { Array } from "effect";
+import { Array, String } from "effect";
 import useEmblaCarousel from "embla-carousel-react";
 import { useGT } from "gt-tanstack-start";
 import { cn } from "@/lib/utils";
@@ -28,7 +28,10 @@ interface SliderControlsProps {
   emblaApi: EmblaCarouselType | undefined;
   frameLayoutId: string;
   navigationState: EmblaSelectState;
+  total: number;
 }
+
+const formatPosition = (position: number) => String.padStart(`${position}`, 2, "0");
 
 // Declared at module scope (not nested inside ExperienceSlider) so that re-rendering the slider
 // never recreates this component's type and forces its subtree to remount — which would reset the
@@ -37,14 +40,16 @@ interface SliderControlsProps {
 // navigation-state subscription so its state drives both these controls and per-slide inert: the
 // viewport re-renders on snap changes (not on scroll frames), and the controls receive that state
 // as a prop instead of subscribing themselves
-function SliderControls({ emblaApi, frameLayoutId, navigationState }: SliderControlsProps) {
+function SliderControls({ emblaApi, frameLayoutId, navigationState, total }: SliderControlsProps) {
   const { selectedIndex, snapCount, canScrollPrev, canScrollNext } = navigationState;
+  const counter = `${formatPosition(selectedIndex + 1)} / ${formatPosition(total)}`;
 
   return (
     <>
       <div className="flex items-center gap-4 [grid-area:prevnext]">
         <Prev disabled={!canScrollPrev} onPrev={() => emblaApi?.scrollPrev()} />
         <Next disabled={!canScrollNext} onNext={() => emblaApi?.scrollNext()} />
+        <span className="text-sm tracking-widest text-text-2 tabular-nums">{counter}</span>
       </div>
       <ul className="flex flex-wrap items-center justify-end gap-1 [grid-area:dots]">
         {snapCount > 0 &&
@@ -102,7 +107,7 @@ export function ExperienceSlider({ experienceList, labelledBy }: ExperienceSlide
       <div className="sr-only" aria-live="polite">
         {announcement}
       </div>
-      <SliderControls emblaApi={emblaApi} frameLayoutId={frameLayoutId} navigationState={navigationState} />
+      <SliderControls emblaApi={emblaApi} frameLayoutId={frameLayoutId} navigationState={navigationState} total={total} />
     </div>
   );
 }
