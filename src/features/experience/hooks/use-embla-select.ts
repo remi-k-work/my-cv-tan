@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 
 // services, features, and other libraries
-import { Array } from "effect";
+import { Array, Option } from "effect";
 
 // types
 import type { EmblaCarouselType } from "embla-carousel";
@@ -20,24 +20,29 @@ export interface EmblaSelectState {
 export function useEmblaSelect(emblaApi: EmblaCarouselType | undefined): EmblaSelectState {
   const [state, setState] = useState<EmblaSelectState>({ selectedIndex: 0, snapCount: 0, canScrollPrev: false, canScrollNext: true });
 
-  useEffect(() => {
-    if (!emblaApi) return;
+  useEffect(
+    () =>
+      Option.match(Option.fromNullishOr(emblaApi), {
+        onNone: () => {},
+        onSome: (api) => {
+          const onSelect = (nextApi: EmblaCarouselType) =>
+            setState({
+              selectedIndex: nextApi.selectedScrollSnap(),
+              snapCount: Array.length(nextApi.scrollSnapList()),
+              canScrollPrev: nextApi.canScrollPrev(),
+              canScrollNext: nextApi.canScrollNext(),
+            });
 
-    const onSelect = (api: EmblaCarouselType) =>
-      setState({
-        selectedIndex: api.selectedScrollSnap(),
-        snapCount: Array.length(api.scrollSnapList()),
-        canScrollPrev: api.canScrollPrev(),
-        canScrollNext: api.canScrollNext(),
-      });
+          onSelect(api);
+          api.on("reInit", onSelect).on("select", onSelect);
 
-    onSelect(emblaApi);
-    emblaApi.on("reInit", onSelect).on("select", onSelect);
-
-    return () => {
-      emblaApi.off("reInit", onSelect).off("select", onSelect);
-    };
-  }, [emblaApi]);
+          return () => {
+            api.off("reInit", onSelect).off("select", onSelect);
+          };
+        },
+      }),
+    [emblaApi]
+  );
 
   return state;
 }
