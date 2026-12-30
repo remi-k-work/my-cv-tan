@@ -1,6 +1,6 @@
 # Experience slider: accessible carousel semantics and a peek-and-depth centrepiece
 
-Status: ready-for-agent
+Status: implemented
 Date: 2026-12-30
 
 ## Problem Statement
@@ -11,11 +11,13 @@ Visually the slider is a full-width single-card carousel with no affordance that
 
 ## Solution
 
-Ship the accessibility and visual upgrades in two sequential passes on the current engine (`embla-carousel-react` 8.6.0 — no version change, no new dependencies, no reduced-motion handling per ADR-0011).
+Ship the accessibility and visual upgrades in three sequential passes on the current engine (`embla-carousel-react` 8.6.0 — no version change, no new dependencies, no reduced-motion handling per ADR-0011).
 
 **P0 — accessibility semantics.** Make the slider a conforming non-auto-rotating carousel: an accessible region named by its existing visible panel heading, each slide exposed as a labelled "N of M" group, inactive slides made inert so their hidden links and buttons leave the tab order and accessibility tree, and a visually-hidden polite live region announcing the current slide position. Do this server-first: the semantics are present in the SSR HTML on first paint and are deterministic through hydration.
 
 **P1 — peek-and-depth "wow".** Turn the slider into a partially-peeking card rail on every breakpoint so neighbours are visible; dim and scale the non-selected slides; add a zero-padded `01 / 05` counter next to the prev/next controls; and spring-scale the selected dot on top of its existing shared-element frame. Everything works with embla's default centre alignment and trim-snaps containment, keeps all slides in the DOM, and leaves touch gestures and SSR output untouched.
+
+**P2 — screenshot parallax.** Translate the cycling screenshot layer inside its clipped frame in proportion to how far each slide is from the centre of the rail, so the frame pans across the picture as a user drags, swipes, or steps between slides. The centred active slide sits at identity; peeking neighbours show an offset even at rest. The screenshot fade cycle, tilt/glare, DOM structure, and SSR markup stay untouched.
 
 ## User Stories
 
@@ -60,12 +62,19 @@ Ship the accessibility and visual upgrades in two sequential passes on the curre
 39. As a future maintainer, I want the research evidence behind deferring embla v9 recorded by reference, so that revisiting the upgrade after GA starts from the facts.
 40. As the site owner, I want keyboard-only and screen-reader manual checks documented as part of verification, so that automated SSR assertions are complemented where they cannot observe behaviour.
 41. As a future implementer, I want the P0 pass shippable and verifiable without any of the P1 visual changes, so that the accessibility diff can be reviewed and reverted independently.
+42. As a visitor dragging or stepping through the rail, I want the screenshot inside each card to shift at a different rate than the card's own travel, so that the picture feels like it sits behind the card window and the rail gains depth.
+43. As a visitor at rest, I want the active slide's screenshot to sit at identity and the peeking neighbours' screenshots visibly offset, so that the depth cue is present without any motion.
+44. As a visitor, I want the screenshot fade cycle to keep cycling on its own timetable, so that parallax adds a separate spatial cue rather than replacing the existing timelapse.
+45. As a visitor, I want slide titles, excerpts, and links to stay stationary while only the screenshots shift, so that text stays readable and never swims.
+46. As a visitor on the detail page or in the more-info modal, I want the screenshot presentation untouched, so that parallax remains a slider-only effect.
+47. As a visitor with tilt and glare enabled, I want parallax to compose without fighting the tilted card, so that both effects stay on their own elements.
+48. As the site owner, I want parallax to run only after hydration with no change to server markup or shared-element screenshot naming, so that SSR output, crawlers, and view transitions are unaffected.
 
 ## Implementation Decisions
 
 ### Scope and sequencing
 
-- Two sequential passes in one effort: **P0** (accessibility, no visual change) shipped and verified first; **P1** (peek + depth + counter + spring dots) shipped second as a separate reviewable change.
+- Three sequential passes in one effort: **P0** (accessibility, no visual change) shipped and verified first; **P1** (peek + depth + counter + spring dots) shipped second as a separate reviewable change; **P2** (screenshot parallax) added after P1 was seen live, as its own reviewable pass.
 - Engine stays at the installed `embla-carousel-react` 8.6.0. No version bump, no embla plugins (including no v9-only accessibility or SSR plugins), no new dependencies, no new test infrastructure.
 - Embla's 9.0.0 RC and `embla-carousel-accessibility` were evaluated and rejected for now: the plugin leaves most of P0 to hand-rolling (no `aria-labelledby` support, region attributes on the viewport rather than the panel wrapper, no `inert`, no live-region element, English-only defaults, no server-side application), the RC distribution has an install-tag trap and post-RC fixes still unreleased. Revisit after a stable 9.0.0 ships.
 - `prefers-reduced-motion` stays out of scope per ADR-0011.
@@ -89,6 +98,14 @@ Ship the accessibility and visual upgrades in two sequential passes on the curre
 - **Spring-scaled selected dot:** the existing `Dot` component keeps its icon swap and travelling `layoutId` accent frame, with the selected dot additionally scaling up to roughly 1.25 through the shared `SPRINGS.snappy` token.
 - **Unchanged:** touch behaviour (`touch-pan-y`, `touch-pinch-zoom` on the rail), tilt/glare hooks, screenshot cycling, all-slides-in-DOM SSR posture, and the shared-element screenshot naming for view transitions.
 
+### P2 — screenshot parallax
+
+- **Target:** only the screenshot media inside its existing clipped frame. Slide header, excerpt, and links stay stationary; the whole card never counter-moves (that would fight `useTilt` on the article and make text swim).
+- **Geometry:** the screenshot media layer becomes wider than its clipped frame (roughly 115–120%) and counter-translates against the slide's travel, so the frame pans across the image in the opposite direction to the card's motion. The centred active slide is at identity; peeking neighbours show an offset even at rest. Travel is governed by a small fixed factor (roughly 0.1–0.15) applied to the distance between the slide's snap and the rail's scroll progress, tuned by eye in one pass.
+- **Mechanism:** follow embla's reference parallax tween — subscribe in an effect to `scroll`, `reInit`, and `select` on the v8 API (no v9-only `slideFocus`), gate per-frame writes so only slides in view are updated, and write the layer's transform directly with no React re-render. No motion-value bridge and no new dependencies; motion stays on tilt, glare, and the selected-dot spring. No `prefers-reduced-motion` branch (ADR-0011).
+- **Scope:** overview slider only. The shared **ScreenShots** presentation on the detail route and in the more-info modal is unchanged unless the effect is explicitly requested there.
+- **Unchanged:** the time-driven screenshot fade cycle, all slides in the DOM, `overflow-clip` frames, the shared-element view-transition name on the clipped outer frame (never on the moving layer), touch gestures, and the SSR-first markup. No new translated strings.
+
 ## Testing Decisions
 
 - **What makes a good test here:** assert the external contract of the rendered surface — the attributes, labels, localized copy, and inert/peek/counter output a visitor or crawler receives in server HTML — not internal hook wiring, component state, or embla internals.
@@ -102,6 +119,7 @@ Ship the accessibility and visual upgrades in two sequential passes on the curre
   - the counter renders zero-padded `01 / 0N` on first paint;
   - peek width classes are present on slide wrappers and non-selected dim/scale classes are present on non-selected slides.
   - existing `Dot` snapshot-ish render assertions still pass with the spring-scale change.
+- **P2 seam:** parallax is applied only after hydration as inline transforms and changes no server markup, so no SSR assertion is added for it; the existing SSR regression assertions (semantics, peek width, counter, no blur, shared-element naming) must stay green. If a pure tween-math helper falls out of the implementation, it may be tested at the existing test seam; otherwise verification is manual only and no new harness is introduced.
 - **No new automated seams:** no jsdom/testing-library/component tests, no browser-mode tests, because the repo has no component-test infrastructure and adding it for this feature is disproportionate. Hydration equality follows from the deterministic SSR props; behaviour (keyboard tab order, live-region announcements, swipe physics, transition feel) is verified manually.
 - **Manual verification matrix:**
   1. Production build: overview page suggests both carousels at first paint (role/labels/inert/counter in view-source or curl HTML).
@@ -109,13 +127,14 @@ Ship the accessibility and visual upgrades in two sequential passes on the curre
   3. Screen-reader spot check (e.g. NVDA + Chrome or VoiceOver + Safari): region name + "carousel", per-slide group + "N of M" + "slide", polite position announcement on slide change, Polish dictionary check.
   4. Touch pass on a real phone: horizontal swipe, vertical page scroll starting on a slide, pinch zoom; peek layout visible; neighbours dimmed/scaled during drag and settle.
   5. Regression pass: tilt/glare still work, screenshots still cycle, more-info modal and detail route still work, shared-element screenshot morph untouched, no hydration warnings in console.
-  6. The existing test suite, `type-check`, `lint`, and `gt:validate` stay green (new gt literals require regenerating committed dictionaries per the repo's gt workflow).
+  6. Parallax pass: dragging, swiping, prev/next, and dot jumps move the screenshot layer inside each clipped frame in the opposite direction to the slide travel; the centred slide sits at identity; peeking neighbours show an offset at rest; header/excerpt/links stay stationary; the fade cycle still runs; detail page and modal screenshots are unaffected; no hydration warnings or console errors.
+  7. The existing test suite, `type-check`, `lint`, and `gt:validate` stay green (new gt literals require regenerating committed dictionaries per the repo's gt workflow).
 
 ## Out of Scope
 
 - Migrating to embla 9.0.0 RC or adopting `embla-carousel-accessibility` / `embla-carousel-ssr` (parked until GA).
 - `prefers-reduced-motion` handling of any kind (ADR-0011).
-- Parallax inside slides, staggered slide-content entrance choreography, progress scrubber, coverflow/3D deck, velocity/skew effects, and free-scroll/drag-free marquees — all deliberately parked until P1 is seen live.
+- Staggered slide-content entrance choreography, progress scrubber, coverflow/3D deck, velocity/skew effects, and free-scroll/drag-free marquees — all deliberately parked; P2 was the one parked effect promoted after P1 was seen live.
 - Any new lightbox or expansion animation (the more-info modal and native view transitions already cover expansion).
 - Autoplay, loop mode, breakpoint option sets, and explicit embla option objects.
 - Adding a DOM/component/browser test harness or new dependencies.
@@ -129,4 +148,5 @@ Ship the accessibility and visual upgrades in two sequential passes on the curre
 - P1 numbers chosen for this site's restraint (a CV must stay skimmable): slide width ≈86% / 80%, inactive scale ≈0.94, inactive opacity ≈0.60, transition ≈400 ms, selected-dot scale ≈1.25 — tune by eye in one pass without changing approach.
 - P1's peek is what makes the dim/scale effect visible; without partial widths the side slides are fully off-screen. Keep them in the same pass.
 - The counter's total comes from the experience list length (deterministic for SSR) while the dot row and controls still use the embla-derived snap count; for the current one-slide-per-snap, trimmed-snaps layout both agree. Single-item panels therefore read `01 / 01` with disabled controls.
+- P2 numbers chosen for the same restraint: screenshot layer ≈115–120% wide, parallax factor ≈0.10–0.15, identity at centre, no blur or 3D — tune by eye in one pass without changing approach. P2 was promoted after the user accepted the P1 pass and confirmed the physical-phone gesture pass; embla v9 remains deferred (`latest` 8.6.0, `next` 9.0.0-rc04 as of 2026-12-30).
 - Adding new gt tagged-template literals changes the committed dictionaries: run the repo's gt generate step and commit the dictionary updates; the translation-coverage test should confirm no untranslated literals remain.
