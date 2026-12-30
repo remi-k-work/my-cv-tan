@@ -40,7 +40,7 @@ import { ExperiencePublication } from "@/features/experience/services/publicatio
 import { canonicalHref, graphOf, headTitle, isStructuredDataTag, metaContent, twinHref } from "@/testing/head";
 import { AtomRegistryProvider } from "@/ui/atom-registry-provider";
 import { ExperienceDetails } from "@/features/experience/ui/experience-details";
-import { TYPEWRITER_PARAGRAPH_CLASS } from "@/features/typewriter/domain/constants";
+import { AnimatedParagraph } from "@/features/typewriter/ui/typewriter";
 import { Captcha } from "@/features/captcha/ui/captcha";
 import { Dot } from "@/features/experience/ui/experience-slider/buttons/dot";
 import { SlideHeader } from "@/features/experience/ui/experience-slider/slide/header";
@@ -622,14 +622,28 @@ it("the static Experience Manuscript paragraphs use mobile-left, sm-centered pre
 });
 
 it("the animated Typewriter Paragraph presentation keeps plain text-wrap with the shared geometry", () => {
-  assert.include(TYPEWRITER_PARAGRAPH_CLASS, "mx-auto");
-  assert.include(TYPEWRITER_PARAGRAPH_CLASS, "max-w-[35ch]");
-  assert.include(TYPEWRITER_PARAGRAPH_CLASS, "text-left");
-  assert.include(TYPEWRITER_PARAGRAPH_CLASS, "sm:max-w-prose");
-  assert.include(TYPEWRITER_PARAGRAPH_CLASS, "sm:text-center");
-  assert.include(TYPEWRITER_PARAGRAPH_CLASS, "text-wrap");
-  assert.notInclude(TYPEWRITER_PARAGRAPH_CLASS, "text-pretty");
-  assert.notInclude(TYPEWRITER_PARAGRAPH_CLASS, "text-balance");
+  const experience = { ...sampleEmployment, txt: "An animated paragraph long enough to stand alone." };
+  const staticMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience, animated: false }));
+  const animatedMarkup = renderToStaticMarkup(createElement(AnimatedParagraph, { fullText: experience.txt, visibleText: "", status: "active" }));
+  const classOf = (paragraph: string) =>
+    Option.getOrThrowWith(
+      pipe(
+        String.match(paragraph, /class="([^"]*)"/),
+        Option.map(([, className]) => className)
+      ),
+      () => new Error("Paragraph must declare a class attribute")
+    );
+  const staticClasses = classOf(proseParagraphElements(staticMarkup)[0] ?? "");
+  const animatedClasses = classOf(proseParagraphElements(animatedMarkup)[0] ?? "");
+  const animatedTokens = String.split(animatedClasses, " ");
+
+  for (const className of Array.filter(String.split(staticClasses, " "), (className) => className !== "text-pretty")) {
+    assert.include(animatedTokens, className);
+  }
+  assert.include(animatedTokens, "text-wrap");
+  assert.include(animatedTokens, "grid");
+  assert.notInclude(animatedTokens, "text-pretty");
+  assert.notInclude(animatedTokens, "text-balance");
 });
 
 it("an empty or whitespace-only Manuscript renders no paragraphs and no cursor", () => {

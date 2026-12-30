@@ -45,7 +45,7 @@ function Caret({ isEmpty }: { isEmpty: boolean }) {
 
 // The inverted-sizer stack: the opacity-0 full text reserves the final box and stays in the
 // accessibility tree, while the aria-hidden typed copy and overlay cursor animate inside it
-function AnimatedParagraph({ fullText, visibleText, status }: AnimatedParagraphProps) {
+export function AnimatedParagraph({ fullText, visibleText, status }: AnimatedParagraphProps) {
   return (
     <p className={cn(TYPEWRITER_PARAGRAPH_CLASS, "grid")}>
       <span className="col-start-1 row-start-1 opacity-0">{fullText}</span>

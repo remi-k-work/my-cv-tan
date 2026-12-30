@@ -16,7 +16,7 @@ interface ManuscriptRhythmProps {
 // constants
 import { MANUSCRIPT_PARAGRAPH_CLASS } from "@/features/typewriter/domain/constants";
 
-// The shared vertical-rhythm wrapper keeps preview, typing, and settle layout-identical
+// The shared vertical-rhythm wrapper keeps preview, typing, and settle vertical rhythm identical
 // Block flow preserves each Paragraph's full measure instead of shrinking short flex items
 export function ManuscriptRhythm({ children }: ManuscriptRhythmProps) {
   return <div className="space-y-3 sm:space-y-4">{children}</div>;
