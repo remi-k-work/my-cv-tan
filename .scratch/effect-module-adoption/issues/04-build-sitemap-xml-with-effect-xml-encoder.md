@@ -6,14 +6,14 @@ Part of the [effect-module-adoption spec](../spec.md).
 
 **Blocked by:** 01 (ADR-0008 amendment)
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] The custom XML entity table, XML escaper, and URL-text sanitizer are deleted from the sitemap domain; no custom XML escaping remains.
-- [ ] The sitemap module builds an XML element tree (`urlset` with sitemap and image namespaces; `url`, `loc`, `image:image`, `image:loc`) and encodes it through Effect's XML string encoder with the declaration emitted first.
-- [ ] The builder stays synchronous at the **Machine document** cache seam, running the encoder synchronously at the string boundary.
-- [ ] The XML declaration is byte-identical to today; the body is a single line with no inserted whitespace.
-- [ ] Every **Canonical URL** and image location is present and unchanged; the unavailable sitemap is built through the same encoder path as an empty `urlset`.
-- [ ] The hostile-input test pins (a) markup-significant but XML-valid characters are escaped by the encoder and (b) XML-invalid characters (NUL, lone surrogate) throw instead of being silently repaired.
-- [ ] Existing sitemap tests (catalog laziness, shared canonical path encoding, unavailable equals empty document) and discovery coverage assertions stay green; machine-document cache content-type pin is unchanged.
-- [ ] Assertions for the XML declaration and single-line body are added.
-- [ ] Lint, typecheck, and tests are green before the commit; the commit is independently revertible with no stability-tier justification required.
+- [x] The custom XML entity table, XML escaper, and URL-text sanitizer are deleted from the sitemap domain; no custom XML escaping remains.
+- [x] The sitemap module builds an XML element tree (`urlset` with sitemap and image namespaces; `url`, `loc`, `image:image`, `image:loc`) and encodes it through Effect's XML string encoder with the declaration emitted first.
+- [x] The builder stays synchronous at the **Machine document** cache seam, running the encoder synchronously at the string boundary.
+- [x] The XML declaration is byte-identical to today; the body is a single line with no inserted whitespace.
+- [x] Every **Canonical URL** and image location is present and unchanged; the unavailable sitemap is built through the same encoder path as an empty `urlset`.
+- [x] The hostile-input test pins (a) markup-significant but XML-valid characters are escaped by the encoder and (b) XML-invalid characters (NUL, lone surrogate) throw instead of being silently repaired.
+- [x] Existing sitemap tests (catalog laziness, shared canonical path encoding, unavailable equals empty document) and discovery coverage assertions stay green; machine-document cache content-type pin is unchanged.
+- [x] Assertions for the XML declaration and single-line body are added.
+- [x] Lint, typecheck, and tests are green before the commit; the commit is independently revertible with no stability-tier justification required.
