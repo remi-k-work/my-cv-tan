@@ -2,7 +2,7 @@
 $TotalRuns = 100
 
 # Read the entire prompt from a .md file (raw formatting preserved)
-$Prompt = Get-Content -Path "_scratchpad/prompt-7.md" -Raw
+$Prompt = Get-Content -Path "_scratchpad/prompt-1.md" -Raw
 
 for ($i = 1; $i -le $TotalRuns; $i++) {
     Write-Host "========================================" -ForegroundColor Cyan
