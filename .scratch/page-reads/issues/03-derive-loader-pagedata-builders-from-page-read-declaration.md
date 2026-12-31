@@ -6,11 +6,11 @@ Part of the [page-reads spec](../spec.md).
 
 **Blocked by:** 01 (Page read declaration and server Data adapter)
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] The server page-loader source builder derives every declared **Page read** from server `Data` using the resolved language; no hand-built read object remains.
-- [ ] The client page-loader source builder derives every declared **Page read** from the client data RPC client members; no hand-built read object remains.
-- [ ] Missing or extra entries in either loader source builder are compile errors against the declaration.
-- [ ] `PageData` shape, loader signatures, and per-page lazy reads are unchanged: contact requests only **Page highlights**; overview and education request their required pairs.
-- [ ] Existing loader tests, route-surface tests, and cross-surface tests pass unchanged.
-- [ ] Typecheck, lint, and tests are green before the commit.
+- [x] The server page-loader source builder derives every declared **Page read** from server `Data` using the resolved language; no hand-built read object remains.
+- [x] The client page-loader source builder derives every declared **Page read** from the client data RPC client members; no hand-built read object remains.
+- [x] Missing or extra entries in either loader source builder are compile errors against the declaration.
+- [x] `PageData` shape, loader signatures, and per-page lazy reads are unchanged: contact requests only **Page highlights**; overview and education request their required pairs.
+- [x] Existing loader tests, route-surface tests, and cross-surface tests pass unchanged.
+- [x] Typecheck, lint, and tests are green before the commit.

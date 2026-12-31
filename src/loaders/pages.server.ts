@@ -6,6 +6,7 @@ import { Effect } from "effect";
 import { RuntimeServer } from "@/lib/runtime-server";
 import { requestLanguage } from "@/lib/request-language";
 import { Data } from "@/features/data/services/data";
+import { deriveServerPageData } from "@/features/data/domain/page-data";
 import { HtmlUnavailableFallback } from "@/features/html-unavailable-fallback/services/html-unavailable-fallback";
 import { ExperiencePublication } from "@/features/experience/services/publication";
 
@@ -21,11 +22,7 @@ export const runServerPageLoader = Effect.fnUntraced(function* <A, E, R>(
 ) {
   const data = yield* Data;
   const unavailable = yield* HtmlUnavailableFallback;
-  const source: PageData = {
-    randomPageHighlights: data.randomPageHighlights(language),
-    experienceList: data.experienceList(language),
-    educationList: data.educationList(language),
-  };
+  const source: PageData = deriveServerPageData(data, language);
 
   return yield* use(source).pipe(unavailable.track(request));
 });

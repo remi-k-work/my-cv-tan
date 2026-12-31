@@ -8,18 +8,15 @@ import { RuntimeClient } from "@/lib/runtime-client";
 // TanStack removes the server branch and its import graph from client builds
 import { serverLoader } from "./pages.server";
 import { RpcDataClient } from "@/features/data/rpc/client";
+import { deriveClientPageData, type PageData } from "@/features/data/domain/page-data";
 import { requireData } from "@/features/data/domain/required";
 import { ExperiencePublication } from "@/features/experience/services/publication";
 
 // types
 import type { RpcClientError } from "effect/rpc";
 import type { RequiredDataError } from "@/domain/errors";
-import type { PageReads } from "@/features/data/domain/page-reads";
 
-// The deferred form of PageReads; RPC errors replace the server errors
-export type PageData<E = never> = {
-  readonly [K in keyof PageReads]: Effect.Effect<Option.Option<PageReads[K]>, E>;
-};
+export type { PageData } from "@/features/data/domain/page-data";
 
 export const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, slug: Option.Option<string>) {
   return yield* pipe(
@@ -83,11 +80,7 @@ export const clientLoader = <A, E>(
   RuntimeClient.runPromise(
     Effect.gen(function* () {
       const client = yield* RpcDataClient;
-      return yield* use({
-        randomPageHighlights: client.randomPageHighlights(),
-        experienceList: client.experienceList(),
-        educationList: client.educationList(),
-      });
+      return yield* use(deriveClientPageData(client));
     }).pipe(Effect.tapError(Effect.logError)),
     { signal }
   );
