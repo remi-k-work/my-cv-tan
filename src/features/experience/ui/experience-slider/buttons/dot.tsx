@@ -2,6 +2,7 @@
 import { cn } from "@/lib/utils";
 import { motion } from "motion/react";
 import { useGT } from "gt-tanstack-start";
+import { memo } from "react";
 
 // components
 import { Button } from "@base-ui/react";
@@ -17,12 +18,13 @@ import { SPRINGS } from "@/lib/motion-tokens";
 interface DotProps {
   index: number;
   selected: boolean;
-  onSelect: () => void;
+  onSelect: (index: number) => void;
   // Identifies this carousel's frame, so the spring stays within one slider even when several share a page
   frameLayoutId: string;
 }
 
-export function Dot({ index, selected, onSelect, frameLayoutId }: DotProps) {
+// Every dot is revisited when selection changes; stable props let only the old and new selected dots render again.
+export const Dot = memo(function Dot({ index, selected, onSelect, frameLayoutId }: DotProps) {
   const t = useGT();
   const number = index + 1;
   const label = t`Go to Slide ${{ number }}`;
@@ -30,7 +32,7 @@ export function Dot({ index, selected, onSelect, frameLayoutId }: DotProps) {
   return (
     <Button
       className={cn("button relative p-2", selected && "text-accent")}
-      onClick={onSelect}
+      onClick={() => onSelect(index)}
       title={label}
       aria-label={label}
       aria-current={selected ? "true" : undefined}
@@ -49,4 +51,4 @@ export function Dot({ index, selected, onSelect, frameLayoutId }: DotProps) {
       </motion.span>
     </Button>
   );
-}
+});

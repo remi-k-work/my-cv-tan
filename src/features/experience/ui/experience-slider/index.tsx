@@ -1,5 +1,5 @@
 // react
-import { useId } from "react";
+import { useCallback, useId } from "react";
 
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
@@ -46,6 +46,13 @@ const formatPosition = (position: number) => String.padStart(`${position}`, 2, "
 function SliderControls({ emblaApi, frameLayoutId, navigationState, total }: SliderControlsProps) {
   const { selectedIndex, snapCount, canScrollPrev, canScrollNext } = navigationState;
   const counter = `${formatPosition(selectedIndex + 1)} / ${formatPosition(total)}`;
+  // Keep the action prop stable so memoized dots update only when their own selection changes.
+  const selectSlide = useCallback(
+    (index: number) => {
+      emblaApi?.scrollTo(index);
+    },
+    [emblaApi]
+  );
 
   return (
     <>
@@ -58,7 +65,7 @@ function SliderControls({ emblaApi, frameLayoutId, navigationState, total }: Sli
         {snapCount > 0 &&
           Array.makeBy(snapCount, (index) => (
             <li key={index}>
-              <Dot index={index} selected={index === selectedIndex} onSelect={() => emblaApi?.scrollTo(index)} frameLayoutId={frameLayoutId} />
+              <Dot index={index} selected={index === selectedIndex} onSelect={selectSlide} frameLayoutId={frameLayoutId} />
             </li>
           ))}
       </ul>
