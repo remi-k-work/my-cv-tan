@@ -2,7 +2,7 @@
 import { Record } from "effect";
 
 // types
-import type { ParagraphSnapshot, TypewriterSnapshot } from "./models";
+import type { ParagraphSnapshot, TypewriterPlayback, TypewriterSnapshot } from "./models";
 
 // constants
 export const MAX_CHUNK_LENGTH = 80;
@@ -58,3 +58,6 @@ export const LOWERCASE_LETTERS = [
 
 // The snapshot before the first emission: nothing typed yet, so every paragraph stays pending
 export const EMPTY_SNAPSHOT: TypewriterSnapshot = Record.empty<string, ParagraphSnapshot>();
+
+// The initial playback state before the stream starts and while there is no explicit input
+export const PREVIEW_PLAYBACK: TypewriterPlayback = { phase: "preview" };

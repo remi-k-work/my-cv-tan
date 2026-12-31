@@ -1,5 +1,5 @@
 // react
-import { memo, useEffect, useState, useSyncExternalStore } from "react";
+import { memo, useEffect, useSyncExternalStore } from "react";
 
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
@@ -13,8 +13,7 @@ import { typewriterAtom, typewriterInputAtom } from "@/features/typewriter/state
 import { Manuscript, ManuscriptParagraphs, ManuscriptRhythm } from "./manuscript";
 
 // types
-import type { ParagraphStatus } from "@/features/typewriter/domain/models";
-type OpeningPhase = "preview" | "blinking" | "typing";
+import type { ParagraphStatus, TypewriterSnapshot } from "@/features/typewriter/domain/models";
 
 interface TypewriterProps {
   manuscript: string;
@@ -22,6 +21,10 @@ interface TypewriterProps {
 
 interface ParagraphsProps {
   paragraphs: ReadonlyArray<string>;
+}
+
+interface TypingParagraphsProps extends ParagraphsProps {
+  snapshot: TypewriterSnapshot;
 }
 
 interface MountedTypewriterProps {
@@ -35,7 +38,7 @@ interface AnimatedParagraphProps {
 }
 
 // constants
-import { CARET_LEAD_IN_MILLIS, EMPTY_SNAPSHOT, PREVIEW_HOLD_MILLIS } from "@/features/typewriter/domain/constants";
+import { PREVIEW_PLAYBACK } from "@/features/typewriter/domain/constants";
 import { TYPEWRITER_PARAGRAPH_CLASS } from "./constants";
 
 // The client-only choreography opts in after mount: the server render and hydration pass stay plain Manuscript
@@ -86,31 +89,14 @@ function CaretLeadIn({ paragraphs }: ParagraphsProps) {
   );
 }
 
-// Mounted-only animated view: reading the module-scope atom here keeps SSR, hydration, preview, and lead-in off the stream
-function AnimatedTypewriter({ paragraphs }: ParagraphsProps) {
-  const typewriter = useAtomValue(typewriterAtom);
-  const snapshot = AsyncResult.getOrElse(typewriter, () => EMPTY_SNAPSHOT);
-  const isRunning = AsyncResult.isWaiting(typewriter);
-  const settled =
-    !isRunning &&
-    Array.every(
-      paragraphs,
-      (paragraph, index) => String.isEmpty(String.trim(paragraph)) || Option.exists(Record.get(snapshot, `${index}`), ({ status }) => status === "completed")
-    );
-
-  // Once the performance completes, converge back to the plain single-copy paragraph markup
-  if (settled) return <ManuscriptParagraphs paragraphs={paragraphs} />;
-
-  // Before the first snapshot arrives, keep the first Paragraph's caret anchored after lead-in
-  const hasSnapshotEntry = Array.isArrayNonEmpty(Record.keys(snapshot));
-
+// Mounted-only typing view: renders the latest playback snapshot without reading any stream itself
+function TypingParagraphs({ paragraphs, snapshot }: TypingParagraphsProps) {
   return (
     <ManuscriptRhythm>
       {Array.map(paragraphs, (fullText, index) => {
         const entry = Record.get(snapshot, `${index}`);
-        const fallbackStatus: ParagraphStatus = isRunning && !hasSnapshotEntry && index === 0 ? "active" : "pending";
         const status = Option.match(entry, {
-          onNone: () => fallbackStatus,
+          onNone: () => "pending" as const,
           onSome: ({ status }) => status,
         });
         const visibleText = Option.match(entry, {
@@ -124,35 +110,28 @@ function AnimatedTypewriter({ paragraphs }: ParagraphsProps) {
   );
 }
 
-// Mounted-only choreography and explicit input publication: unmounting clears the input so the
-// derived playback atom invalidates and interrupts any running fiber for a fresh replay
+// Mounted-only view and explicit input publication: the derived playback atom owns the full
+// choreography, while unmounting clears the input so a reopen interrupts any fiber and replays
 function MountedTypewriter({ manuscript }: MountedTypewriterProps) {
   const setTypewriterInput = useAtomSet(typewriterInputAtom);
-  const [phase, setPhase] = useState<OpeningPhase>("preview");
+  const playbackResult = useAtomValue(typewriterAtom);
   const paragraphs = manuscriptParagraphs(manuscript);
+  const playback = AsyncResult.getOrElse(playbackResult, () => PREVIEW_PLAYBACK);
 
   useEffect(() => {
     setTypewriterInput(Option.some(manuscript));
     return () => setTypewriterInput(Option.none());
   }, [setTypewriterInput, manuscript]);
 
-  // Preview holds the plain Manuscript while the article rises, then the caret leads into typing
-  useEffect(() => {
-    if (phase === "preview") {
-      const timeout = setTimeout(() => setPhase("blinking"), PREVIEW_HOLD_MILLIS);
-      return () => clearTimeout(timeout);
-    }
-
-    if (phase === "blinking") {
-      const timeout = setTimeout(() => setPhase("typing"), CARET_LEAD_IN_MILLIS);
-      return () => clearTimeout(timeout);
-    }
-  }, [phase]);
-
-  if (phase === "preview") return <ManuscriptParagraphs paragraphs={paragraphs} />;
-  if (phase === "blinking") return <CaretLeadIn paragraphs={paragraphs} />;
-
-  return <AnimatedTypewriter paragraphs={paragraphs} />;
+  switch (playback.phase) {
+    case "preview":
+    case "settled":
+      return <ManuscriptParagraphs paragraphs={paragraphs} />;
+    case "blinking":
+      return <CaretLeadIn paragraphs={paragraphs} />;
+    case "typing":
+      return <TypingParagraphs paragraphs={paragraphs} snapshot={playback.snapshot} />;
+  }
 }
 
 export function Typewriter({ manuscript }: TypewriterProps) {
@@ -163,6 +142,6 @@ export function Typewriter({ manuscript }: TypewriterProps) {
 
   if (!isMounted) return <Manuscript manuscript={manuscript} />;
 
-  // Keying by Manuscript restarts preview and republishes the explicit input when the text changes while mounted
-  return <MountedTypewriter key={manuscript} manuscript={manuscript} />;
+  // Republishing the Manuscript input restarts the derived playback from preview without a remount
+  return <MountedTypewriter manuscript={manuscript} />;
 }

@@ -23,4 +23,13 @@ export interface ParagraphSnapshot {
 // Each entry is keyed by the Paragraph's original index; missing entries stay pending
 export type TypewriterSnapshot = Record.ReadonlyRecord<string, ParagraphSnapshot>;
 
+export type TypewriterPhase = "preview" | "blinking" | "typing" | "settled";
+
+// The full playback state: opening and settled phases carry no snapshots, typing carries the latest wave snapshot
+export type TypewriterPlayback =
+  | { readonly phase: "preview" }
+  | { readonly phase: "blinking" }
+  | { readonly phase: "typing"; readonly snapshot: TypewriterSnapshot }
+  | { readonly phase: "settled" };
+
 export const { TypeChars, DeleteChars, Pause } = Data.taggedEnum<TypewriterOp>();

@@ -4,7 +4,7 @@ import { manuscriptTypoProbability, planScript } from "./actions";
 import { charCount } from "./helpers";
 
 // types
-import type { ParagraphSnapshot, ParagraphStatus, TypewriterOp, TypewriterSnapshot } from "./models";
+import type { ParagraphSnapshot, ParagraphStatus, TypewriterOp, TypewriterPlayback, TypewriterSnapshot } from "./models";
 
 interface ParagraphUpdate {
   readonly index: number;
@@ -21,10 +21,12 @@ interface TimedParagraph {
 
 // constants
 import {
+  CARET_LEAD_IN_MILLIS,
   DELETING_SPEED,
   EMPTY_SNAPSHOT,
   MIN_FRAME_HOLD_MILLIS,
   PARAGRAPH_FINISH_HOLD_MILLIS,
+  PREVIEW_HOLD_MILLIS,
   TYPING_BUDGET_MILLIS,
   TYPING_SPEED,
   WAVE_STAGGER_MILLIS,
@@ -240,5 +242,24 @@ export const typewriterWave = (paragraphs: ReadonlyArray<string>, budgetMillis =
         )
       );
     })
+  );
+};
+
+const previewPlayback: TypewriterPlayback = { phase: "preview" };
+const blinkingPlayback: TypewriterPlayback = { phase: "blinking" };
+const settledPlayback: TypewriterPlayback = { phase: "settled" };
+
+// The full playback sequence: preview hold, caret lead-in, concurrent wave performance, then an
+// explicit settled phase so returning to plain Manuscript markup never depends on stream completion
+export const typewriterPlayback = (paragraphs: ReadonlyArray<string>, budgetMillis = TYPING_BUDGET_MILLIS): Stream.Stream<TypewriterPlayback> => {
+  const typing = typewriterWave(paragraphs, budgetMillis).pipe(Stream.map((snapshot): TypewriterPlayback => ({ phase: "typing", snapshot })));
+  const caretLeadIn = Stream.fromEffect(Effect.sleep(Duration.millis(CARET_LEAD_IN_MILLIS))).pipe(Stream.drain);
+
+  return Stream.concat(
+    Stream.make(previewPlayback),
+    Stream.concat(
+      Stream.fromEffect(Effect.as(Effect.sleep(Duration.millis(PREVIEW_HOLD_MILLIS)), blinkingPlayback)),
+      Stream.concat(caretLeadIn, Stream.concat(typing, Stream.make(settledPlayback)))
+    )
   );
 };

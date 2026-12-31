@@ -1,10 +1,17 @@
 import { assert, it } from "@effect/vitest";
 import { Array, Effect, Fiber, Number, Option, Random, Record, Stream, String } from "effect";
 import { TestClock } from "effect/testing";
-import { run, typewriterWave } from "../stream";
+import { run, typewriterPlayback, typewriterWave } from "../stream";
 import { DeleteChars, Pause, TypeChars } from "../models";
-import type { TypewriterOp, TypewriterSnapshot } from "../models";
-import { EMPTY_SNAPSHOT, PARAGRAPH_FINISH_HOLD_MILLIS, TYPING_BUDGET_MILLIS, WAVE_STAGGER_MILLIS } from "../constants";
+import type { TypewriterOp, TypewriterPlayback, TypewriterSnapshot } from "../models";
+import {
+  CARET_LEAD_IN_MILLIS,
+  EMPTY_SNAPSHOT,
+  PARAGRAPH_FINISH_HOLD_MILLIS,
+  PREVIEW_HOLD_MILLIS,
+  TYPING_BUDGET_MILLIS,
+  WAVE_STAGGER_MILLIS,
+} from "../constants";
 import { charCount, manuscriptParagraphs } from "../helpers";
 
 const collectTimedFrames = <A>(stream: Stream.Stream<A>) =>
@@ -49,6 +56,12 @@ const collectFrames = (script: ReadonlyArray<TypewriterOp>) => collectStream(run
 
 const collectWave = (paragraphs: ReadonlyArray<string>, budgetMillis = TYPING_BUDGET_MILLIS) => collectTimedFrames(typewriterWave(paragraphs, budgetMillis));
 
+const collectPlayback = (paragraphs: ReadonlyArray<string>, budgetMillis = TYPING_BUDGET_MILLIS) =>
+  collectTimedFrames(typewriterPlayback(paragraphs, budgetMillis));
+
+const firstPlaybackAt = (timed: ReadonlyArray<{ frame: TypewriterPlayback; at: number }>, phase: TypewriterPlayback["phase"]) =>
+  Option.getOrThrow(Array.findFirst(timed, ({ frame }) => frame.phase === phase));
+
 const entryFor = (snapshot: TypewriterSnapshot, index: number) => Record.get(snapshot, `${index}`);
 
 const statusFor = (snapshot: TypewriterSnapshot, index: number) => Option.map(entryFor(snapshot, index), ({ status }) => status);
@@ -86,6 +99,64 @@ const correctionCountFor = (timed: ReadonlyArray<{ frame: TypewriterSnapshot; at
 
   return counted.corrections;
 };
+
+it.effect("plays preview, blinking, typing, and settled in order with the opening durations", () =>
+  Effect.gen(function* () {
+    const { timed, start } = yield* collectPlayback(["hi"]);
+    const phaseOrder = Array.reduce(timed, [] as ReadonlyArray<TypewriterPlayback["phase"]>, (phases, { frame }) =>
+      Option.exists(Array.last(phases), (phase) => phase === frame.phase) ? phases : Array.append(phases, frame.phase)
+    );
+
+    assert.deepStrictEqual(phaseOrder, ["preview", "blinking", "typing", "settled"]);
+    assert.strictEqual(firstPlaybackAt(timed, "preview").at - start, 0);
+    assert.strictEqual(firstPlaybackAt(timed, "blinking").at - start, PREVIEW_HOLD_MILLIS);
+    assert.strictEqual(firstPlaybackAt(timed, "typing").at - start, PREVIEW_HOLD_MILLIS + CARET_LEAD_IN_MILLIS);
+  })
+);
+
+it.effect("starts typing with the first Paragraph active and empty after the lead-in", () =>
+  Effect.gen(function* () {
+    const { timed, start } = yield* collectPlayback(["hi"]);
+    const firstTyping = firstPlaybackAt(timed, "typing");
+
+    assert.strictEqual(firstTyping.at - start, PREVIEW_HOLD_MILLIS + CARET_LEAD_IN_MILLIS);
+    assert.deepStrictEqual(firstTyping.frame, {
+      phase: "typing",
+      snapshot: { "0": { text: "", status: "active" } },
+    });
+  })
+);
+
+it.effect("emits an explicit settled phase after the wave completes every Paragraph", () =>
+  Effect.gen(function* () {
+    const { timed } = yield* collectPlayback(["hi"]);
+    const last = Option.getOrThrow(Array.last(timed));
+    const typing = Array.filter(timed, ({ frame }) => frame.phase === "typing");
+    const lastTyping = Option.getOrThrow(Array.last(typing));
+
+    assert.strictEqual(last.frame.phase, "settled");
+    assert.strictEqual(lastTyping.at, last.at);
+    assert.strictEqual(lastTyping.frame.phase, "typing");
+    if (lastTyping.frame.phase !== "typing") return;
+    assert.deepStrictEqual(Option.getOrThrow(entryFor(lastTyping.frame.snapshot, 0)), { text: "hi ", status: "completed" });
+  })
+);
+
+it.effect("settles cleanly without typing for an empty or whitespace-only manuscript", () =>
+  Effect.gen(function* () {
+    for (const manuscript of ["", "   \t\n "]) {
+      const { timed, start } = yield* collectPlayback(manuscriptParagraphs(manuscript));
+
+      assert.deepStrictEqual(
+        Array.map(timed, ({ frame }) => frame.phase),
+        ["preview", "blinking", "settled"]
+      );
+      assert.strictEqual(firstPlaybackAt(timed, "preview").at - start, 0);
+      assert.strictEqual(firstPlaybackAt(timed, "blinking").at - start, PREVIEW_HOLD_MILLIS);
+      assert.strictEqual(firstPlaybackAt(timed, "settled").at - start, PREVIEW_HOLD_MILLIS + CARET_LEAD_IN_MILLIS);
+    }
+  })
+);
 
 it.effect("emits one frame per character, then holds the pause", () =>
   Effect.gen(function* () {
