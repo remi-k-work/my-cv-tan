@@ -20,7 +20,7 @@ export const validatedHref = (value: string | undefined) => pipe(Option.fromNull
 // Authored paths contain raw segments; encode each segment without encoding the slashes that separate them
 // Parentheses are escaped too so the same published URL is safe inside a Markdown link destination
 export const encodeUrlSegment = (segment: string) =>
-  pipe(encodeURIComponent(segment.toWellFormed()), String.replaceAll("(", "%28"), String.replaceAll(")", "%29"));
+  pipe(encodeURIComponent(String.toWellFormed(segment)), String.replaceAll("(", "%28"), String.replaceAll(")", "%29"));
 export const encodeUrlPath = (path: string) => pipe(path, String.split("/"), Array.map(encodeUrlSegment), Array.join("/"));
 
 export const absoluteUrl = (path: string) => `${SITE_URL}${path}`;
