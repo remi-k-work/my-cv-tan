@@ -13,6 +13,7 @@ export const PAGE_READ_SCHEMAS = {
 } as const;
 
 // types
+export type PageReadKey = keyof typeof PAGE_READ_SCHEMAS;
 export type PageReads = {
-  readonly [K in keyof typeof PAGE_READ_SCHEMAS]: Schema.Schema.Type<(typeof PAGE_READ_SCHEMAS)[K]>;
+  readonly [K in PageReadKey]: Schema.Schema.Type<(typeof PAGE_READ_SCHEMAS)[K]>;
 };

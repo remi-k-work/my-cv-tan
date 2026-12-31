@@ -3,8 +3,7 @@ import { Record, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { RpcLogger } from "@/services/rpc-logger";
 import { PAGE_READ_SCHEMAS } from "@/features/data/domain/page-reads";
-
-type PageReadKey = keyof typeof PAGE_READ_SCHEMAS;
+import type { PageReadKey } from "@/features/data/domain/page-reads";
 
 // Every declared Page read has exactly one RPC member named after it, carrying its value schema wrapped for optional availability
 const RpcDataMembers = {
