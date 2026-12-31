@@ -6,9 +6,7 @@ import { cn } from "@/lib/utils";
 import { Array, String } from "effect";
 import useEmblaCarousel from "embla-carousel-react";
 import { useGT } from "gt-tanstack-start";
-import { useEmblaSelect } from "@/features/experience/hooks/use-embla-select";
-import { useEmblaParallax } from "@/features/experience/hooks/use-embla-parallax";
-import { useEmblaProgress } from "@/features/experience/hooks/use-embla-progress";
+import { useEmblaRail } from "@/features/experience/hooks/use-embla-rail";
 
 // components
 import { Slide } from "./slide";
@@ -19,7 +17,7 @@ import { ProgressScrubber } from "./progress-scrubber";
 
 // types
 import type { EmblaCarouselType } from "embla-carousel";
-import type { EmblaSelectState } from "@/features/experience/hooks/use-embla-select";
+import type { EmblaNavigationState } from "@/features/experience/hooks/use-embla-rail";
 import type { ExperienceList } from "@/features/experience/domain/models";
 
 interface ExperienceSliderProps {
@@ -30,7 +28,7 @@ interface ExperienceSliderProps {
 interface SliderControlsProps {
   emblaApi: EmblaCarouselType | undefined;
   frameLayoutId: string;
-  navigationState: EmblaSelectState;
+  navigationState: EmblaNavigationState;
   total: number;
 }
 
@@ -70,9 +68,7 @@ function SliderControls({ emblaApi, frameLayoutId, navigationState, total }: Sli
 export function ExperienceSlider({ experienceList, labelledBy }: ExperienceSliderProps) {
   const t = useGT();
   const [emblaRef, emblaApi] = useEmblaCarousel();
-  useEmblaParallax(emblaApi);
-  const smoothProgress = useEmblaProgress(emblaApi);
-  const navigationState = useEmblaSelect(emblaApi);
+  const { navigationState, smoothProgress } = useEmblaRail(emblaApi);
   const { selectedIndex } = navigationState;
 
   // Unique per slider, so the selected dot's frame springs within this carousel and never across the two on the homepage
