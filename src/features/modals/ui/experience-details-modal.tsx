@@ -7,7 +7,7 @@ import { useGT } from "gt-tanstack-start";
 import { experienceAtom } from "@/features/modals/state/experience";
 
 // components
-import { ExperienceDetails } from "@/features/experience/ui/experience-details";
+import { ExperienceModalDetails } from "@/features/experience/ui/experience-details";
 import { ExperienceModal } from "./experience";
 
 // The home-page overlay: subscribes to the selected experience in isolation, so opening/closing the overlay
@@ -22,7 +22,7 @@ export function ExperienceDetailsModal() {
     <ExperienceModal isOpen={Option.isSome(currExperience)} onClosed={() => clearExperience(Option.none())} title={t`Project Info & Description`}>
       {Option.match(currExperience, {
         onNone: () => null,
-        onSome: (experience) => <ExperienceDetails experience={experience} sharedElement={false} />,
+        onSome: (experience) => <ExperienceModalDetails experience={experience} />,
       })}
     </ExperienceModal>
   );

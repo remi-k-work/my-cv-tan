@@ -14,7 +14,7 @@ import { staticPageAddress } from "@/domain/pages";
 import { PageTitle } from "@/ui/page-title";
 import { PageGrid } from "@/ui/page-grid";
 import { SliderPanel } from "@/features/experience/ui/slider-panel";
-import { ExperienceDetails } from "@/features/experience/ui/experience-details";
+import { ExperiencePageDetails } from "@/features/experience/ui/experience-details";
 import { ExperienceDetailsModal } from "@/features/modals/ui/experience-details-modal";
 import { NotFoundPage } from "@/ui/not-found-page";
 
@@ -75,5 +75,5 @@ function ExperienceDetailPage({ experience }: { experience: Experience }) {
   const m = useMessages();
   const headline = experienceHeadline(experience, m);
 
-  return <ExperienceDetails experience={experience} heading={headline} headingLevel={1} animated={false} />;
+  return <ExperiencePageDetails experience={experience} heading={headline} />;
 }

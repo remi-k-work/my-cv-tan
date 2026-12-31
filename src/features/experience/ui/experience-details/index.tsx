@@ -12,28 +12,58 @@ import { Typewriter } from "@/features/typewriter/ui/typewriter";
 
 // types
 import type { Experience } from "@/features/experience/domain/models";
+import type { ReactNode } from "react";
 
-interface ExperienceDetailsProps {
+interface ExperienceDetailsLayoutProps {
   experience: Experience;
   heading?: string;
-  headingLevel?: 1 | 2;
-  animated?: boolean;
-  sharedElement?: boolean;
+  headingLevel: 1 | 2;
+  className?: string;
+  children: ReactNode;
 }
 
-export function ExperienceDetails({ experience, heading, headingLevel = 2, animated = true, sharedElement = true }: ExperienceDetailsProps) {
+function ExperienceDetailsLayout({ experience, heading, headingLevel, className, children }: ExperienceDetailsLayoutProps) {
+  return (
+    <article className={cn("mx-auto w-full max-w-4xl rounded-xl bg-surface-2 p-3", className)}>
+      <ExperienceHeader experience={experience} heading={heading} headingLevel={headingLevel}>
+        <ExperienceLinks experience={experience} iconClassName="size-11" />
+      </ExperienceHeader>
+      {children}
+    </article>
+  );
+}
+
+interface ExperiencePageDetailsProps {
+  experience: Experience;
+  heading: string;
+}
+
+export function ExperiencePageDetails({ experience, heading }: ExperiencePageDetailsProps) {
+  const paras = manuscriptParagraphs(experience.txt);
+
+  return (
+    <ExperienceDetailsLayout experience={experience} heading={heading} headingLevel={1}>
+      <ScreenShots experience={experience} priorityFirstFrame />
+      <SkillsUsed skillsUsed={experience.skillsUsed} animated={false} />
+      <Manuscript paragraphs={paras} />
+    </ExperienceDetailsLayout>
+  );
+}
+
+interface ExperienceModalDetailsProps {
+  experience: Experience;
+}
+
+export function ExperienceModalDetails({ experience }: ExperienceModalDetailsProps) {
   const paras = manuscriptParagraphs(experience.txt);
 
   return (
     // The rise plays inside the overlay each time it opens; the details route yields its entrance to the view transition
-    <article className={cn("mx-auto w-full max-w-4xl rounded-xl bg-surface-2 p-3", animated && "animate-rise")}>
-      <ExperienceHeader experience={experience} heading={heading} headingLevel={headingLevel}>
-        <ExperienceLinks experience={experience} iconClassName="size-11" />
-      </ExperienceHeader>
-      <ScreenShots experience={experience} priorityFirstFrame sharedElement={sharedElement} />
-      <SkillsUsed skillsUsed={experience.skillsUsed} animated={animated} />
+    <ExperienceDetailsLayout experience={experience} headingLevel={2} className="animate-rise">
+      <ScreenShots experience={experience} priorityFirstFrame sharedElement={false} />
+      <SkillsUsed skillsUsed={experience.skillsUsed} />
       {/* Keying by Experience restarts the opening phase at preview when the selection changes while mounted */}
-      {animated ? <Typewriter key={experience.slug} paragraphs={paras} /> : <Manuscript paragraphs={paras} />}
-    </article>
+      <Typewriter key={experience.slug} paragraphs={paras} />
+    </ExperienceDetailsLayout>
   );
 }

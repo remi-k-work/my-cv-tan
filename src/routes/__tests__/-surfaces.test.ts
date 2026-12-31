@@ -40,12 +40,13 @@ import { experiencePageReference } from "@/features/experience/domain/page-proje
 import { ExperiencePublication } from "@/features/experience/services/publication";
 import { canonicalHref, graphOf, headTitle, isStructuredDataTag, metaContent, twinHref } from "@/testing/head";
 import { AtomRegistryProvider } from "@/ui/atom-registry-provider";
-import { ExperienceDetails } from "@/features/experience/ui/experience-details";
+import { ExperienceModalDetails, ExperiencePageDetails } from "@/features/experience/ui/experience-details";
 import { AnimatedParagraph } from "@/features/typewriter/ui/typewriter";
 import { Captcha } from "@/features/captcha/ui/captcha";
 import { Dot } from "@/features/experience/ui/experience-slider/buttons/dot";
 import { SlideHeader } from "@/features/experience/ui/experience-slider/slide/header";
 import { PARALLAX_MAX_OFFSET_PERCENT, parallaxOffsetPercent } from "@/features/experience/hooks/use-embla-parallax";
+import type { Experience } from "@/features/experience/domain/models";
 import type { MatchChain } from "@/features/document-head/domain/route-matches";
 import type { PageHead } from "@/features/document-head/domain/page-head";
 import type { SharedGTProviderProps } from "gt-react";
@@ -179,6 +180,11 @@ const renderWithGT = (locale: SiteLanguage, content: ReactElement): string => {
   initializeRouteSurface(locale);
   return renderToStaticMarkup(createElement(GTProvider, { locale, translations: TRANSLATIONS }, createElement(AtomRegistryProvider, null, content)));
 };
+
+const experiencePageElement = (experience: Experience) => createElement(ExperiencePageDetails, { experience, heading: experience.role });
+const experienceModalElement = (experience: Experience) => createElement(ExperienceModalDetails, { experience });
+const renderExperiencePage = (experience: Experience) => renderWithGT("en", experiencePageElement(experience));
+const renderExperienceModal = (experience: Experience) => renderWithGT("en", experienceModalElement(experience));
 
 const renderRoute = async (route: ComponentRoute, loaderData: unknown, locale: SiteLanguage): Promise<string> => {
   const component = route.options.component;
@@ -458,10 +464,10 @@ it("Experience routes render localized helper copy, complete accessible labels, 
   const slideHeaderMarkup = renderWithGT("en", createElement(SlideHeader, { experience: liveExperience }));
   const dotMarkup = renderWithGT("en", createElement(Dot, { index: 2, selected: false, onSelect: () => {}, frameLayoutId: "test-frame" }));
   const selectedDotMarkup = renderWithGT("en", createElement(Dot, { index: 2, selected: true, onSelect: () => {}, frameLayoutId: "test-frame" }));
-  const liveMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience: liveExperience }));
-  const videoMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience: videoExperience }));
-  const modalMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience: liveExperience, sharedElement: false }));
-  const portfolioModalMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience: videoExperience, sharedElement: false }));
+  const liveMarkup = renderExperiencePage(liveExperience);
+  const videoMarkup = renderExperiencePage(videoExperience);
+  const modalMarkup = renderExperienceModal(liveExperience);
+  const portfolioModalMarkup = renderExperienceModal(videoExperience);
   // Detail pages must carry their kind's shared-element name; the modal suppresses it so the slider
   // underneath never mounts a duplicate. Read each name from a rendered detail surface, then relate
   // it to the overview and the matching detail route instead of restating separate literal copies
@@ -793,8 +799,8 @@ it("both Experience surfaces render sentence-aligned Manuscript paragraphs and S
   const first = "First sentence has enough words to make a readable paragraph.";
   const second = "Second sentence is written long enough to stand apart.";
   const experience = { ...sampleEmployment, txt: `${first} ${second}` };
-  const detail = renderWithGT("en", createElement(ExperienceDetails, { experience, animated: false }));
-  const modal = renderWithGT("en", createElement(ExperienceDetails, { experience, sharedElement: false }));
+  const detail = renderExperiencePage(experience);
+  const modal = renderExperienceModal(experience);
   const detailParagraphs = proseParagraphs(detail);
 
   assert.deepStrictEqual(detailParagraphs, [first, second]);
@@ -815,7 +821,7 @@ it("the Experience detail surface renders one plain static Manuscript without re
       createElement(
         GTProvider,
         { locale: "en", translations: TRANSLATIONS },
-        createElement(RegistryContext, { value: registry }, createElement(ExperienceDetails, { experience, animated: false }))
+        createElement(RegistryContext, { value: registry }, experiencePageElement(experience))
       )
     );
 
@@ -850,7 +856,7 @@ it("the default animated Experience surface renders one plain static Manuscript 
       createElement(
         GTProvider,
         { locale: "en", translations: TRANSLATIONS },
-        createElement(RegistryContext, { value: registry }, createElement(ExperienceDetails, { experience, sharedElement: false }))
+        createElement(RegistryContext, { value: registry }, experienceModalElement(experience))
       )
     );
 
@@ -892,7 +898,7 @@ it("static Manuscript renders bind the last two words of every multi-word paragr
   );
   const experience = { ...sampleEmployment, txt: Array.join(expectedParagraphs, " ") };
   const detailMarkup = await renderRoute(IndexRoute, { type: "experience", experience }, "en");
-  const preMountMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience, sharedElement: false }));
+  const preMountMarkup = renderExperienceModal(experience);
   const detailContents = proseParagraphContents(detailMarkup);
 
   assert.deepStrictEqual(detailContents, expectedContents);
@@ -915,7 +921,7 @@ it("static Manuscript renders bind the last two words of every multi-word paragr
 it("a single-word Manuscript Paragraph renders unchanged without a glue span", () => {
   const paragraph = "Samotne";
   const experience = { ...sampleEmployment, txt: paragraph };
-  const markup = renderWithGT("en", createElement(ExperienceDetails, { experience, animated: false }));
+  const markup = renderExperiencePage(experience);
 
   assertPlainManuscript(markup, [paragraph]);
   assert.deepStrictEqual(proseParagraphContents(markup), [paragraph]);
@@ -926,7 +932,7 @@ it("the static Experience Manuscript paragraphs use mobile-left, sm-centered pre
   const first = "A distinctiveParagraphPresentation sentence long enough to stand alone.";
   const second = "Another manuscript sentence long enough to stand as its own paragraph.";
   const experience = { ...sampleEmployment, txt: `${first} ${second}` };
-  const markup = renderWithGT("en", createElement(ExperienceDetails, { experience, animated: false }));
+  const markup = renderExperiencePage(experience);
   const elements = proseParagraphElements(markup);
 
   assert.strictEqual(Array.length(elements), 2);
@@ -946,7 +952,7 @@ it("the static Experience Manuscript paragraphs use mobile-left, sm-centered pre
 
 it("the animated Typewriter Paragraph presentation keeps plain text-wrap with the shared geometry", () => {
   const experience = { ...sampleEmployment, txt: "An animated paragraph long enough to stand alone." };
-  const staticMarkup = renderWithGT("en", createElement(ExperienceDetails, { experience, animated: false }));
+  const staticMarkup = renderExperiencePage(experience);
   const animatedMarkup = renderToStaticMarkup(createElement(AnimatedParagraph, { fullText: experience.txt, visibleText: "", status: "active" }));
   const classOf = (paragraph: string) =>
     Option.getOrThrowWith(
@@ -977,8 +983,8 @@ it("the animated Typewriter Paragraph presentation keeps plain text-wrap with th
 
 it("an empty or whitespace-only Manuscript renders no paragraphs and no cursor", () => {
   const experience = { ...sampleEmployment, txt: "   \t\n " };
-  const animated = renderWithGT("en", createElement(ExperienceDetails, { experience, sharedElement: false }));
-  const staticView = renderWithGT("en", createElement(ExperienceDetails, { experience, animated: false }));
+  const animated = renderExperienceModal(experience);
+  const staticView = renderExperiencePage(experience);
 
   for (const markup of [animated, staticView]) {
     assert.deepStrictEqual(proseParagraphs(markup), []);
