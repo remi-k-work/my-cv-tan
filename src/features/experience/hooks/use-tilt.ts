@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 
 // services, features, and other libraries
 import { useMotionTemplate, useMotionValue, useSpring, useTransform } from "motion/react";
+import { finePointerStore } from "@/features/experience/hooks/fine-pointer-store";
 
 // types
 import type { PointerEvent } from "react";
@@ -10,25 +11,12 @@ import type { PointerEvent } from "react";
 // constants
 import { SPRINGS } from "@/lib/motion-tokens";
 
-// Tilt needs a precise pointer: a coarse one (touch) is busy dragging the carousel, where springs would fight Embla
-const FINE_POINTER_QUERY = "(hover: hover) and (pointer: fine)";
-
 // How far the card may tip, in degrees, and the depth of the 3D space it tips in
 const TILT_MAX_DEG = 6;
 const TILT_PERSPECTIVE_PX = 1000;
 
 // Peak opacity of the sheen that tracks the pointer across the card
 const GLARE_OPACITY = 0.35;
-
-const subscribeFinePointer = (onChange: () => void) => {
-  const query = window.matchMedia(FINE_POINTER_QUERY);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-};
-const getFinePointerSnapshot = () => window.matchMedia(FINE_POINTER_QUERY).matches;
-
-// The server render and hydration pass emit no pointer handlers, matching the server-rendered markup
-const getFinePointerServerSnapshot = () => false;
 
 // Interactive card tilt: the card leans away from the pointer with gentle spring physics
 // The tilt is a pure enhancement — the motion values start neutral, so the server-rendered
@@ -51,7 +39,7 @@ export function useTilt() {
   // Whether the pointer is precise enough for tilt; useSyncExternalStore yields false for the server render and
   // hydration pass (so the markup matches), then the real, reactive value on the client — no setState-in-effect,
   // and hybrid or re-docked devices flip between the two without a reload
-  const isFinePointer = useSyncExternalStore(subscribeFinePointer, getFinePointerSnapshot, getFinePointerServerSnapshot);
+  const isFinePointer = useSyncExternalStore(finePointerStore.subscribe, finePointerStore.getSnapshot, finePointerStore.getServerSnapshot);
 
   function handlePointerMove(ev: PointerEvent<HTMLElement>) {
     // A held button means the pointer is dragging the carousel; the tilt must not fight it
