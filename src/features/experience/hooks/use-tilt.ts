@@ -13,21 +13,22 @@ import { SPRINGS } from "@/lib/motion-tokens";
 // Tilt needs a precise pointer: a coarse one (touch) is busy dragging the carousel, where springs would fight Embla
 const FINE_POINTER_QUERY = "(hover: hover) and (pointer: fine)";
 
-const subscribeFinePointer = (onChange: () => void) => {
-  const query = window.matchMedia(FINE_POINTER_QUERY);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-};
-const getFinePointerSnapshot = () => window.matchMedia(FINE_POINTER_QUERY).matches;
-// The server render and hydration pass emit no pointer handlers, matching the server-rendered markup
-const getFinePointerServerSnapshot = () => false;
-
 // How far the card may tip, in degrees, and the depth of the 3D space it tips in
 const TILT_MAX_DEG = 6;
 const TILT_PERSPECTIVE_PX = 1000;
 
 // Peak opacity of the sheen that tracks the pointer across the card
 const GLARE_OPACITY = 0.35;
+
+const subscribeFinePointer = (onChange: () => void) => {
+  const query = window.matchMedia(FINE_POINTER_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+};
+const getFinePointerSnapshot = () => window.matchMedia(FINE_POINTER_QUERY).matches;
+
+// The server render and hydration pass emit no pointer handlers, matching the server-rendered markup
+const getFinePointerServerSnapshot = () => false;
 
 // Interactive card tilt: the card leans away from the pointer with gentle spring physics
 // The tilt is a pure enhancement — the motion values start neutral, so the server-rendered

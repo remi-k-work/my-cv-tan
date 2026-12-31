@@ -15,11 +15,6 @@ import { Manuscript, ManuscriptRhythm } from "./manuscript";
 import type { ParagraphStatus } from "@/features/typewriter/domain/models";
 type OpeningPhase = "preview" | "blinking" | "typing";
 
-const noopSubscribe = () => () => {};
-// The client-only choreography opts in after mount: the server render and hydration pass stay plain Manuscript
-const getMountedSnapshot = () => true;
-const getMountedServerSnapshot = () => false;
-
 interface TypewriterProps {
   paragraphs: ReadonlyArray<string>;
 }
@@ -32,6 +27,11 @@ interface AnimatedParagraphProps {
 
 // constants
 import { CARET_LEAD_IN_MILLIS, EMPTY_SNAPSHOT, PREVIEW_HOLD_MILLIS, TYPEWRITER_PARAGRAPH_CLASS } from "@/features/typewriter/domain/constants";
+
+// The client-only choreography opts in after mount: the server render and hydration pass stay plain Manuscript
+const noopSubscribe = () => () => {};
+const getMountedSnapshot = () => true;
+const getMountedServerSnapshot = () => false;
 
 // The caret is a zero-width anchor with an absolutely positioned glyph: it adds no advance width,
 // cannot wrap onto a new line, and never changes the line box at a Paragraph edge
@@ -74,8 +74,7 @@ function CaretLeadIn({ paragraphs }: TypewriterProps) {
   );
 }
 
-// Mounted-only animated view: reading the module-scope atom here keeps SSR, hydration,
-// preview, and lead-in off the stream
+// Mounted-only animated view: reading the module-scope atom here keeps SSR, hydration, preview, and lead-in off the stream
 function AnimatedTypewriter({ paragraphs }: TypewriterProps) {
   const typewriter = useAtomValue(typewriterAtom);
   const snapshot = AsyncResult.getOrElse(typewriter, () => EMPTY_SNAPSHOT);
