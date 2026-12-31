@@ -6,12 +6,12 @@ Part of the [effect-module-adoption spec](../spec.md).
 
 **Blocked by:** 01 (ADR-0008 amendment)
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] The hand-rolled quote, parameter, and serializer helpers are deleted from the link header module.
-- [ ] `joinLinkHeader` keeps its signature and maps the shared link tag type to Effect's link input, preserving rel → media type → title parameter order and omitting absent values.
-- [ ] The shared link tag type remains the pure domain vocabulary shared by HTML links, HTTP headers, discovery documents, and **Twin** navigation; the domain does not import the HTTP module.
-- [ ] Effect's link parser is not imported or used.
-- [ ] All existing link header tests pass unmodified, including the pinned AI index link header and quoted-title escaping.
-- [ ] Response-level **Machine document** and **Negotiated HTML** header assertions still pass; non-ASCII parameter values produce RFC 8187 extended parameters.
-- [ ] Lint, typecheck, and tests are green before the commit; the commit is independently revertible with no stability-tier justification required.
+- [x] The hand-rolled quote, parameter, and serializer helpers are deleted from the link header module.
+- [x] `joinLinkHeader` keeps its signature and maps the shared link tag type to Effect's link input, preserving rel → media type → title parameter order and omitting absent values.
+- [x] The shared link tag type remains the pure domain vocabulary shared by HTML links, HTTP headers, discovery documents, and **Twin** navigation; the domain does not import the HTTP module.
+- [x] Effect's link parser is not imported or used.
+- [x] All existing link header tests pass unmodified, including the pinned AI index link header and quoted-title escaping.
+- [x] Response-level **Machine document** and **Negotiated HTML** header assertions still pass; non-ASCII parameter values produce RFC 8187 extended parameters.
+- [x] Lint, typecheck, and tests are green before the commit; the commit is independently revertible with no stability-tier justification required.
