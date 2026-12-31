@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Effect, Stream } from "effect";
+import { Array, Effect, Record, Stream } from "effect";
 import { Xml } from "effect/encoding";
 import { experienceScreenshotUrls } from "@/features/experience/domain/images";
 
@@ -13,7 +13,7 @@ const URL_SET_ATTRIBUTES = {
   "xmlns:image": "http://www.google.com/schemas/sitemap-image/1.1",
 };
 
-const element = (name: string, children: ReadonlyArray<Xml.Element | string>, attributes: Readonly<Record<string, string>> = {}): Xml.Element => ({
+const element = (name: string, children: ReadonlyArray<Xml.Element | string>, attributes: Record.ReadonlyRecord<string, string> = {}): Xml.Element => ({
   name,
   attributes,
   children,

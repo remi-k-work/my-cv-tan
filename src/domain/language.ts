@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, flow, Option, Schema, String } from "effect";
+import { Array, flow, Option, Record, Schema, String } from "effect";
 
 // types
 export type SiteLanguage = typeof SiteLanguage.Type;
@@ -8,7 +8,7 @@ export type SiteLanguage = typeof SiteLanguage.Type;
 export const SITE_LANGUAGES = ["en", "pl"] as const;
 export const SOURCE_LANGUAGE = "en" as const satisfies SiteLanguage;
 export const FALLBACK_LANGUAGE = "en" as const satisfies SiteLanguage;
-export const SITE_LANGUAGE_NAMES = { en: "English", pl: "Polish" } as const satisfies Readonly<Record<SiteLanguage, string>>;
+export const SITE_LANGUAGE_NAMES = { en: "English", pl: "Polish" } as const satisfies Record.ReadonlyRecord<SiteLanguage, string>;
 
 export const SiteLanguage = Schema.Literals(SITE_LANGUAGES);
 const decodePreferredLanguage = Schema.decodeUnknownOption(SiteLanguage);

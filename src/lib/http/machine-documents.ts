@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Match, Option, Predicate, String, pipe } from "effect";
+import { Array, Match, Option, Predicate, Record, String, pipe } from "effect";
 import { canonicalLink } from "@/domain/links";
 import { joinLinkHeader } from "./link-header";
 
@@ -46,7 +46,7 @@ const CACHEABLE_HEADERS = { "Cache-Control": "public, max-age=3600, stale-while-
 export const TEXT_ENCODER = new TextEncoder();
 
 const MARKDOWN_CONTENT_TYPE = `${MARKDOWN_MEDIA_TYPE}; charset=utf-8`;
-const CONTENT_TYPES: Readonly<Record<MachineDocument["kind"], string>> = {
+const CONTENT_TYPES: Record.ReadonlyRecord<MachineDocument["kind"], string> = {
   twin: MARKDOWN_CONTENT_TYPE,
   aiIndex: MARKDOWN_CONTENT_TYPE,
   robots: "text/plain; charset=utf-8",

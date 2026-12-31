@@ -1,3 +1,6 @@
+// services, features, and other libraries
+import { Record } from "effect";
+
 // types
 import type { Transition } from "motion/react";
 
@@ -17,4 +20,4 @@ export const SPRINGS = {
   bouncy: { type: "spring", stiffness: 400, damping: 10 },
   instant: { type: "spring", stiffness: 600, damping: 35 },
   release: { type: "spring", stiffness: 200, damping: 20, restDelta: 0.001 },
-} as const satisfies Readonly<Record<string, Transition>>;
+} as const satisfies Record.ReadonlyRecord<string, Transition>;

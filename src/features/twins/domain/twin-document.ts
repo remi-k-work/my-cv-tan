@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Result, pipe } from "effect";
+import { Array, Record, Result, pipe } from "effect";
 import { Yaml } from "effect/encoding";
 import { escapeMd, escapeMdInline, mdBody, mdBulletList, mdDocument, mdHeading, mdLink, mdTitledSection } from "@/domain/markdown";
 import { staticPageAddress } from "@/domain/pages";
@@ -9,7 +9,7 @@ import type { PageIdentity } from "@/domain/models";
 import type { StaticPagePath } from "@/domain/pages";
 
 export interface Twin {
-  readonly facts: Readonly<Record<string, string>>;
+  readonly facts: Record.ReadonlyRecord<string, string>;
   readonly body: string;
 }
 
@@ -20,7 +20,7 @@ import { HOME_PATH, STATIC_PAGE_PATHS } from "@/domain/page-paths";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { BRANDED_TITLE, NOT_FOUND_COPY, SITE_NAME } from "@/domain/site";
 
-const frontmatter = (fields: Readonly<Record<string, string>>) =>
+const frontmatter = (fields: Record.ReadonlyRecord<string, string>) =>
   pipe(
     Yaml.stringify(fields),
     // A flat record of string values is always serializable, so result failure is unreachable
