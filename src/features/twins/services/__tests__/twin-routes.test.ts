@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { Array, Option, Order, String, pipe } from "effect";
+import { Array, Option, Record, String, pipe } from "effect";
 import { absoluteUrl } from "@/domain/urls";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { staticPageAddress } from "@/domain/pages";
@@ -10,6 +10,7 @@ import { Route as EducationMdRoute } from "@/routes/education[.]md";
 import { Route as ExperienceMdRoute } from "@/routes/{$slug}[.]md";
 import { Route as HomeMdRoute } from "@/routes/index[.]md";
 import { machineDocumentRouteHandlers } from "@/testing/machine-document-route";
+import { decodeTwinFrontmatter } from "@/testing/twin-frontmatter";
 import { indexablePageHead } from "@/features/document-head/domain/page-head";
 import { canonicalHref, twinHref } from "@/testing/head";
 import { initializeTranslations, testLocalizer } from "@/testing/translations";
@@ -79,7 +80,7 @@ it("each HTML head's Twin link serves the same canonical identity it advertises"
     assert.strictEqual(headerCanonical(links), canonical);
     assert.notInclude(links, 'rel="alternate"');
     assert.notInclude(links, "hreflang");
-    assert.include(await response.text(), `canonical: ${JSON.stringify(canonical)}`);
+    assert.strictEqual(decodeTwinFrontmatter(await response.text()).canonical, canonical);
 
     const etag = pipe(
       response.headers.get("ETag"),
@@ -98,7 +99,7 @@ it("each HTML head's Twin link serves the same canonical identity it advertises"
   const detailCanonical = headerCanonical(detail.headers.get("Link"));
 
   assert.strictEqual(detailCanonical, detailAddress.canonical);
-  assert.include(await detail.text(), `canonical: ${JSON.stringify(detailCanonical)}`);
+  assert.strictEqual(decodeTwinFrontmatter(await detail.text()).canonical, detailCanonical);
 });
 
 it("an unknown slug is a noindex 404 that still names the queried twin", async () => {
@@ -113,23 +114,12 @@ it("an unknown slug is a noindex 404 that still names the queried twin", async (
   const body = await response.text();
   assert.include(body, "# Not Found");
   assert.include(body, "No page for this address.");
-  assert.include(body, 'lang: "en"');
-  assert.notInclude(body, "canonical:");
   assert.include(body, "https://www.remiforge.dev/llms.txt");
 
-  const facts: ReadonlyArray<string> = pipe(
-    String.split(body, "---"),
-    Array.get(1),
-    Option.map((frontmatter) => String.split(String.trim(frontmatter), "\n")),
-    Option.getOrElse(() => [])
-  );
-  assert.deepStrictEqual(
-    Array.sort(
-      Array.map(facts, (fact) => Array.headNonEmpty(String.split(fact, ":"))),
-      Order.String
-    ),
-    ["author", "description", "lang", "title"]
-  );
+  const facts = decodeTwinFrontmatter(body);
+  assert.strictEqual(facts.lang, "en");
+  assert.deepStrictEqual(Record.keys(facts), ["title", "description", "author", "lang"]);
+  assert.isFalse("canonical" in facts);
 
   const repeated = await experienceHandler({ request: new Request(absoluteUrl("/no-such-page.md")) });
   assert.notStrictEqual(repeated, response, "a reused envelope still returns an independent response");

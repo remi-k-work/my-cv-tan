@@ -1,5 +1,6 @@
 // services, features, and other libraries
-import { Array, Record, String, pipe } from "effect";
+import { Array, Result, pipe } from "effect";
+import { Yaml } from "effect/encoding";
 import { escapeMd, escapeMdInline, mdBody, mdBulletList, mdDocument, mdHeading, mdLink, mdTitledSection } from "@/domain/markdown";
 import { staticPageAddress } from "@/domain/pages";
 
@@ -19,16 +20,12 @@ import { HOME_PATH, STATIC_PAGE_PATHS } from "@/domain/page-paths";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { BRANDED_TITLE, NOT_FOUND_COPY, SITE_NAME } from "@/domain/site";
 
-const YAML_UNSAFE_CHARACTERS = /[\u007f-\u009f\u2028\u2029]/g;
-// The per-match callback is a platform boundary, and a regex-matched single character always has a code at index 0
-const yamlValue = (value: string) =>
-  JSON.stringify(value).replace(YAML_UNSAFE_CHARACTERS, (char) => `\\u${String.padStart(char.charCodeAt(0).toString(16), 4, "0")}`);
-
 const frontmatter = (fields: Readonly<Record<string, string>>) =>
   pipe(
-    Record.toEntries(fields),
-    Array.map(([key, value]) => `${key}: ${yamlValue(value)}`),
-    (lines) => Array.join(["---", ...lines, "---"], "\n")
+    Yaml.stringify(fields),
+    // A flat record of string values is always serializable, so result failure is unreachable
+    Result.getOrThrow,
+    (yaml) => `---\n${yaml}---`
   );
 
 export const twinDocument = ({ facts, body }: Twin) => mdDocument([frontmatter(facts), body]);

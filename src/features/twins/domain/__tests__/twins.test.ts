@@ -1,9 +1,10 @@
 import { assert, it } from "@effect/vitest";
-import { Array, Option, String, pipe } from "effect";
+import { Array, Option, Record, String, pipe } from "effect";
 import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "../static-twins";
 import { buildExperienceTwin } from "../experience-twin";
 import { twinDocument } from "../twin-document";
 import { STATIC_PAGES } from "@/domain/pages";
+import { decodeTwinFrontmatter } from "@/testing/twin-frontmatter";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH, STATIC_PAGE_PATHS } from "@/domain/page-paths";
 import { CONTACT_EMAIL } from "@/domain/site";
 import { escapeMdInline } from "@/domain/markdown";
@@ -162,24 +163,33 @@ it("buildExperienceTwin normalizes single-line facts and deduplicates skills in 
   assert.strictEqual(twin.facts.role, "Full-Stack Developer");
   assert.strictEqual(twin.facts.company, "Sample Co");
   assert.strictEqual(twin.facts.year, "Mar 2026");
-  assert.include(md, `type: "work-experience"`);
-  assert.include(md, `start_date: "2026-03"`);
-  assert.notInclude(md, "end_date");
-  assert.include(md, `skills: "TypeScript, React"`);
+  const facts = decodeTwinFrontmatter(md);
+  assert.deepStrictEqual(facts, twin.facts);
+  assert.strictEqual(facts.type, "work-experience");
+  assert.strictEqual(facts.start_date, "2026-03");
+  assert.isFalse("end_date" in facts);
+  assert.strictEqual(facts.skills, "TypeScript, React");
   assert.strictEqual(matchCount(md, /^- TypeScript$/gm), 1);
 });
 
-it("twinDocument emits one delimited YAML frontmatter block with safely quoted values", () => {
-  const twin: Twin = { facts: { title: "a\n---\nb", description: "---", canonical: "https://www.remiforge.dev/sample-role" }, body: "body" };
+it("twinDocument emits delimited YAML frontmatter that round-trips values in key order", () => {
+  const twin: Twin = {
+    facts: { title: "a\n---\nb", description: "---", canonical: "https://www.remiforge.dev/sample-role", count: "123", plain: "Plain text" },
+    body: "body",
+  };
   const document = twinDocument(twin);
 
   assert.strictEqual(matchCount(document, /^---$/gm), 2);
-  assert.include(document, `title: "a\\n---\\nb"`);
-  assert.include(document, `description: "---"`);
-  assert.include(document, `canonical: "https://www.remiforge.dev/sample-role"`);
+  assert.deepStrictEqual(Record.keys(decodeTwinFrontmatter(document)), Record.keys(twin.facts));
+  assert.deepStrictEqual(decodeTwinFrontmatter(document), twin.facts);
   assert.include(document, "body\n");
+});
 
-  const unsafe = twinDocument({ facts: { title: "bel\u007f c1\u0085 ls\u2028 ps\u2029" }, body: "" });
-  for (const character of ["\u007f", "\u0085", "\u2028", "\u2029"]) assert.notInclude(unsafe, character);
-  assert.include(unsafe, `title: "bel\\u007f c1\\u0085 ls\\u2028 ps\\u2029"`);
+it("twinDocument keeps hostile frontmatter values inside the frontmatter and round-trips them", () => {
+  const hostile = "before\n---\nafter\u0001 c1\u0085 ls\u2028 ps\u2029 lone\uD800";
+  const facts = { title: hostile, description: "---", numeric: "42" };
+  const document = twinDocument({ facts, body: "" });
+
+  assert.strictEqual(matchCount(document, /^---$/gm), 2);
+  assert.deepStrictEqual(decodeTwinFrontmatter(document), facts);
 });
