@@ -1,7 +1,5 @@
-// oxlint-disable react/set-state-in-effect
-
 // react
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
@@ -16,6 +14,11 @@ import { Manuscript, ManuscriptRhythm } from "./manuscript";
 // types
 import type { ParagraphStatus } from "@/features/typewriter/domain/models";
 type OpeningPhase = "preview" | "blinking" | "typing";
+
+const noopSubscribe = () => () => {};
+// The client-only choreography opts in after mount: the server render and hydration pass stay plain Manuscript
+const getMountedSnapshot = () => true;
+const getMountedServerSnapshot = () => false;
 
 interface TypewriterProps {
   paragraphs: ReadonlyArray<string>;
@@ -112,12 +115,10 @@ function AnimatedTypewriter({ paragraphs }: TypewriterProps) {
 
 export function Typewriter({ paragraphs }: TypewriterProps) {
   // The opening choreography is client-only: SSR, hydration, and the pre-mount render keep the plain
-  // Manuscript, and the Typewriter atom stays unread until the typing phase
-  const [isMounted, setIsMounted] = useState(false);
+  // Manuscript, and the Typewriter atom stays unread until the typing phase; useSyncExternalStore yields
+  // false for the server render and hydration pass, then true — no setState-in-effect
+  const isMounted = useSyncExternalStore(noopSubscribe, getMountedSnapshot, getMountedServerSnapshot);
   const [phase, setPhase] = useState<OpeningPhase>("preview");
-
-  // The post-mount render is the point of this gate: it opts the client-only opening in once the page is interactive
-  useEffect(() => setIsMounted(true), []);
 
   // Preview holds the plain Manuscript while the article rises, then the caret leads into typing
   useEffect(() => {

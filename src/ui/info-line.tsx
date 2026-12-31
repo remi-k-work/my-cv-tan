@@ -1,5 +1,3 @@
-// oxlint-disable jsx-a11y/prefer-tag-over-role
-
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "motion/react";

@@ -1,9 +1,5 @@
-// oxlint-disable react/set-state-in-effect — reading window/matchMedia after mount to decide whether to attach
-// pointer handlers; this can only run after mount (it's unavailable during SSR), so the one-off setState in this
-// mount effect is intentional and matches the mount gate in features/typewriter/ui/typewriter.tsx
-
 // react
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 // services, features, and other libraries
 import { useMotionTemplate, useMotionValue, useSpring, useTransform } from "motion/react";
@@ -16,6 +12,15 @@ import { SPRINGS } from "@/lib/motion-tokens";
 
 // Tilt needs a precise pointer: a coarse one (touch) is busy dragging the carousel, where springs would fight Embla
 const FINE_POINTER_QUERY = "(hover: hover) and (pointer: fine)";
+
+const subscribeFinePointer = (onChange: () => void) => {
+  const query = window.matchMedia(FINE_POINTER_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+};
+const getFinePointerSnapshot = () => window.matchMedia(FINE_POINTER_QUERY).matches;
+// The server render and hydration pass emit no pointer handlers, matching the server-rendered markup
+const getFinePointerServerSnapshot = () => false;
 
 // How far the card may tip, in degrees, and the depth of the 3D space it tips in
 const TILT_MAX_DEG = 6;
@@ -42,14 +47,10 @@ export function useTilt() {
   const glareImage = useMotionTemplate`radial-gradient(circle at ${glareX} ${glareY}, color-mix(in oklab, var(--accent) 45%, transparent), transparent 65%)`;
   const glareOpacity = useSpring(0, SPRINGS.gentle);
 
-  // Whether the pointer is precise enough for tilt; it starts false so the SSR/hydration render emits no
-  // pointer handlers (matching the server markup); the real value is read after mount: reading it during the
-  // initial render would freeze the SSR value (false) forever, so tilt would never work on the client
-  const [isFinePointer, setIsFinePointer] = useState(false);
-
-  useEffect(() => {
-    setIsFinePointer(typeof window !== "undefined" && window.matchMedia(FINE_POINTER_QUERY).matches);
-  }, []);
+  // Whether the pointer is precise enough for tilt; useSyncExternalStore yields false for the server render and
+  // hydration pass (so the markup matches), then the real, reactive value on the client — no setState-in-effect,
+  // and hybrid or re-docked devices flip between the two without a reload
+  const isFinePointer = useSyncExternalStore(subscribeFinePointer, getFinePointerSnapshot, getFinePointerServerSnapshot);
 
   function handlePointerMove(ev: PointerEvent<HTMLElement>) {
     // A held button means the pointer is dragging the carousel; the tilt must not fight it
