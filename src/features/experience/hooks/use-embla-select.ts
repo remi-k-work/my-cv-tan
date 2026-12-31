@@ -16,7 +16,7 @@ export interface EmblaSelectState {
 
 // Tracks the navigation state of an Embla carousel in a single subscription owned by the slider,
 // so the controls and per-slide inert state share one source of truth that re-renders on snap
-// changes (not on scroll frames).
+// changes (not on scroll frames)
 export function useEmblaSelect(emblaApi: EmblaCarouselType | undefined): EmblaSelectState {
   const [state, setState] = useState<EmblaSelectState>({ selectedIndex: 0, snapCount: 0, canScrollPrev: false, canScrollNext: true });
 
