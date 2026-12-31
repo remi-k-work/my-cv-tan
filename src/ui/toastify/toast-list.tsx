@@ -1,4 +1,5 @@
 // services, features, and other libraries
+import { memo } from "react";
 import { cn } from "@/lib/utils";
 import { Array } from "effect";
 import { useGT } from "gt-tanstack-start";
@@ -54,12 +55,12 @@ const TOAST_CONTENT_BASE = cn(
 
 // One toast notification: its icon, title, description, and close button, plus the
 // entrance/exit transform stack shared by every toast in the viewport; extracted from
-// ToastList so the list itself stays a simple map and each toast is a single, named unit
-function ToastItem({ toast }: { toast: ToastObject<object> }) {
+// ToastList so unchanged toast objects can skip rebuilding this subtree when the collection changes.
+const ToastItem = memo(function ToastItem({ toast }: { toast: ToastObject<object> }) {
   const t = useGT();
 
   return (
-    <Toast.Root key={toast.id} toast={toast} className={cn(TOAST_ROOT_BASE, TOAST_ROOT_VARIANTS)}>
+    <Toast.Root toast={toast} className={cn(TOAST_ROOT_BASE, TOAST_ROOT_VARIANTS)}>
       <Toast.Content className={TOAST_CONTENT_BASE}>
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-center gap-2">
@@ -78,7 +79,7 @@ function ToastItem({ toast }: { toast: ToastObject<object> }) {
       </Toast.Content>
     </Toast.Root>
   );
-}
+});
 
 export function ToastList() {
   const { toasts } = Toast.useToastManager();
