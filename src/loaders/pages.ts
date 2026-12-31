@@ -14,7 +14,7 @@ import { ExperiencePublication } from "@/features/experience/services/publicatio
 // types
 import type { RpcClientError } from "effect/rpc";
 import type { RequiredDataError } from "@/domain/errors";
-import type { PageReads } from "@/features/data/domain/models";
+import type { PageReads } from "@/features/data/domain/page-reads";
 
 // The deferred form of PageReads; RPC errors replace the server errors
 export type PageData<E = never> = {

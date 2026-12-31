@@ -6,12 +6,12 @@ Part of the [page-reads spec](../spec.md).
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] One shared **Page read** declaration names each read and its value schema; `PageReads` is derived from that declaration with no parallel hand-maintained type record.
-- [ ] The previous standalone contract module is removed and all consumers import the derived type from the declaration.
-- [ ] The shared declaration contains no asset imports, labels, asset hints, or behavior hooks.
-- [ ] The server `Data` adapter owns the asset pairs, schema decoding and validation, **Experience** slug-parity checks, and random **Page highlights** choice, keyed by every declared **Page read**.
-- [ ] Missing or extra entries in the server adapter reader record are compile errors against the declaration.
-- [ ] Existing `Data` tests pass unchanged, covering localized values, slug parity, random selection, and language capture.
-- [ ] Typecheck, lint, and tests are green before the commit.
+- [x] One shared **Page read** declaration names each read and its value schema; `PageReads` is derived from that declaration with no parallel hand-maintained type record.
+- [x] The previous standalone contract module is removed and all consumers import the derived type from the declaration.
+- [x] The shared declaration contains no asset imports, labels, asset hints, or behavior hooks.
+- [x] The server `Data` adapter owns the asset pairs, schema decoding and validation, **Experience** slug-parity checks, and random **Page highlights** choice, keyed by every declared **Page read**.
+- [x] Missing or extra entries in the server adapter reader record are compile errors against the declaration.
+- [x] Existing `Data` tests pass unchanged, covering localized values, slug parity, random selection, and language capture.
+- [x] Typecheck, lint, and tests are green before the commit.

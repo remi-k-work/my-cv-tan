@@ -15,11 +15,11 @@ import educationPl from "@/assets/data/pl/education.json";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
-import type { PageReads } from "@/features/data/domain/models";
+import type { PAGE_READ_SCHEMAS, PageReads } from "@/features/data/domain/page-reads";
 
-// The reader shape Data must implement for every dataset PageReads names
+// The reader shape Data must implement for every declared Page read
 type PageReaders = {
-  readonly [K in keyof PageReads]: (language: SiteLanguage) => Effect.Effect<Option.Option<PageReads[K]>>;
+  readonly [K in keyof typeof PAGE_READ_SCHEMAS]: (language: SiteLanguage) => Effect.Effect<Option.Option<PageReads[K]>>;
 };
 
 const decodePageHighlightsList = Schema.decodeUnknownOption(PageHighlightsList);
