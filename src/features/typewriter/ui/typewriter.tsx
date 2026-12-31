@@ -1,5 +1,5 @@
 // react
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { memo, useEffect, useState, useSyncExternalStore } from "react";
 
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
@@ -48,7 +48,9 @@ function Caret({ isEmpty }: { isEmpty: boolean }) {
 
 // The inverted-sizer stack: the opacity-0 full text reserves the final box and stays in the
 // accessibility tree, while the aria-hidden typed copy and overlay cursor animate inside it
-export function AnimatedParagraph({ fullText, visibleText, status }: AnimatedParagraphProps) {
+// Wave snapshots update one Paragraph at a time; primitive props let the other Paragraphs skip
+// rendering their reserved-text and typed-text spans on each character update.
+export const AnimatedParagraph = memo(function AnimatedParagraph({ fullText, visibleText, status }: AnimatedParagraphProps) {
   return (
     <p className={cn(TYPEWRITER_PARAGRAPH_CLASS, "grid")}>
       <span className="col-start-1 row-start-1 opacity-0">{fullText}</span>
@@ -61,7 +63,7 @@ export function AnimatedParagraph({ fullText, visibleText, status }: AnimatedPar
       </span>
     </p>
   );
-}
+});
 
 // Client-only caret lead-in: the reserved-space stack stays empty with the caret on the first Paragraph
 function CaretLeadIn({ paragraphs }: TypewriterProps) {
