@@ -1,7 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Iterable, Option, String } from "effect";
-import { PARALLAX_MAX_OFFSET_PERCENT } from "../constants";
-import { experienceKeywords, experienceLinks, excerpt, parallaxOffsetPercent } from "../helpers";
+import { experienceKeywords, experienceLinks, excerpt, PARALLAX_MAX_OFFSET_PERCENT, parallaxOffsetPercent } from "../helpers";
 
 describe("excerpt", () => {
   it("returns text that already fits untouched", () => {

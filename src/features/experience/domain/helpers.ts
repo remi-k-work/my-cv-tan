@@ -3,13 +3,16 @@ import { Array, Match, Number, Option, pipe, String } from "effect";
 import { msg } from "gt-i18n";
 import { inlineText } from "@/domain/helpers";
 import { validatedHref } from "@/domain/urls";
-import { PARALLAX_MAX_OFFSET_PERCENT } from "./constants";
 
 // types
 import type { Translate } from "@/domain/models";
 import type { Experience } from "./models";
 
 // constants
+// Maximum counter-translation of the screenshot layer, as a percentage of the layer's own width
+// The layer's painted overhang and the rail's clip determine how much of this travel stays in view
+export const PARALLAX_MAX_OFFSET_PERCENT = 32;
+
 const EXCERPT_SUFFIX = "…";
 const GRAPHEME_SEGMENTER = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 

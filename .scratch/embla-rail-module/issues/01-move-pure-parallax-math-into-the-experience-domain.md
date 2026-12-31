@@ -16,4 +16,4 @@ Part of the [embla-rail-module spec](../spec.md).
 
 ## Comments
 
-- Implementation on 2027-01-01: moved `PARALLAX_MAX_OFFSET_PERCENT` into `src/features/experience/domain/constants.ts` and `parallaxOffsetPercent` into `src/features/experience/domain/helpers.ts`; `use-embla-parallax.ts` imports both domain modules while keeping `PARALLAX_LAYER_ATTRIBUTE` shared from the domain, and the math test moved from the route-surface suite to `src/features/experience/domain/__tests__/helpers.test.ts`. Verified `npm run type-check`, `npm run lint`, and `npm test` (58 files, 274 tests).
+- Implementation on 2027-01-01: moved `parallaxOffsetPercent` and its `PARALLAX_MAX_OFFSET_PERCENT` constant into `src/features/experience/domain/helpers.ts`; `use-embla-parallax.ts` imports the domain helper while keeping `PARALLAX_LAYER_ATTRIBUTE` shared from `src/features/experience/domain/constants.ts`, and the math test moved from the route-surface suite to `src/features/experience/domain/__tests__/helpers.test.ts`. Verified `npm run type-check`, `npm run lint`, and `npm test` (58 files, 274 tests).
