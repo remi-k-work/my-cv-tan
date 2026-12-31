@@ -38,23 +38,12 @@ function FlatMapLock() {
   return null;
 }
 
-export default function ReactMaplibre() {
+function ContactMarker() {
   const t = useGT();
   const [popupOpen, setPopupOpen] = useState(false);
 
   return (
-    <Map
-      initialViewState={{ ...MAP_CENTER, zoom: MAP_ZOOM }}
-      maxZoom={MAP_MAX_ZOOM}
-      mapStyle={MAP_STYLE}
-      attributionControl={{ compact: false }}
-      dragRotate={false}
-      pitchWithRotate={false}
-      touchPitch={false}
-      style={{ width: "100%", height: "100%" }}
-    >
-      <NavigationControl position="top-left" showCompass={false} />
-      <FlatMapLock />
+    <>
       <Marker
         {...MAP_CENTER}
         anchor="bottom"
@@ -77,6 +66,25 @@ export default function ReactMaplibre() {
           {t`over a cup of coffee 😄`}
         </Popup>
       )}
+    </>
+  );
+}
+
+export default function ReactMaplibre() {
+  return (
+    <Map
+      initialViewState={{ ...MAP_CENTER, zoom: MAP_ZOOM }}
+      maxZoom={MAP_MAX_ZOOM}
+      mapStyle={MAP_STYLE}
+      attributionControl={{ compact: false }}
+      dragRotate={false}
+      pitchWithRotate={false}
+      touchPitch={false}
+      style={{ width: "100%", height: "100%" }}
+    >
+      <NavigationControl position="top-left" showCompass={false} />
+      <FlatMapLock />
+      <ContactMarker />
     </Map>
   );
 }
