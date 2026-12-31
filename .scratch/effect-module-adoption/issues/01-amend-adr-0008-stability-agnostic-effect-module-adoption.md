@@ -6,11 +6,11 @@ Part of the [effect-module-adoption spec](../spec.md).
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] ADR-0008 status header carries a dated amendment note.
-- [ ] Decision section states that stability annotations never gate adoption and that any exported Effect module is adoptable when it provides the required semantics.
-- [ ] Decision or Consequences section states that API churn is absorbed by upgrades and pinned behavior tests, never by withholding adoption or re-implementing the module.
-- [ ] Consequences section states that modules from any stability tier may be imported with no tier justification required.
-- [ ] No module allowlist, no named modules, and the existing ADR content remain intact.
-- [ ] Commit lands first, before the three adoption swaps, and needs no stability-tier justification itself.
+- [x] ADR-0008 status header carries a dated amendment note.
+- [x] Decision section states that stability annotations never gate adoption and that any exported Effect module is adoptable when it provides the required semantics.
+- [x] Decision or Consequences section states that API churn is absorbed by upgrades and pinned behavior tests, never by withholding adoption or re-implementing the module.
+- [x] Consequences section states that modules from any stability tier may be imported with no tier justification required.
+- [x] No module allowlist, no named modules, and the existing ADR content remain intact.
+- [x] Commit lands first, before the three adoption swaps, and needs no stability-tier justification itself.
