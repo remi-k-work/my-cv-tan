@@ -167,7 +167,7 @@ it("buildExperienceTwin normalizes single-line facts and deduplicates skills in 
   assert.deepStrictEqual(facts, twin.facts);
   assert.strictEqual(facts.type, "work-experience");
   assert.strictEqual(facts.start_date, "2026-03");
-  assert.isFalse("end_date" in facts);
+  assert.isFalse(Record.has(facts, "end_date"));
   assert.strictEqual(facts.skills, "TypeScript, React");
   assert.strictEqual(matchCount(md, /^- TypeScript$/gm), 1);
 });
@@ -191,5 +191,6 @@ it("twinDocument keeps hostile frontmatter values inside the frontmatter and rou
   const document = twinDocument({ facts, body: "" });
 
   assert.strictEqual(matchCount(document, /^---$/gm), 2);
+  for (const character of ["\u0001", "\u0085", "\u2028", "\u2029", "\uD800"]) assert.notInclude(document, character);
   assert.deepStrictEqual(decodeTwinFrontmatter(document), facts);
 });

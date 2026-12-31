@@ -119,7 +119,7 @@ it("an unknown slug is a noindex 404 that still names the queried twin", async (
   const facts = decodeTwinFrontmatter(body);
   assert.strictEqual(facts.lang, "en");
   assert.deepStrictEqual(Record.keys(facts), ["title", "description", "author", "lang"]);
-  assert.isFalse("canonical" in facts);
+  assert.isFalse(Record.has(facts, "canonical"));
 
   const repeated = await experienceHandler({ request: new Request(absoluteUrl("/no-such-page.md")) });
   assert.notStrictEqual(repeated, response, "a reused envelope still returns an independent response");

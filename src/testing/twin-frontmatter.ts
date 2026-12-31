@@ -9,11 +9,11 @@ const decodeFacts = Schema.decodeUnknownSync(FrontmatterFacts);
 // The emitted frontmatter is the YAML between the opening delimiter line and the next delimiter line
 const twinFrontmatterBlock = (document: string) =>
   pipe(String.split(document, "\n"), (lines) => {
-    const opening = pipe(
+    pipe(
       Array.head(lines),
+      Option.filter((line) => line === DELIMITER),
       Option.getOrThrowWith(() => new Error("Twin document must start with a --- frontmatter delimiter"))
     );
-    if (opening !== DELIMITER) throw new Error("Twin document must start with a --- frontmatter delimiter");
     const closing = pipe(
       Array.findFirstIndex(lines, (line, index) => index > 0 && line === DELIMITER),
       Option.getOrThrowWith(() => new Error("Twin document must close its frontmatter with a --- delimiter"))
