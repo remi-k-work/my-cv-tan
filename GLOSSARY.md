@@ -48,6 +48,10 @@ _Avoid_: Public document, attachment
 Rotating supporting copy displayed around a page's stable heading without altering its **Page identity**.
 _Avoid_: Page title copy, rotating header
 
+**Page read**:
+One localized dataset a page loader can request: **Page highlights**, the **Experience** list, or the education list. A **Page read** may be unavailable.
+_Avoid_: Data read, page dataset, loader query
+
 **Image facts**:
 The published source, format, and dimensions of an image used on a page. A **Social card** can use an image distinct from the images shown in page content.
 _Avoid_: Image metadata, screenshot info
