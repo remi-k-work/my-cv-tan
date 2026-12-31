@@ -14,7 +14,7 @@ interface ManuscriptRhythmProps {
 }
 
 // constants
-import { MANUSCRIPT_PARAGRAPH_CLASS } from "@/features/typewriter/domain/constants";
+import { MANUSCRIPT_PARAGRAPH_CLASS } from "./constants";
 
 // The shared vertical-rhythm wrapper keeps preview, typing, and settle vertical rhythm identical
 // Block flow preserves each Paragraph's full measure instead of shrinking short flex items

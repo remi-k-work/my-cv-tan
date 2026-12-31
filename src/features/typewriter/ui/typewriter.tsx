@@ -26,7 +26,8 @@ interface AnimatedParagraphProps {
 }
 
 // constants
-import { CARET_LEAD_IN_MILLIS, EMPTY_SNAPSHOT, PREVIEW_HOLD_MILLIS, TYPEWRITER_PARAGRAPH_CLASS } from "@/features/typewriter/domain/constants";
+import { CARET_LEAD_IN_MILLIS, EMPTY_SNAPSHOT, PREVIEW_HOLD_MILLIS } from "@/features/typewriter/domain/constants";
+import { TYPEWRITER_PARAGRAPH_CLASS } from "./constants";
 
 // The client-only choreography opts in after mount: the server render and hydration pass stay plain Manuscript
 const noopSubscribe = () => () => {};
