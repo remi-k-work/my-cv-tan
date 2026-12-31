@@ -12,7 +12,7 @@ import { ExperiencePublication } from "@/features/experience/services/publicatio
 
 // types
 import type { SiteLanguage } from "@/domain/language";
-import type { PageData } from "./pages";
+import type { PageData } from "@/features/data/domain/page-data";
 
 // Runs a server page loader against Data, tracking RequiredDataError for the Unavailable fallback before rejecting
 export const runServerPageLoader = Effect.fnUntraced(function* <A, E, R>(

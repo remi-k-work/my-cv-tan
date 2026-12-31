@@ -32,7 +32,7 @@ import { HOME_PATH } from "@/domain/page-paths";
 import { CONTENT_SIGNAL } from "@/domain/crawl-policy";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW } from "@/domain/indexing";
 import { pageHighlights, sampleEducation, sampleEmployment, samplePortfolio } from "@/testing/fixtures";
-import { loadContact, loadEducation, loadIndex, type PageData } from "@/loaders/pages";
+import { loadContact, loadEducation, loadIndex } from "@/loaders/pages";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { indexablePageHead } from "@/features/document-head/domain/page-head";
 import { experiencePageAddress } from "@/domain/experience-address";
@@ -53,6 +53,7 @@ import type { SharedGTProviderProps } from "gt-react";
 import en from "../../_gt/en.json";
 import pl from "../../_gt/pl.json";
 import gtConfig from "../../../gt.config.json";
+import type { PageData } from "@/features/data/domain/page-data";
 
 await initializeTranslations();
 
