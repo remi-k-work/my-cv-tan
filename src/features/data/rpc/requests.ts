@@ -1,21 +1,26 @@
 // services, features, and other libraries
-import { Schema } from "effect";
+import { Record, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
-import { ExperienceList } from "@/features/experience/domain/models";
-import { PageHighlights } from "@/features/data/domain/page-highlights";
 import { RpcLogger } from "@/services/rpc-logger";
-import { EducationList } from "@/features/education/domain/models";
+import { PAGE_READ_SCHEMAS } from "@/features/data/domain/page-reads";
 
-export class RpcData extends RpcGroup.make(
-  Rpc.make("randomPageHighlights", {
-    success: Schema.Option(PageHighlights),
+type PageReadKey = keyof typeof PAGE_READ_SCHEMAS;
+
+// Every declared Page read has exactly one RPC member named after it, carrying its value schema wrapped for optional availability
+const RpcDataMembers = {
+  randomPageHighlights: Rpc.make("randomPageHighlights", {
+    success: Schema.Option(PAGE_READ_SCHEMAS.randomPageHighlights),
   }),
 
-  Rpc.make("experienceList", {
-    success: Schema.Option(ExperienceList),
+  experienceList: Rpc.make("experienceList", {
+    success: Schema.Option(PAGE_READ_SCHEMAS.experienceList),
   }),
 
-  Rpc.make("educationList", {
-    success: Schema.Option(EducationList),
-  })
-).middleware(RpcLogger) {}
+  educationList: Rpc.make("educationList", {
+    success: Schema.Option(PAGE_READ_SCHEMAS.educationList),
+  }),
+} as const satisfies {
+  readonly [K in PageReadKey]: Rpc.Rpc<K, Schema.Void, Schema.Option<(typeof PAGE_READ_SCHEMAS)[K]>>;
+};
+
+export class RpcData extends RpcGroup.make(...Record.values(RpcDataMembers)).middleware(RpcLogger) {}

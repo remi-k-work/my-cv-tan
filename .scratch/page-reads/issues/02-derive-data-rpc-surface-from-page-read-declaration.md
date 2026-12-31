@@ -6,11 +6,11 @@ Part of the [page-reads spec](../spec.md).
 
 **Blocked by:** 01 (Page read declaration and server Data adapter)
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] Data RPC members are an explicit keyed record referencing the declaration schemas; missing, extra, or renamed members fail typechecking against the declaration.
-- [ ] The RPC handler layer is derived from the declared keys, resolves the negotiated language per data entry, and forwards to the matching `Data` reader; no hand-listed per-read handler bodies remain.
-- [ ] Endpoint path, protocol, member names, client methods, and lazy per-read semantics are unchanged.
-- [ ] A declaration-driven in-process RPC adapter test covers every declared **Page read**, including language forwarding, available and unavailable `Option` results, and success shape.
-- [ ] Existing RPC, contact-me, captcha, machine-document, and route-surface tests pass unchanged.
-- [ ] Typecheck, lint, and tests are green before the commit.
+- [x] Data RPC members are an explicit keyed record referencing the declaration schemas; missing, extra, or renamed members fail typechecking against the declaration.
+- [x] The RPC handler layer is derived from the declared keys, resolves the negotiated language per data entry, and forwards to the matching `Data` reader; no hand-listed per-read handler bodies remain.
+- [x] Endpoint path, protocol, member names, client methods, and lazy per-read semantics are unchanged.
+- [x] A declaration-driven in-process RPC adapter test covers every declared **Page read**, including language forwarding, available and unavailable `Option` results, and success shape.
+- [x] Existing RPC, contact-me, captcha, machine-document, and route-surface tests pass unchanged.
+- [x] Typecheck, lint, and tests are green before the commit.
