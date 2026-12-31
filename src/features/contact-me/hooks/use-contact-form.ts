@@ -1,5 +1,5 @@
 // react
-import { useMemo } from "react";
+import { useState } from "react";
 
 // services, features, and other libraries
 import { useAtomSet } from "@effect/atom-react";
@@ -13,9 +13,8 @@ import type { SubmitEvent } from "react";
 // the submit atom, and the toast-feedback subscription; returns the form and the
 // submission handler so the presentational component stays focused on rendering
 export function useContactForm() {
-  // One form instance per component instance (not shared at module scope), so each
-  // SSR request and each client mount gets isolated form state; stable across re-renders
-  const form = useMemo(() => contactForm(), []);
+  // The form instance belongs to this mounted component and stays stable across renders.
+  const [form] = useState(() => contactForm());
 
   // Get the form context
   const submit = useAtomSet(form.submit);
