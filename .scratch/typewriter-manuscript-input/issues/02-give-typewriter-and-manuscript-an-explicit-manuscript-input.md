@@ -1,5 +1,7 @@
 # 02: Give Typewriter and Manuscript an explicit Manuscript input
 
+Part of the [typewriter-manuscript-input spec](../spec.md).
+
 **What to build:** Both the static **Manuscript** surface and the animated **Typewriter** take the **Manuscript** text as their explicit input and own the **Paragraph** split internally, so preview, caret lead-in, wave performance, and settle all derive from one split. The Experience detail page and modal pass the description text directly instead of pre-splitting paragraphs. **Typewriter** publishes its **Manuscript** into a Typewriter-owned explicit input atom and clears that input on unmount; playback state derives from that atom instead of reading the modals feature's selected-Experience atom. Preview, lead-in, wave, and settle behavior stay unchanged, SSR and hydration still render the plain complete **Manuscript**, and no Typewriter atom is read on the server.
 
 **Blocked by:** 01 (move paragraph presentation classes out of the Typewriter domain)
