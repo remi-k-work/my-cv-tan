@@ -1,8 +1,10 @@
+// react
+import { memo } from "react";
+
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
 import { motion } from "motion/react";
 import { useGT } from "gt-tanstack-start";
-import { memo } from "react";
 
 // components
 import { Button } from "@base-ui/react";
@@ -23,7 +25,7 @@ interface DotProps {
   frameLayoutId: string;
 }
 
-// Every dot is revisited when selection changes; stable props let only the old and new selected dots render again.
+// Every dot is revisited when selection changes; stable props let only the old and new selected dots render again
 export const Dot = memo(function Dot({ index, selected, onSelect, frameLayoutId }: DotProps) {
   const t = useGT();
   const number = index + 1;

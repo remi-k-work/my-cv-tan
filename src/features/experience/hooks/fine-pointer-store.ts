@@ -1,4 +1,4 @@
-// Tilt consumers keep their own motion values while sharing one native capability-change listener.
+// Tilt consumers keep their own motion values while sharing one native capability-change listener
 const FINE_POINTER_QUERY = "(hover: hover) and (pointer: fine)";
 
 const listeners = new Set<() => void>();

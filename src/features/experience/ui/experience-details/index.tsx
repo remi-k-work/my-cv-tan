@@ -22,6 +22,15 @@ interface ExperienceDetailsLayoutProps {
   children: ReactNode;
 }
 
+interface ExperiencePageDetailsProps {
+  experience: Experience;
+  heading: string;
+}
+
+interface ExperienceModalDetailsProps {
+  experience: Experience;
+}
+
 function ExperienceDetailsLayout({ experience, heading, headingLevel, className, children }: ExperienceDetailsLayoutProps) {
   return (
     <article className={cn("mx-auto w-full max-w-4xl rounded-xl bg-surface-2 p-3", className)}>
@@ -31,11 +40,6 @@ function ExperienceDetailsLayout({ experience, heading, headingLevel, className,
       {children}
     </article>
   );
-}
-
-interface ExperiencePageDetailsProps {
-  experience: Experience;
-  heading: string;
 }
 
 export function ExperiencePageDetails({ experience, heading }: ExperiencePageDetailsProps) {
@@ -48,10 +52,6 @@ export function ExperiencePageDetails({ experience, heading }: ExperiencePageDet
       <Manuscript paragraphs={paras} />
     </ExperienceDetailsLayout>
   );
-}
-
-interface ExperienceModalDetailsProps {
-  experience: Experience;
 }
 
 export function ExperienceModalDetails({ experience }: ExperienceModalDetailsProps) {

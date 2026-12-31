@@ -1,6 +1,8 @@
+// react
+import { memo } from "react";
+
 // tanstack
 import { Link } from "@tanstack/react-router";
-import { memo } from "react";
 
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
@@ -46,7 +48,7 @@ function Sparks({ animDelay }: { animDelay: number }) {
   );
 }
 
-// Header tracks the current path, but only the old and new active links need to rebuild their icon and spark subtree.
+// Header tracks the current path, but only the old and new active links need to rebuild their icon and spark subtree
 export const NavItem = memo(function NavItem({ href, title, icon, isActive, isExternal = false, index }: NavItemProps) {
   const className = cn(
     "relative isolate animate-rise border bg-surface-1 p-3 text-text-2 hover:text-accent",

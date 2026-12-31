@@ -13,7 +13,7 @@ import type { SubmitEvent } from "react";
 // the submit atom, and the toast-feedback subscription; returns the form and the
 // submission handler so the presentational component stays focused on rendering
 export function useContactForm() {
-  // The form instance belongs to this mounted component and stays stable across renders.
+  // The form instance belongs to this mounted component and stays stable across renders
   const [form] = useState(() => contactForm());
 
   // Get the form context

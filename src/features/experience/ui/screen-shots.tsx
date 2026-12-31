@@ -54,7 +54,7 @@ function ScreenShots({ experience: { kind, role, company, imageName, liveLink, v
     />
   ));
 
-  // The parallax layer is wider and taller than its clipped frame so the frame can pan across it;
+  // The parallax layer is wider and taller than its clipped frame so the frame can pan across it
   // the per-kind shared-element name stays on the clipped frame, never on the moving layer
   const shots = (
     <div
@@ -89,12 +89,12 @@ function ScreenShots({ experience: { kind, role, company, imageName, liveLink, v
   });
 }
 
-// The slider is the only presentation that combines parallax with selection-dependent sharing.
+// The slider is the only presentation that combines parallax with selection-dependent sharing
 export function ExperienceSlideScreenshots({ experience, isSelected }: ExperienceSlideScreenshotsProps) {
   return <ScreenShots experience={experience} presentation={{ kind: "slide", isSelected }} />;
 }
 
-// Page and modal screenshots use the uncropped frame and prioritize the first image; only the page shares its frame with the overview.
+// Page and modal screenshots use the uncropped frame and prioritize the first image; only the page shares its frame with the overview
 export function ExperiencePageScreenshots({ experience }: ExperienceScreenshotsProps) {
   return <ScreenShots experience={experience} presentation={{ kind: "page" }} />;
 }

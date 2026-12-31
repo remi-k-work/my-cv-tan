@@ -1,8 +1,10 @@
 // component css styles
 import "maplibre-gl/dist/maplibre-gl.css";
 
-// services, features, and other libraries
+// react
 import { useEffect, useState } from "react";
+
+// services, features, and other libraries
 import { setWorkerUrl } from "maplibre-gl";
 import { Map, Marker, NavigationControl, Popup, useMap } from "react-map-gl/maplibre";
 import { useGT } from "gt-tanstack-start";
@@ -19,9 +21,6 @@ setWorkerUrl(workerUrl);
 // The map's own centre, named once so the marker cannot drift away from it (MapLibre takes longitude first)
 const MAP_CENTER = { longitude: 21.98322537033913, latitude: 50.05142444038861 };
 const MAP_ZOOM = 17;
-// MapLibre's world is 512px per tile while OSM's tiles are 256px, so camera zoom z fetches OSM
-// tile z + 1: camera zoom 18 shows OSM's highest tile zoom (19) at 1:1. Capping here stops the map
-// before raster rounding would request the nonexistent z20 tiles.
 const MAP_MAX_ZOOM = OSM_MAX_TILE_ZOOM - 1;
 
 // Locks rotation as soon as the map instance exists, rather than waiting for tiles to finish loading
@@ -30,7 +29,6 @@ function FlatMapLock() {
 
   useEffect(() => {
     const map = current?.getMap();
-    // Keep pinch zoom and keyboard pan/zoom, only strip rotation and tilt
     map?.touchZoomRotate.disableRotation();
     map?.keyboard.disableRotation();
   }, [current]);

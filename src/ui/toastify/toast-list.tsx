@@ -1,5 +1,7 @@
-// services, features, and other libraries
+// react
 import { memo } from "react";
+
+// services, features, and other libraries
 import { cn } from "@/lib/utils";
 import { Array } from "effect";
 import { useGT } from "gt-tanstack-start";
@@ -16,7 +18,6 @@ import XCircleIcon from "@heroicons/react/24/solid/XCircleIcon";
 import type { ToastObject } from "@base-ui/react";
 
 // constants
-// Toast root CSS variables, positioning, and base layout — identical on every toast
 const TOAST_ROOT_BASE = cn(
   "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",
   "absolute right-0 bottom-0 left-auto z-[calc(1000-var(--toast-index))] mr-0 h-(--height) w-full border bg-surface-1 shadow-sm select-none",
@@ -26,9 +27,6 @@ const TOAST_ROOT_BASE = cn(
   "after:absolute after:top-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']"
 );
 
-// Toast root conditional variants driven by data attributes (error type, expanded state,
-// swipe direction, limited visibility). Kept separate from the base so the JSX structure
-// stays scannable and each variant group is easy to locate
 const TOAST_ROOT_VARIANTS = cn(
   "data-[type=error]:border-destructive data-[type=error]:text-destructive",
   "data-starting-style:transform-[translateY(150%)]",
@@ -46,7 +44,6 @@ const TOAST_ROOT_VARIANTS = cn(
   "[&[data-ending-style]:not([data-limited]):not([data-swipe-direction])]:transform-[translateY(150%)]"
 );
 
-// Toast content flex layout and transitions
 const TOAST_CONTENT_BASE = cn(
   "flex h-full items-center gap-4 overflow-clip p-3",
   "transition-opacity duration-300 ease-in-out",
@@ -55,7 +52,7 @@ const TOAST_CONTENT_BASE = cn(
 
 // One toast notification: its icon, title, description, and close button, plus the
 // entrance/exit transform stack shared by every toast in the viewport; extracted from
-// ToastList so unchanged toast objects can skip rebuilding this subtree when the collection changes.
+// ToastList so unchanged toast objects can skip rebuilding this subtree when the collection changes
 const ToastItem = memo(function ToastItem({ toast }: { toast: ToastObject<object> }) {
   const t = useGT();
 

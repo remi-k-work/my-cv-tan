@@ -36,17 +36,11 @@ interface SliderControlsProps {
 
 const formatPosition = (position: number) => String.padStart(`${position}`, 2, "0");
 
-// Declared at module scope (not nested inside ExperienceSlider) so that re-rendering the slider
-// never recreates this component's type and forces its subtree to remount — which would reset the
-// carousel navigation state and re-subscribe to Embla events; the same module-scope rule is applied
-// to the route pages in src/routes/{-$slug}.tsx for the same reason. The slider owns the single
-// navigation-state subscription so its state drives both these controls and per-slide inert: the
-// viewport re-renders on snap changes (not on scroll frames), and the controls receive that state
-// as a prop instead of subscribing themselves
 function SliderControls({ emblaApi, frameLayoutId, navigationState, total }: SliderControlsProps) {
   const { selectedIndex, snapCount, canScrollPrev, canScrollNext } = navigationState;
   const counter = `${formatPosition(selectedIndex + 1)} / ${formatPosition(total)}`;
-  // Keep the action prop stable so memoized dots update only when their own selection changes.
+
+  // Keep the action prop stable so memoized dots update only when their own selection changes
   const selectSlide = useCallback(
     (index: number) => {
       emblaApi?.scrollTo(index);

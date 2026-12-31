@@ -49,7 +49,7 @@ function Caret({ isEmpty }: { isEmpty: boolean }) {
 // The inverted-sizer stack: the opacity-0 full text reserves the final box and stays in the
 // accessibility tree, while the aria-hidden typed copy and overlay cursor animate inside it
 // Wave snapshots update one Paragraph at a time; primitive props let the other Paragraphs skip
-// rendering their reserved-text and typed-text spans on each character update.
+// rendering their reserved-text and typed-text spans on each character update
 export const AnimatedParagraph = memo(function AnimatedParagraph({ fullText, visibleText, status }: AnimatedParagraphProps) {
   return (
     <p className={cn(TYPEWRITER_PARAGRAPH_CLASS, "grid")}>

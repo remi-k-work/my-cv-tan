@@ -1,6 +1,8 @@
+// react
+import { memo } from "react";
+
 // tanstack
 import { Link } from "@tanstack/react-router";
-import { memo } from "react";
 
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
@@ -23,7 +25,7 @@ interface SlideProps {
 // constants
 const SLIDE_EXCERPT_LENGTH = 240;
 
-// Selection updates touch every wrapper, but only two slides change this prop, so memo skips tilt and screenshot work for the rest.
+// Selection updates touch every wrapper, but only two slides change this prop, so memo skips tilt and screenshot work for the rest
 export const Slide = memo(function Slide({ experience, experience: { slug, txt }, isSelected }: SlideProps) {
   const { style, handlers, glareStyle } = useTilt();
 

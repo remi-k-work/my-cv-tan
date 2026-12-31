@@ -1,7 +1,5 @@
-// react
-import { Option } from "effect";
-
 // services, features, and other libraries
+import { Option } from "effect";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { useGT } from "gt-tanstack-start";
 import { experienceAtom } from "@/features/modals/state/experience";
