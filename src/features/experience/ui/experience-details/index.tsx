@@ -5,7 +5,7 @@ import { manuscriptParagraphs } from "@/features/typewriter/domain/helpers";
 // components
 import { ExperienceHeader } from "@/features/experience/ui/experience-header";
 import { ExperienceLinks } from "@/features/experience/ui/experience-links";
-import { ScreenShots } from "@/features/experience/ui/screen-shots";
+import { ExperienceModalScreenshots, ExperiencePageScreenshots } from "@/features/experience/ui/screen-shots";
 import { SkillsUsed } from "./skills-used";
 import { Manuscript } from "@/features/typewriter/ui/manuscript";
 import { Typewriter } from "@/features/typewriter/ui/typewriter";
@@ -43,7 +43,7 @@ export function ExperiencePageDetails({ experience, heading }: ExperiencePageDet
 
   return (
     <ExperienceDetailsLayout experience={experience} heading={heading} headingLevel={1}>
-      <ScreenShots experience={experience} priorityFirstFrame />
+      <ExperiencePageScreenshots experience={experience} />
       <SkillsUsed skillsUsed={experience.skillsUsed} animated={false} />
       <Manuscript paragraphs={paras} />
     </ExperienceDetailsLayout>
@@ -60,7 +60,7 @@ export function ExperienceModalDetails({ experience }: ExperienceModalDetailsPro
   return (
     // The rise plays inside the overlay each time it opens; the details route yields its entrance to the view transition
     <ExperienceDetailsLayout experience={experience} headingLevel={2} className="animate-rise">
-      <ScreenShots experience={experience} priorityFirstFrame sharedElement={false} />
+      <ExperienceModalScreenshots experience={experience} />
       <SkillsUsed skillsUsed={experience.skillsUsed} />
       {/* Keying by Experience restarts the opening phase at preview when the selection changes while mounted */}
       <Typewriter key={experience.slug} paragraphs={paras} />

@@ -118,7 +118,7 @@ export function ExperienceSlider({ experienceList, labelledBy }: ExperienceSlide
               aria-label={positionLabel(index + 1)}
               inert={index !== selectedIndex}
             >
-              <Slide experience={experience} sharedElement={index === selectedIndex} />
+              <Slide experience={experience} isSelected={index === selectedIndex} />
             </div>
           ))}
         </div>

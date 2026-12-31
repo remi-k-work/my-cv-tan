@@ -9,11 +9,18 @@ import { experienceImagePath } from "@/features/experience/domain/images";
 import type { Experience } from "@/features/experience/domain/models";
 import type { ExperienceScreenshotVariant } from "@/features/experience/domain/images";
 
-interface ScreenShotsProps {
+interface ExperienceScreenshotsProps {
   experience: Experience;
-  priorityFirstFrame?: boolean;
-  sharedElement?: boolean;
-  parallax?: boolean;
+}
+
+interface ExperienceSlideScreenshotsProps extends ExperienceScreenshotsProps {
+  isSelected: boolean;
+}
+
+type ScreenshotPresentation = { kind: "slide"; isSelected: boolean } | { kind: "page" } | { kind: "modal" };
+
+interface ScreenShotsProps extends ExperienceScreenshotsProps {
+  presentation: ScreenshotPresentation;
 }
 
 // constants
@@ -28,18 +35,16 @@ const FADE_DELAY_CLASSES = { a: "[animation-delay:-9.6s]", b: "[animation-delay:
 const FADE_CYCLE = Array.map(EXPERIENCE_SCREENSHOT_VARIANTS, (suffix) => ({ suffix, className: FADE_DELAY_CLASSES[suffix] }));
 
 // The experience's cycling screenshots; links to the project's video or live site when it has one
-export function ScreenShots({
-  experience: { kind, role, company, imageName, liveLink, videoLink },
-  priorityFirstFrame = false,
-  sharedElement = true,
-  parallax = false,
-}: ScreenShotsProps) {
+function ScreenShots({ experience: { kind, role, company, imageName, liveLink, videoLink }, presentation }: ScreenShotsProps) {
   const t = useGT();
+  const isSlide = presentation.kind === "slide";
+  const priorityFirstFrame = presentation.kind !== "slide";
+  const hasSharedElement = presentation.kind === "page" || (presentation.kind === "slide" && presentation.isSelected);
 
   const frames = Array.map(FADE_CYCLE, ({ suffix, className }, index) => (
     <img
       key={suffix}
-      className={cn("col-span-full row-span-full aspect-video animate-fade-in-out opacity-0", parallax && "size-full object-cover", className)}
+      className={cn("col-span-full row-span-full aspect-video animate-fade-in-out opacity-0", isSlide && "size-full object-cover", className)}
       src={experienceImagePath(imageName, suffix)}
       width={SCREENSHOT_WIDTH}
       height={SCREENSHOT_HEIGHT}
@@ -53,10 +58,10 @@ export function ScreenShots({
   // the per-kind shared-element name stays on the clipped frame, never on the moving layer
   const shots = (
     <div
-      className={cn("grid overflow-clip rounded-lg transition duration-300 ease-in-out", "group-hover:scale-105", parallax && "relative aspect-video")}
-      style={sharedElement ? { viewTransitionName: `experience-shot-${kind}` } : undefined}
+      className={cn("grid overflow-clip rounded-lg transition duration-300 ease-in-out", "group-hover:scale-105", isSlide && "relative aspect-video")}
+      style={hasSharedElement ? { viewTransitionName: `experience-shot-${kind}` } : undefined}
     >
-      {parallax ? (
+      {isSlide ? (
         <div className="absolute inset-y-[-25%] left-[-25%] grid w-[150%]" {...{ [PARALLAX_LAYER_ATTRIBUTE]: "" }}>
           {frames}
         </div>
@@ -82,4 +87,18 @@ export function ScreenShots({
       </a>
     ),
   });
+}
+
+// The slider is the only presentation that combines parallax with selection-dependent sharing.
+export function ExperienceSlideScreenshots({ experience, isSelected }: ExperienceSlideScreenshotsProps) {
+  return <ScreenShots experience={experience} presentation={{ kind: "slide", isSelected }} />;
+}
+
+// Page and modal screenshots use the uncropped frame and prioritize the first image; only the page shares its frame with the overview.
+export function ExperiencePageScreenshots({ experience }: ExperienceScreenshotsProps) {
+  return <ScreenShots experience={experience} presentation={{ kind: "page" }} />;
+}
+
+export function ExperienceModalScreenshots({ experience }: ExperienceScreenshotsProps) {
+  return <ScreenShots experience={experience} presentation={{ kind: "modal" }} />;
 }

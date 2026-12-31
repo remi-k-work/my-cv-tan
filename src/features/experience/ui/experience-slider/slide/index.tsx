@@ -10,27 +10,27 @@ import { useTilt } from "@/features/experience/hooks/use-tilt";
 
 // components
 import { SlideHeader } from "./header";
-import { ScreenShots } from "@/features/experience/ui/screen-shots";
+import { ExperienceSlideScreenshots } from "@/features/experience/ui/screen-shots";
 
 // types
 import type { Experience } from "@/features/experience/domain/models";
 
 interface SlideProps {
   experience: Experience;
-  sharedElement: boolean;
+  isSelected: boolean;
 }
 
 // constants
 const SLIDE_EXCERPT_LENGTH = 240;
 
 // Selection updates touch every wrapper, but only two slides change this prop, so memo skips tilt and screenshot work for the rest.
-export const Slide = memo(function Slide({ experience, experience: { slug, txt }, sharedElement }: SlideProps) {
+export const Slide = memo(function Slide({ experience, experience: { slug, txt }, isSelected }: SlideProps) {
   const { style, handlers, glareStyle } = useTilt();
 
   return (
     <motion.article className="@container relative rounded-xl bg-surface-1 p-3 select-none" style={style} {...handlers}>
       <SlideHeader experience={experience} />
-      <ScreenShots experience={experience} parallax sharedElement={sharedElement} />
+      <ExperienceSlideScreenshots experience={experience} isSelected={isSelected} />
       <Link className={cn("mx-auto mt-3 block text-center", "hover:text-accent")} to="/{-$slug}" params={{ slug }}>
         {excerpt(txt, SLIDE_EXCERPT_LENGTH)}
       </Link>
