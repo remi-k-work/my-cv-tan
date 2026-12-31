@@ -10,7 +10,7 @@ import { manuscriptParagraphs } from "@/features/typewriter/domain/helpers";
 import { typewriterAtom, typewriterInputAtom } from "@/features/typewriter/state/typewriter";
 
 // components
-import { ManuscriptParagraphs, ManuscriptRhythm } from "./manuscript";
+import { Manuscript, ManuscriptParagraphs, ManuscriptRhythm } from "./manuscript";
 
 // types
 import type { ParagraphStatus } from "@/features/typewriter/domain/models";
@@ -24,7 +24,7 @@ interface ParagraphsProps {
   paragraphs: ReadonlyArray<string>;
 }
 
-interface MountedTypewriterProps extends ParagraphsProps {
+interface MountedTypewriterProps {
   manuscript: string;
 }
 
@@ -126,9 +126,10 @@ function AnimatedTypewriter({ paragraphs }: ParagraphsProps) {
 
 // Mounted-only choreography and explicit input publication: unmounting clears the input so the
 // derived playback atom invalidates and interrupts any running fiber for a fresh replay
-function MountedTypewriter({ manuscript, paragraphs }: MountedTypewriterProps) {
+function MountedTypewriter({ manuscript }: MountedTypewriterProps) {
   const setTypewriterInput = useAtomSet(typewriterInputAtom);
   const [phase, setPhase] = useState<OpeningPhase>("preview");
+  const paragraphs = manuscriptParagraphs(manuscript);
 
   useEffect(() => {
     setTypewriterInput(Option.some(manuscript));
@@ -159,10 +160,9 @@ export function Typewriter({ manuscript }: TypewriterProps) {
   // Manuscript, and the Typewriter atoms stay unread until after mount; useSyncExternalStore yields
   // false for the server render and hydration pass, then true — no setState-in-effect
   const isMounted = useSyncExternalStore(noopSubscribe, getMountedSnapshot, getMountedServerSnapshot);
-  const paragraphs = manuscriptParagraphs(manuscript);
 
-  if (!isMounted) return <ManuscriptParagraphs paragraphs={paragraphs} />;
+  if (!isMounted) return <Manuscript manuscript={manuscript} />;
 
   // Keying by Manuscript restarts preview and republishes the explicit input when the text changes while mounted
-  return <MountedTypewriter key={manuscript} manuscript={manuscript} paragraphs={paragraphs} />;
+  return <MountedTypewriter key={manuscript} manuscript={manuscript} />;
 }
