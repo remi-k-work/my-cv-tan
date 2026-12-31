@@ -27,6 +27,7 @@ import {
   MIN_FRAME_HOLD_MILLIS,
   PARAGRAPH_FINISH_HOLD_MILLIS,
   PREVIEW_HOLD_MILLIS,
+  PREVIEW_PLAYBACK,
   TYPING_BUDGET_MILLIS,
   TYPING_SPEED,
   WAVE_STAGGER_MILLIS,
@@ -245,7 +246,6 @@ export const typewriterWave = (paragraphs: ReadonlyArray<string>, budgetMillis =
   );
 };
 
-const previewPlayback: TypewriterPlayback = { phase: "preview" };
 const blinkingPlayback: TypewriterPlayback = { phase: "blinking" };
 const settledPlayback: TypewriterPlayback = { phase: "settled" };
 
@@ -256,7 +256,7 @@ export const typewriterPlayback = (paragraphs: ReadonlyArray<string>, budgetMill
   const caretLeadIn = Stream.fromEffect(Effect.sleep(Duration.millis(CARET_LEAD_IN_MILLIS))).pipe(Stream.drain);
 
   return Stream.concat(
-    Stream.make(previewPlayback),
+    Stream.make(PREVIEW_PLAYBACK),
     Stream.concat(
       Stream.fromEffect(Effect.as(Effect.sleep(Duration.millis(PREVIEW_HOLD_MILLIS)), blinkingPlayback)),
       Stream.concat(caretLeadIn, Stream.concat(typing, Stream.make(settledPlayback)))

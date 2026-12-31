@@ -1,5 +1,5 @@
 // react
-import { memo, useEffect, useSyncExternalStore } from "react";
+import { memo, useLayoutEffect, useSyncExternalStore } from "react";
 
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
@@ -118,7 +118,8 @@ function MountedTypewriter({ manuscript }: MountedTypewriterProps) {
   const paragraphs = manuscriptParagraphs(manuscript);
   const playback = AsyncResult.getOrElse(playbackResult, () => PREVIEW_PLAYBACK);
 
-  useEffect(() => {
+  // Publish before paint so a Manuscript change never pairs new Paragraphs with the previous playback
+  useLayoutEffect(() => {
     setTypewriterInput(Option.some(manuscript));
     return () => setTypewriterInput(Option.none());
   }, [setTypewriterInput, manuscript]);

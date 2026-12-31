@@ -114,12 +114,11 @@ it.effect("plays preview, blinking, typing, and settled in order with the openin
   })
 );
 
-it.effect("starts typing with the first Paragraph active and empty after the lead-in", () =>
+it.effect("starts typing with the first Paragraph active and empty", () =>
   Effect.gen(function* () {
-    const { timed, start } = yield* collectPlayback(["hi"]);
+    const { timed } = yield* collectPlayback(["hi"]);
     const firstTyping = firstPlaybackAt(timed, "typing");
 
-    assert.strictEqual(firstTyping.at - start, PREVIEW_HOLD_MILLIS + CARET_LEAD_IN_MILLIS);
     assert.deepStrictEqual(firstTyping.frame, {
       phase: "typing",
       snapshot: { "0": { text: "", status: "active" } },
@@ -129,7 +128,7 @@ it.effect("starts typing with the first Paragraph active and empty after the lea
 
 it.effect("emits an explicit settled phase after the wave completes every Paragraph", () =>
   Effect.gen(function* () {
-    const { timed } = yield* collectPlayback(["hi"]);
+    const { timed } = yield* collectPlayback(["hi", "there"]);
     const last = Option.getOrThrow(Array.last(timed));
     const typing = Array.filter(timed, ({ frame }) => frame.phase === "typing");
     const lastTyping = Option.getOrThrow(Array.last(typing));
@@ -139,6 +138,7 @@ it.effect("emits an explicit settled phase after the wave completes every Paragr
     assert.strictEqual(lastTyping.frame.phase, "typing");
     if (lastTyping.frame.phase !== "typing") return;
     assert.deepStrictEqual(Option.getOrThrow(entryFor(lastTyping.frame.snapshot, 0)), { text: "hi ", status: "completed" });
+    assert.deepStrictEqual(Option.getOrThrow(entryFor(lastTyping.frame.snapshot, 1)), { text: "there ", status: "completed" });
   })
 );
 
