@@ -3,16 +3,13 @@ import { useEffect, useRef } from "react";
 
 // services, features, and other libraries
 import { Array, Option, pipe } from "effect";
+import { parallaxOffsetPercent } from "@/features/experience/domain/helpers";
 
 // types
 import type { EmblaCarouselType, EmblaEventType } from "embla-carousel";
 
 // constants
 import { PARALLAX_LAYER_ATTRIBUTE } from "@/features/experience/domain/constants";
-
-// helpers
-import { parallaxOffsetPercent } from "@/features/experience/domain/helpers";
-
 const PARALLAX_LAYER_SELECTOR = `[${PARALLAX_LAYER_ATTRIBUTE}]`;
 
 // Embla's reference parallax tween: subscribe once, write each visible slide's layer transform
