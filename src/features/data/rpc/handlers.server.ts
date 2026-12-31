@@ -1,10 +1,12 @@
 // services, features, and other libraries
 import { Effect, Layer, Struct } from "effect";
-import type { Option } from "effect";
 import { RpcData } from "./requests";
 import { requestLanguage } from "@/lib/request-language";
 import { Data } from "@/features/data/services/data";
 import { makeRpcHandler } from "@/services/rpc";
+
+// types
+import type { Option } from "effect";
 import type { SiteLanguage } from "@/domain/language";
 import type { PageReadKey, PageReads } from "@/features/data/domain/page-reads";
 
