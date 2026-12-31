@@ -2,6 +2,7 @@
 
 Status: accepted
 Date: 2026-12-29
+Amended: 2026-12-31
 
 ## Context
 
@@ -108,3 +109,26 @@ to introduce per-instance `useMemo` atoms.
 - Future changes must keep SSR output free of sizers and hidden duplicates and
   keep the **Typewriter** off server-rendered surfaces; any future animated
   server-rendered surface needs its own review.
+
+## Amendment (2026-12-31)
+
+The Typewriter's input and playback ownership are sharpened:
+
+- **The Typewriter takes the Manuscript explicitly.** The caller passes the
+  **Manuscript** text; the Typewriter module owns the **Paragraph** split for
+  both the static **Manuscript** and the animated **Typewriter**, so preview,
+  caret lead-in, wave stream, and settle derive from one split. A **Manuscript**
+  prop change while mounted restarts playback from preview.
+- **The cross-feature read is removed.** The **Typewriter** no longer reads the
+  selected-**Experience** atom. It publishes its **Manuscript** into a
+  Typewriter-owned input atom and clears it on unmount; closing the modal still
+  guarantees a fresh deterministic replay.
+- **Playback is owned by the module.** The full playback sequence - preview
+  hold, caret lead-in, wave performance, settle - is a Typewriter domain stream
+  with one combined playback state carrying explicit `preview`, `blinking`,
+  `typing`, and `settled` phases plus **Paragraph** snapshots; the
+  module-scope derived atom is a thin adapter over the explicit input atom. The
+  UI renders playback state and keeps only the mounted-only SSR gate. No
+  `Atom.family` or per-instance atom is introduced.
+- ADR-0013's wave performance and the SSR-first, modal-only, no-hidden-text,
+  no-reduced-motion, and deterministic-replay constraints remain unchanged.
