@@ -1,4 +1,5 @@
 import { assert, it } from "@effect/vitest";
+import { Xml } from "effect/encoding";
 import { buildSitemapXml, SITEMAP_UNAVAILABLE_XML } from "../sitemap";
 import { discoveryCatalog } from "../catalog";
 import { samplePortfolio as sampleExperience } from "@/testing/fixtures";
@@ -34,14 +35,38 @@ it("sitemap shares canonical path encoding and never leaks raw XML syntax", () =
   }
 });
 
-it("sitemap escapes XML markup and percent-encodes raw URL controls", () => {
-  const canonical = `https://www.remiforge.dev/\0\n\uD800<unsafe>&"'`;
+it("sitemap escapes markup-significant XML-valid characters and rejects XML-invalid characters", () => {
+  const canonical = `https://www.remiforge.dev/cut\r<unsafe>&"'`;
   const xml = buildSitemapXml({
     ...discoveryCatalog([]),
     pages: [{ canonical, twinUrl: canonical, title: "Unsafe", summary: "Unsafe" }],
   });
 
-  assert.include(xml, `<loc>https://www.remiforge.dev/%00%0A\uFFFD&lt;unsafe&gt;&amp;"'</loc>`);
+  assert.include(xml, `<loc>https://www.remiforge.dev/cut&#13;&lt;unsafe&gt;&amp;"'</loc>`);
+
+  for (const invalid of [`https://www.remiforge.dev/\0`, `https://www.remiforge.dev/\uD800`]) {
+    let caught: unknown;
+    try {
+      buildSitemapXml({
+        ...discoveryCatalog([]),
+        pages: [{ canonical: invalid, twinUrl: invalid, title: "Invalid", summary: "Invalid" }],
+      });
+    } catch (error) {
+      caught = error;
+    }
+    assert.isTrue(Xml.isXmlError(caught), "XML-invalid characters must throw the encoder's error");
+  }
+});
+
+it("sitemap emits the declaration first and minifies the body to a single line", () => {
+  const declaration = '<?xml version="1.0" encoding="UTF-8"?>';
+  const urlset = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">';
+
+  for (const xml of [SITEMAP_UNAVAILABLE_XML, buildSitemapXml(discoveryCatalog([sampleExperience]))]) {
+    assert.isTrue(xml.startsWith(`${declaration}${urlset}`));
+    assert.notInclude(xml, "\n");
+    assert.notInclude(xml, "\r");
+  }
 });
 
 it("the unavailable sitemap is the same empty document as an empty catalog", () => {
