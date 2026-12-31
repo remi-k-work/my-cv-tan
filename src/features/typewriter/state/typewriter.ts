@@ -1,27 +1,29 @@
 // services, features, and other libraries
 import { Option, Stream } from "effect";
-import { AsyncResult } from "effect/reactivity";
+import { AsyncResult, Atom } from "effect/reactivity";
 import { RuntimeAtom } from "@/lib/runtime-client";
-import { experienceAtom } from "@/features/modals/state/experience";
 import { manuscriptParagraphs } from "@/features/typewriter/domain/helpers";
 import { typewriterWave } from "@/features/typewriter/domain/stream";
 
 // constants
 import { EMPTY_SNAPSHOT, TYPING_BUDGET_MILLIS } from "@/features/typewriter/domain/constants";
 
-// One global derived atom: the selected Experience builds the concurrent Wave stream, and clearing
-// or switching the selection invalidates the node, interrupts every Paragraph fiber, and replays
+// The explicit Manuscript input published by the mounted Typewriter and cleared on unmount
+export const typewriterInputAtom = Atom.make<Option.Option<string>>(Option.none());
+
+// One global derived atom: the explicit Manuscript input builds the concurrent Wave stream, and
+// clearing or switching the input invalidates the node, interrupts every Paragraph fiber, and replays
 export const typewriterAtom = RuntimeAtom.atom(
   (get) => {
-    const selected = get(experienceAtom);
+    const manuscript = get(typewriterInputAtom);
 
     // Replace the previous playback's snapshot before the fresh stream starts, so a quick reopen or
-    // a selection change never renders leftover text from the previous Manuscript
+    // a Manuscript change never renders leftover text from the previous performance
     get.setSelf(AsyncResult.success(EMPTY_SNAPSHOT, { waiting: true }));
 
-    return Option.match(selected, {
+    return Option.match(manuscript, {
       onNone: () => Stream.empty,
-      onSome: (experience) => typewriterWave(manuscriptParagraphs(experience.txt), TYPING_BUDGET_MILLIS),
+      onSome: (text) => typewriterWave(manuscriptParagraphs(text), TYPING_BUDGET_MILLIS),
     });
   },
   { initialValue: EMPTY_SNAPSHOT }

@@ -6,11 +6,15 @@ Part of the [typewriter-manuscript-input spec](../spec.md).
 
 **Blocked by:** 01 (move paragraph presentation classes out of the Typewriter domain)
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] Static **Manuscript** and **Typewriter** accept the **Manuscript** text and split it into **Paragraphs** inside the Typewriter module; no caller pre-splits paragraphs.
-- [ ] The Experience detail page and modal pass the description text directly.
-- [ ] **Typewriter** publishes its **Manuscript** into a Typewriter-owned explicit input atom and clears it on unmount; the Typewriter module no longer imports or reads the modals feature's selected-Experience atom.
-- [ ] Playback derives from the explicit input atom, and preview, caret lead-in, wave performance, and settle behavior remain unchanged.
-- [ ] Existing SSR and static surface tests are updated for the new props and still assert the complete plain **Manuscript** appears once with no Typewriter atom nodes read on the server.
-- [ ] Existing wave, planning, and helper tests pass unchanged; typecheck, lint, and tests are green.
+- [x] Static **Manuscript** and **Typewriter** accept the **Manuscript** text and split it into **Paragraphs** inside the Typewriter module; no caller pre-splits paragraphs.
+- [x] The Experience detail page and modal pass the description text directly.
+- [x] **Typewriter** publishes its **Manuscript** into a Typewriter-owned explicit input atom and clears it on unmount; the Typewriter module no longer imports or reads the modals feature's selected-Experience atom.
+- [x] Playback derives from the explicit input atom, and preview, caret lead-in, wave performance, and settle behavior remain unchanged.
+- [x] Existing SSR and static surface tests are updated for the new props and still assert the complete plain **Manuscript** appears once with no Typewriter atom nodes read on the server.
+- [x] Existing wave, planning, and helper tests pass unchanged; typecheck, lint, and tests are green.
+
+## Comments
+
+- Implementation on 2026-12-31: added `typewriterInputAtom` in `src/features/typewriter/state/typewriter.ts` and made `typewriterAtom` derive from it; `Manuscript` and `Typewriter` now take the `manuscript` text and split it through `manuscriptParagraphs`, with shared `ManuscriptParagraphs` rendering; the mounted Typewriter publishes its input and clears it on unmount, keying the mounted phase by the manuscript so prop changes restart at preview. The Experience detail page and modal pass `experience.txt` directly and the modal drops its keyed remount. Added static/SSR explicit-input surface tests asserting one plain Manuscript and zero Typewriter atom nodes on the server. Verified `npm run type-check`, `npm run lint`, and `npm test` (58 files, 270 tests).

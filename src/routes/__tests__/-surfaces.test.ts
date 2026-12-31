@@ -41,7 +41,8 @@ import { ExperiencePublication } from "@/features/experience/services/publicatio
 import { canonicalHref, graphOf, headTitle, isStructuredDataTag, metaContent, twinHref } from "@/testing/head";
 import { AtomRegistryProvider } from "@/ui/atom-registry-provider";
 import { ExperienceModalDetails, ExperiencePageDetails } from "@/features/experience/ui/experience-details";
-import { AnimatedParagraph } from "@/features/typewriter/ui/typewriter";
+import { Manuscript } from "@/features/typewriter/ui/manuscript";
+import { AnimatedParagraph, Typewriter } from "@/features/typewriter/ui/typewriter";
 import { Captcha } from "@/features/captcha/ui/captcha";
 import { Dot } from "@/features/experience/ui/experience-slider/buttons/dot";
 import { SlideHeader } from "@/features/experience/ui/experience-slider/slide/header";
@@ -864,6 +865,38 @@ it("the default animated Experience surface renders one plain static Manuscript 
     assertPlainManuscript(markup, [first, second]);
     assert.strictEqual(matchCount(markup, /distinctiveAnimatedManuscriptMarker/g), 1);
     assert.include(markup, "animate-rise");
+    assert.strictEqual(registry.getNodes().size, 0);
+  } finally {
+    registry.dispose();
+  }
+});
+
+it("static Manuscript takes the complete Manuscript text and splits its Paragraphs without reading typewriter state", () => {
+  const first = "A distinctiveStaticInputMarker sentence long enough to stand alone.";
+  const second = "Another manuscript sentence long enough to stand as its own paragraph.";
+  const registry = AtomRegistry.make();
+
+  try {
+    const markup = renderToStaticMarkup(createElement(RegistryContext, { value: registry }, createElement(Manuscript, { manuscript: `${first} ${second}` })));
+
+    assertPlainManuscript(markup, [first, second]);
+    assert.strictEqual(matchCount(markup, /distinctiveStaticInputMarker/g), 1);
+    assert.strictEqual(registry.getNodes().size, 0);
+  } finally {
+    registry.dispose();
+  }
+});
+
+it("Typewriter takes the complete Manuscript text and SSR renders one plain Manuscript without reading typewriter state", () => {
+  const first = "A distinctiveTypewriterInputMarker sentence long enough to stand alone.";
+  const second = "Another manuscript sentence long enough to stand as its own paragraph.";
+  const registry = AtomRegistry.make();
+
+  try {
+    const markup = renderToStaticMarkup(createElement(RegistryContext, { value: registry }, createElement(Typewriter, { manuscript: `${first} ${second}` })));
+
+    assertPlainManuscript(markup, [first, second]);
+    assert.strictEqual(matchCount(markup, /distinctiveTypewriterInputMarker/g), 1);
     assert.strictEqual(registry.getNodes().size, 0);
   } finally {
     registry.dispose();

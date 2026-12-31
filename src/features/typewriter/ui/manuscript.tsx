@@ -1,11 +1,15 @@
 // services, features, and other libraries
 import { Array, Option, String } from "effect";
-import { splitOrphanTail } from "@/features/typewriter/domain/helpers";
+import { manuscriptParagraphs, splitOrphanTail } from "@/features/typewriter/domain/helpers";
 
 // types
 import type { ReactNode } from "react";
 
 interface ManuscriptProps {
+  manuscript: string;
+}
+
+interface ManuscriptParagraphsProps {
   paragraphs: ReadonlyArray<string>;
 }
 
@@ -25,7 +29,7 @@ export function ManuscriptRhythm({ children }: ManuscriptRhythmProps) {
 // The static, SSR-first surface: every Paragraph is plain visible text with no animation machinery;
 // multi-word Paragraphs bind their last two words in a nowrap span so no orphan word lands alone;
 // it shares geometry with the animated Typewriter but deliberately uses text-pretty instead of text-wrap
-export function Manuscript({ paragraphs }: ManuscriptProps) {
+export function ManuscriptParagraphs({ paragraphs }: ManuscriptParagraphsProps) {
   return (
     <ManuscriptRhythm>
       {Array.map(paragraphs, (paragraph, index) => (
@@ -43,4 +47,9 @@ export function Manuscript({ paragraphs }: ManuscriptProps) {
       ))}
     </ManuscriptRhythm>
   );
+}
+
+// The complete Manuscript surface owns its Paragraph split so callers pass the description text directly
+export function Manuscript({ manuscript }: ManuscriptProps) {
+  return <ManuscriptParagraphs paragraphs={manuscriptParagraphs(manuscript)} />;
 }
