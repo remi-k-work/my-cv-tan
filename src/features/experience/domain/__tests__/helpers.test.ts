@@ -1,6 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Iterable, Option, String } from "effect";
-import { experienceKeywords, experienceLinks, excerpt } from "../helpers";
+import { PARALLAX_MAX_OFFSET_PERCENT } from "../constants";
+import { experienceKeywords, experienceLinks, excerpt, parallaxOffsetPercent } from "../helpers";
 
 describe("excerpt", () => {
   it("returns text that already fits untouched", () => {
@@ -33,6 +34,31 @@ describe("excerpt", () => {
     assert.strictEqual(excerpt("👩‍💻👩‍💻👩‍💻", 2), "👩‍💻…");
     assert.strictEqual(excerpt("Some text", 0), "");
   });
+});
+
+it("parallax tween math keeps the centred slide at identity and counter-translates one full travel per slide step", () => {
+  const snapStep = 0.15;
+  const maxOffset = PARALLAX_MAX_OFFSET_PERCENT;
+  assert.strictEqual(parallaxOffsetPercent(0.5, 0.5, snapStep), 0);
+
+  const rightNeighbour = parallaxOffsetPercent(0.65, 0.5, snapStep);
+  const leftNeighbour = parallaxOffsetPercent(0.35, 0.5, snapStep);
+  assert.closeTo(rightNeighbour, -maxOffset, 1e-9);
+  assert.closeTo(leftNeighbour, maxOffset, 1e-9);
+
+  const halfway = parallaxOffsetPercent(0.575, 0.5, snapStep);
+  assert.closeTo(halfway, -maxOffset / 2, 1e-9);
+
+  // Longer rails use a smaller progress step for the same one-slide travel
+  assert.closeTo(parallaxOffsetPercent(0.23, 0.2, 0.03), -maxOffset, 1e-9);
+  assert.closeTo(parallaxOffsetPercent(0.2, 0.23, 0.03), maxOffset, 1e-9);
+
+  // Beyond one slide step the offset clamps at the configured maximum
+  assert.strictEqual(parallaxOffsetPercent(1, 0, snapStep), -maxOffset);
+  assert.strictEqual(parallaxOffsetPercent(0, 1, snapStep), maxOffset);
+
+  // A single-slide rail has no step and stays at identity
+  assert.strictEqual(parallaxOffsetPercent(0, 0.5, 0), 0);
 });
 
 it("experience projections deduplicate normalized skills and validate external links", () => {

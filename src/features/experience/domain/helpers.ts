@@ -3,6 +3,7 @@ import { Array, Match, Number, Option, pipe, String } from "effect";
 import { msg } from "gt-i18n";
 import { inlineText } from "@/domain/helpers";
 import { validatedHref } from "@/domain/urls";
+import { PARALLAX_MAX_OFFSET_PERCENT } from "./constants";
 
 // types
 import type { Translate } from "@/domain/models";
@@ -35,6 +36,16 @@ export const experienceLinks = ({ gitHubLink, liveLink, videoLink }: Pick<Experi
   live: validatedHref(liveLink),
   video: validatedHref(videoLink),
 });
+
+// Turns the gap between a slide's snap and the rail's scroll progress into the layer's
+// counter-translation as a percentage of the layer width. snapStep is the normalized progress
+// covered by one slide width, so one slide step reaches the maximum offset regardless of how many
+// slides the rail holds; distances beyond that clamp and a single-slide rail stays at identity
+export const parallaxOffsetPercent = (scrollSnap: number, scrollProgress: number, snapStep: number): number => {
+  if (snapStep <= 0) return 0;
+  const stepsFromSnap = (scrollProgress - scrollSnap) / snapStep;
+  return Number.clamp(stepsFromSnap * PARALLAX_MAX_OFFSET_PERCENT, { minimum: -PARALLAX_MAX_OFFSET_PERCENT, maximum: PARALLAX_MAX_OFFSET_PERCENT });
+};
 
 // Bounds prose to `maxLength` user-visible characters, preferring the last word boundary so a
 // summary never ends mid-word; shared by meta descriptions, JSON-LD, Twins, and the slider
