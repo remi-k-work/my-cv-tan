@@ -1,4 +1,5 @@
 import { assert, it } from "@effect/vitest";
+import { String } from "effect";
 import { Xml } from "effect/encoding";
 import { buildSitemapXml, SITEMAP_UNAVAILABLE_XML } from "../sitemap";
 import { discoveryCatalog } from "../catalog";
@@ -63,7 +64,7 @@ it("sitemap emits the declaration first and minifies the body to a single line",
   const urlset = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">';
 
   for (const xml of [SITEMAP_UNAVAILABLE_XML, buildSitemapXml(discoveryCatalog([sampleExperience]))]) {
-    assert.isTrue(xml.startsWith(`${declaration}${urlset}`));
+    assert.isTrue(String.startsWith(xml, `${declaration}${urlset}`));
     assert.notInclude(xml, "\n");
     assert.notInclude(xml, "\r");
   }
