@@ -2,6 +2,7 @@
 
 Status: accepted
 Date: 2026-12-18
+Amended: 2026-12-31
 
 ## Context
 
@@ -32,6 +33,11 @@ syntax is shorter.
 
 Never replace an Effect operation with native code merely to reduce ceremony.
 A read, a single step, or an early return is not a reason to fall back.
+
+Stability annotations never gate adoption. Any module an Effect package exports —
+including `experimental` and `unstable` tiers — is adoptable when it provides the
+required semantics. API churn is absorbed by upgrades and pinned behavior tests,
+never by withholding adoption or re-implementing the module.
 
 The following examples are **not exhaustive and not an allowlist**:
 
@@ -96,3 +102,5 @@ pure value transformation.
   rejecting legitimate platform and third-party boundaries. This ADR, not the
   lint configuration, is the source of truth.
 - Feature-file layout is governed independently by ADR-0009.
+- Modules from any stability tier may be imported; no commit justification for
+  the tier is required.
