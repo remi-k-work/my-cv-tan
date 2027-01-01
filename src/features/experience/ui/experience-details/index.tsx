@@ -23,8 +23,6 @@ import XCircleIcon from "@heroicons/react/24/solid/XCircleIcon";
 import type { Experience } from "@/features/experience/domain/models";
 import type { ReactNode } from "react";
 
-export { ExperienceDetailsTrigger } from "./trigger";
-
 interface ExperienceDetailsLayoutProps {
   experience: Experience;
   heading?: string;

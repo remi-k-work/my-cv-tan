@@ -1,7 +1,7 @@
-// services, features, and other libraries
+// components
 import { ExperienceHeader } from "@/features/experience/ui/experience-header";
 import { ExperienceLinks } from "@/features/experience/ui/experience-links";
-import { ExperienceDetailsTrigger } from "@/features/experience/ui/experience-details";
+import { ExperienceDetailsTrigger } from "@/features/experience/ui/experience-details/trigger";
 
 // types
 import type { Experience } from "@/features/experience/domain/models";
