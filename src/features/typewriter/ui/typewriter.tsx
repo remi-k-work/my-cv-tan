@@ -1,5 +1,5 @@
 // react
-import { memo, useSyncExternalStore } from "react";
+import { memo, useMemo, useSyncExternalStore } from "react";
 
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
@@ -43,6 +43,10 @@ const noopSubscribe = () => () => {};
 const getMountedSnapshot = () => true;
 const getMountedServerSnapshot = () => false;
 
+// The class set is fully static, so it is merged once at module scope instead of re-running
+// tailwind-merge on every frame an actively typing Paragraph renders
+const PARAGRAPH_GRID_CLASS = cn(TYPEWRITER_PARAGRAPH_CLASS, "grid");
+
 // The caret is a zero-width anchor with an absolutely positioned glyph: it adds no advance width,
 // cannot wrap onto a new line, and never changes the line box at a Paragraph edge
 function Caret({ isEmpty }: { isEmpty: boolean }) {
@@ -62,7 +66,7 @@ function Caret({ isEmpty }: { isEmpty: boolean }) {
 // rendering their reserved-text and typed-text spans on each character update
 export const AnimatedParagraph = memo(function AnimatedParagraph({ fullText, visibleText, status }: AnimatedParagraphProps) {
   return (
-    <p className={cn(TYPEWRITER_PARAGRAPH_CLASS, "grid")}>
+    <p className={PARAGRAPH_GRID_CLASS}>
       <span className="col-start-1 row-start-1 opacity-0">{fullText}</span>
       <span
         aria-hidden="true"
@@ -111,7 +115,10 @@ function TypingParagraphs({ paragraphs, snapshot }: TypingParagraphsProps) {
 // full choreography, so a Manuscript change or reopen interrupts any fiber and restarts from preview
 function MountedTypewriter({ manuscript }: MountedTypewriterProps) {
   const playback = useTypewriterReplay(manuscript);
-  const paragraphs = manuscriptParagraphs(manuscript);
+  // Every phase view derives from one split, and typing re-renders this component on each
+  // character frame while the snapshot changes; the split is a pure function of the Manuscript,
+  // so memoizing it keeps the regex pipeline off the frames where only the snapshot moved
+  const paragraphs = useMemo(() => manuscriptParagraphs(manuscript), [manuscript]);
 
   switch (playback.phase) {
     case "preview":
