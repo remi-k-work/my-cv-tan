@@ -550,6 +550,58 @@ it("Experience routes render localized helper copy, complete accessible labels, 
   assert.include(polishSlideHeader, `title="${translate("More Info")}"`);
 });
 
+it("the Experience screenshot frames publish the head's shared localized description exactly once", async () => {
+  const attrValue = (tag: string, name: string) =>
+    pipe(
+      String.match(tag, new RegExp(`\\s${name}="([^"]*)"`)),
+      Option.map(([, value]) => value)
+    );
+  const frameAlts = (markup: string) =>
+    pipe(
+      String.matchAll(markup, /<img\b[^>]*>/g),
+      Array.fromIterable,
+      Array.map(([tag]) => tag),
+      Array.filter((tag) =>
+        pipe(
+          attrValue(tag, "src"),
+          Option.exists((src) => String.includes(src, `/images/${sampleEmployment.imageName}-`))
+        )
+      ),
+      Array.map((tag) =>
+        pipe(
+          attrValue(tag, "alt"),
+          Option.getOrThrowWith(() => new Error("Every screenshot frame must declare an alt"))
+        )
+      )
+    );
+
+  for (const locale of SITE_LANGUAGES) {
+    // Both surfaces read the same fixture: the head publishes the shared screenshot description as
+    // og:image:alt, and the UI frames must carry that one string on the first frame instead of a
+    // private copy on every frame; the Polish headline and prefix differ from English, so an
+    // unlocalized alt fails this surface
+    const head = indexablePageHead(testLocalizer(locale), {
+      type: "experience",
+      experience: sampleEmployment,
+      address: experiencePageAddress(sampleEmployment.slug),
+    });
+    const headAlt = metaContent(head, "og:image:alt");
+    assert.isDefined(headAlt, locale);
+
+    for (const [surfaceName, markup] of [
+      ["detail", renderWithGT(locale, experiencePageElement(sampleEmployment))],
+      ["modal", renderWithGT(locale, experienceModalElement(sampleEmployment))],
+    ] as const) {
+      const alts = frameAlts(markup);
+      const name = `${surfaceName} ${locale}`;
+      assert.strictEqual(Array.length(alts), 3, name);
+      assert.strictEqual(alts[0], headAlt, name);
+      assert.strictEqual(alts[1], "", name);
+      assert.strictEqual(alts[2], "", name);
+    }
+  }
+});
+
 it("overview Experience sliders expose accessible carousel semantics in SSR for both locales", async () => {
   const employment = [
     { ...sampleEmployment, slug: "employer-one", role: "Lead Platform Engineer", company: "Northwind Labs" },

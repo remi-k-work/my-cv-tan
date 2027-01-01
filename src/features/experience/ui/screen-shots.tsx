@@ -1,9 +1,10 @@
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
 import { Array, Option } from "effect";
-import { useGT } from "gt-tanstack-start";
+import { useGT, useMessages } from "gt-tanstack-start";
 import { validatedHref } from "@/domain/urls";
-import { experienceImagePath } from "@/features/experience/domain/images";
+import { experienceHeadline } from "@/features/experience/domain/helpers";
+import { experienceImageAlt, experienceImagePath } from "@/features/experience/domain/images";
 
 // types
 import type { Experience } from "@/features/experience/domain/models";
@@ -37,9 +38,15 @@ const FADE_CYCLE = Array.map(EXPERIENCE_SCREENSHOT_VARIANTS, (suffix) => ({ suff
 // The experience's cycling screenshots; links to the project's video or live site when it has one
 function ScreenShots({ experience: { kind, role, company, imageName, liveLink, videoLink }, presentation }: ScreenShotsProps) {
   const t = useGT();
+  const m = useMessages();
   const isSlide = presentation.kind === "slide";
   const priorityFirstFrame = presentation.kind !== "slide";
   const hasSharedElement = presentation.kind === "page" || (presentation.kind === "slide" && presentation.isSelected);
+
+  // The domain helper is the one localized screenshot description, shared with the JSON-LD caption,
+  // og:image:alt and the Twin; the frames cycle the same project, so only the first carries it and
+  // the rest stay decorative instead of announcing the same description three times
+  const alt = experienceImageAlt(experienceHeadline({ kind, role, company }, m), m);
 
   const frames = Array.map(FADE_CYCLE, ({ suffix, className }, index) => (
     <img
@@ -48,7 +55,7 @@ function ScreenShots({ experience: { kind, role, company, imageName, liveLink, v
       src={experienceImagePath(imageName, suffix)}
       width={SCREENSHOT_WIDTH}
       height={SCREENSHOT_HEIGHT}
-      alt={`${role}, ${company}`}
+      alt={index === 0 ? alt : ""}
       loading={index === 0 && priorityFirstFrame ? "eager" : "lazy"}
       decoding="async"
     />
