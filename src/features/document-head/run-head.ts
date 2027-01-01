@@ -10,8 +10,7 @@ import { DocumentHead } from "./services/document-head";
 
 // types
 import type { AnyRouteMatch } from "@tanstack/react-router";
-import type { MatchChain, RouteMatchState } from "./domain/route-matches";
-import type { DocumentHeadInput, PageContent } from "./domain/page-content";
+import type { MatchChain, RouteMatchState } from "./domain/route-page-facts";
 import type { PageHead } from "@/domain/page-head";
 
 type TanStackHead = { readonly meta?: AnyRouteMatch["meta"]; readonly links?: AnyRouteMatch["links"] };
@@ -42,5 +41,5 @@ const runHead = (project: (head: DocumentHead["Service"]) => Effect.Effect<PageH
 
 export const runRootHead = (matches: MatchChain): Promise<TanStackHead> => runHead((head) => head.root(matches));
 
-// Routes supply their loaded content and address separately; this seam preserves their type pairing
-export const runRouteHead = <Content extends PageContent>(input: DocumentHeadInput<Content>): Promise<TanStackHead> => runHead((head) => head.page(input));
+// Route heads read route page facts from the match chain instead of narrowing loader data or choosing addresses
+export const runRouteHead = (matches: MatchChain): Promise<TanStackHead> => runHead((head) => head.page(matches));

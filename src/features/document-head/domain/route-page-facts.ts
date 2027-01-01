@@ -84,13 +84,11 @@ export type PageProjection =
   | (Exclude<PageContent, { readonly type: "experience" }> & { readonly identity: PageIdentity })
   | (Extract<PageContent, { readonly type: "experience" }> & { readonly identity: PageIdentity & ExperiencePageMetadata });
 
-// Routes supply possibly unavailable content and its owned address; each runtime adds either match state or the match chain
+// Route pages supply possibly unavailable content and their owned address to the head projection
 export interface RouteHeadInput<Content extends PageContent> {
   readonly page: Content | null | undefined;
   readonly address: PageAddressFor<Content>;
 }
-
-export type DocumentHeadInput<Content extends PageContent> = RouteHeadInput<Content> & { readonly matches: MatchChain };
 
 type ContentOfType<Type extends PageContent["type"]> = Extract<PageContent, { readonly type: Type }>;
 

@@ -8,13 +8,13 @@ import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 import { sampleEmployment } from "@/testing/fixtures";
 import { localizedHeads } from "../localized-heads";
 import { indexablePageHead } from "../page-head";
-import { routeMatchState } from "../route-matches";
+import { routePageFacts } from "../route-page-facts";
 
 const HEAD_ASSET = /\.(?:ico|svg|jpe?g|png|webp|avif)$/i;
 
 it("every static asset the Document head references is published", () => {
   const heads = [
-    localizedHeads(SOURCE_LOCALIZER).root(routeMatchState([{ loaderData: { language: "en" }, status: "success" }])),
+    localizedHeads(SOURCE_LOCALIZER).root(routePageFacts([{ loaderData: { language: "en" }, status: "success" }]).state),
     indexablePageHead(SOURCE_LOCALIZER, { type: "overview", employment: [], portfolio: [], address: staticPageAddress("/") }),
     indexablePageHead(SOURCE_LOCALIZER, { type: "education", educationList: [], address: staticPageAddress("/education") }),
     indexablePageHead(SOURCE_LOCALIZER, { type: "contact", address: staticPageAddress("/contact") }),

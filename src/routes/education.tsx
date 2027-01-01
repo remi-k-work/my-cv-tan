@@ -5,7 +5,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMessages } from "gt-tanstack-start";
 import { loaderEducation } from "@/loaders/pages";
 import { runRouteHead } from "@/features/document-head/run-head";
-import { staticPageAddress } from "@/domain/pages";
 
 // components
 import { Certificates } from "@/features/education/ui/certificates";
@@ -20,7 +19,7 @@ import { EDUCATION_PATH } from "@/domain/page-paths";
 
 export const Route = createFileRoute("/education")({
   loader: ({ abortController }) => loaderEducation(abortController.signal),
-  head: ({ loaderData, matches }) => runRouteHead({ page: loaderData, address: staticPageAddress(EDUCATION_PATH), matches }),
+  head: ({ matches }) => runRouteHead(matches),
   component: EducationPage,
 });
 

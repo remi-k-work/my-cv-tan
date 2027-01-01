@@ -7,9 +7,9 @@ import { sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 import { initializeTranslations, testLocalizer, testTranslate } from "@/testing/translations";
 import { canonicalHref, headTitle, metaContent, twinHref } from "@/testing/head";
 import { localizedHeads } from "../localized-heads";
-import { routeMatchState } from "../route-matches";
-import type { RouteHeadInput } from "../page-content";
-import type { MatchChain } from "../route-matches";
+import { routePageFacts } from "../route-page-facts";
+import type { RouteHeadInput } from "../route-page-facts";
+import type { MatchChain } from "../route-page-facts";
 import { BRANDED_TITLE, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION } from "@/domain/site";
 import { UNAVAILABLE_COPY } from "@/features/unavailable-fallback/domain/page-head";
 
@@ -19,7 +19,7 @@ const headsFor = (language: "en" | "pl") => localizedHeads(testLocalizer(languag
 
 it("the root head publishes localized conservative metadata and replaces its identity for not-found matches", () => {
   const translate = testTranslate("pl");
-  const siteHead = headsFor("pl").root(routeMatchState([]));
+  const siteHead = headsFor("pl").root(routePageFacts([]).state);
 
   assert.strictEqual(headTitle(siteHead), BRANDED_TITLE(translate(HOME_TITLE)));
   assert.strictEqual(metaContent(siteHead, "description"), translate(SITE_DESCRIPTION));
@@ -27,7 +27,7 @@ it("the root head publishes localized conservative metadata and replaces its ide
   assert.isFalse(Array.some(siteHead.meta, (tag) => "script:ld+json" in tag));
 
   for (const marker of [{ status: "notFound" }, { _notFound: true }] as const) {
-    const state = routeMatchState([{ loaderData: { language: "pl" }, status: "success" }, marker]);
+    const state = routePageFacts([{ loaderData: { language: "pl" }, status: "success" }, marker]).state;
     const fallback = headsFor("pl").root(state);
 
     assert.strictEqual(headTitle(fallback), BRANDED_TITLE(translate(NOT_FOUND_COPY.title)));
@@ -63,7 +63,7 @@ it("the route head fails closed on unresolved/error chains and delegates 404s to
   ];
 
   for (const { spec, matches, language, canonical } of failingChains) {
-    const state = routeMatchState(matches);
+    const state = routePageFacts(matches).state;
     const head = headsFor(language).route({ ...spec, state });
     const translate = testTranslate(language);
 
@@ -76,7 +76,7 @@ it("the route head fails closed on unresolved/error chains and delegates 404s to
 
   const address = experiencePageAddress("missing");
   const matches = [{ loaderData: { language: "pl" }, status: "success" }, { status: "notFound" }] as const;
-  const state = routeMatchState(matches);
+  const state = routePageFacts(matches).state;
   assert.deepStrictEqual(headsFor("pl").route({ page: null, address, state }), { meta: [], links: [] });
 });
 
@@ -87,7 +87,7 @@ it("successful leaf data publishes indexable metadata through loader-less layout
     { loaderData: { type: "contact" }, status: "success" },
   ] as const;
   const address = staticPageAddress("/contact");
-  const state = routeMatchState(matches);
+  const state = routePageFacts(matches).state;
   const head = headsFor("en").route({ page: { type: "contact" }, address, state });
 
   assert.isTrue(state.indexable);
@@ -132,10 +132,10 @@ it("cached page heads reuse loaded content without retaining a different page ad
   const heads = headsFor("en");
   const address = experiencePageAddress(sampleEmployment.slug);
   const page = { type: "experience", experience: sampleEmployment } as const;
-  const state = routeMatchState([
+  const state = routePageFacts([
     { loaderData: { language: "en" }, status: "success" },
     { loaderData: { type: "experience", experience: { slug: sampleEmployment.slug } }, params: { slug: sampleEmployment.slug }, status: "success" },
-  ]);
+  ]).state;
   const detail = heads.route({ page, address, state });
   assert.strictEqual(heads.route({ page, address, state }), detail);
 

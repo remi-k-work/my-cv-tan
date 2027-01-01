@@ -10,7 +10,7 @@ import { initializeTranslations, testLocalizer } from "@/testing/translations";
 import { sampleEmployment, samplePortfolio as sampleExperience } from "@/testing/fixtures";
 import type { Localizer, PageIdentity } from "@/domain/models";
 import type { Experience } from "@/features/experience/domain/models";
-import type { PageContent } from "../page-content";
+import type { PageContent } from "../route-page-facts";
 
 await initializeTranslations();
 

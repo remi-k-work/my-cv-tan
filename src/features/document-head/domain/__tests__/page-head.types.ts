@@ -5,6 +5,7 @@ import { experiencePageAddress } from "@/domain/experience-address";
 import { staticPageAddress } from "@/domain/pages";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 import { samplePortfolio } from "@/testing/fixtures";
+import type { MatchChain } from "../route-page-facts";
 
 export const mismatchedPageHead = indexablePageHead(SOURCE_LOCALIZER, {
   type: "overview",
@@ -14,9 +15,12 @@ export const mismatchedPageHead = indexablePageHead(SOURCE_LOCALIZER, {
   address: experiencePageAddress("sample-role"),
 });
 
-export const mismatchedRouteHead = runRouteHead({
+const routeHeadMatches: MatchChain = [{ status: "success" }];
+export const routeHead = runRouteHead(routeHeadMatches);
+
+export const narrowedRouteHead = runRouteHead({
+  // @ts-expect-error route heads take the match chain, not separately narrowed content and address inputs
   page: { type: "overview", employment: [], portfolio: [] },
-  // @ts-expect-error overview content cannot carry the contact Static page address
   address: staticPageAddress("/contact"),
   matches: [{ status: "success" }],
 });

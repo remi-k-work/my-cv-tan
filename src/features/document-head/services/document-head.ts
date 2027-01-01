@@ -1,22 +1,35 @@
 // services, features, and other libraries
-import { Context, Effect, Layer, Record } from "effect";
+import { Context, Effect, Layer, Match, Option, Record } from "effect";
 import { resolveLocalizer } from "@/lib/gt-translations";
 import { cacheSuccessful } from "@/lib/cache";
-import { routeMatchState } from "../domain/route-matches";
+import { routePageFacts } from "../domain/route-page-facts";
 import { localizedHeads } from "../domain/localized-heads";
 
 // types
-import type { MatchChain, RouteMatchState } from "../domain/route-matches";
-import type { DocumentHeadInput, PageContent } from "../domain/page-content";
+import type { PageHead } from "@/domain/page-head";
+import type { MatchChain, RouteMatchState, RoutePage } from "../domain/route-page-facts";
 
 interface HeadResolution {
   readonly heads: ReturnType<typeof localizedHeads>;
   readonly state: RouteMatchState;
+  readonly page: Option.Option<RoutePage>;
 }
 
 // constants
 import { SITE_LANGUAGE_NAMES, SOURCE_LANGUAGE } from "@/domain/language";
 import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
+
+const EMPTY_ROUTE_HEAD: PageHead = { meta: [], links: [] };
+
+const routeHead = (heads: ReturnType<typeof localizedHeads>, state: RouteMatchState, routePage: RoutePage): PageHead =>
+  Match.value(routePage).pipe(
+    Match.discriminatorsExhaustive("type")({
+      overview: (page) => heads.route({ page: Option.getOrUndefined(page.content), address: page.address, state }),
+      education: (page) => heads.route({ page: Option.getOrUndefined(page.content), address: page.address, state }),
+      contact: (page) => heads.route({ page: Option.getOrUndefined(page.content), address: page.address, state }),
+      experience: (page) => heads.route({ page: Option.getOrUndefined(page.content), address: page.address, state }),
+    })
+  );
 
 // Resolves the negotiated Localizer and composes each Root head or Page head
 export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/features/document-head/services/DocumentHead", {
@@ -30,11 +43,12 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
     );
 
     const resolve = (matches: MatchChain): Effect.Effect<HeadResolution> => {
-      const matchState = routeMatchState(matches);
-      return Effect.map(localized[matchState.language], (heads): HeadResolution => ({ heads, state: matchState })).pipe(
+      const facts = routePageFacts(matches);
+      const matchState = facts.state;
+      return Effect.map(localized[matchState.language], (heads): HeadResolution => ({ heads, state: matchState, page: facts.page })).pipe(
         Effect.catchTag("LocalizerResolutionError", (error) =>
           Effect.logWarning(`Failed to resolve translations for "${matchState.language}"; serving noindex source metadata`, error).pipe(
-            Effect.as<HeadResolution>({ heads: source, state: { ...matchState, indexable: false } })
+            Effect.as<HeadResolution>({ heads: source, state: { ...matchState, indexable: false }, page: facts.page })
           )
         )
       );
@@ -42,8 +56,13 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
 
     const state = (matches: MatchChain) => Effect.map(resolve(matches), ({ state }) => state);
     const root = (matches: MatchChain) => Effect.map(resolve(matches), ({ heads, state }) => heads.root(state));
-    const page = <Content extends PageContent>(input: DocumentHeadInput<Content>) =>
-      Effect.map(resolve(input.matches), ({ heads, state }) => heads.route({ page: input.page, address: input.address, state }));
+    const page = (matches: MatchChain) =>
+      Effect.map(resolve(matches), ({ heads, state, page }): PageHead =>
+        Option.match(page, {
+          onNone: () => EMPTY_ROUTE_HEAD,
+          onSome: (routePage) => routeHead(heads, state, routePage),
+        })
+      );
 
     return { state, root, page } as const;
   }),

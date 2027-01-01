@@ -13,7 +13,7 @@ import type { PageIdentity, Localizer, Translate } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
 import type { Experience } from "@/features/experience/domain/models";
 import type { JsonLdEntities, JsonLdEntity } from "./json-ld";
-import type { PageProjection } from "./page-content";
+import type { PageProjection } from "./route-page-facts";
 
 interface PageContentGraph {
   readonly entities: JsonLdEntities;

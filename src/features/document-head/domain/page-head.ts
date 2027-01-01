@@ -13,7 +13,7 @@ import type { SiteLanguage } from "@/domain/language";
 import type { LinkTag } from "@/domain/links";
 import type { ImageFacts, Localizer } from "@/domain/models";
 import type { MetaTag, PageHead } from "@/domain/page-head";
-import type { PageContent, PageHeadInput, PageHeadInputFor, PageProjection } from "./page-content";
+import type { PageContent, PageHeadInput, PageHeadInputFor, PageProjection } from "./route-page-facts";
 
 // constants
 import { MARKDOWN_MEDIA_TYPE } from "@/domain/links";

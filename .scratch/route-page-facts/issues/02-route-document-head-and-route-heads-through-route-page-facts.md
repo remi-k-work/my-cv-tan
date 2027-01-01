@@ -6,19 +6,21 @@ Part of the [route-page-facts spec](../spec.md).
 
 **Blocked by:** 01 (Add the pure route page facts module)
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] `DocumentHead.state`, `.root`, and `.page` take the match chain and derive route facts once per call through the pure module.
-- [ ] `DocumentHead.page` no longer takes narrowed content and address inputs.
-- [ ] Localizer resolution, success-only cache, concurrent success sharing, failure logging/fallback/retry, forced non-indexable failure state, and head trigger policy stay unchanged.
-- [ ] Root and page route head callbacks are match-chain-only and no longer narrow loader data or choose addresses.
-- [ ] Root response headers keep the existing `DocumentHead` state path, and Localizer failure still suppresses indexing in heads and headers together.
-- [ ] `localizedHeads`, its caches, and the **Unavailable fallback** **Page head** stay unchanged.
-- [ ] Old page-content and route-match modules and the old route-match export are deleted; no thin re-exports remain.
-- [ ] `DocumentHead` service tests use match-chain call shapes and cover not-found, missing content, non-indexable, and indexable page-head branches.
-- [ ] Type-level tests cover the new match-chain input and content/address pairing.
-- [ ] `localizedHeads` domain tests and route-surface metadata and header assertions stay unchanged and green.
-- [ ] Rendered **Page** metadata, **Structured-data graphs**, canonical and **Twin** links, response headers, not-found/unavailable behavior, loaders, **Page read** data, and rendering are behaviorally unchanged.
-- [ ] Typecheck, lint, and the full test suite are green.
+- [x] `DocumentHead.state`, `.root`, and `.page` take the match chain and derive route facts once per call through the pure module.
+- [x] `DocumentHead.page` no longer takes narrowed content and address inputs.
+- [x] Localizer resolution, success-only cache, concurrent success sharing, failure logging/fallback/retry, forced non-indexable failure state, and head trigger policy stay unchanged.
+- [x] Root and page route head callbacks are match-chain-only and no longer narrow loader data or choose addresses.
+- [x] Root response headers keep the existing `DocumentHead` state path, and Localizer failure still suppresses indexing in heads and headers together.
+- [x] `localizedHeads`, its caches, and the **Unavailable fallback** **Page head** stay unchanged.
+- [x] Old page-content and route-match modules and the old route-match export are deleted; no thin re-exports remain.
+- [x] `DocumentHead` service tests use match-chain call shapes and cover not-found, missing content, non-indexable, and indexable page-head branches.
+- [x] Type-level tests cover the new match-chain input and content/address pairing.
+- [x] `localizedHeads` domain tests and route-surface metadata and header assertions stay unchanged and green.
+- [x] Rendered **Page** metadata, **Structured-data graphs**, canonical and **Twin** links, response headers, not-found/unavailable behavior, loaders, **Page read** data, and rendering are behaviorally unchanged.
+- [x] Typecheck, lint, and the full test suite are green.
 
 ## Comments
+
+- Implementation on 2027-01-01: migrated `DocumentHead`, route heads, imports, and tests to route-page-facts; deleted page-content and route-matches modules and the old route-match export. Verified `npm run type-check`, `npx vp lint`, and `npm test` (62 files, 299 tests).

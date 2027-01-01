@@ -8,8 +8,7 @@ import { indexablePageHead } from "./page-head";
 import type { LinkTag } from "@/domain/links";
 import type { Localizer } from "@/domain/models";
 import type { MetaTag, PageHead } from "@/domain/page-head";
-import type { RouteMatchState } from "./route-matches";
-import type { PageContent, RouteHeadInput } from "./page-content";
+import type { PageContent, RouteHeadInput, RouteMatchState } from "./route-page-facts";
 
 interface PageHeadCacheKey {
   readonly type: PageContent["type"];

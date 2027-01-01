@@ -46,7 +46,7 @@ import { Captcha } from "@/features/captcha/ui/captcha";
 import { Dot } from "@/features/experience/ui/experience-slider/buttons/dot";
 import { SlideHeader } from "@/features/experience/ui/experience-slider/slide/header";
 import type { Experience } from "@/features/experience/domain/models";
-import type { MatchChain } from "@/features/document-head/domain/route-matches";
+import type { MatchChain } from "@/features/document-head/domain/route-page-facts";
 import type { PageHead } from "@/domain/page-head";
 import type { SharedGTProviderProps } from "gt-react";
 import en from "../../_gt/en.json";
@@ -87,17 +87,25 @@ interface HeadInput {
   readonly language?: unknown;
 }
 
-const matchesOf = ({ loaderData, params = {}, matchStatus = "success", language = "pl" }: HeadInput): MatchChain => [
+const matchesOf = ({ loaderData, params = {}, matchStatus = "success", language = "pl" }: HeadInput, routeId?: string): MatchChain => [
   { loaderData: { language }, status: "success" },
-  { loaderData, params, status: matchStatus },
+  { ...(routeId === undefined ? {} : { routeId, fullPath: routeId }), loaderData, params, status: matchStatus },
 ];
+
+const routeIdsByRoute = new WeakMap<object, string>([
+  [IndexRoute, "/{-$slug}"],
+  [EducationRoute, "/education"],
+  [ContactRoute, "/contact"],
+]);
 
 const headOf = async (route: HeadRoute, input: HeadInput): Promise<PageHead> => {
   const head = route.options.head;
   if (head === undefined) throw new Error("Route must declare head()");
 
+  const routeId = routeIdsByRoute.get(route);
+  if (routeId === undefined) throw new Error("Route must carry a page route identity");
   const { loaderData, params = {} } = input;
-  return (await head({ loaderData, matches: matchesOf(input), params } as never)) as PageHead;
+  return (await head({ loaderData, matches: matchesOf(input, routeId), params } as never)) as PageHead;
 };
 
 const headersOf = async (input: HeadInput) => {
