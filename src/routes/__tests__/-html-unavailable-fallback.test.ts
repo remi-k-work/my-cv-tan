@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Route as RootRoute } from "@/routes/__root";
 import { Route as EducationRoute } from "@/routes/education";
 import { Data } from "@/features/data/services/data";
-import { HtmlUnavailableFallback } from "@/features/html-unavailable-fallback/services/html-unavailable-fallback";
+import { UnavailableFallback } from "@/features/unavailable-fallback/services/unavailable-fallback";
 import { loadEducation } from "@/loaders/pages";
 import { runServerPageLoader } from "@/loaders/pages.server";
 import { EDUCATION_PATH } from "@/domain/page-paths";
@@ -24,7 +24,7 @@ const matchCount = (markup: string, pattern: RegExp) => Array.length(Array.fromI
 await initializeTranslations();
 
 it("a required-data failure produces the complete unavailable HTML fallback", async () => {
-  const runtime = ManagedRuntime.make(Layer.mergeAll(HtmlUnavailableFallback.layer, Layer.succeed(Data, unavailableData)));
+  const runtime = ManagedRuntime.make(Layer.mergeAll(UnavailableFallback.layer, Layer.succeed(Data, unavailableData)));
   const request = new Request(absoluteUrl(EDUCATION_PATH));
 
   try {
@@ -51,7 +51,7 @@ it("a required-data failure produces the complete unavailable HTML fallback", as
       headers: { "Content-Type": "text/html; charset=utf-8", ...router.state.matches[0]?.headers },
       status: 500,
     });
-    const response = await runtime.runPromise(HtmlUnavailableFallback.use((unavailable) => unavailable.apply(request, errorResponse)));
+    const response = await runtime.runPromise(UnavailableFallback.use((fallback) => fallback.finalizeResponse(request, errorResponse)));
     const translate = testTranslate("pl");
 
     assert.strictEqual(response.status, 503);

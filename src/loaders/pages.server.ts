@@ -7,7 +7,7 @@ import { RuntimeServer } from "@/lib/runtime-server";
 import { requestLanguage } from "@/lib/request-language";
 import { Data } from "@/features/data/services/data";
 import { deriveServerPageData } from "@/features/data/domain/page-data";
-import { HtmlUnavailableFallback } from "@/features/html-unavailable-fallback/services/html-unavailable-fallback";
+import { UnavailableFallback } from "@/features/unavailable-fallback/services/unavailable-fallback";
 
 // types
 import type { SiteLanguage } from "@/domain/language";
@@ -20,10 +20,10 @@ export const runServerPageLoader = Effect.fnUntraced(function* <A, E>(
   use: (source: PageData) => Effect.Effect<A, E>
 ) {
   const data = yield* Data;
-  const unavailable = yield* HtmlUnavailableFallback;
+  const fallback = yield* UnavailableFallback;
   const source: PageData = deriveServerPageData(data, language);
 
-  return yield* use(source).pipe(unavailable.track(request));
+  return yield* fallback.trackPageLoader(request, use(source));
 });
 
 export const serverLoader = <A, E>(use: (source: PageData) => Effect.Effect<A, E>, signal?: AbortSignal) =>

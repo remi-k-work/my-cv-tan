@@ -3,7 +3,7 @@ import { assert, it } from "@effect/vitest";
 import { Array, Cause, Deferred, Effect, Exit, Fiber, Layer, Option, Result } from "effect";
 import { TestClock } from "effect/testing";
 import { Data } from "@/features/data/services/data";
-import { HtmlUnavailableFallback } from "@/features/html-unavailable-fallback/services/html-unavailable-fallback";
+import { UnavailableFallback } from "@/features/unavailable-fallback/services/unavailable-fallback";
 import { pageHighlights, sampleEducation, sampleEmployment, samplePortfolio } from "@/testing/fixtures";
 import { clientLoader, loadContact, loadEducation, loadIndex } from "../pages";
 import { runServerPageLoader } from "../pages.server";
@@ -167,5 +167,5 @@ it.effect("runServerPageLoader resolves a loader against the requested language"
   Effect.gen(function* () {
     const result = yield* runServerPageLoader(new Request("https://www.remiforge.dev/contact"), "en", loadContact).pipe(Effect.provide(availableDataLayer));
     assert.deepStrictEqual(result, { type: "contact", randomPageHighlights: pageHighlights });
-  }).pipe(Effect.provide(HtmlUnavailableFallback.layer))
+  }).pipe(Effect.provide(UnavailableFallback.layer))
 );
