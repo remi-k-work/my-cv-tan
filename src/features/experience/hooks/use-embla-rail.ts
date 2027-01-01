@@ -27,10 +27,16 @@ export interface EmblaRail {
   smoothProgress: MotionValue<number>;
 }
 
+const sameNavigationState = (left: EmblaNavigationState, right: EmblaNavigationState) =>
+  left.selectedIndex === right.selectedIndex &&
+  left.snapCount === right.snapCount &&
+  left.canScrollPrev === right.canScrollPrev &&
+  left.canScrollNext === right.canScrollNext;
+
 // One Embla subscription for the slider rail, keeping three separate notification channels:
-// navigation state re-renders on snap changes only, progress writes to its spring-smoothed
-// motion value on scroll frames, and parallax writes layer transforms directly with no React
-// state
+// navigation state re-renders only when a navigation fact actually changes, progress writes to
+// its spring-smoothed motion value on scroll frames, and parallax writes layer transforms
+// directly with no React state
 export function useEmblaRail(emblaApi: EmblaCarouselType | undefined): EmblaRail {
   const [navigationState, setNavigationState] = useState<EmblaNavigationState>({
     selectedIndex: 0,
@@ -47,12 +53,19 @@ export function useEmblaRail(emblaApi: EmblaCarouselType | undefined): EmblaRail
       Option.match(Option.fromNullishOr(emblaApi), {
         onNone: () => {},
         onSome: (api) => {
+          // reInit and select can fire with unchanged values (every resize observation, internal
+          // reselections), so each event is compared before it is committed: a fresh object every
+          // time would re-render the whole rail for an event that changed nothing
           const updateNavigationState = (nextApi: EmblaCarouselType) =>
-            setNavigationState({
-              selectedIndex: nextApi.selectedScrollSnap(),
-              snapCount: Array.length(nextApi.scrollSnapList()),
-              canScrollPrev: nextApi.canScrollPrev(),
-              canScrollNext: nextApi.canScrollNext(),
+            setNavigationState((previous) => {
+              const next: EmblaNavigationState = {
+                selectedIndex: nextApi.selectedScrollSnap(),
+                snapCount: Array.length(nextApi.scrollSnapList()),
+                canScrollPrev: nextApi.canScrollPrev(),
+                canScrollNext: nextApi.canScrollNext(),
+              };
+
+              return sameNavigationState(previous, next) ? previous : next;
             });
 
           const updateProgress = (nextApi: EmblaCarouselType) => {
