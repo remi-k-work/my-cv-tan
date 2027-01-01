@@ -1,7 +1,7 @@
 // services, features, and other libraries
 import { Array, Equal, HashMap, Option, pipe } from "effect";
-import { canonicalLink } from "@/domain/links";
 import { identityMeta } from "@/domain/page-head";
+import { unavailablePageHead } from "@/features/unavailable-fallback/domain/page-head";
 import { indexablePageHead } from "./page-head";
 
 // types
@@ -25,7 +25,7 @@ interface CachedPageHead {
 
 // constants
 import { AI_INDEX_LINK, SITEMAP_URL } from "@/domain/links";
-import { AVATAR, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, SITE_NAME, SOCIAL_LINKS, UNAVAILABLE_COPY } from "@/domain/site";
+import { AVATAR, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, SITE_NAME, SOCIAL_LINKS } from "@/domain/site";
 import { NOINDEX_FOLLOW } from "@/domain/indexing";
 
 const SHELL_META: ReadonlyArray<MetaTag> = [
@@ -51,7 +51,6 @@ export const localizedHeads = (localizer: Localizer) => {
   const { translate } = localizer;
   let defaultRoot: PageHead | undefined;
   let notFoundRoot: PageHead | undefined;
-  let unavailableMeta: ReadonlyArray<MetaTag> | undefined;
   let pageHeads = HashMap.empty<PageHeadCacheKey, CachedPageHead>();
 
   const buildRoot = (copy: { readonly title: string; readonly description: string }): PageHead => ({
@@ -63,11 +62,8 @@ export const localizedHeads = (localizer: Localizer) => {
   const root = ({ notFound }: RouteMatchState): PageHead =>
     notFound ? (notFoundRoot ??= buildRoot(NOT_FOUND_COPY)) : (defaultRoot ??= buildRoot({ title: HOME_TITLE, description: SITE_DESCRIPTION }));
 
-  // Only localized copy is reusable: dynamic route addresses are fresh objects and must not be retained
-  const unavailable = (address: PageAddress): PageHead => ({
-    meta: (unavailableMeta ??= identityMeta(translate(UNAVAILABLE_COPY.title), translate(UNAVAILABLE_COPY.description), NOINDEX_FOLLOW)),
-    links: [canonicalLink(address.canonical)],
-  });
+  // DocumentHead owns the trigger; the Unavailable fallback domain owns the Page head projection
+  const unavailable = (address: PageAddress): PageHead => unavailablePageHead(localizer, address);
 
   const route = <Content extends PageContent>({ page, address, state }: RouteHeadInput<Content> & { readonly state: RouteMatchState }): PageHead => {
     if (state.notFound) return NOT_FOUND_ROUTE_HEAD;

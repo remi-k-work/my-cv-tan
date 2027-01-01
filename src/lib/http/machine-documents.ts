@@ -40,7 +40,8 @@ export type MachineDocument = ServedMachineDocument | UnavailableDocument | NotF
 import { INDEXABLE_ROBOTS } from "@/domain/indexing";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { AI_INDEX_LINK, MARKDOWN_MEDIA_TYPE } from "@/domain/links";
-import { AI_INDEX_LINK_HEADER, BASE_HEADERS, NOINDEX_HEADERS, NO_STORE_HEADERS, UNAVAILABLE_HEADERS } from "./headers";
+import { UNAVAILABLE_HEADERS } from "@/features/unavailable-fallback/domain/html-response";
+import { AI_INDEX_LINK_HEADER, BASE_HEADERS, NOINDEX_HEADERS, NO_STORE_HEADERS } from "./headers";
 
 const CACHEABLE_HEADERS = { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" } as const;
 export const TEXT_ENCODER = new TextEncoder();

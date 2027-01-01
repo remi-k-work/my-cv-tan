@@ -1,7 +1,8 @@
 import { assert, it } from "@effect/vitest";
 import { Array, Effect } from "effect";
 import { beforeEach, vi } from "vite-plus/test";
-import { BRANDED_TITLE, HOME_TITLE, UNAVAILABLE_COPY } from "@/domain/site";
+import { BRANDED_TITLE, HOME_TITLE } from "@/domain/site";
+import { UNAVAILABLE_COPY } from "@/features/unavailable-fallback/domain/page-head";
 import { LocalizerResolutionError } from "@/domain/errors";
 import { resolveLocalizer } from "@/lib/gt-translations";
 import { canonicalHref, headTitle, metaContent } from "@/testing/head";

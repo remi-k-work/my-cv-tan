@@ -1,27 +1,7 @@
 // services, features, and other libraries
-import { Context, Effect, Layer, Option, Predicate, String, pipe } from "effect";
-import { Headers } from "effect/http";
-
-// constants
-import { UNAVAILABLE_HEADERS } from "@/lib/http/headers";
-
-const isRequiredDataError = Predicate.isTagged("RequiredDataError");
-
-// Checks whether a Response carries an HTML content type
-export const isHtmlResponse = (response: Response): boolean =>
-  pipe(
-    Option.fromNullishOr(response.headers.get("content-type")),
-    Option.map(String.includes("text/html")),
-    Option.getOrElse(() => false)
-  );
-
-// Applies the Unavailable response envelope to an HTML response body
-const withUnavailableEnvelope = (response: Response) =>
-  new Response(response.body, {
-    status: 503,
-    statusText: "Service Unavailable",
-    headers: Headers.setAll(Headers.fromInput(response.headers), UNAVAILABLE_HEADERS),
-  });
+import { Context, Effect, Layer } from "effect";
+import { isRequiredDataError } from "@/features/unavailable-fallback/domain/required-data";
+import { unavailableHtmlResponse } from "@/features/unavailable-fallback/domain/html-response";
 
 // Tracks loader failures and applies the Unavailable fallback only to HTML responses whose loader raised RequiredDataError
 export class HtmlUnavailableFallback extends Context.Service<HtmlUnavailableFallback>()(
@@ -45,8 +25,7 @@ export class HtmlUnavailableFallback extends Context.Service<HtmlUnavailableFall
       const apply = (request: Request, response: Response) =>
         Effect.sync(() => {
           if (!unavailableRequests.delete(request)) return response;
-          if (!isHtmlResponse(response)) return response;
-          return withUnavailableEnvelope(response);
+          return unavailableHtmlResponse(response);
         });
 
       return { track, apply };

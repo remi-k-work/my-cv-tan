@@ -53,4 +53,3 @@ export const AVATAR_PATH = "/avatar.jpg";
 export const AVATAR = { src: `${SITE_URL}${AVATAR_PATH}`, width: 288, height: 288 } as const;
 
 export const NOT_FOUND_COPY = { title: msg("Not Found"), description: msg("The requested page could not be found.") } as const;
-export const UNAVAILABLE_COPY = { title: msg("Page unavailable"), description: msg("This page is temporarily unavailable.") } as const;

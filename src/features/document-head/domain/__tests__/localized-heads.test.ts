@@ -10,7 +10,8 @@ import { localizedHeads } from "../localized-heads";
 import { routeMatchState } from "../route-matches";
 import type { RouteHeadInput } from "../page-content";
 import type { MatchChain } from "../route-matches";
-import { BRANDED_TITLE, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, UNAVAILABLE_COPY } from "@/domain/site";
+import { BRANDED_TITLE, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION } from "@/domain/site";
+import { UNAVAILABLE_COPY } from "@/features/unavailable-fallback/domain/page-head";
 
 await initializeTranslations();
 

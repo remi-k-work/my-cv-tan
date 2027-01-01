@@ -3,7 +3,8 @@ import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/r
 
 // services, features, and other libraries
 import { RuntimeServer } from "@/lib/runtime-server";
-import { HtmlUnavailableFallback, isHtmlResponse } from "@/features/html-unavailable-fallback/services/html-unavailable-fallback";
+import { isHtmlResponse } from "@/features/unavailable-fallback/domain/html-response";
+import { HtmlUnavailableFallback } from "@/features/html-unavailable-fallback/services/html-unavailable-fallback";
 
 const csrfMiddleware = createCsrfMiddleware({ filter: (ctx) => ctx.handlerType === "serverFn" });
 
