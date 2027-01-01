@@ -110,22 +110,30 @@ function SwappingSkillPair({ first, second, delay, floatDelay }: { first: SkillS
   );
 }
 
+// The rail's badge list is fully static — every icon, alt, delay, and class is fixed — so it is built
+// once at module scope. The rail lives in the root layout and re-renders with every navigation; handing
+// React the identical <ul> element lets it bail out of reconciling the whole subtree, so only the cheap
+// <aside> wrapper re-renders to keep its localized label current instead of rebuilding ten badges each time.
+const RAIL_ITEMS = (
+  <ul className={RAIL_LIST_CLASSES}>
+    <li className={FLOAT_CELL_CLASSES["0s"]}>
+      <SkillIcon src={html} alt="HTML" />
+    </li>
+    <li className={FLOAT_CELL_CLASSES["0.9s"]}>
+      <SkillIcon src={css} alt="CSS" delay="0.2s" />
+    </li>
+    <SwappingSkillPair first={{ src: javascript, alt: "JavaScript" }} second={{ src: typescript, alt: "TypeScript" }} delay="0.4s" floatDelay="1.8s" />
+    <SwappingSkillPair first={{ src: react, alt: "React" }} second={{ src: nextjs, alt: "NextJS" }} delay="0.6s,8s" floatDelay="2.7s" />
+    <SwappingSkillPair first={{ src: inkscape, alt: "Inkscape" }} second={{ src: gimp, alt: "GIMP" }} delay="0.8s,16s" floatDelay="3.6s" />
+  </ul>
+);
+
 export function Skills() {
   const t = useGT();
 
   return (
     <aside className={RAIL_CLASSES} aria-label={t`Technical Skills`}>
-      <ul className={RAIL_LIST_CLASSES}>
-        <li className={FLOAT_CELL_CLASSES["0s"]}>
-          <SkillIcon src={html} alt="HTML" />
-        </li>
-        <li className={FLOAT_CELL_CLASSES["0.9s"]}>
-          <SkillIcon src={css} alt="CSS" delay="0.2s" />
-        </li>
-        <SwappingSkillPair first={{ src: javascript, alt: "JavaScript" }} second={{ src: typescript, alt: "TypeScript" }} delay="0.4s" floatDelay="1.8s" />
-        <SwappingSkillPair first={{ src: react, alt: "React" }} second={{ src: nextjs, alt: "NextJS" }} delay="0.6s,8s" floatDelay="2.7s" />
-        <SwappingSkillPair first={{ src: inkscape, alt: "Inkscape" }} second={{ src: gimp, alt: "GIMP" }} delay="0.8s,16s" floatDelay="3.6s" />
-      </ul>
+      {RAIL_ITEMS}
     </aside>
   );
 }
