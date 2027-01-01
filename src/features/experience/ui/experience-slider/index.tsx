@@ -39,6 +39,15 @@ const formatPosition = (position: number) => String.padStart(`${position}`, 2, "
 const SLIDE_FRAME_CLASSES = "min-w-0 shrink-0 grow-0 basis-[86%] transition-[scale,opacity] duration-400 ease-in-out sm:basis-[80%]";
 const SLIDE_FRAME_DIMMED_CLASSES = cn(SLIDE_FRAME_CLASSES, "scale-[0.94] opacity-60");
 
+// The carousel shell's two grid class sets are static per scrubber presence, so they are merged once
+// at module scope instead of re-running tailwind-merge on every selection flip
+const SLIDER_GRID_CLASSES = "grid grid-cols-[auto_1fr] gap-4";
+const SLIDER_GRID_WITH_SCRUBBER_CLASSES = cn(
+  SLIDER_GRID_CLASSES,
+  "grid-rows-[auto_1fr_auto] [grid-template-areas:'scrubber_scrubber''viewport_viewport''prevnext_dots']"
+);
+const SLIDER_GRID_WITHOUT_SCRUBBER_CLASSES = cn(SLIDER_GRID_CLASSES, "grid-rows-[1fr_auto] [grid-template-areas:'viewport_viewport''prevnext_dots']");
+
 function SliderControls({ emblaApi, frameLayoutId, navigationState, total }: SliderControlsProps) {
   const { selectedIndex, snapCount, canScrollPrev, canScrollNext } = navigationState;
   const counter = `${formatPosition(selectedIndex + 1)} / ${formatPosition(total)}`;
@@ -116,12 +125,7 @@ export function ExperienceSlider({ experienceList, labelledBy }: ExperienceSlide
 
   return (
     <div
-      className={cn(
-        "grid grid-cols-[auto_1fr] gap-4",
-        hasScrubber
-          ? "grid-rows-[auto_1fr_auto] [grid-template-areas:'scrubber_scrubber''viewport_viewport''prevnext_dots']"
-          : "grid-rows-[1fr_auto] [grid-template-areas:'viewport_viewport''prevnext_dots']"
-      )}
+      className={hasScrubber ? SLIDER_GRID_WITH_SCRUBBER_CLASSES : SLIDER_GRID_WITHOUT_SCRUBBER_CLASSES}
       role="region"
       aria-roledescription={carouselLabel}
       aria-labelledby={labelledBy}

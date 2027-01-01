@@ -38,6 +38,11 @@ const FADE_DELAY_CLASSES = { a: "[animation-delay:-9.6s]", b: "[animation-delay:
 >;
 const FADE_CYCLE = Array.map(EXPERIENCE_SCREENSHOT_VARIANTS, (suffix) => ({ suffix, className: FADE_DELAY_CLASSES[suffix] }));
 
+// The clipped frame's class set is static per presentation, so it is merged once at module scope
+// instead of re-running tailwind-merge on the selection flips that rebuild this wrapper
+const SHOTS_FRAME_CLASSES = cn("grid overflow-clip rounded-lg transition duration-300 ease-in-out", "group-hover:scale-105");
+const SHOTS_SLIDE_FRAME_CLASSES = cn(SHOTS_FRAME_CLASSES, "relative aspect-video");
+
 // The experience's cycling screenshots; links to the project's video or live site when it has one
 function ScreenShots({ experience: { kind, role, company, imageName, liveLink, videoLink }, presentation }: ScreenShotsProps) {
   const t = useGT();
@@ -76,7 +81,7 @@ function ScreenShots({ experience: { kind, role, company, imageName, liveLink, v
   // the per-kind shared-element name stays on the clipped frame, never on the moving layer
   const shots = (
     <div
-      className={cn("grid overflow-clip rounded-lg transition duration-300 ease-in-out", "group-hover:scale-105", isSlide && "relative aspect-video")}
+      className={isSlide ? SHOTS_SLIDE_FRAME_CLASSES : SHOTS_FRAME_CLASSES}
       style={hasSharedElement ? { viewTransitionName: `experience-shot-${kind}` } : undefined}
     >
       {isSlide ? (
