@@ -1,13 +1,11 @@
 // react
-import { memo, useLayoutEffect, useSyncExternalStore } from "react";
+import { memo, useSyncExternalStore } from "react";
 
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
 import { Array, Option, Record, String } from "effect";
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import { AsyncResult } from "effect/reactivity";
 import { manuscriptParagraphs } from "@/features/typewriter/domain/helpers";
-import { typewriterAtom, typewriterInputAtom } from "@/features/typewriter/state/typewriter";
+import { useTypewriterReplay } from "@/features/typewriter/hooks/use-typewriter-replay";
 
 // components
 import { Manuscript, ManuscriptParagraphs, ManuscriptRhythm } from "./manuscript";
@@ -38,7 +36,6 @@ interface AnimatedParagraphProps {
 }
 
 // constants
-import { PREVIEW_PLAYBACK } from "@/features/typewriter/domain/constants";
 import { TYPEWRITER_PARAGRAPH_CLASS } from "./constants";
 
 // The client-only choreography opts in after mount: the server render and hydration pass stay plain Manuscript
@@ -110,19 +107,11 @@ function TypingParagraphs({ paragraphs, snapshot }: TypingParagraphsProps) {
   );
 }
 
-// Mounted-only view and explicit input publication: the derived playback atom owns the full
-// choreography, while unmounting clears the input so a reopen interrupts any fiber and replays
+// Mounted-only view: the replay hook owns the publish/clear lifecycle, and the replay seam owns the
+// full choreography, so a Manuscript change or reopen interrupts any fiber and restarts from preview
 function MountedTypewriter({ manuscript }: MountedTypewriterProps) {
-  const setTypewriterInput = useAtomSet(typewriterInputAtom);
-  const playbackResult = useAtomValue(typewriterAtom);
+  const playback = useTypewriterReplay(manuscript);
   const paragraphs = manuscriptParagraphs(manuscript);
-  const playback = AsyncResult.getOrElse(playbackResult, () => PREVIEW_PLAYBACK);
-
-  // Publish before paint so a Manuscript change never pairs new Paragraphs with the previous playback
-  useLayoutEffect(() => {
-    setTypewriterInput(Option.some(manuscript));
-    return () => setTypewriterInput(Option.none());
-  }, [setTypewriterInput, manuscript]);
 
   switch (playback.phase) {
     case "preview":
@@ -143,6 +132,6 @@ export function Typewriter({ manuscript }: TypewriterProps) {
 
   if (!isMounted) return <Manuscript manuscript={manuscript} />;
 
-  // Republishing the Manuscript input restarts the derived playback from preview without a remount
+  // Publishing the Manuscript through the replay seam restarts playback from preview without a remount
   return <MountedTypewriter manuscript={manuscript} />;
 }
