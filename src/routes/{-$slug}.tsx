@@ -12,8 +12,7 @@ import { experienceHeadline } from "@/features/experience/domain/helpers";
 import { PageTitle } from "@/ui/page-title";
 import { PageGrid } from "@/ui/page-grid";
 import { SliderPanel } from "@/features/experience/ui/slider-panel";
-import { ExperiencePageDetails } from "@/features/experience/ui/experience-details";
-import { ExperienceDetailsModal } from "@/features/modals/ui/experience-details-modal";
+import { ExperienceDetailsModal, ExperiencePageDetails } from "@/features/experience/ui/experience-details";
 import { NotFoundPage } from "@/ui/not-found-page";
 
 // types
