@@ -33,26 +33,31 @@ beforeEach(() => {
   vi.mocked(resolveLocalizer).mockImplementation((language) => Effect.succeed(localizerFor(language)));
 });
 
-it.effect("one match chain reuses its immutable route state", () => {
-  const matches = [{ loaderData: { language: "pl" }, status: "success" }] as const;
+it.effect("repeated and equal match chains produce equal route state and head output", () => {
+  const matches = [
+    { loaderData: { language: "pl" }, status: "success" },
+    { loaderData: { type: "contact" }, params: {}, status: "success" },
+  ] as const;
+  const equalMatches = [
+    { loaderData: { language: "pl" }, status: "success" },
+    { loaderData: { type: "contact" }, params: {}, status: "success" },
+  ] as const;
+  const address = staticPageAddress("/contact");
 
   return Effect.gen(function* () {
     const documentHead = yield* DocumentHead;
     const state = yield* documentHead.state(matches);
 
-    assert.strictEqual(yield* documentHead.state(matches), state);
-  }).pipe(Effect.provide(DocumentHead.layer));
-});
+    assert.deepStrictEqual(yield* documentHead.state(matches), state);
+    assert.deepStrictEqual(yield* documentHead.state(equalMatches), state);
 
-it.effect("deferred reads observe a resolution cached before they execute", () => {
-  const matches = [{ loaderData: { language: "en" }, status: "success" }] as const;
+    const root = yield* documentHead.root(matches);
+    assert.deepStrictEqual(yield* documentHead.root(matches), root);
+    assert.deepStrictEqual(yield* documentHead.root(equalMatches), root);
 
-  return Effect.gen(function* () {
-    const documentHead = yield* DocumentHead;
-    const deferred = documentHead.state(matches);
-    const resolved = yield* documentHead.state(matches);
-
-    assert.strictEqual(yield* deferred, resolved);
+    const page = yield* documentHead.page({ page: { type: "contact" }, address, matches });
+    assert.deepStrictEqual(yield* documentHead.page({ page: { type: "contact" }, address, matches }), page);
+    assert.deepStrictEqual(yield* documentHead.page({ page: { type: "contact" }, address, matches: equalMatches }), page);
   }).pipe(Effect.provide(DocumentHead.layer));
 });
 
@@ -71,7 +76,24 @@ it.effect("source-language heads bypass dictionary resolution", () => {
   }).pipe(Effect.provide(DocumentHead.layer));
 });
 
-it.effect("translation failures use source copy within one match chain and retry on the next", () => {
+it.effect("repeated and concurrent successful calls share one localizer resolution", () => {
+  const resolutions = trackResolutions((language) => Effect.succeed(localizerFor(language)));
+  const matches = [{ loaderData: { language: "pl" }, status: "success" }] as const;
+
+  return Effect.gen(function* () {
+    const documentHead = yield* DocumentHead;
+    const [first, second] = yield* Effect.all([documentHead.root(matches), documentHead.root(matches)], { concurrency: "unbounded" });
+    const third = yield* documentHead.root(matches);
+    const fresh = yield* documentHead.root([...matches]);
+
+    assert.strictEqual(second, first, "concurrent heads share the localized projection");
+    assert.strictEqual(third, first, "the localized projection reuses its immutable root head");
+    assert.strictEqual(fresh, first, "a fresh match chain reuses the shared resolution");
+    assert.strictEqual(resolutions(), 1);
+  }).pipe(Effect.provide(DocumentHead.layer));
+});
+
+it.effect("translation failures use source copy and retry on each callback", () => {
   const resolutions = trackResolutions((language) => resolutionFailure(`Dictionary failure for ${language}`));
   const matches = [{ loaderData: { language: "pl" }, status: "success" }] as const;
 
@@ -82,9 +104,10 @@ it.effect("translation failures use source copy within one match chain and retry
     const next = yield* documentHead.root([...matches]);
 
     assert.strictEqual(headTitle(first), BRANDED_TITLE(HOME_TITLE));
-    assert.strictEqual(repeated, first);
+    assert.strictEqual(headTitle(repeated), BRANDED_TITLE(HOME_TITLE));
+    assert.strictEqual(repeated, first, "fallback source metadata is reused");
     assert.strictEqual(headTitle(next), BRANDED_TITLE(HOME_TITLE));
-    assert.strictEqual(resolutions(), 2);
+    assert.strictEqual(resolutions(), 3);
   }).pipe(Effect.provide(DocumentHead.layer));
 });
 
@@ -100,45 +123,31 @@ it.effect("translation failures suppress indexable page metadata and response in
     const documentHead = yield* DocumentHead;
     const state = yield* documentHead.state(matches);
     const head = yield* documentHead.page({ page: { type: "contact" }, address, matches });
+    const repeatedState = yield* documentHead.state(matches);
 
     assert.isFalse(state.indexable);
     assert.strictEqual(metaContent(head, "robots"), NOINDEX_FOLLOW);
     assert.strictEqual(headTitle(head), BRANDED_TITLE(UNAVAILABLE_COPY.title));
     assert.strictEqual(canonicalHref(head), address.canonical);
     assert.isFalse(Array.some(head.meta, (tag) => "property" in tag || "script:ld+json" in tag));
-    assert.strictEqual(yield* documentHead.state(matches), state);
-    assert.strictEqual(resolutions(), 1);
+    assert.deepStrictEqual(repeatedState, state);
+    assert.strictEqual(resolutions(), 3, "each callback retries the failed resolution");
   }).pipe(Effect.provide(DocumentHead.layer));
 });
 
-it.effect("concurrent and subsequent heads share one successfully resolved localizer", () => {
-  const resolutions = trackResolutions((language) => Effect.succeed(localizerFor(language)));
-  const matches = [{ loaderData: { language: "pl" }, status: "success" }] as const;
-
-  return Effect.gen(function* () {
-    const documentHead = yield* DocumentHead;
-    const [first, second] = yield* Effect.all([documentHead.root(matches), documentHead.root(matches)], { concurrency: "unbounded" });
-    const third = yield* documentHead.root(matches);
-
-    assert.strictEqual(second, first, "concurrent heads share the localized projection");
-    assert.strictEqual(third, first, "the localized projection reuses its immutable root head");
-    assert.strictEqual(resolutions(), 1);
-  }).pipe(Effect.provide(DocumentHead.layer));
-});
-
-it.effect("concurrent reads share one fallback resolution per match chain", () => {
+it.effect("a failed resolution is not retained after concurrent reads", () => {
   const resolutions = trackResolutions((language) => resolutionFailure(`Dictionary failure for ${language}`));
   const matches = [{ loaderData: { language: "pl" }, status: "success" }] as const;
 
   return Effect.gen(function* () {
     const documentHead = yield* DocumentHead;
     const [first, second] = yield* Effect.all([documentHead.state(matches), documentHead.state(matches)], { concurrency: "unbounded" });
-    const next = yield* documentHead.state([...matches]);
+    const attemptsAfterConcurrent = resolutions();
+    const later = yield* documentHead.state(matches);
 
-    assert.strictEqual(second, first);
-    assert.notStrictEqual(next, first, "a new match chain retries the failed localizer resolution");
-    assert.isFalse(first.indexable);
-    assert.isFalse(next.indexable);
-    assert.strictEqual(resolutions(), 2);
+    assert.deepStrictEqual(second, first);
+    assert.deepStrictEqual(later, first);
+    assert.isFalse(later.indexable);
+    assert.isTrue(resolutions() > attemptsAfterConcurrent, "a later call retries the failed resolution");
   }).pipe(Effect.provide(DocumentHead.layer));
 });
