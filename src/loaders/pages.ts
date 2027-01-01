@@ -17,6 +17,8 @@ import type { RpcClientError } from "effect/rpc";
 import type { RequiredDataError } from "@/domain/errors";
 import type { PageData } from "@/features/data/domain/page-data";
 
+type PageLoader<Args extends readonly unknown[], A> = <E>(source: PageData<E>, ...args: Args) => Effect.Effect<A, E | RequiredDataError>;
+
 export const loadIndex = Effect.fnUntraced(function* <E>(source: PageData<E>, slug: Option.Option<string>) {
   return yield* pipe(
     slug,
@@ -78,8 +80,6 @@ export const clientLoader = <A, E>(use: (source: PageData<RpcClientError.RpcClie
     }).pipe(Effect.tapError(Effect.logError)),
     { signal }
   );
-
-type PageLoader<Args extends readonly unknown[], A> = <E>(source: PageData<E>, ...args: Args) => Effect.Effect<A, E | RequiredDataError>;
 
 // Selects the server or client branch for a page loader and threads its cancellation signal
 const definePageLoader = <Args extends readonly unknown[], A>(use: PageLoader<Args, A>) =>

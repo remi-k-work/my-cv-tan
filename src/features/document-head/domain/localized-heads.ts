@@ -11,6 +11,17 @@ import type { RouteMatchState } from "./route-matches";
 import type { MetaTag, PageHead } from "./page-head";
 import type { PageContent, RouteHeadInput } from "./page-content";
 
+interface PageHeadCacheKey {
+  readonly type: PageContent["type"];
+  readonly canonical: string;
+  readonly twinUrl: string;
+}
+
+interface CachedPageHead {
+  readonly content: PageContent;
+  readonly head: PageHead;
+}
+
 // constants
 import { AI_INDEX_LINK, SITEMAP_URL } from "@/domain/links";
 import { AVATAR, HOME_TITLE, NOT_FOUND_COPY, SITE_DESCRIPTION, SITE_NAME, SOCIAL_LINKS, UNAVAILABLE_COPY } from "@/domain/site";
@@ -33,17 +44,6 @@ const ROOT_LINKS: ReadonlyArray<LinkTag> = [
 ];
 
 const NOT_FOUND_ROUTE_HEAD: PageHead = { meta: [], links: [] };
-
-interface PageHeadCacheKey {
-  readonly type: PageContent["type"];
-  readonly canonical: string;
-  readonly twinUrl: string;
-}
-
-interface CachedPageHead {
-  readonly content: PageContent;
-  readonly head: PageHead;
-}
 
 // DocumentHead retains one projection per resolved localizer; immutable metadata is built lazily and shared by its requests
 export const localizedHeads = (localizer: Localizer) => {
