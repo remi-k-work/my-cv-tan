@@ -10,7 +10,7 @@ import { serverLoader } from "./pages.server";
 import { RpcDataClient } from "@/features/data/rpc/client";
 import { deriveClientPageData } from "@/features/data/domain/page-data";
 import { requireData } from "@/features/data/domain/required";
-import { ExperiencePublication } from "@/features/experience/services/publication";
+import { projectPublishedExperiences } from "@/features/experience/domain/publication";
 
 // types
 import type { RpcClientError } from "effect/rpc";
@@ -36,8 +36,7 @@ const loadOverview = Effect.fnUntraced(function* <E>(source: PageData<E>) {
     },
     { concurrency: "unbounded" }
   );
-  const { publish } = yield* ExperiencePublication;
-  const { employment, portfolio } = publish(experienceList);
+  const { employment, portfolio } = projectPublishedExperiences(experienceList, (experience) => experience);
   return { type: "overview" as const, randomPageHighlights, employment, portfolio };
 });
 
@@ -45,9 +44,8 @@ const loadOverview = Effect.fnUntraced(function* <E>(source: PageData<E>) {
 // unknown or not crawlable so the router's notFound() bypasses typed-error handling
 const loadExperience = Effect.fnUntraced(function* <E>(source: PageData<E>, slug: string) {
   const experiences = yield* requireData(source.experienceList, "experience list");
-  const { publish } = yield* ExperiencePublication;
 
-  const experience = Array.findFirst(publish(experiences).all, (experience) => experience.slug === slug);
+  const experience = Array.findFirst(projectPublishedExperiences(experiences, (experience) => experience).all, (experience) => experience.slug === slug);
   // Defect by design so TanStack's notFound() bypasses the loader's typed-error handling
   return yield* Option.match(experience, {
     onNone: () => Effect.die(notFound()),
@@ -72,10 +70,7 @@ export const loadContact = Effect.fnUntraced(function* <E>(source: PageData<E>) 
 });
 
 // Runs a client loader against the data RPC client, logging failures before rejecting
-export const clientLoader = <A, E>(
-  use: (source: PageData<RpcClientError.RpcClientError>) => Effect.Effect<A, E, ExperiencePublication>,
-  signal?: AbortSignal
-) =>
+export const clientLoader = <A, E>(use: (source: PageData<RpcClientError.RpcClientError>) => Effect.Effect<A, E>, signal?: AbortSignal) =>
   RuntimeClient.runPromise(
     Effect.gen(function* () {
       const client = yield* RpcDataClient;
@@ -84,7 +79,7 @@ export const clientLoader = <A, E>(
     { signal }
   );
 
-type PageLoader<Args extends readonly unknown[], A> = <E>(source: PageData<E>, ...args: Args) => Effect.Effect<A, E | RequiredDataError, ExperiencePublication>;
+type PageLoader<Args extends readonly unknown[], A> = <E>(source: PageData<E>, ...args: Args) => Effect.Effect<A, E | RequiredDataError>;
 
 // Selects the server or client branch for a page loader and threads its cancellation signal
 const definePageLoader = <Args extends readonly unknown[], A>(use: PageLoader<Args, A>) =>
