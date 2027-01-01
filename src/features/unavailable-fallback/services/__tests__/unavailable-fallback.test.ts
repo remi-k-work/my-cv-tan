@@ -3,6 +3,7 @@ import { Array, Effect, Layer, Logger, Option } from "effect";
 import { RequiredDataError } from "@/domain/errors";
 import { CONTENT_SIGNAL } from "@/domain/crawl-policy";
 import { NOINDEX_FOLLOW } from "@/domain/indexing";
+import { SITEMAP_URL } from "@/domain/links";
 import { UnavailableFallback } from "../unavailable-fallback";
 
 const markUnavailable = (fallback: UnavailableFallback["Service"], request: Request, failure: RequiredDataError) =>
@@ -132,6 +133,52 @@ it.effect("router middleware results keep their shape and only HTML responses ar
     assert.strictEqual(finalized.response.status, 503);
     assert.strictEqual(jsonFinalized, jsonResult);
     assert.strictEqual(direct.status, 200);
+  }).pipe(Effect.provide(UnavailableFallback.layer))
+);
+
+it.effect("an unavailable Machine document outcome and responder are constructed from a Surface body and identity", () =>
+  Effect.gen(function* () {
+    const fallback = yield* UnavailableFallback;
+    const identity = { kind: "sitemap", contentLocation: SITEMAP_URL } as const;
+    const input = { body: "<urlset/>", identity };
+    const document = yield* fallback.unavailableMachineDocument(input);
+    const responder = yield* fallback.unavailableMachineDocumentResponder(input);
+    const response = responder(new Request(SITEMAP_URL));
+
+    assert.deepStrictEqual(document, {
+      kind: "sitemap",
+      outcome: "unavailable",
+      body: "<urlset/>",
+      contentLocation: SITEMAP_URL,
+    });
+    assert.strictEqual(response.status, 503);
+    assert.strictEqual(response.headers.get("Content-Type"), "application/xml; charset=utf-8");
+    assert.strictEqual(response.headers.get("Cache-Control"), "no-store");
+    assert.strictEqual(response.headers.get("X-Robots-Tag"), NOINDEX_FOLLOW);
+    assert.strictEqual(response.headers.get("Retry-After"), "300");
+    assert.strictEqual(response.headers.get("Content-Location"), SITEMAP_URL);
+    assert.strictEqual(yield* Effect.promise(() => response.text()), "<urlset/>");
+  }).pipe(Effect.provide(UnavailableFallback.layer))
+);
+
+it.effect("machine-document recovery runs only for RequiredDataError", () =>
+  Effect.gen(function* () {
+    const fallback = yield* UnavailableFallback;
+    const existing = () => new Response("existing");
+    let recoveries = 0;
+    const recovered = () => new Response("recovered");
+    const succeeded = yield* fallback.recoverMachineDocument(Effect.succeed(existing), () => {
+      recoveries++;
+      return Effect.succeed(recovered);
+    });
+    const failed = yield* fallback.recoverMachineDocument(Effect.fail(new RequiredDataError({ dataset: "sitemap", message: "Unavailable" })), () => {
+      recoveries++;
+      return Effect.succeed(recovered);
+    });
+
+    assert.strictEqual(succeeded, existing);
+    assert.strictEqual(failed, recovered);
+    assert.strictEqual(recoveries, 1);
   }).pipe(Effect.provide(UnavailableFallback.layer))
 );
 

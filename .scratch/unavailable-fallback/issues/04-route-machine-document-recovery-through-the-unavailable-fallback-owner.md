@@ -6,18 +6,20 @@ Part of the [unavailable-fallback spec](../spec.md).
 
 **Blocked by:** 03 (Move the HTML Unavailable fallback lifecycle into the Effect module)
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] The Unavailable fallback module constructs the unavailable **Machine document** outcome and responder from a Surface fallback body and existing document identity.
-- [ ] Twin and Discovery families supply only fallback body text and their existing identity; no unavailable outcome literals remain at call sites.
-- [ ] The shared Machine-document response builder keeps owning the Machine-document response envelope and conditional/`HEAD` behavior.
-- [ ] The Machine-document cache keeps owning the prepared recovery responder cache, including capacity, eviction, and reuse behavior.
-- [ ] The Machine-document cache depends on the Unavailable fallback module for the recovery decision and fallback outcome construction.
-- [ ] Failed Machine-document builds remain retryable and successful fallbacks stay reused per runtime.
-- [ ] Runtime and test layer wiring provides the Unavailable fallback module wherever the Machine-document cache runs.
-- [ ] Module-level recovery tests cover fallback outcome construction from a Surface body and identity.
-- [ ] Existing Machine-document cache, Machine-document response, Twin, and Discovery tests keep their behavior assertions and stay green with only import and layer-wiring updates.
-- [ ] ADR-0005 is amended in place to record shared fallback outcome and recovery ownership while family document lifecycle and body ownership stay unchanged; Machine-document lifecycle reconciliation remains out of scope.
-- [ ] Typecheck, lint, and the full test suite are green.
+- [x] The Unavailable fallback module constructs the unavailable **Machine document** outcome and responder from a Surface fallback body and existing document identity.
+- [x] Twin and Discovery families supply only fallback body text and their existing identity; no unavailable outcome literals remain at call sites.
+- [x] The shared Machine-document response builder keeps owning the Machine-document response envelope and conditional/`HEAD` behavior.
+- [x] The Machine-document cache keeps owning the prepared recovery responder cache, including capacity, eviction, and reuse behavior.
+- [x] The Machine-document cache depends on the Unavailable fallback module for the recovery decision and fallback outcome construction.
+- [x] Failed Machine-document builds remain retryable and successful fallbacks stay reused per runtime.
+- [x] Runtime and test layer wiring provides the Unavailable fallback module wherever the Machine-document cache runs.
+- [x] Module-level recovery tests cover fallback outcome construction from a Surface body and identity.
+- [x] Existing Machine-document cache, Machine-document response, Twin, and Discovery tests keep their behavior assertions and stay green with only import and layer-wiring updates.
+- [x] ADR-0005 is amended in place to record shared fallback outcome and recovery ownership while family document lifecycle and body ownership stay unchanged; Machine-document lifecycle reconciliation remains out of scope.
+- [x] Typecheck, lint, and the full test suite are green.
 
 ## Comments
+
+- Implementation on 2027-01-01: extended `UnavailableFallback` with `unavailableMachineDocument`, `unavailableMachineDocumentResponder`, and `recoverMachineDocument`; `MachineDocumentCache` now depends on it for recovery decisions and fallback construction while keeping the prepared recovery cache; `serveKeyed` accepts fallback body plus identity so the Twin family no longer constructs unavailable outcomes; runtime, test helper, and cache test layers provide the fallback service; added module-level recovery tests and amended ADR-0005. Verified typecheck, lint, and the full test suite (60 files, 282 tests).

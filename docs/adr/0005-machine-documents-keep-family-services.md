@@ -2,6 +2,7 @@
 
 Status: accepted
 Date: 2026-12-03
+Amended: 2027-01-01
 
 ## Context
 
@@ -29,6 +30,12 @@ requires each route's `server` object to be spelled literally, so a helper
 cannot generate the route options; the route file is the URL declaration and
 the server-only boundary either way.
 
+The Unavailable fallback owner now constructs the unavailable Machine document
+outcome and responder from each Surface's fallback body and existing document
+identity, and owns the required-data recovery decision. The Machine-document
+cache still owns the prepared recovery responder cache. Family document
+lifecycles and fallback body content remain with their family services.
+
 ## Decision
 
 Machine documents stay with the service of their domain family:
@@ -41,6 +48,14 @@ Machine documents stay with the service of their domain family:
 There is no registry keyed by URL path or document identity, and ADR-0003's
 service enumeration is unchanged. The URL key belongs to the route file, not
 the service.
+
+Machine-document unavailable recovery delegates to `UnavailableFallback`: Twin
+and Discovery families supply only their fallback body and existing document
+identity, the fallback owner constructs the unavailable outcome and responder
+(delegating the response envelope to `machineDocumentResponse`), and
+`MachineDocumentCache` keeps the prepared recovery responder cache. Family
+document lifecycles and fallback body ownership stay unchanged; reconciling
+Machine-document lifecycle ownership remains out of scope.
 
 ## Considered Options
 
@@ -71,6 +86,10 @@ the service.
   is, not from a table to consult.
 - The report's "eight handlers" count was already stale when written; there are
   seven today. Counts in future reviews should be read from the route files.
+- Unavailable Machine-document outcome construction and the recovery decision
+  have one owner across Surfaces; the response envelope stays with the shared
+  response builder and the prepared recovery responder cache stays with the
+  Machine-document cache.
 
 ## Revisit trigger
 

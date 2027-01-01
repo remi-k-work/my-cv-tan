@@ -1,10 +1,11 @@
 import { assert, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
 import { SITEMAP_URL } from "@/domain/links";
 import { RequiredDataError } from "@/domain/errors";
+import { UnavailableFallback } from "@/features/unavailable-fallback/services/unavailable-fallback";
 import { MachineDocumentCache } from "../machine-document-cache";
 
-import type { UnavailableDocument } from "../machine-documents";
+const cacheLayer = MachineDocumentCache.layer.pipe(Layer.provide(UnavailableFallback.layer));
 
 it.effect("cached text is encoded, hashed and prepared once, then served repeatedly", () =>
   Effect.gen(function* () {
@@ -37,7 +38,7 @@ it.effect("cached text is encoded, hashed and prepared once, then served repeate
     assert.strictEqual(first.headers.get("Content-Length"), `${new TextEncoder().encode(text).byteLength}`);
     assert.match(first.headers.get("ETag") ?? "", /^"[a-f0-9]{64}"$/);
     assert.strictEqual(second.headers.get("ETag"), first.headers.get("ETag"));
-  }).pipe(Effect.provide(MachineDocumentCache.layer))
+  }).pipe(Effect.provide(cacheLayer))
 );
 
 it.effect("keyed and cached responders reuse outcome-specific recovery envelopes without caching failed reads", () =>
@@ -46,15 +47,6 @@ it.effect("keyed and cached responders reuse outcome-specific recovery envelopes
     let bodyReads = 0;
     let fallbackBuilds = 0;
     let notFoundBodyReads = 0;
-    const fallback: UnavailableDocument = {
-      kind: "sitemap",
-      outcome: "unavailable",
-      get body() {
-        bodyReads++;
-        return "unavailable";
-      },
-      contentLocation: SITEMAP_URL,
-    };
     const request = new Request(SITEMAP_URL);
     const serveKeyed = yield* cache.serveKeyed(
       (key: string) =>
@@ -66,7 +58,13 @@ it.effect("keyed and cached responders reuse outcome-specific recovery envelopes
       (text) => ({ text, identity: { kind: "sitemap", contentLocation: SITEMAP_URL } }),
       () => {
         fallbackBuilds++;
-        return fallback;
+        return {
+          identity: { kind: "sitemap", contentLocation: SITEMAP_URL },
+          get body() {
+            bodyReads++;
+            return "unavailable";
+          },
+        };
       },
       () => ({
         kind: "twin",
@@ -135,7 +133,7 @@ it.effect("keyed and cached responders reuse outcome-specific recovery envelopes
       assert.strictEqual(yield* Effect.promise(() => response.text()), "unavailable");
     }
     assert.strictEqual(bodyReads, 1, "keyed and cached handlers share one prepared fallback per document location");
-  }).pipe(Effect.provide(MachineDocumentCache.layer))
+  }).pipe(Effect.provide(cacheLayer))
 );
 
 it.effect("recovery responses at one location stay distinct by document kind", () =>
@@ -153,7 +151,7 @@ it.effect("recovery responses at one location stay distinct by document kind", (
     assert.strictEqual(aiIndex.headers.get("Content-Type"), "text/markdown; charset=utf-8");
     assert.strictEqual(yield* Effect.promise(() => sitemap.text()), "sitemap unavailable");
     assert.strictEqual(yield* Effect.promise(() => aiIndex.text()), "index unavailable");
-  }).pipe(Effect.provide(MachineDocumentCache.layer))
+  }).pipe(Effect.provide(cacheLayer))
 );
 
 it.effect("fallback eviction retains recently used document locations", () =>
@@ -178,5 +176,5 @@ it.effect("fallback eviction retains recently used document locations", () =>
 
     assert.strictEqual(yield* readFallback(1, "new-1"), "new-1", "the least recently used location is evicted");
     assert.strictEqual(yield* readFallback(0, "latest-0"), "old-0", "the recently used location survives eviction");
-  }).pipe(Effect.provide(MachineDocumentCache.layer))
+  }).pipe(Effect.provide(cacheLayer))
 );

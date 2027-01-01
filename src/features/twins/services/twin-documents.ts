@@ -61,7 +61,7 @@ export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-ta
         text: twinDocument(buildExperienceTwin(entry.experience, entry.address)),
         identity: twinResponseIdentity(entry.address),
       }),
-      (slug) => ({ kind: "twin", outcome: "unavailable", body: UNAVAILABLE_TWIN_BODY, contentLocation: experiencePageAddress(slug).twinUrl }),
+      (slug) => ({ body: UNAVAILABLE_TWIN_BODY, identity: twinResponseIdentity(experiencePageAddress(slug)) }),
       (slug) => ({ ...NOT_FOUND_TWIN, contentLocation: experiencePageAddress(slug).twinUrl })
     );
 
