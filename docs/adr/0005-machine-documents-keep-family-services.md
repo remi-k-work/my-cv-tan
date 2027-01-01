@@ -17,7 +17,7 @@ decision and unavailable outcome construction to `UnavailableFallback`, and
 `MachineDocumentLifecycle` owns preparation, runtime and per-key caching,
 required-data recovery, not-found handling, and serving for every Machine
 document. The family services (`TwinDocuments` for the Twins and
-`DiscoveryDocuments` for the discovery documents) supply their data reads,
+`DiscoveryDocuments` for the discovery documents) supply their dataset reads,
 renderers, Surface facts, and fallback and not-found bodies. What remains is
 the navigation question — which service owns this document — and the
 per-document service member.
@@ -56,14 +56,15 @@ vocabulary, identity types, response preparation, and headers, statuses,
 conditional, and `HEAD` semantics, and it serves each request a fresh
 `Response`. `UnavailableFallback` keeps owning unavailable outcome
 construction and the required-data recovery decision, while the lifecycle
-service keeps the prepared recovery responder cache. Only the lifecycle service
-selects outcomes and calls the response builder for serving; the Twin and
-Discovery families no longer construct outcome records or not-found response
-envelopes. Callers pass outcome-free Surface facts, the lifecycle module derives
-Twin and Discovery document identities without a runtime service, and it
-provides the twin not-found responder for direct 404s. Families keep owning
-Page address and link conventions, data reads, renderers, identities' Surface
-facts, and fallback and not-found bodies.
+service keeps the prepared recovery responder cache. Only the lifecycle module
+— the service and its exported twin not-found responder — selects outcomes and
+calls the response builder for serving; the Twin and Discovery families no
+longer construct outcome records or not-found response envelopes. Callers pass
+outcome-free Surface facts, the lifecycle module derives Twin and Discovery
+document identities without a runtime service, and it provides the twin
+not-found responder for direct 404s. Families keep owning Page address and link
+conventions, dataset reads, renderers, identities' Surface facts, and fallback
+and not-found bodies.
 
 ## Considered Options
 
@@ -100,8 +101,8 @@ facts, and fallback and not-found bodies.
 - `MachineDocumentLifecycle` is the single owner of Machine-document
   preparation, caching, required-data recovery, not-found handling, and serving,
   and the only serving seam callers use. Outcome selection and outcome
-  vocabulary have one serving owner, while family callers pass outcome-free
-  facts.
+  vocabulary therefore stay with the lifecycle owner, while family callers pass
+  outcome-free facts.
 - The pure response-envelope module stays pure and separate: it owns outcome
   vocabulary, identity types, response preparation, and headers, statuses,
   conditional, and `HEAD` semantics, and the lifecycle service composes it.
@@ -109,7 +110,7 @@ facts, and fallback and not-found bodies.
   required-data recovery decision; the prepared recovery responder cache stays
   with the lifecycle service, bounded and distinct per kind, outcome, and
   location.
-- The family services remain responsible for their content: data reads,
+- The family services remain responsible for their content: dataset reads,
   renderers, identities' Surface facts, and fallback and not-found bodies.
 
 ## Revisit trigger
