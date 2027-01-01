@@ -127,7 +127,7 @@ The connected JSON-LD entities that describe the site, the current page, and the
 _Avoid_: SEO schema, JSON-LD payload, rich-result data
 
 **Unavailable fallback**:
-A non-cacheable `noindex` 503 response or head emitted when required content cannot be loaded, preserving the route's own canonical URL.
+A non-cacheable `noindex` 503 response or head emitted for a **Surface** when required content cannot be loaded; an HTML fallback head preserves the route's own canonical URL.
 _Avoid_: Error fallback, 503 head
 
 **Not-found fallback**:
