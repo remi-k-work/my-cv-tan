@@ -1,3 +1,4 @@
+import { Option } from "effect";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { staticPageAddress } from "@/domain/pages";
 import { sampleEmployment } from "@/testing/fixtures";
@@ -23,7 +24,7 @@ export const invalidStatusMatchChain: MatchChain = [
   { status: "idle" },
 ];
 
-export const facts: RoutePageFacts = { state: { language: "en", notFound: false, indexable: true } satisfies RouteMatchState };
+export const facts: RoutePageFacts = { state: { language: "en", notFound: false, indexable: true } satisfies RouteMatchState, page: Option.none() };
 export const factsState: RouteMatchState = facts.state;
 
 // The content contract's Type is the rich Page content consumed by Page head construction
@@ -51,15 +52,15 @@ export const mismatchedOverviewHead: PageHeadInput = {
 export const contactRoutePage: RoutePage = {
   type: "contact",
   address: staticPageAddress("/contact"),
-  content: { type: "contact" },
+  content: Option.some({ type: "contact" }),
 };
 
+// @ts-expect-error contact route page cannot carry overview content
 export const mismatchedRoutePageContent: RoutePage = {
   type: "contact",
   address: staticPageAddress("/contact"),
-  // @ts-expect-error contact route page cannot carry overview content
-  content: { type: "overview", employment: [], portfolio: [] },
+  content: Option.some({ type: "overview", employment: [], portfolio: [] }),
 };
 
 // @ts-expect-error education route page cannot carry the contact Static page address
-export const mismatchedRoutePageAddress: RoutePage = { type: "education", address: staticPageAddress("/contact") };
+export const mismatchedRoutePageAddress: RoutePage = { type: "education", address: staticPageAddress("/contact"), content: Option.none() };

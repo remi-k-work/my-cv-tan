@@ -5,7 +5,7 @@ import { staticPageAddress } from "@/domain/pages";
 import { sampleEducation, sampleEmployment } from "@/testing/fixtures";
 import { PageContent, routePageFacts } from "../route-page-facts";
 import type { PageAddress } from "@/domain/page-addresses";
-import type { MatchChain, RouteMatchState } from "../route-page-facts";
+import type { MatchChain, RouteMatchState, RoutePage } from "../route-page-facts";
 
 const root = { routeId: "__root__", fullPath: "/", loaderData: { language: "en" }, status: "success" } as const;
 const homeLeaf = { routeId: "/{-$slug}", fullPath: "/{-$slug}", params: {}, status: "success" } as const;
@@ -16,6 +16,24 @@ const unavailable = {
   indexable: false,
 } as const;
 
+const contentOf = (routePage: RoutePage): PageContent => Option.getOrThrow(routePage.content as Option.Option<PageContent>);
+const hasNoContent = (routePage: RoutePage): boolean => Option.isNone(routePage.content as Option.Option<PageContent>);
+
+const countingLists = () => {
+  let entryReads = 0;
+  const countedList = <Entry>(entry: Entry) => {
+    const list = [entry];
+    Object.defineProperty(list, 0, {
+      enumerable: true,
+      get: () => {
+        entryReads++;
+      },
+    });
+    return list;
+  };
+  return { countedList, entryReads: () => entryReads };
+};
+
 it("a recognized home leaf preserves its content reference and derives the home Page address", () => {
   const employment = [sampleEmployment];
   const portfolio: ReadonlyArray<typeof sampleEmployment> = [];
@@ -23,12 +41,12 @@ it("a recognized home leaf preserves its content reference and derives the home 
   const facts = routePageFacts([root, { ...homeLeaf, loaderData: page }]);
 
   assert.deepStrictEqual(facts.state, { ...unavailable, indexable: true });
-  const routePage = Option.getOrThrow(Option.fromNullishOr(facts.page));
+  const routePage = Option.getOrThrow(facts.page);
   assert.strictEqual(routePage.type, "overview");
   if (routePage.type !== "overview") throw new Error("Recognized home route must carry an overview page");
   assert.deepStrictEqual(routePage.address, staticPageAddress("/"));
-  assert.strictEqual(routePage.content, page);
-  const content = Option.getOrThrow(Option.fromNullishOr(routePage.content));
+  const content = Option.getOrThrow(routePage.content);
+  assert.strictEqual(content, page);
   assert.strictEqual(content.employment, employment);
   assert.strictEqual(content.portfolio, portfolio);
 });
@@ -59,20 +77,10 @@ it("only a successful chain with a recognizable Page leaf authorizes indexing", 
 });
 
 it("Static page indexing checks list shapes without reading their entries", () => {
-  let entryReads = 0;
-  const countedList = () => {
-    const list = [undefined];
-    Object.defineProperty(list, 0, {
-      enumerable: true,
-      get: () => {
-        entryReads++;
-      },
-    });
-    return list;
-  };
-  const employment = countedList();
-  const portfolio = countedList();
-  const educationList = countedList();
+  const { countedList, entryReads } = countingLists();
+  const employment = countedList(sampleEmployment);
+  const portfolio = countedList(sampleEmployment);
+  const educationList = countedList(sampleEducation[0]);
   const matches = (routeId: string, loaderData: unknown): MatchChain => [root, { routeId, fullPath: routeId, loaderData, params: {}, status: "success" }];
 
   assert.strictEqual(routePageFacts(matches("/{-$slug}", { type: "overview", employment, portfolio })).state.indexable, true);
@@ -80,7 +88,7 @@ it("Static page indexing checks list shapes without reading their entries", () =
   assert.strictEqual(routePageFacts(matches("/{-$slug}", { type: "overview", employment: {}, portfolio })).state.indexable, false);
   assert.strictEqual(routePageFacts(matches("/{-$slug}", { type: "overview", employment, portfolio: null })).state.indexable, false);
   assert.strictEqual(routePageFacts(matches("/education", { type: "education", educationList: null })).state.indexable, false);
-  assert.strictEqual(entryReads, 0);
+  assert.strictEqual(entryReads(), 0);
 });
 
 it("Experience indexing requires valid, matching slug identities", () => {
@@ -98,10 +106,12 @@ it("Experience indexing requires valid, matching slug identities", () => {
     ] as const;
 
   assert.deepStrictEqual(routePageFacts(match("sample-role", "sample-role")).state, { ...unavailable, indexable: true });
+  assert.deepStrictEqual(routePageFacts(match(" sample-role ", "sample-role")).state, { ...unavailable, indexable: true });
   for (const matches of [
     match("sample-role", "other-role"),
     match("sample-role", undefined),
     match("sample-role", 42),
+    match(" sample-role ", " sample-role "),
     match("\uD800", "\uD800"),
     match("api/rpc/data", "api/rpc/data"),
     match("./api/rpc/data", "./api/rpc/data"),
@@ -128,27 +138,17 @@ it("an education leaf preserves list references without reading entries", () => 
   const page = { type: "education", educationList } as const;
   const facts = routePageFacts([root, { ...homeLeaf, routeId: "/education", fullPath: "/education", loaderData: page }]);
 
-  const routePage = Option.getOrThrow(Option.fromNullishOr(facts.page));
+  const routePage = Option.getOrThrow(facts.page);
   assert.strictEqual(routePage.type, "education");
   if (routePage.type !== "education") throw new Error("Recognized education route must carry an education page");
-  assert.strictEqual(routePage.content, page);
-  const content = Option.getOrThrow(Option.fromNullishOr(routePage.content));
+  const content = Option.getOrThrow(routePage.content);
+  assert.strictEqual(content, page);
   assert.strictEqual(content.educationList, educationList);
   assert.deepStrictEqual(routePage.address, staticPageAddress("/education"));
 });
 
 it("the Page content contract decodes preserving list and object references without reading entries", () => {
-  let entryReads = 0;
-  const countedList = <Entry>(entry: Entry) => {
-    const list = [entry];
-    Object.defineProperty(list, 0, {
-      enumerable: true,
-      get: () => {
-        entryReads++;
-      },
-    });
-    return list;
-  };
+  const { countedList, entryReads } = countingLists();
   const employment = countedList(sampleEmployment);
   const portfolio = countedList(sampleEmployment);
   const educationList = countedList(sampleEducation[0]);
@@ -160,44 +160,52 @@ it("the Page content contract decodes preserving list and object references with
   for (const content of [overview, education, experience]) {
     assert.strictEqual(Option.getOrThrow(decode(content)), content);
   }
-  assert.strictEqual(entryReads, 0);
+  assert.strictEqual(entryReads(), 0);
 });
 
 it("each recognized route family derives its Page address through its page-family constructor", () => {
   const contact = { type: "contact" } as const;
   const contactPage = Option.getOrThrow(
-    Option.fromNullishOr(routePageFacts([root, { routeId: "/contact", fullPath: "/contact", params: {}, loaderData: contact, status: "success" }]).page)
+    routePageFacts([root, { routeId: "/contact", fullPath: "/contact", params: {}, loaderData: contact, status: "success" }]).page
   );
   assert.strictEqual(contactPage.type, "contact");
   assert.deepStrictEqual(contactPage.address, staticPageAddress("/contact"));
-  assert.strictEqual(contactPage.content, contact);
+  assert.strictEqual(contentOf(contactPage), contact);
 
   const experience = { type: "experience", experience: sampleEmployment } as const;
   const experiencePage = Option.getOrThrow(
-    Option.fromNullishOr(
-      routePageFacts([
-        root,
-        {
-          routeId: "/{-$slug}",
-          fullPath: "/{-$slug}",
-          params: { slug: sampleEmployment.slug },
-          loaderData: experience,
-          status: "success",
-        },
-      ]).page
-    )
+    routePageFacts([
+      root,
+      {
+        routeId: "/{-$slug}",
+        fullPath: "/{-$slug}",
+        params: { slug: sampleEmployment.slug },
+        loaderData: experience,
+        status: "success",
+      },
+    ]).page
   );
   assert.strictEqual(experiencePage.type, "experience");
   assert.deepStrictEqual(experiencePage.address, experiencePageAddress(sampleEmployment.slug));
-  assert.strictEqual(experiencePage.content, experience);
+  assert.strictEqual(contentOf(experiencePage), experience);
 });
 
 it("a recognized route family keeps its Page address when content is missing or malformed", () => {
   const cases: ReadonlyArray<{
     readonly matches: MatchChain;
-    readonly type: "education" | "contact" | "experience";
+    readonly type: "overview" | "education" | "contact" | "experience";
     readonly address: PageAddress;
   }> = [
+    {
+      matches: [root, { ...homeLeaf, loaderData: null }],
+      type: "overview",
+      address: staticPageAddress("/"),
+    },
+    {
+      matches: [root, { ...homeLeaf, loaderData: { type: "overview", employment: null, portfolio: [] } }],
+      type: "overview",
+      address: staticPageAddress("/"),
+    },
     {
       matches: [root, { routeId: "/education", fullPath: "/education", params: {}, loaderData: { type: "education", educationList: null }, status: "success" }],
       type: "education",
@@ -245,13 +253,13 @@ it("a recognized route family keeps its Page address when content is missing or 
 
   for (const { matches, type, address } of cases) {
     const facts = routePageFacts(matches);
-    const routePage = Option.getOrThrow(Option.fromNullishOr(facts.page));
+    const routePage = Option.getOrThrow(facts.page);
 
     assert.isFalse(facts.state.indexable);
     assert.strictEqual(routePage.type, type);
     assert.strictEqual(routePage.address.canonical, address.canonical);
     assert.strictEqual(routePage.address.path, address.path);
-    assert.isTrue(Option.isNone(Option.fromNullishOr(routePage.content)));
+    assert.isTrue(hasNoContent(routePage));
   }
 });
 
@@ -266,7 +274,7 @@ it("malformed or conflicting route identity fails closed instead of inventing a 
     [{ ...root, routeId: "/contact", fullPath: "/contact", loaderData: { language: "en", type: "contact" } }],
   ];
 
-  for (const matches of cases) assert.isTrue(Option.isNone(Option.fromNullishOr(routePageFacts(matches).page)));
+  for (const matches of cases) assert.isTrue(Option.isNone(routePageFacts(matches).page));
 });
 
 it("route facts keep state, address presence, and content presence distinct", () => {
@@ -275,21 +283,21 @@ it("route facts keep state, address presence, and content presence distinct", ()
 
   const notFoundFacts = routePageFacts([root, { ...leaf, status: "notFound" }]);
   assert.deepStrictEqual(notFoundFacts.state, { ...unavailable, notFound: true });
-  const notFoundPage = Option.getOrThrow(Option.fromNullishOr(notFoundFacts.page));
-  assert.strictEqual(notFoundPage.content, contact);
+  const notFoundPage = Option.getOrThrow(notFoundFacts.page);
+  assert.strictEqual(contentOf(notFoundPage), contact);
 
   const pendingFacts = routePageFacts([root, { ...leaf, status: "pending" }]);
   assert.deepStrictEqual(pendingFacts.state, unavailable);
-  const pendingPage = Option.getOrThrow(Option.fromNullishOr(pendingFacts.page));
-  assert.strictEqual(pendingPage.content, contact);
+  const pendingPage = Option.getOrThrow(pendingFacts.page);
+  assert.strictEqual(contentOf(pendingPage), contact);
 
   const missingContentFacts = routePageFacts([root, { ...leaf, loaderData: undefined }]);
   assert.deepStrictEqual(missingContentFacts.state, unavailable);
-  const missingContentPage = Option.getOrThrow(Option.fromNullishOr(missingContentFacts.page));
+  const missingContentPage = Option.getOrThrow(missingContentFacts.page);
   assert.deepStrictEqual(missingContentPage.address, staticPageAddress("/contact"));
-  assert.isTrue(Option.isNone(Option.fromNullishOr(missingContentPage.content)));
+  assert.isTrue(hasNoContent(missingContentPage));
 
   const unrecognizedFacts = routePageFacts([root, { routeId: "/unknown", fullPath: "/unknown", params: {}, loaderData: contact, status: "success" }]);
   assert.deepStrictEqual(unrecognizedFacts.state, { ...unavailable, indexable: true });
-  assert.isTrue(Option.isNone(Option.fromNullishOr(unrecognizedFacts.page)));
+  assert.isTrue(Option.isNone(unrecognizedFacts.page));
 });

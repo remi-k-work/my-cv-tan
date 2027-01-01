@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Equal, Option, Predicate, Schema, pipe } from "effect";
+import { Array, Equal, Match, Option, Predicate, Schema, pipe } from "effect";
 import { experiencePageAddress } from "@/domain/experience-address";
 import { FALLBACK_LANGUAGE, SiteLanguage } from "@/domain/language";
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/page-paths";
@@ -55,7 +55,8 @@ const ContactContent = Schema.Unknown.pipe(
   Schema.refine((value): value is { readonly type: "contact" } => Predicate.isObject(value) && value.type === "contact")
 );
 
-const isExperienceSlug = Schema.is(ExperienceSlug);
+const decodeExperienceSlug = Schema.decodeUnknownOption(ExperienceSlug);
+const isExperienceSlug = (value: unknown): boolean => Option.isSome(decodeExperienceSlug(value));
 
 const ExperienceContent = Schema.Unknown.pipe(
   Schema.refine(
@@ -98,27 +99,27 @@ export type RoutePage =
   | {
       readonly type: "overview";
       readonly address: PageAddress<typeof HOME_PATH>;
-      readonly content?: ContentOfType<"overview">;
+      readonly content: Option.Option<ContentOfType<"overview">>;
     }
   | {
       readonly type: "education";
       readonly address: PageAddress<typeof EDUCATION_PATH>;
-      readonly content?: ContentOfType<"education">;
+      readonly content: Option.Option<ContentOfType<"education">>;
     }
   | {
       readonly type: "contact";
       readonly address: PageAddress<typeof CONTACT_PATH>;
-      readonly content?: ContentOfType<"contact">;
+      readonly content: Option.Option<ContentOfType<"contact">>;
     }
   | {
       readonly type: "experience";
       readonly address: PageAddress;
-      readonly content?: ContentOfType<"experience">;
+      readonly content: Option.Option<ContentOfType<"experience">>;
     };
 
 export interface RoutePageFacts {
   readonly state: RouteMatchState;
-  readonly page?: RoutePage;
+  readonly page: Option.Option<RoutePage>;
 }
 
 type RouteFamily =
@@ -145,42 +146,61 @@ const requestedSlugFrom = (params: PageParams): Option.Option<string> =>
     Option.flatMap(({ slug }) => Option.fromNullishOr(slug))
   );
 
-const decodeLeafContent = (loaderData: unknown, params: Option.Option<PageParams>): Option.Option<PageContent> => {
-  if (Option.isNone(params)) return Option.none();
-  const requestedSlug = requestedSlugFrom(Option.getOrThrow(params));
+const leafIdentityAgrees = (content: PageContent, params: PageParams): boolean => {
+  const requestedSlug = requestedSlugFrom(params);
 
-  // Only recognizable Page content whose Experience identity agrees with the requested slug is a decoded page leaf
-  return pipe(
-    decodePageContent(loaderData),
-    Option.filter((content) =>
-      content.type === "experience" ? Option.exists(requestedSlug, (slug) => content.experience.slug === slug) : Option.isNone(requestedSlug)
+  if (content.type === "experience") {
+    return pipe(
+      decodeExperienceSlug(content.experience.slug),
+      Option.exists((slug) => Option.exists(requestedSlug, (requested) => slug === requested))
+    );
+  }
+  return Option.isNone(requestedSlug);
+};
+
+const decodeLeafContent = (loaderData: unknown, params: Option.Option<PageParams>): Option.Option<PageContent> =>
+  pipe(
+    params,
+    Option.flatMap((resolvedParams) =>
+      pipe(
+        decodePageContent(loaderData),
+        Option.filter((content) => leafIdentityAgrees(content, resolvedParams))
+      )
     )
   );
-};
 
-const familyFromIdentityValue = (value: string, params: Option.Option<PageParams>): Option.Option<RouteFamily> => {
-  if (value === HOME_PATH) return Option.some({ type: "overview" });
-  if (value === EDUCATION_PATH) return Option.some({ type: "education" });
-  if (value === CONTACT_PATH) return Option.some({ type: "contact" });
-  if (value !== OPTIONAL_PAGE_ROUTE_ID || Option.isNone(params)) return Option.none();
-
-  return pipe(
-    requestedSlugFrom(Option.getOrThrow(params)),
-    Option.match({
-      onNone: () => Option.some({ type: "overview" as const }),
-      onSome: (slug) => Option.some({ type: "experience" as const, slug }),
-    })
+const routeFamilyFromIdentityValue = (value: string, params: Option.Option<PageParams>): Option.Option<RouteFamily> =>
+  Match.value(value).pipe(
+    Match.when(HOME_PATH, () => Option.some<RouteFamily>({ type: "overview" })),
+    Match.when(EDUCATION_PATH, () => Option.some<RouteFamily>({ type: "education" })),
+    Match.when(CONTACT_PATH, () => Option.some<RouteFamily>({ type: "contact" })),
+    Match.when(OPTIONAL_PAGE_ROUTE_ID, () =>
+      pipe(
+        params,
+        Option.match({
+          onNone: () => Option.none<RouteFamily>(),
+          onSome: (resolvedParams) =>
+            pipe(
+              requestedSlugFrom(resolvedParams),
+              Option.match({
+                onNone: () => Option.some<RouteFamily>({ type: "overview" }),
+                onSome: (slug) => Option.some<RouteFamily>({ type: "experience", slug }),
+              })
+            ),
+        })
+      )
+    ),
+    Match.orElse(() => Option.none<RouteFamily>())
   );
-};
 
 const routeFamilyOf = (identity: RouteIdentity, params: Option.Option<PageParams>): Option.Option<RouteFamily> => {
   const fromRouteId = pipe(
     Option.fromNullishOr(identity.routeId),
-    Option.flatMap((value) => familyFromIdentityValue(value, params))
+    Option.flatMap((value) => routeFamilyFromIdentityValue(value, params))
   );
   const fromFullPath = pipe(
     Option.fromNullishOr(identity.fullPath),
-    Option.flatMap((value) => familyFromIdentityValue(value, params))
+    Option.flatMap((value) => routeFamilyFromIdentityValue(value, params))
   );
 
   return pipe(
@@ -198,35 +218,31 @@ const contentOfType = <Type extends PageContent["type"]>(content: Option.Option<
     Option.filter((value): value is ContentOfType<Type> => value.type === type)
   );
 
-const optionalContent = <Content extends PageContent>(content: Option.Option<Content>) =>
-  pipe(
-    content,
-    Option.match({
-      onNone: () => ({}),
-      onSome: (value) => ({ content: value }),
+const routePageFrom = (family: RouteFamily, content: Option.Option<PageContent>): RoutePage =>
+  Match.value(family).pipe(
+    Match.discriminatorsExhaustive("type")({
+      overview: (): RoutePage => ({
+        type: "overview",
+        address: staticPageAddress(HOME_PATH),
+        content: contentOfType(content, "overview"),
+      }),
+      education: (): RoutePage => ({
+        type: "education",
+        address: staticPageAddress(EDUCATION_PATH),
+        content: contentOfType(content, "education"),
+      }),
+      contact: (): RoutePage => ({
+        type: "contact",
+        address: staticPageAddress(CONTACT_PATH),
+        content: contentOfType(content, "contact"),
+      }),
+      experience: ({ slug }): RoutePage => ({
+        type: "experience",
+        address: experiencePageAddress(slug),
+        content: contentOfType(content, "experience"),
+      }),
     })
   );
-
-const routePageFrom = (family: RouteFamily, content: Option.Option<PageContent>): RoutePage => {
-  if (family.type === "overview") {
-    const address = staticPageAddress(HOME_PATH);
-    return { type: "overview", address, ...optionalContent(contentOfType(content, "overview")) };
-  }
-  if (family.type === "education") {
-    const address = staticPageAddress(EDUCATION_PATH);
-    return { type: "education", address, ...optionalContent(contentOfType(content, "education")) };
-  }
-  if (family.type === "contact") {
-    const address = staticPageAddress(CONTACT_PATH);
-    return { type: "contact", address, ...optionalContent(contentOfType(content, "contact")) };
-  }
-
-  return {
-    type: "experience",
-    address: experiencePageAddress(family.slug),
-    ...optionalContent(contentOfType(content, "experience")),
-  };
-};
 
 // Project one chain's language, 404 state, fail-closed indexing decision, and optional recognized route page
 export const routePageFacts = (matches: MatchChain): RoutePageFacts => {
@@ -261,5 +277,5 @@ export const routePageFacts = (matches: MatchChain): RoutePageFacts => {
     )
   );
 
-  return { state, ...Option.match(page, { onNone: () => ({}), onSome: (page) => ({ page }) }) };
+  return { state, page };
 };
