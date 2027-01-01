@@ -3,7 +3,7 @@ import { createIsomorphicFn } from "@tanstack/react-start";
 import { notFound } from "@tanstack/react-router";
 
 // services, features, and other libraries
-import { Array, Effect, Option, pipe } from "effect";
+import { Array, Effect, Function, Option, pipe } from "effect";
 import { RuntimeClient } from "@/lib/runtime-client";
 // TanStack removes the server branch and its import graph from client builds
 import { serverLoader } from "./pages.server";
@@ -36,7 +36,7 @@ const loadOverview = Effect.fnUntraced(function* <E>(source: PageData<E>) {
     },
     { concurrency: "unbounded" }
   );
-  const { employment, portfolio } = projectPublishedExperiences(experienceList, (experience) => experience);
+  const { employment, portfolio } = projectPublishedExperiences(experienceList, Function.identity);
   return { type: "overview" as const, randomPageHighlights, employment, portfolio };
 });
 
@@ -45,7 +45,7 @@ const loadOverview = Effect.fnUntraced(function* <E>(source: PageData<E>) {
 const loadExperience = Effect.fnUntraced(function* <E>(source: PageData<E>, slug: string) {
   const experiences = yield* requireData(source.experienceList, "experience list");
 
-  const experience = Array.findFirst(projectPublishedExperiences(experiences, (experience) => experience).all, (experience) => experience.slug === slug);
+  const experience = Array.findFirst(projectPublishedExperiences(experiences, Function.identity).all, (experience) => experience.slug === slug);
   // Defect by design so TanStack's notFound() bypasses the loader's typed-error handling
   return yield* Option.match(experience, {
     onNone: () => Effect.die(notFound()),
