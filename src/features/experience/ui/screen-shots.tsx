@@ -1,3 +1,6 @@
+// react
+import { useMemo } from "react";
+
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
 import { Array, Option } from "effect";
@@ -43,23 +46,31 @@ function ScreenShots({ experience: { kind, role, company, imageName, liveLink, v
   const priorityFirstFrame = presentation.kind !== "slide";
   const hasSharedElement = presentation.kind === "page" || (presentation.kind === "slide" && presentation.isSelected);
 
+  // A selection flip re-renders the slide for its shared-element name alone, so every projection that
+  // depends only on the static experience is memoized and the flip rebuilds just the wrapper below
   // The domain helper is the one localized screenshot description, shared with the JSON-LD caption,
   // og:image:alt and the Twin; the frames cycle the same project, so only the first carries it and
   // the rest stay decorative instead of announcing the same description three times
-  const alt = experienceImageAlt(experienceHeadline({ kind, role, company }, m), m);
+  const alt = useMemo(() => experienceImageAlt(experienceHeadline({ kind, role, company }, m), m), [kind, role, company, m]);
 
-  const frames = Array.map(FADE_CYCLE, ({ suffix, className }, index) => (
-    <img
-      key={suffix}
-      className={cn("col-span-full row-span-full aspect-video animate-fade-in-out opacity-0", isSlide && "size-full object-cover", className)}
-      src={experienceImagePath(imageName, suffix)}
-      width={SCREENSHOT_WIDTH}
-      height={SCREENSHOT_HEIGHT}
-      alt={index === 0 ? alt : ""}
-      loading={index === 0 && priorityFirstFrame ? "eager" : "lazy"}
-      decoding="async"
-    />
-  ));
+  // The frame elements stay referentially stable while the experience is, so reconciliation skips
+  // them on the flips that only move the shared-element name
+  const frames = useMemo(
+    () =>
+      Array.map(FADE_CYCLE, ({ suffix, className }, index) => (
+        <img
+          key={suffix}
+          className={cn("col-span-full row-span-full aspect-video animate-fade-in-out opacity-0", isSlide && "size-full object-cover", className)}
+          src={experienceImagePath(imageName, suffix)}
+          width={SCREENSHOT_WIDTH}
+          height={SCREENSHOT_HEIGHT}
+          alt={index === 0 ? alt : ""}
+          loading={index === 0 && priorityFirstFrame ? "eager" : "lazy"}
+          decoding="async"
+        />
+      )),
+    [alt, isSlide, priorityFirstFrame, imageName]
+  );
 
   // The parallax layer is wider and taller than its clipped frame so the frame can pan across it
   // the per-kind shared-element name stays on the clipped frame, never on the moving layer
@@ -78,18 +89,24 @@ function ScreenShots({ experience: { kind, role, company, imageName, liveLink, v
     </div>
   );
 
-  const video = validatedHref(videoLink);
-  const href = Option.orElse(video, () => validatedHref(liveLink));
-  const linkLabel = Option.match(video, {
-    onNone: () => t`${{ role }}, ${{ company }} — Live Link`,
-    onSome: () => t`${{ role }}, ${{ company }} — Watch Video`,
-  });
+  // The validated destination and its label are pure projections of the authored links, computed
+  // once per experience instead of again on every flip
+  const destination = useMemo(() => {
+    const video = validatedHref(videoLink);
+    return {
+      href: Option.orElse(video, () => validatedHref(liveLink)),
+      linkLabel: Option.match(video, {
+        onNone: () => t`${{ role }}, ${{ company }} — Live Link`,
+        onSome: () => t`${{ role }}, ${{ company }} — Watch Video`,
+      }),
+    };
+  }, [videoLink, liveLink, role, company, t]);
 
   // The panel is the link when a destination survived validation, and the bare shots when none did
-  return Option.match(href, {
+  return Option.match(destination.href, {
     onNone: () => shots,
     onSome: (url) => (
-      <a className="group" href={url} target="_blank" rel="noopener noreferrer" aria-label={linkLabel}>
+      <a className="group" href={url} target="_blank" rel="noopener noreferrer" aria-label={destination.linkLabel}>
         {shots}
       </a>
     ),
