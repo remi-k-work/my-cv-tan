@@ -31,3 +31,10 @@ export type TypewriterPlayback =
   | { readonly phase: "settled" };
 
 export const { TypeChars, DeleteChars, Pause } = Data.taggedEnum<TypewriterOp>();
+
+export type TypewriterReplayCommand = Data.TaggedEnum<{
+  readonly Publish: { readonly manuscript: string };
+  readonly Clear: {};
+}>;
+
+export const { Publish, Clear } = Data.taggedEnum<TypewriterReplayCommand>();

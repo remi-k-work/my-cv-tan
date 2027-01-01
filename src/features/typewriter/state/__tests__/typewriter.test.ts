@@ -1,14 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { Option, Record, String, pipe } from "effect";
+import { Match, Option, Record, String, pipe } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { CARET_LEAD_IN_MILLIS, PREVIEW_HOLD_MILLIS, PREVIEW_PLAYBACK } from "@/features/typewriter/domain/constants";
-import type { TypewriterPlayback } from "@/features/typewriter/domain/models";
-import { Clear, Publish, typewriterReplayAtom } from "../typewriter";
-
-const createRegistry = (options?: Parameters<typeof AtomRegistry.make>[0]) => AtomRegistry.make(options);
+import { Clear, Publish } from "@/features/typewriter/domain/models";
+import type { ParagraphSnapshot, TypewriterPlayback } from "@/features/typewriter/domain/models";
+import { typewriterReplayAtom } from "../typewriter";
 
 const makeRegistry = (options?: Parameters<typeof AtomRegistry.make>[0]) => {
-  const registry = createRegistry(options);
+  const registry = AtomRegistry.make(options);
   const unmount = registry.mount(typewriterReplayAtom);
   return {
     registry,
@@ -19,14 +18,35 @@ const makeRegistry = (options?: Parameters<typeof AtomRegistry.make>[0]) => {
   };
 };
 
-const firstParagraphText = (playback: TypewriterPlayback) =>
+const playbackOf = (registry: AtomRegistry.AtomRegistry) => registry.get(typewriterReplayAtom);
+
+const publish = (registry: AtomRegistry.AtomRegistry, manuscript: string) => registry.set(typewriterReplayAtom, Publish({ manuscript }));
+
+const clear = (registry: AtomRegistry.AtomRegistry) => registry.set(typewriterReplayAtom, Clear());
+
+const firstParagraphText = (playback: TypewriterPlayback): string =>
   pipe(
-    playback.phase === "typing" ? Record.get(playback.snapshot, "0") : Option.none(),
+    Match.value(playback),
+    Match.when({ phase: "typing" }, ({ snapshot }) => Record.get(snapshot, "0")),
+    Match.orElse(() => Option.none<ParagraphSnapshot>()),
     Option.map((entry) => entry.text),
     Option.getOrElse(() => "")
   );
 
 const advanceToTyping = () => vi.advanceTimersByTimeAsync(PREVIEW_HOLD_MILLIS + CARET_LEAD_IN_MILLIS);
+
+const publishAndAdvanceIntoText = async (registry: AtomRegistry.AtomRegistry, manuscript: string) => {
+  publish(registry, manuscript);
+  await vi.advanceTimersByTimeAsync(PREVIEW_HOLD_MILLIS + CARET_LEAD_IN_MILLIS + 200);
+  return playbackOf(registry);
+};
+
+const republishToFreshTyping = async (registry: AtomRegistry.AtomRegistry, manuscript: string) => {
+  publish(registry, manuscript);
+  const immediate = playbackOf(registry);
+  await advanceToTyping();
+  return { immediate, typing: playbackOf(registry) };
+};
 
 describe("typewriter replay atom", () => {
   beforeEach(() => {
@@ -40,7 +60,7 @@ describe("typewriter replay atom", () => {
   it("reads preview with no input", () => {
     const { registry, dispose } = makeRegistry();
     try {
-      expect(registry.get(typewriterReplayAtom)).toEqual(PREVIEW_PLAYBACK);
+      expect(playbackOf(registry)).toEqual(PREVIEW_PLAYBACK);
     } finally {
       dispose();
     }
@@ -49,14 +69,14 @@ describe("typewriter replay atom", () => {
   it("starts playback from preview when published", async () => {
     const { registry, dispose } = makeRegistry();
     try {
-      registry.set(typewriterReplayAtom, Publish({ manuscript: "Hello there." }));
-      expect(registry.get(typewriterReplayAtom)).toEqual(PREVIEW_PLAYBACK);
+      publish(registry, "Hello there.");
+      expect(playbackOf(registry)).toEqual(PREVIEW_PLAYBACK);
 
       await vi.advanceTimersByTimeAsync(PREVIEW_HOLD_MILLIS);
-      expect(registry.get(typewriterReplayAtom).phase).toBe("blinking");
+      expect(playbackOf(registry).phase).toBe("blinking");
 
       await vi.advanceTimersByTimeAsync(CARET_LEAD_IN_MILLIS);
-      expect(registry.get(typewriterReplayAtom).phase).toBe("typing");
+      expect(playbackOf(registry).phase).toBe("typing");
     } finally {
       dispose();
     }
@@ -68,17 +88,16 @@ describe("typewriter replay atom", () => {
       const emissions: Array<TypewriterPlayback> = [];
       const unsubscribe = registry.subscribe(typewriterReplayAtom, (playback) => emissions.push(playback));
 
-      registry.set(typewriterReplayAtom, Publish({ manuscript: "Hello there, this keeps typing for a while." }));
-      await vi.advanceTimersByTimeAsync(PREVIEW_HOLD_MILLIS + CARET_LEAD_IN_MILLIS + 200);
-      expect(registry.get(typewriterReplayAtom).phase).toBe("typing");
-      expect(String.isNonEmpty(firstParagraphText(registry.get(typewriterReplayAtom)))).toBe(true);
+      const typing = await publishAndAdvanceIntoText(registry, "Hello there, this keeps typing for a while.");
+      expect(typing.phase).toBe("typing");
+      expect(String.isNonEmpty(firstParagraphText(typing))).toBe(true);
 
-      registry.set(typewriterReplayAtom, Clear());
-      expect(registry.get(typewriterReplayAtom)).toEqual(PREVIEW_PLAYBACK);
+      clear(registry);
+      expect(playbackOf(registry)).toEqual(PREVIEW_PLAYBACK);
       const emissionCount = emissions.length;
 
       await vi.advanceTimersByTimeAsync(10_000);
-      expect(registry.get(typewriterReplayAtom)).toEqual(PREVIEW_PLAYBACK);
+      expect(playbackOf(registry)).toEqual(PREVIEW_PLAYBACK);
       expect(emissions.length).toBe(emissionCount);
       unsubscribe();
     } finally {
@@ -90,20 +109,15 @@ describe("typewriter replay atom", () => {
     const { registry, dispose } = makeRegistry();
     try {
       const manuscript = "Hello there, replay works.";
-      registry.set(typewriterReplayAtom, Publish({ manuscript }));
-      await vi.advanceTimersByTimeAsync(PREVIEW_HOLD_MILLIS + CARET_LEAD_IN_MILLIS + 200);
-      expect(registry.get(typewriterReplayAtom).phase).toBe("typing");
-      expect(String.isNonEmpty(firstParagraphText(registry.get(typewriterReplayAtom)))).toBe(true);
+      const typing = await publishAndAdvanceIntoText(registry, manuscript);
+      expect(typing.phase).toBe("typing");
+      expect(String.isNonEmpty(firstParagraphText(typing))).toBe(true);
+      clear(registry);
 
-      registry.set(typewriterReplayAtom, Clear());
-      expect(registry.get(typewriterReplayAtom)).toEqual(PREVIEW_PLAYBACK);
-
-      registry.set(typewriterReplayAtom, Publish({ manuscript }));
-      expect(registry.get(typewriterReplayAtom)).toEqual(PREVIEW_PLAYBACK);
-
-      await advanceToTyping();
-      expect(registry.get(typewriterReplayAtom).phase).toBe("typing");
-      expect(firstParagraphText(registry.get(typewriterReplayAtom))).toBe("");
+      const { immediate, typing: replayed } = await republishToFreshTyping(registry, manuscript);
+      expect(immediate).toEqual(PREVIEW_PLAYBACK);
+      expect(replayed.phase).toBe("typing");
+      expect(firstParagraphText(replayed)).toBe("");
     } finally {
       dispose();
     }
@@ -112,16 +126,14 @@ describe("typewriter replay atom", () => {
   it("restarts from preview and interrupts the previous stream on a Manuscript change", async () => {
     const { registry, dispose } = makeRegistry();
     try {
-      registry.set(typewriterReplayAtom, Publish({ manuscript: "Alpha starts the first performance and keeps typing." }));
-      await vi.advanceTimersByTimeAsync(PREVIEW_HOLD_MILLIS + CARET_LEAD_IN_MILLIS + 200);
-      expect(String.isNonEmpty(firstParagraphText(registry.get(typewriterReplayAtom)))).toBe(true);
+      const typing = await publishAndAdvanceIntoText(registry, "Alpha starts the first performance and keeps typing.");
+      expect(typing.phase).toBe("typing");
+      expect(String.isNonEmpty(firstParagraphText(typing))).toBe(true);
 
-      registry.set(typewriterReplayAtom, Publish({ manuscript: "Beta begins a second performance." }));
-      expect(registry.get(typewriterReplayAtom)).toEqual(PREVIEW_PLAYBACK);
-
-      await advanceToTyping();
-      expect(registry.get(typewriterReplayAtom).phase).toBe("typing");
-      expect(firstParagraphText(registry.get(typewriterReplayAtom))).toBe("");
+      const { immediate, typing: restarted } = await republishToFreshTyping(registry, "Beta begins a second performance.");
+      expect(immediate).toEqual(PREVIEW_PLAYBACK);
+      expect(restarted.phase).toBe("typing");
+      expect(firstParagraphText(restarted)).toBe("");
     } finally {
       dispose();
     }
@@ -131,43 +143,37 @@ describe("typewriter replay atom", () => {
     const { registry, dispose } = makeRegistry();
     try {
       const manuscript = "The same Manuscript restarts the performance.";
-      registry.set(typewriterReplayAtom, Publish({ manuscript }));
-      await vi.advanceTimersByTimeAsync(PREVIEW_HOLD_MILLIS + CARET_LEAD_IN_MILLIS + 200);
-      expect(String.isNonEmpty(firstParagraphText(registry.get(typewriterReplayAtom)))).toBe(true);
+      const typing = await publishAndAdvanceIntoText(registry, manuscript);
+      expect(typing.phase).toBe("typing");
+      expect(String.isNonEmpty(firstParagraphText(typing))).toBe(true);
 
-      registry.set(typewriterReplayAtom, Publish({ manuscript }));
-      expect(registry.get(typewriterReplayAtom)).toEqual(PREVIEW_PLAYBACK);
-
-      await advanceToTyping();
-      expect(registry.get(typewriterReplayAtom).phase).toBe("typing");
-      expect(firstParagraphText(registry.get(typewriterReplayAtom))).toBe("");
+      const { immediate, typing: restarted } = await republishToFreshTyping(registry, manuscript);
+      expect(immediate).toEqual(PREVIEW_PLAYBACK);
+      expect(restarted.phase).toBe("typing");
+      expect(firstParagraphText(restarted)).toBe("");
     } finally {
       dispose();
     }
   });
 
   it("replays from preview after a short idle TTL sweeps an unmounted registry", async () => {
-    const registry = createRegistry({ defaultIdleTTL: 10 });
+    const registry = AtomRegistry.make({ defaultIdleTTL: 10 });
     const unmount = registry.mount(typewriterReplayAtom);
     try {
       const manuscript = "Short idle TTL never leaves leftover text behind.";
-      registry.set(typewriterReplayAtom, Publish({ manuscript }));
-      await vi.advanceTimersByTimeAsync(PREVIEW_HOLD_MILLIS + CARET_LEAD_IN_MILLIS + 200);
-      expect(String.isNonEmpty(firstParagraphText(registry.get(typewriterReplayAtom)))).toBe(true);
+      const typing = await publishAndAdvanceIntoText(registry, manuscript);
+      expect(typing.phase).toBe("typing");
+      expect(String.isNonEmpty(firstParagraphText(typing))).toBe(true);
 
-      registry.set(typewriterReplayAtom, Clear());
+      // Leave a non-preview performance behind before the sweep, so the remount proves the TTL reset
       unmount();
       await vi.advanceTimersByTimeAsync(1000);
 
       const remount = registry.mount(typewriterReplayAtom);
-      expect(registry.get(typewriterReplayAtom)).toEqual(PREVIEW_PLAYBACK);
-
-      registry.set(typewriterReplayAtom, Publish({ manuscript }));
-      expect(registry.get(typewriterReplayAtom)).toEqual(PREVIEW_PLAYBACK);
-
-      await advanceToTyping();
-      expect(registry.get(typewriterReplayAtom).phase).toBe("typing");
-      expect(firstParagraphText(registry.get(typewriterReplayAtom))).toBe("");
+      const { immediate, typing: replayed } = await republishToFreshTyping(registry, manuscript);
+      expect(immediate).toEqual(PREVIEW_PLAYBACK);
+      expect(replayed.phase).toBe("typing");
+      expect(firstParagraphText(replayed)).toBe("");
       remount();
     } finally {
       registry.dispose();
@@ -178,20 +184,20 @@ describe("typewriter replay atom", () => {
     const first = makeRegistry();
     const second = makeRegistry();
     try {
-      first.registry.set(typewriterReplayAtom, Publish({ manuscript: "Registry alpha starts typing." }));
-      expect(second.registry.get(typewriterReplayAtom)).toEqual(PREVIEW_PLAYBACK);
+      publish(first.registry, "Registry alpha starts typing.");
+      expect(playbackOf(second.registry)).toEqual(PREVIEW_PLAYBACK);
 
       await vi.advanceTimersByTimeAsync(PREVIEW_HOLD_MILLIS);
-      expect(first.registry.get(typewriterReplayAtom).phase).toBe("blinking");
-      expect(second.registry.get(typewriterReplayAtom)).toEqual(PREVIEW_PLAYBACK);
+      expect(playbackOf(first.registry).phase).toBe("blinking");
+      expect(playbackOf(second.registry)).toEqual(PREVIEW_PLAYBACK);
 
-      second.registry.set(typewriterReplayAtom, Publish({ manuscript: "Registry beta starts typing." }));
+      publish(second.registry, "Registry beta starts typing.");
       await vi.advanceTimersByTimeAsync(CARET_LEAD_IN_MILLIS);
-      expect(first.registry.get(typewriterReplayAtom).phase).toBe("typing");
-      expect(second.registry.get(typewriterReplayAtom)).toEqual(PREVIEW_PLAYBACK);
+      expect(playbackOf(first.registry).phase).toBe("typing");
+      expect(playbackOf(second.registry)).toEqual(PREVIEW_PLAYBACK);
 
       await vi.advanceTimersByTimeAsync(PREVIEW_HOLD_MILLIS - CARET_LEAD_IN_MILLIS);
-      expect(second.registry.get(typewriterReplayAtom).phase).toBe("blinking");
+      expect(playbackOf(second.registry).phase).toBe("blinking");
     } finally {
       first.dispose();
       second.dispose();
@@ -199,17 +205,17 @@ describe("typewriter replay atom", () => {
   });
 
   it("drives playback through a fresh registry without the shared client runtime", async () => {
-    const registry = createRegistry();
+    const registry = AtomRegistry.make();
     const unmount = registry.mount(typewriterReplayAtom);
     try {
-      expect(registry.get(typewriterReplayAtom)).toEqual(PREVIEW_PLAYBACK);
+      expect(playbackOf(registry)).toEqual(PREVIEW_PLAYBACK);
 
-      registry.set(typewriterReplayAtom, Publish({ manuscript: "Hello from a fresh registry." }));
+      publish(registry, "Hello from a fresh registry.");
       await advanceToTyping();
-      expect(registry.get(typewriterReplayAtom).phase).toBe("typing");
+      expect(playbackOf(registry).phase).toBe("typing");
 
-      registry.set(typewriterReplayAtom, Clear());
-      expect(registry.get(typewriterReplayAtom)).toEqual(PREVIEW_PLAYBACK);
+      clear(registry);
+      expect(playbackOf(registry)).toEqual(PREVIEW_PLAYBACK);
     } finally {
       unmount();
       registry.dispose();

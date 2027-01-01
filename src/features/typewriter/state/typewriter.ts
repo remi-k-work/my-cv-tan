@@ -1,21 +1,14 @@
 // services, features, and other libraries
-import { Data, Match, Option, Stream } from "effect";
+import { Match, Option, Stream } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { manuscriptParagraphs } from "@/features/typewriter/domain/helpers";
 import { typewriterPlayback } from "@/features/typewriter/domain/stream";
 
 // types
-import type { TypewriterPlayback } from "@/features/typewriter/domain/models";
+import type { TypewriterPlayback, TypewriterReplayCommand } from "@/features/typewriter/domain/models";
 
 // constants
 import { PREVIEW_PLAYBACK } from "@/features/typewriter/domain/constants";
-
-export type TypewriterReplayCommand = Data.TaggedEnum<{
-  readonly Publish: { readonly manuscript: string };
-  readonly Clear: {};
-}>;
-
-export const { Publish, Clear } = Data.taggedEnum<TypewriterReplayCommand>();
 
 // The input carries a per-publish revision so a repeated Publish of the same Manuscript still invalidates
 interface TypewriterInput {
