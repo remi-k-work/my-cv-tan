@@ -1,5 +1,5 @@
 // services, features, and other libraries
-import { Array, Match, Option, pipe } from "effect";
+import { Array, Equal, HashMap, Option, pipe } from "effect";
 import { canonicalLink } from "@/domain/links";
 import { identityMeta, indexablePageHead } from "./page-head";
 
@@ -10,7 +10,6 @@ import type { PageAddress } from "@/domain/page-addresses";
 import type { RouteMatchState } from "./route-matches";
 import type { MetaTag, PageHead } from "./page-head";
 import type { PageContent, RouteHeadInput } from "./page-content";
-import type { ExperienceList } from "@/features/experience/domain/models";
 
 // constants
 import { AI_INDEX_LINK, SITEMAP_URL } from "@/domain/links";
@@ -35,20 +34,14 @@ const ROOT_LINKS: ReadonlyArray<LinkTag> = [
 
 const NOT_FOUND_ROUTE_HEAD: PageHead = { meta: [], links: [] };
 
-const pageHeadCacheKey = (page: PageContent, address: PageAddress): object =>
-  Match.value(page).pipe(
-    Match.discriminatorsExhaustive("type")({
-      overview: ({ portfolio }) => portfolio,
-      education: ({ educationList }) => educationList,
-      experience: ({ experience }) => experience,
-      contact: () => address,
-    })
-  );
-
-interface CachedPageHead {
+interface PageHeadCacheKey {
+  readonly type: PageContent["type"];
   readonly canonical: string;
   readonly twinUrl: string;
-  readonly overviewEmployment: ExperienceList | undefined;
+}
+
+interface CachedPageHead {
+  readonly content: PageContent;
   readonly head: PageHead;
 }
 
@@ -58,7 +51,7 @@ export const localizedHeads = (localizer: Localizer) => {
   let defaultRoot: PageHead | undefined;
   let notFoundRoot: PageHead | undefined;
   let unavailableMeta: ReadonlyArray<MetaTag> | undefined;
-  const pageHeads = new WeakMap<object, CachedPageHead>();
+  let pageHeads = HashMap.empty<PageHeadCacheKey, CachedPageHead>();
 
   const buildRoot = (copy: { readonly title: string; readonly description: string }): PageHead => ({
     meta: [...SHELL_META, ...identityMeta(translate(copy.title), translate(copy.description), NOINDEX_FOLLOW)],
@@ -86,24 +79,19 @@ export const localizedHeads = (localizer: Localizer) => {
         onSome: (content) => {
           if (!state.indexable) return unavailable(address);
 
-          // Weak keys retain each graph only while its loaded content or fixed route address is live
-          const key = pageHeadCacheKey(content, address);
-          const overviewEmployment = content.type === "overview" ? content.employment : undefined;
+          const key: PageHeadCacheKey = { type: content.type, canonical: address.canonical, twinUrl: address.twinUrl };
           const cached = pipe(
-            Option.fromNullishOr(pageHeads.get(key)),
-            Option.filter(
-              (entry) => entry.canonical === address.canonical && entry.twinUrl === address.twinUrl && entry.overviewEmployment === overviewEmployment
-            )
+            HashMap.get(pageHeads, key),
+            Option.filter((entry) => Equal.equals(entry.content, content))
           );
 
           return pipe(
             cached,
             Option.match({
               onNone: () => {
-                // The portfolio weak key and employment identity together invalidate either changed overview group
                 // Allocate the paired input only on a miss; the generic route seam preserves the content/address relationship
                 const head = indexablePageHead<Content>(localizer, { ...content, address });
-                pageHeads.set(key, { canonical: address.canonical, twinUrl: address.twinUrl, overviewEmployment, head });
+                pageHeads = HashMap.set(pageHeads, key, { content, head });
                 return head;
               },
               onSome: (cached) => cached.head,

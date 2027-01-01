@@ -94,22 +94,22 @@ it("successful leaf data publishes indexable metadata through loader-less layout
   assert.strictEqual(canonicalHref(head), address.canonical);
 });
 
-it("cached overview heads reuse stable publication arrays without ignoring changed content", () => {
+it("cached overview heads reuse fresh value-equal content and rebuild when either publication group changes", () => {
   const heads = headsFor("en");
   const address = staticPageAddress("/");
   const state = { language: "en", notFound: false, indexable: true } as const;
   const originalProject = { ...samplePortfolio, slug: "original-project" };
-  const publication = { employment: [sampleEmployment], portfolio: [originalProject] };
-  const first = heads.route({ page: { type: "overview", ...publication }, address, state });
-  const repeated = heads.route({ page: { type: "overview", ...publication }, address, state });
+  const publication = () => ({ employment: [{ ...sampleEmployment }], portfolio: [{ ...originalProject }] });
+  const first = heads.route({ page: { type: "overview", ...publication() }, address, state });
+  const repeated = heads.route({ page: { type: "overview", ...publication() }, address, state });
   const changedEmployment = heads.route({
-    page: { type: "overview", employment: [], portfolio: publication.portfolio },
+    page: { type: "overview", employment: [], portfolio: publication().portfolio },
     address,
     state,
   });
   const replacement = { ...samplePortfolio, slug: "replacement-project" };
   const changedPortfolio = heads.route({
-    page: { type: "overview", employment: publication.employment, portfolio: [replacement] },
+    page: { type: "overview", employment: publication().employment, portfolio: [replacement] },
     address,
     state,
   });
