@@ -77,8 +77,9 @@ match chain's match state plus an optional recognized route page; when the route
 family is recognized, that route page carries the **Page address**. It chooses
 the address through the existing page-family constructors —
 `staticPageAddress` for home, education, and contact, and
-`experiencePageAddress` from the **Experience** slug and params — while those
-page-family constructors remain the path-convention owners. When leaf content is
+`experiencePageAddress` from the requested **Experience** slug read from the
+route params — while those page-family constructors remain the path-convention
+owners. When leaf content is
 missing or malformed, the recognized route family still yields the route's
 fallback canonical from route identity, so the **Unavailable fallback**
 **Page head** preserves the route's own canonical URL.
