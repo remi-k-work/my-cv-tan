@@ -87,10 +87,20 @@ interface HeadInput {
   readonly language?: unknown;
 }
 
-const matchesOf = ({ loaderData, params = {}, matchStatus = "success", language = "pl" }: HeadInput, routeId?: string): MatchChain => [
-  { loaderData: { language }, status: "success" },
-  { ...(routeId === undefined ? {} : { routeId, fullPath: routeId }), loaderData, params, status: matchStatus },
-];
+const matchesOf = ({ loaderData, params = {}, matchStatus = "success", language = "pl" }: HeadInput, routeId?: string): MatchChain => {
+  const identity = pipe(
+    Option.fromNullishOr(routeId),
+    Option.match({
+      onNone: () => ({}),
+      onSome: (id) => ({ routeId: id, fullPath: id }),
+    })
+  );
+
+  return [
+    { loaderData: { language }, status: "success" },
+    { ...identity, loaderData, params, status: matchStatus },
+  ];
+};
 
 const routeIdsByRoute = new WeakMap<object, string>([
   [IndexRoute, "/{-$slug}"],

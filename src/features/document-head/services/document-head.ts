@@ -7,7 +7,7 @@ import { localizedHeads } from "../domain/localized-heads";
 
 // types
 import type { PageHead } from "@/domain/page-head";
-import type { MatchChain, RouteMatchState, RoutePage } from "../domain/route-page-facts";
+import type { MatchChain, PageContent, PageHeadInputFor, RouteMatchState, RoutePage } from "../domain/route-page-facts";
 
 interface HeadResolution {
   readonly heads: ReturnType<typeof localizedHeads>;
@@ -21,13 +21,19 @@ import { SOURCE_LOCALIZER } from "@/domain/source-localizer";
 
 const EMPTY_ROUTE_HEAD: PageHead = { meta: [], links: [] };
 
+const routeHeadFor = <Content extends PageContent>(
+  heads: ReturnType<typeof localizedHeads>,
+  state: RouteMatchState,
+  page: { readonly address: PageHeadInputFor<Content>["address"]; readonly content: Option.Option<Content> }
+): PageHead => heads.route({ page: Option.getOrUndefined(page.content), address: page.address, state });
+
 const routeHead = (heads: ReturnType<typeof localizedHeads>, state: RouteMatchState, routePage: RoutePage): PageHead =>
   Match.value(routePage).pipe(
     Match.discriminatorsExhaustive("type")({
-      overview: (page) => heads.route({ page: Option.getOrUndefined(page.content), address: page.address, state }),
-      education: (page) => heads.route({ page: Option.getOrUndefined(page.content), address: page.address, state }),
-      contact: (page) => heads.route({ page: Option.getOrUndefined(page.content), address: page.address, state }),
-      experience: (page) => heads.route({ page: Option.getOrUndefined(page.content), address: page.address, state }),
+      overview: (page) => routeHeadFor(heads, state, page),
+      education: (page) => routeHeadFor(heads, state, page),
+      contact: (page) => routeHeadFor(heads, state, page),
+      experience: (page) => routeHeadFor(heads, state, page),
     })
   );
 
@@ -57,8 +63,8 @@ export class DocumentHead extends Context.Service<DocumentHead>()("my-cv-v4-tan/
     const state = (matches: MatchChain) => Effect.map(resolve(matches), ({ state }) => state);
     const root = (matches: MatchChain) => Effect.map(resolve(matches), ({ heads, state }) => heads.root(state));
     const page = (matches: MatchChain) =>
-      Effect.map(resolve(matches), ({ heads, state, page }): PageHead =>
-        Option.match(page, {
+      Effect.map(resolve(matches), ({ heads, state, page: routePageOption }): PageHead =>
+        Option.match(routePageOption, {
           onNone: () => EMPTY_ROUTE_HEAD,
           onSome: (routePage) => routeHead(heads, state, routePage),
         })
