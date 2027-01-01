@@ -23,6 +23,9 @@ export interface TwinNotFoundFacts {
   readonly contentLocation?: string;
 }
 
+type DiscoveryDocumentIdentity = Exclude<MachineDocumentIdentity, { readonly kind: "twin" }>;
+type DiscoveryDocumentKind = DiscoveryDocumentIdentity["kind"];
+
 // constants
 const RESPONSE_CAPACITY = 100;
 
@@ -41,9 +44,6 @@ export const twinIdentity = ({ canonical, twinUrl }: PageAddress): Extract<Machi
   canonical,
   contentLocation: twinUrl,
 });
-
-type DiscoveryDocumentIdentity = Exclude<MachineDocumentIdentity, { readonly kind: "twin" }>;
-type DiscoveryDocumentKind = DiscoveryDocumentIdentity["kind"];
 
 export const discoveryDocumentIdentity = <Kind extends DiscoveryDocumentKind>(
   kind: Kind,
