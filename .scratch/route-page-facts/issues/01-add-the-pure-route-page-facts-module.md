@@ -6,19 +6,21 @@ Part of the [route-page-facts spec](../spec.md).
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] A new pure `route-page-facts` module lives in the document-head domain with no service, Layer, or new feature folder.
-- [ ] One Schema-backed **Page** content contract replaces the need for both the standalone TypeScript union and the parallel shallow loader-data schema, with its Type being the rich typed content.
-- [ ] The content contract's decode keeps the shallow fail-closed identity check and preserves list/object references without reading list entries.
-- [ ] The match-chain contract widens with leaf route identity (`routeId`, `fullPath`) and params.
-- [ ] The pure route-facts derivation returns match-derived state plus an optional recognized route page with **Page address** and optional decoded content.
-- [ ] Match-derived state preserves language fallback and supported-language check, not-found status and private flag, root-only chain rejection, all-success chain requirement, and fail-closed indexable rules.
-- [ ] Route facts choose the **Page address** through existing page-family constructors for home, education, contact, and **Experience**, with no new path-keyed address table.
-- [ ] Missing or malformed content still yields the route's fallback canonical from route identity for the recognized route family.
-- [ ] Decoded content is present only when the leaf decodes; state, address presence, and content presence stay distinct facts.
-- [ ] Domain tests cover fail-closed route-match cases, content decode reference preservation and zero entry reads, route-family recognition and address derivation, fallback canonical, optional content facts, and updated type-level coverage.
-- [ ] Old modules, `DocumentHead`, routes, headers, and existing tests remain unchanged and green.
-- [ ] Typecheck, lint, and the full test suite are green.
+- [x] A new pure `route-page-facts` module lives in the document-head domain with no service, Layer, or new feature folder.
+- [x] One Schema-backed **Page** content contract replaces the need for both the standalone TypeScript union and the parallel shallow loader-data schema, with its Type being the rich typed content.
+- [x] The content contract's decode keeps the shallow fail-closed identity check and preserves list/object references without reading list entries.
+- [x] The match-chain contract widens with leaf route identity (`routeId`, `fullPath`) and params.
+- [x] The pure route-facts derivation returns match-derived state plus an optional recognized route page with **Page address** and optional decoded content.
+- [x] Match-derived state preserves language fallback and supported-language check, not-found status and private flag, root-only chain rejection, all-success chain requirement, and fail-closed indexable rules.
+- [x] Route facts choose the **Page address** through existing page-family constructors for home, education, contact, and **Experience**, with no new path-keyed address table.
+- [x] Missing or malformed content still yields the route's fallback canonical from route identity for the recognized route family.
+- [x] Decoded content is present only when the leaf decodes; state, address presence, and content presence stay distinct facts.
+- [x] Domain tests cover fail-closed route-match cases, content decode reference preservation and zero entry reads, route-family recognition and address derivation, fallback canonical, optional content facts, and updated type-level coverage.
+- [x] Old modules, `DocumentHead`, routes, headers, and existing tests remain unchanged and green.
+- [x] Typecheck, lint, and the full test suite are green.
 
 ## Comments
+
+- Implementation on 2027-01-01: added the pure `route-page-facts` domain module and its domain/type-level tests. Verified `npm run type-check`, `npx vp lint`, and `npm test` (63 files, 302 tests).
