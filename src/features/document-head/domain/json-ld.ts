@@ -3,12 +3,7 @@ import { Array } from "effect";
 
 // types
 import type { ImageFacts } from "@/domain/models";
-
-type JsonLdValue = string | number | boolean | JsonLdObject | ReadonlyArray<JsonLdValue>;
-
-export interface JsonLdObject {
-  readonly [property: string]: JsonLdValue | undefined;
-}
+import type { JsonLdObject } from "@/domain/json-ld";
 
 export interface JsonLdEntity extends JsonLdObject {
   readonly "@id": string;

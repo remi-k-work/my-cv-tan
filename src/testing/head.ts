@@ -2,8 +2,8 @@
 import { Array, Option, Schema, pipe } from "effect";
 
 // types
-import type { MetaTag, PageHead } from "@/features/document-head/domain/page-head";
-import type { JsonLdObject } from "@/features/document-head/domain/json-ld";
+import type { JsonLdObject } from "@/domain/json-ld";
+import type { MetaTag, PageHead } from "@/domain/page-head";
 
 // constants
 import { MARKDOWN_MEDIA_TYPE } from "@/domain/links";

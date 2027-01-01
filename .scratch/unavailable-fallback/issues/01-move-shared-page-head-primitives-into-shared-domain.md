@@ -6,11 +6,13 @@ Part of the [unavailable-fallback spec](../spec.md).
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] The shared **Page head** and meta tag types and the identity-meta builder live in shared domain vocabulary.
-- [ ] Document-head modules, the head test helper, and every affected test import the shared primitives with no behavior change.
-- [ ] All existing document-head, route-surface, and cross-surface tests stay green.
-- [ ] Typecheck, lint, and the full test suite are green.
+- [x] The shared **Page head** and meta tag types and the identity-meta builder live in shared domain vocabulary.
+- [x] Document-head modules, the head test helper, and every affected test import the shared primitives with no behavior change.
+- [x] All existing document-head, route-surface, and cross-surface tests stay green.
+- [x] Typecheck, lint, and the full test suite are green.
 
 ## Comments
+
+- Implementation on 2027-01-01: moved `PageHead`, `MetaTag`, and `identityMeta` into `src/domain/page-head.ts` and the `JsonLdObject` type they depend on into `src/domain/json-ld.ts`; updated document-head modules, the head test helper, and the route-surface test to import the shared primitives, with no behavior change. Verified `npm run type-check`, `npm run lint`, and `npx vp test run` (57 files, 271 tests).

@@ -1,14 +1,15 @@
 // services, features, and other libraries
 import { Array, Equal, HashMap, Option, pipe } from "effect";
 import { canonicalLink } from "@/domain/links";
-import { identityMeta, indexablePageHead } from "./page-head";
+import { identityMeta } from "@/domain/page-head";
+import { indexablePageHead } from "./page-head";
 
 // types
 import type { LinkTag } from "@/domain/links";
 import type { Localizer } from "@/domain/models";
 import type { PageAddress } from "@/domain/page-addresses";
+import type { MetaTag, PageHead } from "@/domain/page-head";
 import type { RouteMatchState } from "./route-matches";
-import type { MetaTag, PageHead } from "./page-head";
 import type { PageContent, RouteHeadInput } from "./page-content";
 
 interface PageHeadCacheKey {

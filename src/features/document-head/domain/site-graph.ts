@@ -3,8 +3,9 @@ import { Array } from "effect";
 import { imageObject } from "./json-ld";
 
 // types
+import type { JsonLdObject } from "@/domain/json-ld";
 import type { Translate } from "@/domain/models";
-import type { JsonLdEntities, JsonLdEntity, JsonLdObject } from "./json-ld";
+import type { JsonLdEntities, JsonLdEntity } from "./json-ld";
 
 // constants
 import {

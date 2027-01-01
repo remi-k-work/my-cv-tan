@@ -47,7 +47,7 @@ import { Dot } from "@/features/experience/ui/experience-slider/buttons/dot";
 import { SlideHeader } from "@/features/experience/ui/experience-slider/slide/header";
 import type { Experience } from "@/features/experience/domain/models";
 import type { MatchChain } from "@/features/document-head/domain/route-matches";
-import type { PageHead } from "@/features/document-head/domain/page-head";
+import type { PageHead } from "@/domain/page-head";
 import type { SharedGTProviderProps } from "gt-react";
 import en from "../../_gt/en.json";
 import pl from "../../_gt/pl.json";

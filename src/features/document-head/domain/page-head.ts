@@ -2,6 +2,7 @@
 import { Array, Match } from "effect";
 import { msg } from "gt-i18n";
 import { canonicalLink } from "@/domain/links";
+import { identityMeta } from "@/domain/page-head";
 import { absoluteUrl } from "@/domain/urls";
 import { staticPageIdentity } from "@/domain/pages";
 import { experiencePageProjection, experiencePageReference } from "@/features/experience/domain/page-projection";
@@ -11,38 +12,17 @@ import { pageGraph } from "./page-graphs";
 import type { SiteLanguage } from "@/domain/language";
 import type { LinkTag } from "@/domain/links";
 import type { ImageFacts, Localizer } from "@/domain/models";
+import type { MetaTag, PageHead } from "@/domain/page-head";
 import type { PageContent, PageHeadInput, PageHeadInputFor, PageProjection } from "./page-content";
-import type { JsonLdObject } from "./json-ld";
-import type { RobotsDirective } from "@/domain/indexing";
-
-export type MetaTag =
-  | { readonly charSet: "utf-8" }
-  | { readonly title: string }
-  | { readonly name: string; readonly content: string }
-  | { readonly property: string; readonly content: string }
-  | { readonly "script:ld+json": JsonLdObject };
-
-// Flat head elements consumed by TanStack Router route head() functions
-export interface PageHead {
-  readonly meta: ReadonlyArray<MetaTag>;
-  readonly links: ReadonlyArray<LinkTag>;
-}
 
 // constants
 import { MARKDOWN_MEDIA_TYPE } from "@/domain/links";
 import { INDEXABLE_ROBOTS } from "@/domain/indexing";
-import { BRANDED_TITLE, HOME_URL, SITE_NAME, SOCIAL_IMAGE_SIZE } from "@/domain/site";
+import { HOME_URL, SITE_NAME, SOCIAL_IMAGE_SIZE } from "@/domain/site";
 
 // Every HTML page advertises the single English Twin, whatever language the page serves
 // hreflang belongs on distinct localized HTML URLs, not on this alternate media type
 const twinLink = (href: string): LinkTag => ({ rel: "alternate", type: MARKDOWN_MEDIA_TYPE, href });
-
-// The three identity tags every head publishes; only the robots directive differs between the root, fallback and indexable heads
-export const identityMeta = (title: string, description: string, robots: RobotsDirective): ReadonlyArray<MetaTag> => [
-  { title: BRANDED_TITLE(title) },
-  { name: "description", content: description },
-  { name: "robots", content: robots },
-];
 
 // The default Social card image every Static page publishes; an Experience publishes its own screenshot card
 export const GLOBAL_SOCIAL_IMAGE = { src: absoluteUrl("/opengraph-image.jpg"), mime: "image/jpeg", ...SOCIAL_IMAGE_SIZE } as const;

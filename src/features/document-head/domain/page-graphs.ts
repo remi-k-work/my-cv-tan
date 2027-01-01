@@ -8,10 +8,11 @@ import { entityReferences, imageObject } from "./json-ld";
 import { siteGraph } from "./site-graph";
 
 // types
+import type { JsonLdObject } from "@/domain/json-ld";
 import type { PageIdentity, Localizer, Translate } from "@/domain/models";
 import type { EducationList } from "@/features/education/domain/models";
 import type { Experience } from "@/features/experience/domain/models";
-import type { JsonLdEntities, JsonLdEntity, JsonLdObject } from "./json-ld";
+import type { JsonLdEntities, JsonLdEntity } from "./json-ld";
 import type { PageProjection } from "./page-content";
 
 interface PageContentGraph {
