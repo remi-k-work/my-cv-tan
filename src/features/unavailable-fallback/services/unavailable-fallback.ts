@@ -2,20 +2,10 @@
 import { Context, Effect, Layer } from "effect";
 import { isRequiredDataError } from "../domain/required-data";
 import { isHtmlResponse, unavailableHtmlResponse } from "../domain/html-response";
-import { machineDocumentResponse } from "@/lib/http/machine-documents";
 
 // types
 import type { RequiredDataError } from "@/domain/errors";
-import type { MachineDocumentResponder, UnavailableDocument } from "@/lib/http/machine-documents";
-
-// robots.txt has no data dependency, so only data-backed Surfaces can publish an unavailable Machine document
-export type UnavailableMachineDocumentIdentity =
-  | { readonly kind: "twin"; readonly canonical: string; readonly contentLocation: string }
-  | { readonly kind: "aiIndex" | "sitemap"; readonly contentLocation: string };
-export interface UnavailableMachineDocumentFallback {
-  readonly body: string;
-  readonly identity: UnavailableMachineDocumentIdentity;
-}
+import type { MachineDocumentResponder } from "@/lib/http/machine-documents";
 
 // Tracks required-data failures and applies the Unavailable fallback envelope only to HTML responses
 export class UnavailableFallback extends Context.Service<UnavailableFallback>()("my-cv-v4-tan/features/unavailable-fallback/services/UnavailableFallback", {
@@ -50,35 +40,20 @@ export class UnavailableFallback extends Context.Service<UnavailableFallback>()(
         });
       });
 
-    // Builds the unavailable Machine document outcome from a Surface's fallback body and existing identity
-    const unavailableDocument = ({ body, identity }: UnavailableMachineDocumentFallback): UnavailableDocument => ({
-      kind: identity.kind,
-      outcome: "unavailable",
-      body,
-      contentLocation: identity.contentLocation,
-    });
-    const unavailableMachineDocument = (fallback: UnavailableMachineDocumentFallback): Effect.Effect<UnavailableDocument> =>
-      Effect.sync(() => unavailableDocument(fallback));
-
-    // Delegates the Machine-document response envelope to the shared response builder
-    const unavailableMachineDocumentResponder = (fallback: UnavailableMachineDocumentFallback): Effect.Effect<MachineDocumentResponder> =>
-      Effect.sync(() => machineDocumentResponse(unavailableDocument(fallback)));
-
     // Shared machine recovery decision: only RequiredDataError becomes an unavailable fallback
-    const recoverMachineDocument = <R>(
-      response: Effect.Effect<MachineDocumentResponder, RequiredDataError, R>,
+    const recoverMachineDocument = <R, E>(
+      response: Effect.Effect<MachineDocumentResponder, E, R>,
       recover: (error: RequiredDataError) => Effect.Effect<MachineDocumentResponder, never, R>
-    ): Effect.Effect<MachineDocumentResponder, never, R> =>
-      response.pipe(Effect.catchIf((error): error is RequiredDataError => isRequiredDataError(error), recover));
+    ): Effect.Effect<MachineDocumentResponder, Exclude<E, RequiredDataError & E>, R> =>
+      response.pipe(
+        Effect.catchIf(
+          (error): error is RequiredDataError & E => isRequiredDataError(error),
+          (error) => recover(error),
+          (error) => Effect.fail(error)
+        )
+      );
 
-    return {
-      trackPageLoader,
-      finalizeResponse,
-      finalizeRouterResult,
-      unavailableMachineDocument,
-      unavailableMachineDocumentResponder,
-      recoverMachineDocument,
-    };
+    return { trackPageLoader, finalizeResponse, finalizeRouterResult, recoverMachineDocument };
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make);

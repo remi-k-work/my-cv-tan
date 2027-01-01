@@ -12,11 +12,13 @@ premise was that a new document currently touches several places and that the
 two services duplicate their lifecycle.
 
 That premise had already weakened. Every document shares one response
-constructor (`machineDocumentResponse`), every failing pipeline shares one recovery
-helper (`recoverUnavailableDocument`), and each family already has one lifecycle
-composition: `serveTwin` for the Twins and the `DOCUMENTS` record for the
-discovery documents. What remains is the navigation question — which service
-owns this document — and the per-document service member.
+constructor (`machineDocumentResponse`), required-data recovery delegates its
+decision and unavailable outcome construction to `UnavailableFallback` while
+`MachineDocumentCache` owns the prepared recovery responder cache, and each
+family already has one service lifecycle: `TwinDocuments` for the Twins and
+`DiscoveryDocuments` for the discovery documents. What remains is the
+navigation question — which service owns this document — and the per-document
+service member.
 
 The two families also differ in substance, not just naming. The experience Twin
 resolves a slug from the request, can answer 404 with an optional location, and
@@ -29,12 +31,6 @@ There are seven machine-document handlers and seven route files. TanStack
 requires each route's `server` object to be spelled literally, so a helper
 cannot generate the route options; the route file is the URL declaration and
 the server-only boundary either way.
-
-The Unavailable fallback owner now constructs the unavailable Machine document
-outcome and responder from each Surface's fallback body and existing document
-identity, and owns the required-data recovery decision. The Machine-document
-cache still owns the prepared recovery responder cache. Family document
-lifecycles and fallback body content remain with their family services.
 
 ## Decision
 
@@ -69,8 +65,8 @@ Machine-document lifecycle ownership remains out of scope.
   own two families. Call sites already name the document — `twins.home`,
   `documents.aiIndex` — so the registry adds a lookup without removing a decision.
 - **Keep both services and extract a shared lifecycle runner**: rejected. The
-  family lifecycles already live in `serveTwin` and the `DOCUMENTS` record, and
-  they differ in their success shape (a rendered Twin versus a dataset-built
+  family lifecycles already live in `TwinDocuments` and `DiscoveryDocuments`,
+  and they differ in their success shape (a rendered Twin versus a dataset-built
   body) and in where their content location comes from (the request versus a
   constant). A shared runner would take the union of those configs: a wider
   interface, not a deeper one.

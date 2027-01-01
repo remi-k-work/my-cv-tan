@@ -3,23 +3,22 @@ import { Cache, Context, Duration, Effect, Exit, Layer, Option } from "effect";
 import { Digest } from "effect/crypto";
 import { cacheSuccessful } from "@/lib/cache";
 import { machineDocumentResponse, TEXT_ENCODER } from "./machine-documents";
+import { unavailableMachineDocumentResponder } from "@/features/unavailable-fallback/domain/machine-document";
 import { UnavailableFallback } from "@/features/unavailable-fallback/services/unavailable-fallback";
 
 // types
 import type { RequiredDataError } from "@/domain/errors";
-import type { MachineDocumentIdentity, MachineDocumentResponder, NotFoundDocument } from "./machine-documents";
-import type { UnavailableMachineDocumentFallback, UnavailableMachineDocumentIdentity } from "@/features/unavailable-fallback/services/unavailable-fallback";
+import type { DataBackedMachineDocumentIdentity, MachineDocumentIdentity, MachineDocumentResponder, NotFoundDocument } from "./machine-documents";
+import type { UnavailableMachineDocumentFallback } from "@/features/unavailable-fallback/domain/models";
 
-type DataBackedIdentity = UnavailableMachineDocumentIdentity;
 type RecoveryKey = {
-  readonly kind: NotFoundDocument["kind"] | UnavailableMachineDocumentIdentity["kind"];
+  readonly kind: DataBackedMachineDocumentIdentity["kind"];
   readonly outcome: "notFound" | "unavailable";
-  readonly contentLocation?: string;
+  readonly contentLocation: Option.Option<string>;
 };
 
 // Recovery cache keys exclude the body so cache hits do not re-read or re-encode fallback content
-const recoveryCacheKey = ({ kind, outcome, contentLocation }: RecoveryKey) =>
-  `${kind}:${outcome}:${Option.getOrElse(Option.fromNullishOr(contentLocation), () => "")}`;
+const recoveryCacheKey = ({ kind, outcome, contentLocation }: RecoveryKey) => `${kind}:${outcome}:${Option.getOrElse(contentLocation, () => "")}`;
 
 const RESPONSE_CAPACITY = 100;
 
@@ -36,22 +35,33 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
       capacity: RESPONSE_CAPACITY,
     });
     // Reuse the prepared envelope per key; on a miss build it once and store it, so repeated recovery never re-reads or re-encodes the body
-    const prepareRecovery = Effect.fnUntraced(function* (key: string, buildResponder: () => Effect.Effect<MachineDocumentResponder>) {
+    const prepareRecovery = Effect.fnUntraced(function* (key: string, buildResponder: () => MachineDocumentResponder) {
       const cached = yield* Cache.getOption(recoveryResponses, key);
       return yield* Option.match(cached, {
         onSome: (responder) => Effect.succeed(responder),
-        onNone: () => Effect.tap(buildResponder(), (responder) => Cache.set(recoveryResponses, key, responder)),
+        onNone: () => {
+          const responder = buildResponder();
+          return Cache.set(recoveryResponses, key, responder).pipe(Effect.as(responder));
+        },
       });
     });
 
     const prepareUnavailableRecovery = Effect.fnUntraced(function* (fallback: UnavailableMachineDocumentFallback) {
-      const key = recoveryCacheKey({ kind: fallback.identity.kind, outcome: "unavailable", contentLocation: fallback.identity.contentLocation });
-      return yield* prepareRecovery(key, () => unavailableFallback.unavailableMachineDocumentResponder(fallback));
+      const key = recoveryCacheKey({
+        kind: fallback.identity.kind,
+        outcome: "unavailable",
+        contentLocation: Option.some(fallback.identity.contentLocation),
+      });
+      return yield* prepareRecovery(key, () => unavailableMachineDocumentResponder(fallback));
     });
 
     const prepareNotFoundRecovery = Effect.fnUntraced(function* (document: NotFoundDocument) {
-      const key = recoveryCacheKey({ kind: document.kind, outcome: "notFound", contentLocation: document.contentLocation });
-      return yield* prepareRecovery(key, () => Effect.sync(() => machineDocumentResponse(document)));
+      const key = recoveryCacheKey({
+        kind: document.kind,
+        outcome: "notFound",
+        contentLocation: Option.fromNullishOr(document.contentLocation),
+      });
+      return yield* prepareRecovery(key, () => machineDocumentResponse(document));
     });
 
     const prepareResponse = Effect.fnUntraced(function* (text: string, identity: MachineDocumentIdentity) {
@@ -80,7 +90,7 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
     const serveCached = Effect.fnUntraced(function* <A, R>(
       source: Effect.Effect<A, RequiredDataError, R>,
       render: (value: A) => string,
-      identity: DataBackedIdentity,
+      identity: DataBackedMachineDocumentIdentity,
       unavailableBody: string
     ) {
       const response = yield* cacheSuccessful(
@@ -98,7 +108,7 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
 
     const serveKeyed = Effect.fnUntraced(function* <Key, A, R>(
       source: (key: Key) => Effect.Effect<Option.Option<A>, RequiredDataError, R>,
-      render: (value: A) => { readonly text: string; readonly identity: DataBackedIdentity },
+      render: (value: A) => { readonly text: string; readonly identity: DataBackedMachineDocumentIdentity },
       unavailable: (key: Key) => UnavailableMachineDocumentFallback,
       notFound: (key: Key) => NotFoundDocument
     ) {

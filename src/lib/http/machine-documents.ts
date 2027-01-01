@@ -13,7 +13,12 @@ interface EncodedMachineDocument {
 // every other served document is a Discovery document that only has a location
 export type MachineDocumentIdentity =
   | { readonly kind: "twin"; readonly canonical: string; readonly contentLocation: string }
-  | { readonly kind: "aiIndex" | "robots" | "sitemap"; readonly contentLocation: string };
+  | { readonly kind: "aiIndex"; readonly contentLocation: string }
+  | { readonly kind: "robots"; readonly contentLocation: string }
+  | { readonly kind: "sitemap"; readonly contentLocation: string };
+
+// robots.txt has no data dependency, so only these identities can publish an unavailable Machine document
+export type DataBackedMachineDocumentIdentity = Exclude<MachineDocumentIdentity, { readonly kind: "robots" }>;
 
 type ServedMachineDocument = MachineDocumentIdentity & EncodedMachineDocument & { readonly outcome: "ok" };
 export type MachineDocumentResponder = (request: Request) => Response;
