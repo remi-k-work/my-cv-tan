@@ -24,3 +24,4 @@ Part of the [unavailable-fallback spec](../spec.md).
 ## Comments
 
 - Implementation on 2027-01-01: added `src/features/unavailable-fallback/services/unavailable-fallback.ts` with `trackPageLoader`, `finalizeResponse`, and `finalizeRouterResult`; moved the thin TanStack Start middleware adapter to `src/features/unavailable-fallback/request-middleware.ts`; wired `pages.server.ts`, `start.ts`, and `runtime-server.ts` through the new module; moved and expanded the service tests; pointed the route integration test at the module response seam; deleted `src/features/html-unavailable-fallback`; amended ADR-0003. Verified typecheck, lint, and the full test suite (60 files, 280 tests).
+- Review follow-up: aligned the ADR-0003 wording with the HTML lifecycle implemented here and replaced native nullish/optional-chaining assertions in the new tests with Effect `Option` reads per ADR-0008.

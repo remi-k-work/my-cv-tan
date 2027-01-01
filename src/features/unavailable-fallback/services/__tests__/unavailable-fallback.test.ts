@@ -1,9 +1,12 @@
 import { assert, it } from "@effect/vitest";
-import { Array, Effect, Layer, Logger } from "effect";
+import { Array, Effect, Layer, Logger, Option } from "effect";
 import { RequiredDataError } from "@/domain/errors";
 import { CONTENT_SIGNAL } from "@/domain/crawl-policy";
 import { NOINDEX_FOLLOW } from "@/domain/indexing";
 import { UnavailableFallback } from "../unavailable-fallback";
+
+const markUnavailable = (fallback: UnavailableFallback["Service"], request: Request, failure: RequiredDataError) =>
+  fallback.trackPageLoader(request, Effect.fail(failure)).pipe(Effect.flip);
 
 it.effect("only RequiredDataError marks a request as unavailable", () =>
   Effect.gen(function* () {
@@ -13,7 +16,7 @@ it.effect("only RequiredDataError marks a request as unavailable", () =>
     const failure = new RequiredDataError({ dataset: "education list", message: "Unavailable" });
     const unrelated = new Error("unrelated");
 
-    const returnedFailure = yield* fallback.trackPageLoader(failedRequest, Effect.fail(failure)).pipe(Effect.flip);
+    const returnedFailure = yield* markUnavailable(fallback, failedRequest, failure);
     const returnedUnrelated = yield* fallback.trackPageLoader(unrelatedRequest, Effect.fail(unrelated)).pipe(Effect.flip);
 
     const unavailableResponse = yield* fallback.finalizeResponse(failedRequest, new Response("Education", { headers: { "Content-Type": "text/html" } }));
@@ -35,7 +38,7 @@ it.effect("required-data tracking is isolated by request and consumed once", () 
     const failure = new RequiredDataError({ dataset: "education list", message: "Unavailable" });
     const unrelated = new Error("unrelated");
 
-    yield* fallback.trackPageLoader(failedRequest, Effect.fail(failure)).pipe(Effect.flip);
+    yield* markUnavailable(fallback, failedRequest, failure);
     yield* fallback.trackPageLoader(healthyRequest, Effect.fail(unrelated)).pipe(Effect.flip);
 
     const healthyResponse = new Response("Contact", { headers: { "Content-Type": "text/html" } });
@@ -56,7 +59,7 @@ it.effect("the response finalizer preserves the HTML body and headers while appl
     const fallback = yield* UnavailableFallback;
     const request = new Request("https://www.remiforge.dev/education");
     const failure = new RequiredDataError({ dataset: "education list", message: "Unavailable" });
-    yield* fallback.trackPageLoader(request, Effect.fail(failure)).pipe(Effect.flip);
+    yield* markUnavailable(fallback, request, failure);
 
     const original = new Response("<!doctype html><title>Error</title>", {
       status: 500,
@@ -82,7 +85,10 @@ it.effect("the response finalizer preserves the HTML body and headers while appl
     assert.strictEqual(response.headers.get("Cache-Control"), "no-store");
     assert.strictEqual(response.headers.get("X-Robots-Tag"), NOINDEX_FOLLOW);
     assert.strictEqual(response.headers.get("Retry-After"), "300");
-    assert.include(response.headers.get("Link") ?? "", "llms.txt");
+    assert.include(
+      Option.getOrElse(Option.fromNullishOr(response.headers.get("Link")), () => ""),
+      "llms.txt"
+    );
     assert.strictEqual(yield* Effect.promise(() => response.text()), "<!doctype html><title>Error</title>");
   }).pipe(Effect.provide(UnavailableFallback.layer))
 );
@@ -92,7 +98,7 @@ it.effect("only HTML responses receive the unavailable envelope", () =>
     const fallback = yield* UnavailableFallback;
     const request = new Request("https://www.remiforge.dev/education");
     const failure = new RequiredDataError({ dataset: "education list", message: "Unavailable" });
-    yield* fallback.trackPageLoader(request, Effect.fail(failure)).pipe(Effect.flip);
+    yield* markUnavailable(fallback, request, failure);
 
     const json = new Response('{"error":true}', { status: 500, headers: { "Content-Type": "application/json" } });
     const returned = yield* fallback.finalizeResponse(request, json);
@@ -109,8 +115,8 @@ it.effect("router middleware results keep their shape and only HTML responses ar
     const htmlRequest = new Request("https://www.remiforge.dev/education");
     const jsonRequest = new Request("https://www.remiforge.dev/api");
     const failure = new RequiredDataError({ dataset: "education list", message: "Unavailable" });
-    yield* fallback.trackPageLoader(htmlRequest, Effect.fail(failure)).pipe(Effect.flip);
-    yield* fallback.trackPageLoader(jsonRequest, Effect.fail(failure)).pipe(Effect.flip);
+    yield* markUnavailable(fallback, htmlRequest, failure);
+    yield* markUnavailable(fallback, jsonRequest, failure);
 
     const html = new Response("<!doctype html><title>Error</title>", { headers: { "Content-Type": "text/html" } });
     const result = { context: { route: "education" }, pathname: "/education", response: html };
@@ -140,12 +146,13 @@ it.effect("page loader failures are logged before the original error returns", (
     const request = new Request("https://www.remiforge.dev/education");
     const failure = new RequiredDataError({ dataset: "education list", message: "Unavailable" });
 
-    const returned = yield* fallback.trackPageLoader(request, Effect.fail(failure)).pipe(Effect.flip);
+    const returned = yield* markUnavailable(fallback, request, failure);
 
+    const log = Option.getOrThrow(Array.head(logs));
     assert.strictEqual(returned, failure);
     assert.strictEqual(Array.length(logs), 1);
-    assert.strictEqual(logs[0]?.level, "Error");
-    assert.isTrue(Array.some(logs[0]?.message ?? [], (message) => message === failure));
+    assert.strictEqual(log.level, "Error");
+    assert.isTrue(Array.some(log.message, (message) => message === failure));
   }).pipe(Effect.provide(Layer.mergeAll(Logger.layer([collector]), UnavailableFallback.layer)));
 });
 
@@ -159,7 +166,7 @@ it.effect("a request is still marked and the original error returns when logging
     const request = new Request("https://www.remiforge.dev/education");
     const failure = new RequiredDataError({ dataset: "education list", message: "Unavailable" });
 
-    const returned = yield* fallback.trackPageLoader(request, Effect.fail(failure)).pipe(Effect.flip);
+    const returned = yield* markUnavailable(fallback, request, failure);
     const response = yield* fallback.finalizeResponse(
       request,
       new Response("<!doctype html><title>Error</title>", { headers: { "Content-Type": "text/html" } })
