@@ -13,12 +13,14 @@ two services duplicate their lifecycle.
 
 That premise had already weakened. Every document shares one response
 constructor (`machineDocumentResponse`), required-data recovery delegates its
-decision and unavailable outcome construction to `UnavailableFallback` while
-`MachineDocumentCache` owns the prepared recovery responder cache, and each
-family already has one service lifecycle: `TwinDocuments` for the Twins and
-`DiscoveryDocuments` for the discovery documents. What remains is the
-navigation question — which service owns this document — and the per-document
-service member.
+decision and unavailable outcome construction to `UnavailableFallback`, and
+`MachineDocumentLifecycle` owns preparation, runtime and per-key caching,
+required-data recovery, not-found handling, and serving for every Machine
+document. The family services (`TwinDocuments` for the Twins and
+`DiscoveryDocuments` for the discovery documents) supply their data reads,
+renderers, Surface facts, and fallback and not-found bodies. What remains is
+the navigation question — which service owns this document — and the
+per-document service member.
 
 The two families also differ in substance, not just naming. The experience Twin
 resolves a slug from the request, can answer 404 with an optional location, and
@@ -42,16 +44,26 @@ Machine documents stay with the service of their domain family:
   `sitemap.xml`, and `llms.txt`.
 
 There is no registry keyed by URL path or document identity, and ADR-0003's
-service enumeration is unchanged. The URL key belongs to the route file, not
-the service.
+service enumeration includes the lifecycle service. The URL key belongs to the
+route file, not the service.
 
-Machine-document unavailable recovery delegates to `UnavailableFallback`: Twin
-and Discovery families supply only their fallback body and existing document
-identity, the fallback owner constructs the unavailable outcome and responder
-(delegating the response envelope to `machineDocumentResponse`), and
-`MachineDocumentCache` keeps the prepared recovery responder cache. Family
-document lifecycles and fallback body ownership stay unchanged; reconciling
-Machine-document lifecycle ownership remains out of scope.
+The shared Machine-document lifecycle owner is `MachineDocumentLifecycle`. It
+keeps the three lifecycle shapes that match the real differences between
+documents — fixed prebuilt text with no required read, runtime-cached required
+read, and keyed required read — instead of taking a uniform document-definition
+interface. It composes the pure response-envelope module, which owns outcome
+vocabulary, identity types, response preparation, and headers, statuses,
+conditional, and `HEAD` semantics, and it serves each request a fresh
+`Response`. `UnavailableFallback` keeps owning unavailable outcome
+construction and the required-data recovery decision, while the lifecycle
+service keeps the prepared recovery responder cache. Only the lifecycle service
+selects outcomes and calls the response builder for serving; the Twin and
+Discovery families no longer construct outcome records or not-found response
+envelopes. Callers pass outcome-free Surface facts, the lifecycle module derives
+Twin and Discovery document identities without a runtime service, and it
+provides the twin not-found responder for direct 404s. Families keep owning
+Page address and link conventions, data reads, renderers, identities' Surface
+facts, and fallback and not-found bodies.
 
 ## Considered Options
 
@@ -64,28 +76,41 @@ Machine-document lifecycle ownership remains out of scope.
   property: rejected. It buys a one-table view at the cost of the glossary's
   own two families. Call sites already name the document — `twins.home`,
   `documents.aiIndex` — so the registry adds a lookup without removing a decision.
-- **Keep both services and extract a shared lifecycle runner**: rejected. The
-  family lifecycles already live in `TwinDocuments` and `DiscoveryDocuments`,
-  and they differ in their success shape (a rendered Twin versus a dataset-built
-  body) and in where their content location comes from (the request versus a
-  constant). A shared runner would take the union of those configs: a wider
-  interface, not a deeper one.
-- **Keep the family split**: accepted.
+- **Give every Machine document one uniform definition interface behind a
+  shared owner**: rejected. The documents differ in their success shape (a
+  rendered Twin versus a dataset-built body) and in where their content location
+  comes from (the request versus a constant). A single definition interface
+  would take the union of those configs: a wider interface, not a deeper one.
+- **Keep both family services with a shared `MachineDocumentLifecycle` owner**:
+  accepted. The lifecycle service has three explicit shapes — fixed,
+  runtime-cached, and keyed — so each document's real lifecycle differences stay
+  in its type while preparation, caching, recovery, not-found handling, and
+  serving have one owner.
 
 ## Consequences
 
-- Adding a document means one service member and one route file. It does not
-  mean a registry entry plus a route file.
+- Adding a document means one family service member, one lifecycle shape, and
+  one route file. It does not mean a registry entry plus a route file.
 - The navigation question remains: a developer must know whether a document is
   a **Twin** or a **Discovery document**. The glossary defines both terms and
   the service names match them, so the answer follows from what the document
   is, not from a table to consult.
 - The report's "eight handlers" count was already stale when written; there are
   seven today. Counts in future reviews should be read from the route files.
-- Unavailable Machine-document outcome construction and the recovery decision
-  have one owner across Surfaces; the response envelope stays with the shared
-  response builder and the prepared recovery responder cache stays with the
-  Machine-document cache.
+- `MachineDocumentLifecycle` is the single owner of Machine-document
+  preparation, caching, required-data recovery, not-found handling, and serving,
+  and the only serving seam callers use. Outcome selection and outcome
+  vocabulary have one serving owner, while family callers pass outcome-free
+  facts.
+- The pure response-envelope module stays pure and separate: it owns outcome
+  vocabulary, identity types, response preparation, and headers, statuses,
+  conditional, and `HEAD` semantics, and the lifecycle service composes it.
+- `UnavailableFallback` keeps owning unavailable outcome construction and the
+  required-data recovery decision; the prepared recovery responder cache stays
+  with the lifecycle service, bounded and distinct per kind, outcome, and
+  location.
+- The family services remain responsible for their content: data reads,
+  renderers, identities' Surface facts, and fallback and not-found bodies.
 
 ## Revisit trigger
 

@@ -6,12 +6,14 @@ Part of the [machine-document-lifecycle spec](../spec.md).
 
 **Blocked by:** 01 (Give Machine documents one lifecycle owner)
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] ADR-0005 is amended in place, keeping its title and family-services/no-path-registry decision while recording the shared Machine-document lifecycle owner.
-- [ ] ADR-0005's rejected shared-lifecycle-runner option is replaced, its consequences reflect the lifecycle owner and the pure-envelope/Unavailable-fallback boundaries, and the out-of-scope reconciliation note is removed.
-- [ ] ADR-0003's service enumeration includes `MachineDocumentLifecycle`.
-- [ ] `GLOSSARY.md` is unchanged and no new ADR is created.
-- [ ] Typecheck, lint, and the full test suite are green.
+- [x] ADR-0005 is amended in place, keeping its title and family-services/no-path-registry decision while recording the shared Machine-document lifecycle owner.
+- [x] ADR-0005's rejected shared-lifecycle-runner option is replaced, its consequences reflect the lifecycle owner and the pure-envelope/Unavailable-fallback boundaries, and the out-of-scope reconciliation note is removed.
+- [x] ADR-0003's service enumeration includes `MachineDocumentLifecycle`.
+- [x] `GLOSSARY.md` is unchanged and no new ADR is created.
+- [x] Typecheck, lint, and the full test suite are green.
 
 ## Comments
+
+- Implemented on 2027-01-01: amended ADR-0005 in place to record `MachineDocumentLifecycle` as the shared lifecycle owner while keeping the family-services/no-path-registry decision, updated consequences and rejected option, removed the out-of-scope reconciliation note, and added `MachineDocumentLifecycle` to ADR-0003's service enumeration. `GLOSSARY.md` and the ADR count are unchanged. Verified typecheck, lint, and the full test suite.
