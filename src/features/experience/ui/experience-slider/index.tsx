@@ -1,5 +1,5 @@
 // react
-import { useCallback, useId } from "react";
+import { memo, useCallback, useId } from "react";
 
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
@@ -18,7 +18,7 @@ import { ProgressScrubber } from "./progress-scrubber";
 // types
 import type { EmblaCarouselType } from "embla-carousel";
 import type { EmblaNavigationState } from "@/features/experience/hooks/use-embla-rail";
-import type { ExperienceList } from "@/features/experience/domain/models";
+import type { Experience, ExperienceList } from "@/features/experience/domain/models";
 
 interface ExperienceSliderProps {
   experienceList: ExperienceList;
@@ -33,6 +33,11 @@ interface SliderControlsProps {
 }
 
 const formatPosition = (position: number) => String.padStart(`${position}`, 2, "0");
+
+// The slide frame's two class sets are static per selection state, so they are merged once at
+// module scope instead of re-running tailwind-merge for every frame on every selection flip
+const SLIDE_FRAME_CLASSES = "min-w-0 shrink-0 grow-0 basis-[86%] transition-[scale,opacity] duration-400 ease-in-out sm:basis-[80%]";
+const SLIDE_FRAME_DIMMED_CLASSES = cn(SLIDE_FRAME_CLASSES, "scale-[0.94] opacity-60");
 
 function SliderControls({ emblaApi, frameLayoutId, navigationState, total }: SliderControlsProps) {
   const { selectedIndex, snapCount, canScrollPrev, canScrollNext } = navigationState;
@@ -64,6 +69,34 @@ function SliderControls({ emblaApi, frameLayoutId, navigationState, total }: Sli
     </>
   );
 }
+
+interface SlideFrameProps {
+  experience: Experience;
+  index: number;
+  isSelected: boolean;
+  slideLabel: string;
+  total: number;
+}
+
+// One Embla slide frame: the selection-dependent scale/inert wrapper around a memoized Slide. A
+// selection flip changes isSelected for exactly two frames, so memo keeps the other frames — and
+// their localized position label — out of the rebuild, the same bail Slide and Dot rely on
+const SlideFrame = memo(function SlideFrame({ experience, index, isSelected, slideLabel, total }: SlideFrameProps) {
+  const t = useGT();
+  const number = index + 1;
+
+  return (
+    <div
+      className={isSelected ? SLIDE_FRAME_CLASSES : SLIDE_FRAME_DIMMED_CLASSES}
+      role="group"
+      aria-roledescription={slideLabel}
+      aria-label={t`${{ number }} of ${{ total }}`}
+      inert={!isSelected}
+    >
+      <Slide experience={experience} isSelected={isSelected} />
+    </div>
+  );
+});
 
 export function ExperienceSlider({ experienceList, labelledBy }: ExperienceSliderProps) {
   const t = useGT();
@@ -97,19 +130,14 @@ export function ExperienceSlider({ experienceList, labelledBy }: ExperienceSlide
       <div ref={emblaRef} className="overflow-clip [grid-area:viewport]">
         <div className="flex touch-pan-y touch-pinch-zoom">
           {Array.map(experienceList, (experience, index) => (
-            <div
+            <SlideFrame
               key={experience.slug}
-              className={cn(
-                "min-w-0 shrink-0 grow-0 basis-[86%] transition-[scale,opacity] duration-400 ease-in-out sm:basis-[80%]",
-                index !== selectedIndex && "scale-[0.94] opacity-60"
-              )}
-              role="group"
-              aria-roledescription={slideLabel}
-              aria-label={positionLabel(index + 1)}
-              inert={index !== selectedIndex}
-            >
-              <Slide experience={experience} isSelected={index === selectedIndex} />
-            </div>
+              experience={experience}
+              index={index}
+              isSelected={index === selectedIndex}
+              slideLabel={slideLabel}
+              total={total}
+            />
           ))}
         </div>
       </div>
