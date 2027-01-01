@@ -51,8 +51,7 @@ export const discoveryDocumentIdentity = <Kind extends DiscoveryDocumentKind>(
 ): { readonly kind: Kind; readonly contentLocation: string } => ({ kind, contentLocation });
 
 // Direct Twin 404s use the same response envelope without taking an outcome record from the Twins family
-export const twinNotFoundResponder = (body: string, contentLocation?: string): MachineDocumentResponder =>
-  machineDocumentResponse(notFoundDocument({ body, contentLocation }));
+export const twinNotFoundResponder = (facts: TwinNotFoundFacts): MachineDocumentResponder => machineDocumentResponse(notFoundDocument(facts));
 
 // Owns Machine-document preparation, caching, recovery and serving for the runtime lifetime
 export class MachineDocumentLifecycle extends Context.Service<MachineDocumentLifecycle>()("my-cv-v4-tan/lib/http/MachineDocumentLifecycle", {

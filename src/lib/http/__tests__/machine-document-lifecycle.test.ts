@@ -36,8 +36,10 @@ it("the twin not-found responder publishes the supplied body with an optional Co
   const body = "# Not Found\n";
   const locate = "https://www.remiforge.dev/missing.md";
   const request = new Request(SITEMAP_URL);
-  const withoutLocation = twinNotFoundResponder(body)(request);
-  const withLocation = twinNotFoundResponder(body, locate)(request);
+  const withoutLocation = twinNotFoundResponder({ body })(request);
+  const respondWithLocation = twinNotFoundResponder({ body, contentLocation: locate });
+  const withLocation = respondWithLocation(request);
+  const repeated = respondWithLocation(request);
 
   assert.strictEqual(withoutLocation.status, 404);
   assert.strictEqual(withoutLocation.headers.get("Content-Type"), "text/markdown; charset=utf-8");
@@ -49,8 +51,9 @@ it("the twin not-found responder publishes the supplied body with an optional Co
 
   assert.strictEqual(withLocation.status, 404);
   assert.strictEqual(withLocation.headers.get("Content-Location"), locate);
-  assert.notStrictEqual(withLocation, withoutLocation, "each request receives an independent Response");
+  assert.notStrictEqual(repeated, withLocation, "each request receives an independent Response");
   assert.strictEqual(await withLocation.text(), body);
+  assert.strictEqual(await repeated.text(), body);
 });
 
 it.effect("cached text is encoded, hashed and prepared once, then served repeatedly", () =>
@@ -183,10 +186,11 @@ it.effect("keyed and cached responders reuse outcome-specific recovery envelopes
 it.effect("keyed not-found facts need no location and still become a no-store 404 Twin", () =>
   Effect.gen(function* () {
     const lifecycle = yield* MachineDocumentLifecycle;
+    const identity = twinIdentity(staticPageAddress(HOME_PATH));
     const serveKeyed = yield* lifecycle.serveKeyed(
       () => Effect.succeedNone,
-      (text: string) => ({ text, identity: discoveryDocumentIdentity("sitemap", SITEMAP_URL) }),
-      () => ({ identity: discoveryDocumentIdentity("sitemap", SITEMAP_URL), body: "unavailable" }),
+      (text: string) => ({ text, identity }),
+      () => ({ identity, body: "unavailable" }),
       () => ({ body: "missing" })
     );
 

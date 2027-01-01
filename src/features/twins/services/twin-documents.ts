@@ -17,7 +17,7 @@ import { SOURCE_LANGUAGE } from "@/domain/language";
 import { NOT_FOUND_TWIN_BODY, UNAVAILABLE_TWIN_BODY } from "@/features/twins/domain/twin-document";
 
 // Paths outside the Experience Twin route have no Content-Location to publish
-const respondNotFound = twinNotFoundResponder(NOT_FOUND_TWIN_BODY);
+const respondNotFound = twinNotFoundResponder({ body: NOT_FOUND_TWIN_BODY });
 
 export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-tan/features/twins/services/TwinDocuments", {
   make: Effect.gen(function* () {
