@@ -1,7 +1,7 @@
 // services, features, and other libraries
 import { Context, Effect, Layer } from "effect";
-import { isRequiredDataError } from "../domain/required-data";
-import { isHtmlResponse, unavailableHtmlResponse } from "../domain/html-response";
+import { isRequiredDataError } from "@/features/unavailable-fallback/domain/required-data";
+import { isHtmlResponse, unavailableHtmlResponse } from "@/features/unavailable-fallback//domain/html-response";
 
 // types
 import type { RequiredDataError } from "@/domain/errors";

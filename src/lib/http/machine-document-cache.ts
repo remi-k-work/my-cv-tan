@@ -17,10 +17,11 @@ type RecoveryKey = {
   readonly contentLocation: Option.Option<string>;
 };
 
+// constants
+const RESPONSE_CAPACITY = 100;
+
 // Recovery cache keys exclude the body so cache hits do not re-read or re-encode fallback content
 const recoveryCacheKey = ({ kind, outcome, contentLocation }: RecoveryKey) => `${kind}:${outcome}:${Option.getOrElse(contentLocation, () => "")}`;
-
-const RESPONSE_CAPACITY = 100;
 
 // Owns successful body caching, response preparation and required-data recovery for the runtime lifetime
 export class MachineDocumentCache extends Context.Service<MachineDocumentCache>()("my-cv-v4-tan/lib/http/MachineDocumentCache", {
