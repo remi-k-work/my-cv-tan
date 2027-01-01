@@ -2,12 +2,12 @@
 import { Context, Effect, Layer, Match, Option, Record } from "effect";
 import { resolveLocalizer } from "@/lib/gt-translations";
 import { cacheSuccessful } from "@/lib/cache";
-import { routePageFacts } from "../domain/route-page-facts";
-import { localizedHeads } from "../domain/localized-heads";
+import { routePageFacts } from "@/features/document-head/domain/route-page-facts";
+import { localizedHeads } from "@/features/document-head/domain/localized-heads";
 
 // types
 import type { PageHead } from "@/domain/page-head";
-import type { MatchChain, PageContent, PageHeadInputFor, RouteMatchState, RoutePage } from "../domain/route-page-facts";
+import type { MatchChain, PageContent, PageHeadInputFor, RouteMatchState, RoutePage } from "@/features/document-head/domain/route-page-facts";
 
 interface HeadResolution {
   readonly heads: ReturnType<typeof localizedHeads>;
