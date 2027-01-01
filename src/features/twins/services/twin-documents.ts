@@ -8,61 +8,46 @@ import { slugFromTwinUrl } from "@/features/twins/domain/twin-address";
 import { buildContactTwin, buildEducationTwin, buildHomeTwin } from "@/features/twins/domain/static-twins";
 import { buildExperienceTwin } from "@/features/twins/domain/experience-twin";
 import { twinDocument } from "@/features/twins/domain/twin-document";
-import { MachineDocumentCache } from "@/lib/http/machine-document-cache";
-import { machineDocumentResponse } from "@/lib/http/machine-documents";
+import { MachineDocumentLifecycle, twinIdentity, twinNotFoundResponder } from "@/lib/http/machine-document-lifecycle";
 import { staticPageAddress } from "@/domain/pages";
-
-// types
-import type { PageAddress } from "@/domain/page-addresses";
-import type { MachineDocumentIdentity } from "@/lib/http/machine-documents";
 
 // constants
 import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/page-paths";
 import { SOURCE_LANGUAGE } from "@/domain/language";
 import { NOT_FOUND_TWIN_BODY, UNAVAILABLE_TWIN_BODY } from "@/features/twins/domain/twin-document";
 
-const NOT_FOUND_TWIN = { kind: "twin", outcome: "notFound", body: NOT_FOUND_TWIN_BODY } as const;
 // Paths outside the Experience Twin route have no Content-Location to publish
-const respondNotFound = machineDocumentResponse(NOT_FOUND_TWIN);
-
-const twinResponseIdentity = ({
-  canonical,
-  twinUrl,
-}: Pick<PageAddress, "canonical" | "twinUrl">): Extract<MachineDocumentIdentity, { readonly kind: "twin" }> => ({
-  kind: "twin",
-  canonical,
-  contentLocation: twinUrl,
-});
+const respondNotFound = twinNotFoundResponder(NOT_FOUND_TWIN_BODY);
 
 export class TwinDocuments extends Context.Service<TwinDocuments>()("my-cv-v4-tan/features/twins/services/TwinDocuments", {
   make: Effect.gen(function* () {
     const data = yield* Data;
     const catalog = yield* DiscoveryCatalog;
-    const cache = yield* MachineDocumentCache;
+    const lifecycle = yield* MachineDocumentLifecycle;
 
-    const home = yield* cache.serveCached(
+    const home = yield* lifecycle.serveCached(
       catalog.read,
       (discovery) => twinDocument(buildHomeTwin(discovery)),
-      twinResponseIdentity(staticPageAddress(HOME_PATH)),
+      twinIdentity(staticPageAddress(HOME_PATH)),
       UNAVAILABLE_TWIN_BODY
     );
-    const education = yield* cache.serveCached(
+    const education = yield* lifecycle.serveCached(
       requireData(data.educationList(SOURCE_LANGUAGE), "education list"),
       (educationList) => twinDocument(buildEducationTwin(educationList)),
-      twinResponseIdentity(staticPageAddress(EDUCATION_PATH)),
+      twinIdentity(staticPageAddress(EDUCATION_PATH)),
       UNAVAILABLE_TWIN_BODY
     );
     // Contact has no data read, so it needs neither a memoized Effect nor unavailable recovery
-    const contact = yield* cache.serveFixed(twinDocument(buildContactTwin()), twinResponseIdentity(staticPageAddress(CONTACT_PATH)));
+    const contact = yield* lifecycle.serveFixed(twinDocument(buildContactTwin()), twinIdentity(staticPageAddress(CONTACT_PATH)));
 
-    const experienceResponse = yield* cache.serveKeyed(
+    const experienceResponse = yield* lifecycle.serveKeyed(
       (slug: string) => Effect.map(catalog.read, ({ experienceBySlug }) => experienceBySlug(slug)),
       (entry) => ({
         text: twinDocument(buildExperienceTwin(entry.experience, entry.address)),
-        identity: twinResponseIdentity(entry.address),
+        identity: twinIdentity(entry.address),
       }),
-      (slug) => ({ body: UNAVAILABLE_TWIN_BODY, identity: twinResponseIdentity(experiencePageAddress(slug)) }),
-      (slug) => ({ ...NOT_FOUND_TWIN, contentLocation: experiencePageAddress(slug).twinUrl })
+      (slug) => ({ body: UNAVAILABLE_TWIN_BODY, identity: twinIdentity(experiencePageAddress(slug)) }),
+      (slug) => ({ body: NOT_FOUND_TWIN_BODY, contentLocation: experiencePageAddress(slug).twinUrl })
     );
 
     const experience = (request: Request): Effect.Effect<Response> =>

@@ -3,11 +3,12 @@ import { Cache, Context, Duration, Effect, Exit, Layer, Option } from "effect";
 import { Digest } from "effect/crypto";
 import { cacheSuccessful } from "@/lib/cache";
 import { machineDocumentResponse, TEXT_ENCODER } from "./machine-documents";
-import { unavailableMachineDocumentResponder } from "@/features/unavailable-fallback/domain/machine-document";
+import { unavailableMachineDocument } from "@/features/unavailable-fallback/domain/machine-document";
 import { UnavailableFallback } from "@/features/unavailable-fallback/services/unavailable-fallback";
 
 // types
 import type { RequiredDataError } from "@/domain/errors";
+import type { PageAddress } from "@/domain/page-addresses";
 import type { DataBackedMachineDocumentIdentity, MachineDocumentIdentity, MachineDocumentResponder, NotFoundDocument } from "./machine-documents";
 import type { UnavailableMachineDocumentFallback } from "@/features/unavailable-fallback/domain/models";
 
@@ -17,14 +18,44 @@ type RecoveryKey = {
   readonly contentLocation: Option.Option<string>;
 };
 
+export interface TwinNotFoundFacts {
+  readonly body: string;
+  readonly contentLocation?: string;
+}
+
 // constants
 const RESPONSE_CAPACITY = 100;
 
 // Recovery cache keys exclude the body so cache hits do not re-read or re-encode fallback content
 const recoveryCacheKey = ({ kind, outcome, contentLocation }: RecoveryKey) => `${kind}:${outcome}:${Option.getOrElse(contentLocation, () => "")}`;
 
-// Owns successful body caching, response preparation and required-data recovery for the runtime lifetime
-export class MachineDocumentCache extends Context.Service<MachineDocumentCache>()("my-cv-v4-tan/lib/http/MachineDocumentCache", {
+const notFoundDocument = ({ body, contentLocation }: TwinNotFoundFacts): NotFoundDocument =>
+  Option.match(Option.fromNullishOr(contentLocation), {
+    onNone: () => ({ kind: "twin", outcome: "notFound", body }),
+    onSome: (location) => ({ kind: "twin", outcome: "notFound", body, contentLocation: location }),
+  });
+
+// Surface address facts construct Machine-document identities without a runtime
+export const twinIdentity = ({ canonical, twinUrl }: PageAddress): Extract<MachineDocumentIdentity, { readonly kind: "twin" }> => ({
+  kind: "twin",
+  canonical,
+  contentLocation: twinUrl,
+});
+
+type DiscoveryDocumentIdentity = Exclude<MachineDocumentIdentity, { readonly kind: "twin" }>;
+type DiscoveryDocumentKind = DiscoveryDocumentIdentity["kind"];
+
+export const discoveryDocumentIdentity = <Kind extends DiscoveryDocumentKind>(
+  kind: Kind,
+  contentLocation: string
+): { readonly kind: Kind; readonly contentLocation: string } => ({ kind, contentLocation });
+
+// Direct Twin 404s use the same response envelope without taking an outcome record from the Twins family
+export const twinNotFoundResponder = (body: string, contentLocation?: string): MachineDocumentResponder =>
+  machineDocumentResponse(notFoundDocument({ body, contentLocation }));
+
+// Owns Machine-document preparation, caching, recovery and serving for the runtime lifetime
+export class MachineDocumentLifecycle extends Context.Service<MachineDocumentLifecycle>()("my-cv-v4-tan/lib/http/MachineDocumentLifecycle", {
   make: Effect.gen(function* () {
     const digest = yield* Digest.Digest;
     const unavailableFallback = yield* UnavailableFallback;
@@ -32,7 +63,7 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
     // document kinds and outcomes at one location need distinct envelopes
     const recoveryResponses = yield* Cache.make<string, MachineDocumentResponder>({
       // Every recovery entry is written with Cache.set before any read, so the lookup is unreachable
-      lookup: (key: string) => Effect.die(`MachineDocumentCache: unprepared recovery cache key ${key}`),
+      lookup: (key: string) => Effect.die(`MachineDocumentLifecycle: unprepared recovery cache key ${key}`),
       capacity: RESPONSE_CAPACITY,
     });
     // Reuse the prepared envelope per key; on a miss build it once and store it, so repeated recovery never re-reads or re-encodes the body
@@ -53,16 +84,16 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
         outcome: "unavailable",
         contentLocation: Option.some(fallback.identity.contentLocation),
       });
-      return yield* prepareRecovery(key, () => unavailableMachineDocumentResponder(fallback));
+      return yield* prepareRecovery(key, () => machineDocumentResponse(unavailableMachineDocument(fallback)));
     });
 
-    const prepareNotFoundRecovery = Effect.fnUntraced(function* (document: NotFoundDocument) {
+    const prepareNotFoundRecovery = Effect.fnUntraced(function* (facts: TwinNotFoundFacts) {
       const key = recoveryCacheKey({
-        kind: document.kind,
+        kind: "twin",
         outcome: "notFound",
-        contentLocation: Option.fromNullishOr(document.contentLocation),
+        contentLocation: Option.fromNullishOr(facts.contentLocation),
       });
-      return yield* prepareRecovery(key, () => machineDocumentResponse(document));
+      return yield* prepareRecovery(key, () => machineDocumentResponse(notFoundDocument(facts)));
     });
 
     const prepareResponse = Effect.fnUntraced(function* (text: string, identity: MachineDocumentIdentity) {
@@ -111,7 +142,7 @@ export class MachineDocumentCache extends Context.Service<MachineDocumentCache>(
       source: (key: Key) => Effect.Effect<Option.Option<A>, RequiredDataError, R>,
       render: (value: A) => { readonly text: string; readonly identity: DataBackedMachineDocumentIdentity },
       unavailable: (key: Key) => UnavailableMachineDocumentFallback,
-      notFound: (key: Key) => NotFoundDocument
+      notFound: (key: Key) => TwinNotFoundFacts
     ) {
       const responses = yield* Cache.makeWith(
         Effect.fnUntraced(function* (key: Key) {
