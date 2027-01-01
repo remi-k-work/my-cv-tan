@@ -7,7 +7,6 @@ import { indexablePageHead } from "./page-head";
 // types
 import type { LinkTag } from "@/domain/links";
 import type { Localizer } from "@/domain/models";
-import type { PageAddress } from "@/domain/page-addresses";
 import type { MetaTag, PageHead } from "@/domain/page-head";
 import type { RouteMatchState } from "./route-matches";
 import type { PageContent, RouteHeadInput } from "./page-content";
@@ -62,9 +61,6 @@ export const localizedHeads = (localizer: Localizer) => {
   const root = ({ notFound }: RouteMatchState): PageHead =>
     notFound ? (notFoundRoot ??= buildRoot(NOT_FOUND_COPY)) : (defaultRoot ??= buildRoot({ title: HOME_TITLE, description: SITE_DESCRIPTION }));
 
-  // DocumentHead owns the trigger; the Unavailable fallback domain owns the Page head projection
-  const unavailable = (address: PageAddress): PageHead => unavailablePageHead(localizer, address);
-
   const route = <Content extends PageContent>({ page, address, state }: RouteHeadInput<Content> & { readonly state: RouteMatchState }): PageHead => {
     if (state.notFound) return NOT_FOUND_ROUTE_HEAD;
 
@@ -72,9 +68,10 @@ export const localizedHeads = (localizer: Localizer) => {
     return pipe(
       Option.fromNullishOr(page),
       Option.match({
-        onNone: () => unavailable(address),
+        // DocumentHead owns the trigger; the Unavailable fallback domain owns the Page head projection
+        onNone: () => unavailablePageHead(localizer, address),
         onSome: (content) => {
-          if (!state.indexable) return unavailable(address);
+          if (!state.indexable) return unavailablePageHead(localizer, address);
 
           const key: PageHeadCacheKey = { type: content.type, canonical: address.canonical, twinUrl: address.twinUrl };
           const cached = pipe(
