@@ -6,21 +6,23 @@ Part of the [machine-document-lifecycle spec](../spec.md).
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] The shared service is renamed to `MachineDocumentLifecycle`; its module, service tag, and tests follow the name, while the composition layer and test wiring helper keep their names.
-- [ ] The lifecycle service keeps the fixed, runtime-cached, and keyed lifecycle shapes and introduces no generic document-definition record or document registry.
-- [ ] The pure response-envelope module stays pure and separate; the lifecycle service composes it and is the only serving seam callers use.
-- [ ] `UnavailableFallback` keeps owning unavailable outcome construction and the required-data recovery decision.
-- [ ] The lifecycle module exports pure identity constructors for **Twin** identity from a **Page address** and **Discovery document** identity from kind and location, usable without a runtime service.
-- [ ] The lifecycle module exports a twin not-found responder taking the Twins-owned not-found body and optional `Content-Location`.
-- [ ] Caller inputs are outcome-free: keyed not-found supplies only a body and optional `Content-Location`, and the lifecycle owner adds outcome vocabulary.
-- [ ] `TwinDocuments` and `DiscoveryDocuments` use the lifecycle service and identity constructors, and the **Experience** Twin malformed or unsupported-address 404 uses the twin not-found responder with no `Content-Location`.
-- [ ] The not-found Twin body stays in the Twins domain, and an unknown slug still publishes the queried Twin location.
-- [ ] Successful reads remain cached for the runtime lifetime or per key, failed builds remain retryable, recovery envelopes keep bounded per-kind reuse/eviction, and each request receives an independent `Response`.
-- [ ] All Machine-document responses, headers, statuses, bodies, language rules, ETags, conditional/`HEAD` behavior, and route entry points are behaviorally unchanged.
-- [ ] Existing cache tests move to the lifecycle service seam with behavior assertions intact and cover identity constructors, the twin not-found responder, and outcome-free inputs.
-- [ ] Pure envelope tests stay unchanged at their seam; family service tests keep behavior assertions with updated wiring; route-surface tests stay unchanged with no new harness.
-- [ ] Typecheck, lint, and the full test suite are green.
+- [x] The shared service is renamed to `MachineDocumentLifecycle`; its module, service tag, and tests follow the name, while the composition layer and test wiring helper keep their names.
+- [x] The lifecycle service keeps the fixed, runtime-cached, and keyed lifecycle shapes and introduces no generic document-definition record or document registry.
+- [x] The pure response-envelope module stays pure and separate; the lifecycle service composes it and is the only serving seam callers use.
+- [x] `UnavailableFallback` keeps owning unavailable outcome construction and the required-data recovery decision.
+- [x] The lifecycle module exports pure identity constructors for **Twin** identity from a **Page address** and **Discovery document** identity from kind and location, usable without a runtime service.
+- [x] The lifecycle module exports a twin not-found responder taking the Twins-owned not-found body and optional `Content-Location`.
+- [x] Caller inputs are outcome-free: keyed not-found supplies only a body and optional `Content-Location`, and the lifecycle owner adds outcome vocabulary.
+- [x] `TwinDocuments` and `DiscoveryDocuments` use the lifecycle service and identity constructors, and the **Experience** Twin malformed or unsupported-address 404 uses the twin not-found responder with no `Content-Location`.
+- [x] The not-found Twin body stays in the Twins domain, and an unknown slug still publishes the queried Twin location.
+- [x] Successful reads remain cached for the runtime lifetime or per key, failed builds remain retryable, recovery envelopes keep bounded per-kind reuse/eviction, and each request receives an independent `Response`.
+- [x] All Machine-document responses, headers, statuses, bodies, language rules, ETags, conditional/`HEAD` behavior, and route entry points are behaviorally unchanged.
+- [x] Existing cache tests move to the lifecycle service seam with behavior assertions intact and cover identity constructors, the twin not-found responder, and outcome-free inputs.
+- [x] Pure envelope tests stay unchanged at their seam; family service tests keep behavior assertions with updated wiring; route-surface tests stay unchanged with no new harness.
+- [x] Typecheck, lint, and the full test suite are green.
 
 ## Comments
+
+- Implemented on 2027-01-01: replaced `MachineDocumentCache` with `MachineDocumentLifecycle`; added pure `twinIdentity`, `discoveryDocumentIdentity`, and `twinNotFoundResponder`; made keyed not-found facts outcome-free; migrated Twins and Discovery services; removed the unavailable-fallback responder helper so the lifecycle owns response-builder calls. Verified typecheck, lint, and the full test suite (62 files, 302 tests). Commits `790a215e` and `a0c34779`.
