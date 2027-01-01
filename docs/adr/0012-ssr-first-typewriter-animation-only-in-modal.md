@@ -2,7 +2,7 @@
 
 Status: accepted
 Date: 2026-12-29
-Amended: 2026-12-31
+Amended: 2027-01-01
 
 ## Context
 
@@ -132,3 +132,51 @@ The Typewriter's input and playback ownership are sharpened:
   `Atom.family` or per-instance atom is introduced.
 - ADR-0013's wave performance and the SSR-first, modal-only, no-hidden-text,
   no-reduced-motion, and deterministic-replay constraints remain unchanged.
+
+## Amendment (2027-01-01)
+
+The replay lifecycle is owned by one registry-local seam in the Typewriter state
+module, sharpening the input and playback ownership recorded above:
+
+- **Replay lifecycle ownership.** The Typewriter state module owns publish,
+  clear, preview reset, stream interruption, and replay. Its public seam is one
+  writable `typewriterReplayAtom`; the input atom, stream atom, and derived
+  playback atom stay private. The previously exported input atom and derived
+  playback atom are retired. One module-scope derived playback atom remains,
+  with no `Atom.family`, per-instance atom, or factory.
+- **Resolved playback and command contract.** Reading the replay atom yields
+  resolved `TypewriterPlayback`; the stream's initial, no-input, and failure
+  states all resolve to `preview`, so the UI never unwraps an `AsyncResult`.
+  Writing accepts the tagged-enum `Publish` command carrying the **Manuscript**
+  text or `Clear` with no payload. `Publish` always starts a fresh performance
+  from `preview`, including a repeated `Publish` of the same **Manuscript**
+  while active: the private input carries a per-publish revision marker so equal
+  text still invalidates. `Clear` invalidates the derived playback, interrupts
+  the running stream, and returns immediately to `preview`. The derived atom
+  resets itself to `preview` before each fresh stream.
+- **Registry-local playback atom.** The playback stream atom is a plain
+  module-scope stream atom requiring only the registry rendering it. The
+  Typewriter state module no longer imports the shared client runtime or
+  depends on the shared **Atom Registry** identity; the shared registry
+  configuration stays unchanged for other atoms. Replay no longer depends on
+  the registry's 400 ms idle TTL.
+- **Single-publish hook sequence.** A thin `useTypewriterReplay` hook in the
+  Typewriter hooks folder carries the React layout-effect binding and returns
+  resolved playback only. It publishes once before paint on mount and on a
+  **Manuscript** change and clears once on unmount; no pre-clear is sent on a
+  change because `Publish` owns the restart semantics. The animated
+  **Typewriter** keeps the mounted-only SSR gate, the **Paragraph** split, and
+  its phase views, and no longer writes atoms or unwraps results.
+- **Fresh-registry test seam.** Replay lifecycle tests drive the public replay
+  atom through fresh `AtomRegistry` instances without mounting React, using fake
+  timers to advance past the opening hold. They cover initial preview, publish
+  starting playback, clear interrupting to preview, reopen replaying with no
+  leftover text, a **Manuscript** change restarting from preview, duplicate
+  publish restarting from preview, stream interruption, short idle-TTL
+  independence, independent state across fresh registries, and operation
+  without the shared client runtime. The earlier `typewriter-manuscript-input`
+  spec's decision not to test registry replay is superseded on that point only.
+
+ADR-0013's wave performance and the SSR-first, modal-only, no-hidden-text,
+no-reduced-motion, and deterministic-replay constraints remain unchanged;
+`GLOSSARY.md` is unchanged.

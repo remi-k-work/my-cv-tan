@@ -110,6 +110,8 @@ The SSR-first contract, modal-only animation, no hidden text, no reduced-motion 
 - **Existing domain regression seams:** wave, planning, and helper tests stay unchanged and green.
 - **Existing SSR and static surface seams:** route-surface tests are updated for the new **Manuscript**-text props and keep asserting the complete plain **Manuscript** appears once, the detail surface reads no Typewriter atom nodes, and modal rise/static behavior is unchanged.
 - **No new state/client-mount seam:** the module-scope playback atom stays a thin adapter over the explicit input atom; replay on unmount and prop-change restart follow from that adapter and are not covered by new client-mount or registry/runtime test infrastructure.
+
+  **Superseded (2027-01-01):** The decision not to cover registry replay is superseded by the [typewriter-replay-seam spec](../typewriter-replay-seam/spec.md), whose fresh-`AtomRegistry` lifecycle tests drive the replay seam with fake timers without mounting React. The no client-mount/component harness and no private helper export decisions remain as recorded.
 - **No private helper exported for testing:** existing test seams remain; the static and animated surface tests continue to use the existing exported surface seams.
 
 ## Out of Scope
