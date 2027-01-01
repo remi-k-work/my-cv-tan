@@ -68,6 +68,8 @@ The existing document-head service tests that pin match-chain reference caching 
 - Keep the Source language path dictionary-free and the existing route-state fail-closed indexing rules unchanged.
 - Preserve the `DocumentHead` operation shapes: route state and root head take the match chain; page head takes page content, its Page address, and the match chain. No route callback, adapter, or runtime helper signature changes.
 
+  **Superseded (2027-01-01):** The route callback and `DocumentHead` page interface parts of this decision are superseded by the [route-page-facts spec](../route-page-facts/spec.md): page route head callbacks become match-chain-only and no longer narrow loader data or choose addresses, and `DocumentHead.page` takes the match chain instead of page content, its Page address, and the match chain, deriving route facts once per call through the pure module. The no-cache decision, success-only Localizer cache, content-keyed Page head cache, and other decisions remain as recorded.
+
 ### Head cache ownership
 
 - `localizedHeads` remains the single owner of built Root heads and Page heads, one closure per Localizer.

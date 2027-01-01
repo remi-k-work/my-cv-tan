@@ -2,6 +2,7 @@
 
 Status: accepted
 Date: 2026-12-09
+Amended: 2027-01-01
 
 ## Context
 
@@ -67,3 +68,22 @@ Revisit if a page family publishes more than one Twin, or if a third family
 cannot express its path convention through one constructor beside that
 convention. Revisit the address-only split if a consumer needs a localized title
 and address together from a Source projection.
+
+## Amendment (2027-01-01)
+
+Route page facts own choosing the **Page address** and the fallback canonical.
+The pure `route-page-facts` module is the single owner that derives a route
+match chain's match state plus an optional recognized route page; when the route
+family is recognized, that route page carries the **Page address**. It chooses
+the address through the existing page-family constructors —
+`staticPageAddress` for home, education, and contact, and
+`experiencePageAddress` from the **Experience** slug and params — while those
+page-family constructors remain the path-convention owners. When leaf content is
+missing or malformed, the recognized route family still yields the route's
+fallback canonical from route identity, so the **Unavailable fallback**
+**Page head** preserves the route's own canonical URL.
+
+No path-keyed address table is introduced, so the rejected option above stays
+rejected, and page-family path conventions are unchanged. The language-invariant
+**Page address**, the localizer-free projection, and the other decisions
+recorded above remain intact.
