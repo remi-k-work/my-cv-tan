@@ -24,6 +24,13 @@ import "@fontsource/outfit/600.css";
 // types
 import type { ReactNode } from "react";
 
+// The root layout is persistent chrome that re-renders with every navigation, so its fully static
+// grid class set is merged once at module scope instead of re-running tailwind-merge on every render
+const ROOT_GRID_CLASSES = cn(
+  "isolate grid grid-cols-[1fr] grid-rows-[11rem_1fr_7rem] [grid-template-areas:'header''main''skills']",
+  "lg:grid-cols-[11rem_1rem_1fr_1rem] lg:grid-rows-[7rem_1fr] lg:[grid-template-areas:'skills_header_header_header''skills_._main_.']"
+);
+
 export const Route = createRootRoute({
   head: ({ matches }) => runRootHead(matches),
   notFoundComponent: NotFoundPage,
@@ -42,12 +49,7 @@ function RootComponent() {
   const t = useGT();
 
   return (
-    <div
-      className={cn(
-        "isolate grid grid-cols-[1fr] grid-rows-[11rem_1fr_7rem] [grid-template-areas:'header''main''skills']",
-        "lg:grid-cols-[11rem_1rem_1fr_1rem] lg:grid-rows-[7rem_1fr] lg:[grid-template-areas:'skills_header_header_header''skills_._main_.']"
-      )}
-    >
+    <div className={ROOT_GRID_CLASSES}>
       <a href="#main-content" className="skip-link">
         {t`Skip to Main Content`}
       </a>
