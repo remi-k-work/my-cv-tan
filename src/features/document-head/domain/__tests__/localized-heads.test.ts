@@ -102,21 +102,27 @@ it("cached overview heads reuse fresh value-equal content and rebuild when eithe
   const publication = () => ({ employment: [{ ...sampleEmployment }], portfolio: [{ ...originalProject }] });
   const first = heads.route({ page: { type: "overview", ...publication() }, address, state });
   const repeated = heads.route({ page: { type: "overview", ...publication() }, address, state });
-  const changedEmployment = heads.route({
-    page: { type: "overview", employment: [], portfolio: publication().portfolio },
+
+  const employmentHeads = headsFor("en");
+  const beforeEmploymentChange = employmentHeads.route({ page: { type: "overview", ...publication() }, address, state });
+  const changedEmployment = employmentHeads.route({
+    page: { type: "overview", ...publication(), employment: [] },
     address,
     state,
   });
+
   const replacement = { ...samplePortfolio, slug: "replacement-project" };
-  const changedPortfolio = heads.route({
-    page: { type: "overview", employment: publication().employment, portfolio: [replacement] },
+  const portfolioHeads = headsFor("en");
+  const beforePortfolioChange = portfolioHeads.route({ page: { type: "overview", ...publication() }, address, state });
+  const changedPortfolio = portfolioHeads.route({
+    page: { type: "overview", ...publication(), portfolio: [replacement] },
     address,
     state,
   });
 
   assert.strictEqual(repeated, first);
-  assert.notStrictEqual(changedEmployment, first);
-  assert.notStrictEqual(changedPortfolio, first);
+  assert.notStrictEqual(changedEmployment, beforeEmploymentChange);
+  assert.notStrictEqual(changedPortfolio, beforePortfolioChange);
   assert.include(JSON.stringify(changedPortfolio.meta), experiencePageAddress(replacement.slug).canonical);
   assert.notInclude(JSON.stringify(changedPortfolio.meta), experiencePageAddress(originalProject.slug).canonical);
 });
