@@ -6,19 +6,21 @@ Part of the [collapse-modals-into-experience-details spec](../spec.md).
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** implemented
 
-- [ ] The `modals` feature is deleted and no feature-level dependency cycle remains between Experience and modals.
-- [ ] The selection atom is an `Option<Experience>` module-scope atom in the Experience client-state layer, scoped to details selection, with unchanged open/clear semantics and not re-exported from the details UI surface.
-- [ ] `ExperienceDetailsTrigger` is exported from Experience details and owns the current More Info button markup, icon, styling, title, and complete localized aria-label; the slider header renders it with the slide's Experience without touching the atom.
-- [ ] `ExperienceDetailsModal` is exported from Experience details, subscribes to the selection atom, clears it on close, and privately contains the dialog shell with its existing portaling, accessible title/close control, transition classes, and rise entrance.
-- [ ] The overlay stays mounted only by the home-list view, exactly where it is mounted today.
-- [ ] `ExperiencePageDetails` and `ExperienceModalDetails` keep their names, export location, shared presentation, static **Manuscript** vs modal **Typewriter**, modal screenshots, skill-chip stagger, and `animate-rise`.
-- [ ] No new provider, context, lifted React state, prop threading, dependency, route, loader, head, data read, runtime layer, or configuration is introduced.
-- [ ] Existing route-surface SSR assertions stay unchanged (imports updated only if needed), Typewriter tests stay unchanged, and no new test harness is added.
-- [ ] Visible behavior stays unchanged: overlay opens/closes, focus/accessibility, rise entrance, screenshot view-transition name suppression and uniqueness, home markup without modal prose or Typewriter machinery, and localized copy.
-- [ ] Browser-only open/close, focus/accessibility, rise, view-transition suppression, and Typewriter replay are verified manually.
-- [ ] `GLOSSARY.md`, ADRs, and historical specs are unchanged.
-- [ ] Typecheck, lint, and the full test suite are green.
+- [x] The `modals` feature is deleted and no feature-level dependency cycle remains between Experience and modals.
+- [x] The selection atom is an `Option<Experience>` module-scope atom in the Experience client-state layer, scoped to details selection, with unchanged open/clear semantics and not re-exported from the details UI surface.
+- [x] `ExperienceDetailsTrigger` is exported from Experience details and owns the current More Info button markup, icon, styling, title, and complete localized aria-label; the slider header renders it with the slide's Experience without touching the atom.
+- [x] `ExperienceDetailsModal` is exported from Experience details, subscribes to the selection atom, clears it on close, and privately contains the dialog shell with its existing portaling, accessible title/close control, transition classes, and rise entrance.
+- [x] The overlay stays mounted only by the home-list view, exactly where it is mounted today.
+- [x] `ExperiencePageDetails` and `ExperienceModalDetails` keep their names, export location, shared presentation, static **Manuscript** vs modal **Typewriter**, modal screenshots, skill-chip stagger, and `animate-rise`.
+- [x] No new provider, context, lifted React state, prop threading, dependency, route, loader, head, data read, runtime layer, or configuration is introduced.
+- [x] Existing route-surface SSR assertions stay unchanged (imports updated only if needed), Typewriter tests stay unchanged, and no new test harness is added.
+- [x] Visible behavior stays unchanged: overlay opens/closes, focus/accessibility, rise entrance, screenshot view-transition name suppression and uniqueness, home markup without modal prose or Typewriter machinery, and localized copy.
+- [x] Browser-only open/close, focus/accessibility, rise, view-transition suppression, and Typewriter replay are verified manually.
+- [x] `GLOSSARY.md`, ADRs, and historical specs are unchanged.
+- [x] Typecheck, lint, and the full test suite are green.
 
 ## Comments
+
+- Implemented on 2027-01-01: deleted the `modals` feature, moved the details selection atom to `src/features/experience/state/experience-details.ts`, exported `ExperienceDetailsTrigger` and `ExperienceDetailsModal` from Experience details with the dialog shell folded in privately, and pointed the slider header and home-list route at the new surface. Verified typecheck, lint, gt catalog, and the full test suite (62 files, 302 tests), plus headless-Chrome manual checks for open/close, Escape dismissal, focus, rise, view-transition suppression, home/detail markup, and Typewriter replay. Commit `7c4cf05e`.
