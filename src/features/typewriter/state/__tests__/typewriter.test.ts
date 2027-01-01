@@ -19,9 +19,7 @@ const makeRegistry = (options?: Parameters<typeof AtomRegistry.make>[0]) => {
 };
 
 const playbackOf = (registry: AtomRegistry.AtomRegistry) => registry.get(typewriterReplayAtom);
-
 const publish = (registry: AtomRegistry.AtomRegistry, manuscript: string) => registry.set(typewriterReplayAtom, Publish({ manuscript }));
-
 const clear = (registry: AtomRegistry.AtomRegistry) => registry.set(typewriterReplayAtom, Clear());
 
 const firstParagraphText = (playback: TypewriterPlayback): string =>

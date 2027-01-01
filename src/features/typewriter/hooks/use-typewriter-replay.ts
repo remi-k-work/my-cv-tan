@@ -10,8 +10,8 @@ import { typewriterReplayAtom } from "@/features/typewriter/state/typewriter";
 import type { TypewriterPlayback } from "@/features/typewriter/domain/models";
 
 // The React binding for the replay seam: publish once before paint on mount and Manuscript change,
-// clear once on unmount, and return the resolved playback only. The unmount-only effect keeps a
-// Manuscript change to one Publish with no pre-clear, because Publish owns the restart semantics.
+// clear once on unmount, and return the resolved playback only; the unmount-only effect keeps a
+// Manuscript change to one Publish with no pre-clear, because Publish owns the restart semantics
 export function useTypewriterReplay(manuscript: string): TypewriterPlayback {
   const setReplay = useAtomSet(typewriterReplayAtom);
   const playback = useAtomValue(typewriterReplayAtom);

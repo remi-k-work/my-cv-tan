@@ -7,14 +7,14 @@ import { typewriterPlayback } from "@/features/typewriter/domain/stream";
 // types
 import type { TypewriterPlayback, TypewriterReplayCommand } from "@/features/typewriter/domain/models";
 
-// constants
-import { PREVIEW_PLAYBACK } from "@/features/typewriter/domain/constants";
-
 // The input carries a per-publish revision so a repeated Publish of the same Manuscript still invalidates
 interface TypewriterInput {
   readonly manuscript: Option.Option<string>;
   readonly revision: number;
 }
+
+// constants
+import { PREVIEW_PLAYBACK } from "@/features/typewriter/domain/constants";
 
 const typewriterInputAtom = Atom.make<TypewriterInput>({ manuscript: Option.none(), revision: 0 });
 

@@ -8,6 +8,11 @@ export type TypewriterOp = Data.TaggedEnum<{
   readonly Pause: { readonly millis: number };
 }>;
 
+export type TypewriterReplayCommand = Data.TaggedEnum<{
+  readonly Publish: { readonly manuscript: string };
+  readonly Clear: {};
+}>;
+
 export type ParagraphStatus = "pending" | "active" | "completed";
 
 export interface OrphanTail {
@@ -31,10 +36,4 @@ export type TypewriterPlayback =
   | { readonly phase: "settled" };
 
 export const { TypeChars, DeleteChars, Pause } = Data.taggedEnum<TypewriterOp>();
-
-export type TypewriterReplayCommand = Data.TaggedEnum<{
-  readonly Publish: { readonly manuscript: string };
-  readonly Clear: {};
-}>;
-
 export const { Publish, Clear } = Data.taggedEnum<TypewriterReplayCommand>();
