@@ -1,4 +1,5 @@
 // services, features, and other libraries
+import { Record } from "effect";
 import { cn } from "@/lib/utils";
 import { useGT } from "gt-tanstack-start";
 
@@ -51,6 +52,37 @@ const FLOAT_DELAY_CLASSES = {
   "3.6s": "[animation-delay:3.6s]",
 } as const;
 
+// The rail lives in the root layout and re-renders with every navigation, so its fully static
+// class sets are merged once at module scope instead of re-running tailwind-merge on every render
+const RAIL_CLASSES = cn(
+  "z-9 grid w-full bg-surface-2 [grid-area:skills] [view-transition-name:skills-rail]",
+  "max-lg:fixed max-lg:bottom-0 max-lg:h-28",
+
+  "before:fixed before:content-['']",
+  "lg:after:fixed lg:after:left-33 lg:after:-z-1 lg:after:h-full lg:after:w-px lg:after:content-['']",
+
+  "max-lg:before:bottom-14 max-lg:before:left-0 max-lg:before:h-px max-lg:before:w-full",
+  "lg:before:left-11 lg:before:h-full lg:before:w-px",
+
+  "before:from-primary before:via-accent before:via-5% before:to-primary before:to-10%",
+  "max-lg:before:animate-spark-h max-lg:before:bg-linear-to-r max-lg:before:bg-size-[200%]",
+  "lg:before:animate-spark-v lg:before:bg-linear-to-b lg:before:bg-size-[100%_200%]",
+
+  "lg:after:from-primary lg:after:via-accent lg:after:via-5% lg:after:to-primary lg:after:to-10%",
+  "lg:after:animate-spark-v lg:after:bg-linear-to-b lg:after:bg-size-[100%_200%] lg:after:[animation-direction:reverse]!"
+);
+const RAIL_LIST_CLASSES = cn(
+  "grid place-content-evenly place-items-center gap-2",
+  "grid-flow-col grid-cols-none",
+  "lg:sticky lg:top-28 lg:h-[calc(100dvh-7rem)] lg:grid-flow-row lg:grid-cols-2"
+);
+
+// The float wrappers' class sets are fully static per delay key, so merge them once per key
+const FLOAT_CELL_CLASSES: Record.ReadonlyRecord<FloatDelay, string> = Record.map(FLOAT_DELAY_CLASSES, (delay) => cn("animate-float", delay));
+const SWAP_CELL_CLASSES: Record.ReadonlyRecord<FloatDelay, string> = Record.map(FLOAT_DELAY_CLASSES, (delay) =>
+  cn("grid animate-float *:col-span-full *:row-span-full", delay)
+);
+
 function SkillIcon({ src, alt, delay, phase = "stay" }: SkillSource & { delay?: SlideDelay; phase?: SlidePhase }) {
   return (
     <div className={SKILL_TILT_CLASS}>
@@ -71,7 +103,7 @@ function SkillIcon({ src, alt, delay, phase = "stay" }: SkillSource & { delay?: 
 // Two skills trading places in a single cell: the first slides in then periodically fades out while the second fades in
 function SwappingSkillPair({ first, second, delay, floatDelay }: { first: SkillSource; second: SkillSource; delay: SlideDelay; floatDelay: FloatDelay }) {
   return (
-    <li className={cn("grid animate-float *:col-span-full *:row-span-full", FLOAT_DELAY_CLASSES[floatDelay])}>
+    <li className={SWAP_CELL_CLASSES[floatDelay]}>
       <SkillIcon {...first} delay={delay} phase="out" />
       <SkillIcon {...second} delay={delay} phase="in" />
     </li>
@@ -82,37 +114,12 @@ export function Skills() {
   const t = useGT();
 
   return (
-    <aside
-      className={cn(
-        "z-9 grid w-full bg-surface-2 [grid-area:skills] [view-transition-name:skills-rail]",
-        "max-lg:fixed max-lg:bottom-0 max-lg:h-28",
-
-        "before:fixed before:content-['']",
-        "lg:after:fixed lg:after:left-33 lg:after:-z-1 lg:after:h-full lg:after:w-px lg:after:content-['']",
-
-        "max-lg:before:bottom-14 max-lg:before:left-0 max-lg:before:h-px max-lg:before:w-full",
-        "lg:before:left-11 lg:before:h-full lg:before:w-px",
-
-        "before:from-primary before:via-accent before:via-5% before:to-primary before:to-10%",
-        "max-lg:before:animate-spark-h max-lg:before:bg-linear-to-r max-lg:before:bg-size-[200%]",
-        "lg:before:animate-spark-v lg:before:bg-linear-to-b lg:before:bg-size-[100%_200%]",
-
-        "lg:after:from-primary lg:after:via-accent lg:after:via-5% lg:after:to-primary lg:after:to-10%",
-        "lg:after:animate-spark-v lg:after:bg-linear-to-b lg:after:bg-size-[100%_200%] lg:after:[animation-direction:reverse]!"
-      )}
-      aria-label={t`Technical Skills`}
-    >
-      <ul
-        className={cn(
-          "grid place-content-evenly place-items-center gap-2",
-          "grid-flow-col grid-cols-none",
-          "lg:sticky lg:top-28 lg:h-[calc(100dvh-7rem)] lg:grid-flow-row lg:grid-cols-2"
-        )}
-      >
-        <li className={cn("animate-float", FLOAT_DELAY_CLASSES["0s"])}>
+    <aside className={RAIL_CLASSES} aria-label={t`Technical Skills`}>
+      <ul className={RAIL_LIST_CLASSES}>
+        <li className={FLOAT_CELL_CLASSES["0s"]}>
           <SkillIcon src={html} alt="HTML" />
         </li>
-        <li className={cn("animate-float", FLOAT_DELAY_CLASSES["0.9s"])}>
+        <li className={FLOAT_CELL_CLASSES["0.9s"]}>
           <SkillIcon src={css} alt="CSS" delay="0.2s" />
         </li>
         <SwappingSkillPair first={{ src: javascript, alt: "JavaScript" }} second={{ src: typescript, alt: "TypeScript" }} delay="0.4s" floatDelay="1.8s" />

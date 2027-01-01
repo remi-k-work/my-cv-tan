@@ -22,7 +22,7 @@ export function NotFoundPage() {
         {heading}
       </h1>
       <p>{explanation}</p>
-      <a href="/" className="text-accent underline underline-offset-4">
+      <a href={HOME_PATH} className="text-accent underline underline-offset-4">
         {homeLabel}
       </a>
     </section>
