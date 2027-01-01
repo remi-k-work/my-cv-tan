@@ -1,8 +1,7 @@
 // services, features, and other libraries
 import { Array, Equal, Match, Option, Predicate, Schema, pipe } from "effect";
 import { experiencePageAddress } from "@/domain/experience-address";
-import { FALLBACK_LANGUAGE, SiteLanguage } from "@/domain/language";
-import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/page-paths";
+import { SiteLanguage } from "@/domain/language";
 import { staticPageAddress } from "@/domain/pages";
 import { ExperienceSlug } from "@/features/experience/domain/models";
 
@@ -31,41 +30,6 @@ export interface RouteMatchState {
   readonly indexable: boolean;
 }
 
-// constants
-const OPTIONAL_PAGE_ROUTE_ID = "/{-$slug}";
-
-const decodeRootLoaderData = Schema.decodeUnknownOption(Schema.Struct({ language: SiteLanguage }));
-
-// Indexing checks list shapes and object identity without decoding or copying values that Page head construction reads later
-const OverviewContent = Schema.Unknown.pipe(
-  Schema.refine(
-    (value): value is { readonly type: "overview"; readonly employment: ExperienceList; readonly portfolio: ExperienceList } =>
-      Predicate.isObject(value) && value.type === "overview" && Array.isArray(value.employment) && Array.isArray(value.portfolio)
-  )
-);
-
-const EducationContent = Schema.Unknown.pipe(
-  Schema.refine(
-    (value): value is { readonly type: "education"; readonly educationList: EducationList } =>
-      Predicate.isObject(value) && value.type === "education" && Array.isArray(value.educationList)
-  )
-);
-
-const ContactContent = Schema.Unknown.pipe(
-  Schema.refine((value): value is { readonly type: "contact" } => Predicate.isObject(value) && value.type === "contact")
-);
-
-const decodeExperienceSlug = Schema.decodeUnknownOption(ExperienceSlug);
-const isExperienceSlug = (value: unknown): boolean => Option.isSome(decodeExperienceSlug(value));
-
-const ExperienceContent = Schema.Unknown.pipe(
-  Schema.refine(
-    (value): value is { readonly type: "experience"; readonly experience: Experience } =>
-      Predicate.isObject(value) && value.type === "experience" && Predicate.isObject(value.experience) && isExperienceSlug(value.experience.slug)
-  )
-);
-
-export const PageContent = Schema.Union([OverviewContent, EducationContent, ContactContent, ExperienceContent]);
 export type PageContent = typeof PageContent.Type;
 
 // Content loaded for each Page type; overview groups have already passed the shared Experience publication policy
@@ -126,8 +90,47 @@ type RouteFamily =
   | { readonly type: "contact" }
   | { readonly type: "experience"; readonly slug: string };
 
-const PageParams = Schema.UndefinedOr(Schema.Struct({ slug: Schema.optionalKey(Schema.String) }));
 type PageParams = typeof PageParams.Type;
+type RouteIdentity = typeof RouteIdentity.Type;
+
+// constants
+import { FALLBACK_LANGUAGE } from "@/domain/language";
+import { CONTACT_PATH, EDUCATION_PATH, HOME_PATH } from "@/domain/page-paths";
+
+const OPTIONAL_PAGE_ROUTE_ID = "/{-$slug}";
+
+const decodeRootLoaderData = Schema.decodeUnknownOption(Schema.Struct({ language: SiteLanguage }));
+
+// Indexing checks list shapes and object identity without decoding or copying values that Page head construction reads later
+const OverviewContent = Schema.Unknown.pipe(
+  Schema.refine(
+    (value): value is { readonly type: "overview"; readonly employment: ExperienceList; readonly portfolio: ExperienceList } =>
+      Predicate.isObject(value) && value.type === "overview" && Array.isArray(value.employment) && Array.isArray(value.portfolio)
+  )
+);
+const EducationContent = Schema.Unknown.pipe(
+  Schema.refine(
+    (value): value is { readonly type: "education"; readonly educationList: EducationList } =>
+      Predicate.isObject(value) && value.type === "education" && Array.isArray(value.educationList)
+  )
+);
+const ContactContent = Schema.Unknown.pipe(
+  Schema.refine((value): value is { readonly type: "contact" } => Predicate.isObject(value) && value.type === "contact")
+);
+
+const decodeExperienceSlug = Schema.decodeUnknownOption(ExperienceSlug);
+const isExperienceSlug = (value: unknown): boolean => Option.isSome(decodeExperienceSlug(value));
+
+const ExperienceContent = Schema.Unknown.pipe(
+  Schema.refine(
+    (value): value is { readonly type: "experience"; readonly experience: Experience } =>
+      Predicate.isObject(value) && value.type === "experience" && Predicate.isObject(value.experience) && isExperienceSlug(value.experience.slug)
+  )
+);
+
+export const PageContent = Schema.Union([OverviewContent, EducationContent, ContactContent, ExperienceContent]);
+
+const PageParams = Schema.UndefinedOr(Schema.Struct({ slug: Schema.optionalKey(Schema.String) }));
 const decodePageParams = Schema.decodeUnknownOption(PageParams);
 const decodePageContent = Schema.decodeUnknownOption(PageContent);
 
@@ -135,7 +138,6 @@ const RouteIdentity = Schema.Struct({
   routeId: Schema.optionalKey(Schema.String),
   fullPath: Schema.optionalKey(Schema.String),
 });
-type RouteIdentity = typeof RouteIdentity.Type;
 const decodeRouteIdentity = Schema.decodeUnknownOption(RouteIdentity);
 
 const requestedSlugFrom = (params: PageParams): Option.Option<string> =>
