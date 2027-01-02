@@ -1,5 +1,5 @@
 // react
-import { memo, useCallback, useId } from "react";
+import { memo, useCallback, useId, useMemo } from "react";
 
 // services, features, and other libraries
 import { cn } from "@/lib/utils";
@@ -90,8 +90,8 @@ interface SlideFrameProps {
   experience: Experience;
   isSelected: boolean;
   slideLabel: string;
-  // The frame's localized "N of M" position, built once by the slider so the frame stays a pure,
-  // hook-free component; string props compare by value, so the memo bail-out is unchanged
+  // The frame's localized "N of M" position from the slider's cached label array, so the frame stays
+  // a pure, hook-free component; string props compare by value, so the memo bail-out is unchanged
   positionLabel: string;
 }
 
@@ -123,8 +123,13 @@ export function ExperienceSlider({ experienceList, labelledBy }: ExperienceSlide
 
   const total = Array.length(experienceList);
   const hasScrubber = total > 1;
-  const positionLabel = (number: number) => t`${{ number }} of ${{ total }}`;
-  const announcement = positionLabel(selectedIndex + 1);
+
+  // Selection flips re-render the slider, but the "N of M" labels are a pure function of the message
+  // binder and the list size: building them once keeps the per-slide GT template resolution (a tree
+  // build and lookup for every frame) off the flip path, and the cached strings hand SlideFrame and
+  // the live region the exact values the memo bail-out and the announcement already compare by
+  const positionLabels = useMemo(() => Array.makeBy(total, (index) => t`${{ number: index + 1 }} of ${{ total }}`), [t, total]);
+  const announcement = positionLabels[selectedIndex];
   const carouselLabel = t`carousel`;
   const slideLabel = t`slide`;
 
@@ -144,7 +149,7 @@ export function ExperienceSlider({ experienceList, labelledBy }: ExperienceSlide
               experience={experience}
               isSelected={index === selectedIndex}
               slideLabel={slideLabel}
-              positionLabel={positionLabel(index + 1)}
+              positionLabel={positionLabels[index]}
             />
           ))}
         </div>
