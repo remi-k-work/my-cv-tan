@@ -61,6 +61,22 @@ function ExperienceDetailsLayout({ experience, heading, headingLevel, className,
   );
 }
 
+// constants
+// The shell's backdrop and popup class sets are fully static — every open/close re-render of the
+// overlay would otherwise re-run tailwind-merge on them — so they are merged once at module scope
+const DIALOG_BACKDROP_CLASSES = cn(
+  "fixed inset-0 bg-black opacity-75",
+  "transition-opacity duration-300 ease-in-out",
+  "data-ending-style:opacity-0 data-starting-style:opacity-0",
+  "supports-[-webkit-touch-callout:none]:absolute"
+);
+const DIALOG_POPUP_CLASSES = cn(
+  "relative max-h-[90dvh] w-[90dvw] max-w-5xl overflow-x-clip overflow-y-auto bg-surface-1 p-1 text-text-1",
+  "transition duration-300 ease-in-out",
+  "data-ending-style:scale-90 data-ending-style:transform-[rotateX(6deg)] data-ending-style:opacity-0",
+  "data-starting-style:scale-90 data-starting-style:transform-[rotateX(6deg)] data-starting-style:opacity-0"
+);
+
 // Pure presentation shell of the overlay: the overlay decides when it is open and what closing means
 function ExperienceDialogShell({ isOpen, onClosed, title, children }: ExperienceDialogShellProps) {
   const t = useGT();
@@ -73,23 +89,9 @@ function ExperienceDialogShell({ isOpen, onClosed, title, children }: Experience
       }}
     >
       <Dialog.Portal>
-        <Dialog.Backdrop
-          className={cn(
-            "fixed inset-0 bg-black opacity-75",
-            "transition-opacity duration-300 ease-in-out",
-            "data-ending-style:opacity-0 data-starting-style:opacity-0",
-            "supports-[-webkit-touch-callout:none]:absolute"
-          )}
-        />
+        <Dialog.Backdrop className={DIALOG_BACKDROP_CLASSES} />
         <Dialog.Viewport className="fixed inset-0 flex items-center justify-center overflow-clip perspective-distant">
-          <Dialog.Popup
-            className={cn(
-              "relative max-h-[90dvh] w-[90dvw] max-w-5xl overflow-x-clip overflow-y-auto bg-surface-1 p-1 text-text-1",
-              "transition duration-300 ease-in-out",
-              "data-ending-style:scale-90 data-ending-style:transform-[rotateX(6deg)] data-ending-style:opacity-0",
-              "data-starting-style:scale-90 data-starting-style:transform-[rotateX(6deg)] data-starting-style:opacity-0"
-            )}
-          >
+          <Dialog.Popup className={DIALOG_POPUP_CLASSES}>
             <header className="mb-6 flex items-center justify-between gap-4 bg-surface-2 p-1">
               <div className="flex items-center gap-2 text-text-2">
                 <InformationCircleIcon className="size-11 flex-none" aria-hidden="true" />

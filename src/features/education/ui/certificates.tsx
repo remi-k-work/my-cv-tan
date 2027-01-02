@@ -25,6 +25,13 @@ interface CertificateSheetProps {
 // constants
 import { DOWNLOADABLE_DOCUMENTS_BY_KEY } from "@/domain/downloads";
 
+// The sheet's class set is fully static, so it is merged once at module scope
+// instead of re-running tailwind-merge on every render of a sheet
+const CERTIFICATE_SHEET_CLASSES = cn(
+  "relative overflow-clip rounded-xl transition-shadow duration-300",
+  "hover:shadow-[0_0_16px_color-mix(in_oklab,var(--accent)_35%,transparent)]"
+);
+
 const CERTIFICATES = [
   { src: artcom, width: 1222, height: 870, alt: "ARTCOM" },
   { src: alcc, width: 1222, height: 870, alt: "ALCC" },
@@ -41,14 +48,7 @@ function CertificateSheet({ src, width, height, alt }: CertificateSheetProps) {
   return (
     <div className="scroll-rise">
       {/* Only the shadow transitions, never the transform: the tilt spring owns that and must not be smoothed over */}
-      <motion.div
-        className={cn(
-          "relative overflow-clip rounded-xl transition-shadow duration-300",
-          "hover:shadow-[0_0_16px_color-mix(in_oklab,var(--accent)_35%,transparent)]"
-        )}
-        style={style}
-        {...handlers}
-      >
+      <motion.div className={CERTIFICATE_SHEET_CLASSES} style={style} {...handlers}>
         <img src={src} width={width} height={height} alt={alt} loading="lazy" className="h-auto w-full" style={{ aspectRatio: width / height }} />
         <motion.div className="pointer-events-none absolute inset-0 rounded-xl" style={glareStyle} aria-hidden="true" />
       </motion.div>
