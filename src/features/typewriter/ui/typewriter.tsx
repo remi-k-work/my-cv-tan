@@ -47,6 +47,11 @@ const getMountedServerSnapshot = () => false;
 // tailwind-merge on every frame an actively typing Paragraph renders
 const PARAGRAPH_GRID_CLASS = cn(TYPEWRITER_PARAGRAPH_CLASS, "grid");
 
+// The typed copy's two class sets are static per status, so they are merged once at module scope
+// instead of re-running tailwind-merge on every character frame the typing phase renders
+const TYPED_TEXT_CLASSES = "col-start-1 row-start-1 transition-[color,opacity] duration-300 ease-in-out";
+const TYPED_TEXT_COMPLETED_CLASSES = cn(TYPED_TEXT_CLASSES, "opacity-75");
+
 // The caret is a zero-width anchor with an absolutely positioned glyph: it adds no advance width,
 // cannot wrap onto a new line, and never changes the line box at a Paragraph edge
 function Caret({ isEmpty }: { isEmpty: boolean }) {
@@ -68,10 +73,7 @@ export const AnimatedParagraph = memo(function AnimatedParagraph({ fullText, vis
   return (
     <p className={PARAGRAPH_GRID_CLASS}>
       <span className="col-start-1 row-start-1 opacity-0">{fullText}</span>
-      <span
-        aria-hidden="true"
-        className={cn("col-start-1 row-start-1 transition-[color,opacity] duration-300 ease-in-out", status === "completed" && "opacity-75")}
-      >
+      <span aria-hidden="true" className={status === "completed" ? TYPED_TEXT_COMPLETED_CLASSES : TYPED_TEXT_CLASSES}>
         {visibleText}
         {status === "active" ? <Caret isEmpty={String.isEmpty(visibleText)} /> : null}
       </span>
