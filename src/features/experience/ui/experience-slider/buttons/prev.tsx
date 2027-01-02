@@ -22,13 +22,5 @@ export const Prev = memo(function Prev({ disabled, onPrev }: PrevProps) {
   const t = useGT();
   const label = t`Previous Slide`;
 
-  return (
-    <SlideButton
-      disabled={disabled}
-      onClick={onPrev}
-      label={label}
-      icon={<PrevIcon className="size-6" aria-hidden="true" />}
-      hoverTranslate="group-hover:-translate-x-1"
-    />
-  );
+  return <SlideButton disabled={disabled} onClick={onPrev} label={label} icon={<PrevIcon className="size-6" aria-hidden="true" />} direction="prev" />;
 });

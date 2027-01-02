@@ -22,13 +22,5 @@ export const Next = memo(function Next({ disabled, onNext }: NextProps) {
   const t = useGT();
   const label = t`Next Slide`;
 
-  return (
-    <SlideButton
-      disabled={disabled}
-      onClick={onNext}
-      label={label}
-      icon={<NextIcon className="size-6" aria-hidden="true" />}
-      hoverTranslate="group-hover:translate-x-1"
-    />
-  );
+  return <SlideButton disabled={disabled} onClick={onNext} label={label} icon={<NextIcon className="size-6" aria-hidden="true" />} direction="next" />;
 });
