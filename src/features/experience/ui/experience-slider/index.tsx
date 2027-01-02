@@ -52,19 +52,26 @@ function SliderControls({ emblaApi, frameLayoutId, navigationState, total }: Sli
   const { selectedIndex, snapCount, canScrollPrev, canScrollNext } = navigationState;
   const counter = `${formatPosition(selectedIndex + 1)} / ${formatPosition(total)}`;
 
-  // Keep the action prop stable so memoized dots update only when their own selection changes
+  // Keep the action props stable so the memoized dots and rail buttons rebuild only when their
+  // own selection or disabled state changes
   const selectSlide = useCallback(
     (index: number) => {
       emblaApi?.scrollTo(index);
     },
     [emblaApi]
   );
+  const scrollPrev = useCallback(() => {
+    emblaApi?.scrollPrev();
+  }, [emblaApi]);
+  const scrollNext = useCallback(() => {
+    emblaApi?.scrollNext();
+  }, [emblaApi]);
 
   return (
     <>
       <div className="flex items-center gap-4 [grid-area:prevnext]">
-        <Prev disabled={!canScrollPrev} onPrev={() => emblaApi?.scrollPrev()} />
-        <Next disabled={!canScrollNext} onNext={() => emblaApi?.scrollNext()} />
+        <Prev disabled={!canScrollPrev} onPrev={scrollPrev} />
+        <Next disabled={!canScrollNext} onNext={scrollNext} />
         <span className="text-sm tracking-widest text-text-2 tabular-nums select-none">{counter}</span>
       </div>
       <ul className="flex flex-wrap items-center justify-end gap-1 [grid-area:dots]">

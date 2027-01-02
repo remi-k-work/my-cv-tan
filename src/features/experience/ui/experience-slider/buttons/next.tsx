@@ -1,3 +1,6 @@
+// react
+import { memo } from "react";
+
 // services, features, and other libraries
 import { useGT } from "gt-tanstack-start";
 
@@ -13,7 +16,9 @@ interface NextProps {
   onNext: () => void;
 }
 
-export function Next({ disabled, onNext }: NextProps) {
+// Every flip re-renders the controls; the stable action prop lets the memo keep this button out
+// of the rebuild unless its own disabled state changes
+export const Next = memo(function Next({ disabled, onNext }: NextProps) {
   const t = useGT();
   const label = t`Next Slide`;
 
@@ -26,4 +31,4 @@ export function Next({ disabled, onNext }: NextProps) {
       hoverTranslate="group-hover:translate-x-1"
     />
   );
-}
+});
