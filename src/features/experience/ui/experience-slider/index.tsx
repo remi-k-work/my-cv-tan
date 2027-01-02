@@ -88,25 +88,23 @@ function SliderControls({ emblaApi, frameLayoutId, navigationState, total }: Sli
 
 interface SlideFrameProps {
   experience: Experience;
-  index: number;
   isSelected: boolean;
   slideLabel: string;
-  total: number;
+  // The frame's localized "N of M" position, built once by the slider so the frame stays a pure,
+  // hook-free component; string props compare by value, so the memo bail-out is unchanged
+  positionLabel: string;
 }
 
 // One Embla slide frame: the selection-dependent scale/inert wrapper around a memoized Slide. A
-// selection flip changes isSelected for exactly two frames, so memo keeps the other frames — and
-// their localized position label — out of the rebuild, the same bail Slide and Dot rely on
-const SlideFrame = memo(function SlideFrame({ experience, index, isSelected, slideLabel, total }: SlideFrameProps) {
-  const t = useGT();
-  const number = index + 1;
-
+// selection flip changes isSelected for exactly two frames, so memo keeps the other frames out of
+// the rebuild, the same bail Slide and Dot rely on
+const SlideFrame = memo(function SlideFrame({ experience, isSelected, slideLabel, positionLabel }: SlideFrameProps) {
   return (
     <div
       className={isSelected ? SLIDE_FRAME_CLASSES : SLIDE_FRAME_DIMMED_CLASSES}
       role="group"
       aria-roledescription={slideLabel}
-      aria-label={t`${{ number }} of ${{ total }}`}
+      aria-label={positionLabel}
       inert={!isSelected}
     >
       <Slide experience={experience} isSelected={isSelected} />
@@ -144,10 +142,9 @@ export function ExperienceSlider({ experienceList, labelledBy }: ExperienceSlide
             <SlideFrame
               key={experience.slug}
               experience={experience}
-              index={index}
               isSelected={index === selectedIndex}
               slideLabel={slideLabel}
-              total={total}
+              positionLabel={positionLabel(index + 1)}
             />
           ))}
         </div>
