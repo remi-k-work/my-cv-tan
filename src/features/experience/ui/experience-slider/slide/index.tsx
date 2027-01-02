@@ -24,9 +24,6 @@ interface SlideProps {
 
 // constants
 const SLIDE_EXCERPT_LENGTH = 240;
-
-// The excerpt link's class set is fully static, so it is merged once at module scope instead of
-// re-running tailwind-merge every time a selection flip re-renders the slide
 const SLIDE_LINK_CLASSES = cn("mx-auto mt-3 block text-center", "hover:text-accent");
 
 // Selection updates touch every wrapper, but only two slides change this prop, so memo skips tilt and screenshot work for the rest

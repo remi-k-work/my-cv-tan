@@ -13,14 +13,6 @@ import { Button } from "@base-ui/react";
 import ViewfinderCircleIconS from "@heroicons/react/24/solid/ViewfinderCircleIcon";
 import ViewfinderCircleIconO from "@heroicons/react/24/outline/ViewfinderCircleIcon";
 
-// constants
-import { SPRINGS } from "@/lib/motion-tokens";
-
-// The dot's two class sets are static per selection state, so they are merged once at module
-// scope instead of re-running tailwind-merge on each of the two dots a selection flip touches
-const DOT_CLASSES = "button relative p-2";
-const DOT_SELECTED_CLASSES = cn(DOT_CLASSES, "text-accent");
-
 // types
 interface DotProps {
   index: number;
@@ -29,6 +21,12 @@ interface DotProps {
   // Identifies this carousel's frame, so the spring stays within one slider even when several share a page
   frameLayoutId: string;
 }
+
+// constants
+import { SPRINGS } from "@/lib/motion-tokens";
+
+const DOT_CLASSES = cn("button relative p-2");
+const DOT_SELECTED_CLASSES = cn(DOT_CLASSES, "text-accent");
 
 // Every dot is revisited when selection changes; stable props let only the old and new selected dots render again
 export const Dot = memo(function Dot({ index, selected, onSelect, frameLayoutId }: DotProps) {

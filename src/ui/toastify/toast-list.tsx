@@ -50,13 +50,9 @@ const TOAST_CONTENT_BASE = cn(
   "data-behind:opacity-0 data-expanded:opacity-100"
 );
 
-// The root's two class sets are fully static, so their merge runs once at module scope
-// instead of again on every toast update
 const TOAST_ROOT_CLASSES = cn(TOAST_ROOT_BASE, TOAST_ROOT_VARIANTS);
 
-// One toast notification: its icon, title, description, and close button, plus the
-// entrance/exit transform stack shared by every toast in the viewport; extracted from
-// ToastList so unchanged toast objects can skip rebuilding this subtree when the collection changes
+// One toast notification: its icon, title, description, and close button, plus the entrance/exit transform
 const ToastItem = memo(function ToastItem({ toast }: { toast: ToastObject<object> }) {
   const t = useGT();
 

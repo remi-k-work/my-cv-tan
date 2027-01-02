@@ -32,37 +32,43 @@ interface SliderControlsProps {
   total: number;
 }
 
-const formatPosition = (position: number) => String.padStart(`${position}`, 2, "0");
+interface SlideFrameProps {
+  experience: Experience;
+  isSelected: boolean;
+  slideLabel: string;
+  // The frame's localized "N of M" position from the slider's cached label array, so the frame stays
+  // a pure, hook-free component; string props compare by value, so the memo bail-out is unchanged
+  positionLabel: string;
+}
 
-// The slide frame's two class sets are static per selection state, so they are merged once at
-// module scope instead of re-running tailwind-merge for every frame on every selection flip
-const SLIDE_FRAME_CLASSES = "min-w-0 shrink-0 grow-0 basis-[86%] transition-[scale,opacity] duration-400 ease-in-out sm:basis-[80%]";
+// constants
+const SLIDE_FRAME_CLASSES = cn("min-w-0 shrink-0 grow-0 basis-[86%] transition-[scale,opacity] duration-400 ease-in-out sm:basis-[80%]");
 const SLIDE_FRAME_DIMMED_CLASSES = cn(SLIDE_FRAME_CLASSES, "scale-[0.94] opacity-60");
-
-// The carousel shell's two grid class sets are static per scrubber presence, so they are merged once
-// at module scope instead of re-running tailwind-merge on every selection flip
-const SLIDER_GRID_CLASSES = "grid grid-cols-[auto_1fr] gap-4";
+const SLIDER_GRID_CLASSES = cn("grid grid-cols-[auto_1fr] gap-4");
 const SLIDER_GRID_WITH_SCRUBBER_CLASSES = cn(
   SLIDER_GRID_CLASSES,
   "grid-rows-[auto_1fr_auto] [grid-template-areas:'scrubber_scrubber''viewport_viewport''prevnext_dots']"
 );
 const SLIDER_GRID_WITHOUT_SCRUBBER_CLASSES = cn(SLIDER_GRID_CLASSES, "grid-rows-[1fr_auto] [grid-template-areas:'viewport_viewport''prevnext_dots']");
 
+const formatPosition = (position: number) => String.padStart(`${position}`, 2, "0");
+
 function SliderControls({ emblaApi, frameLayoutId, navigationState, total }: SliderControlsProps) {
   const { selectedIndex, snapCount, canScrollPrev, canScrollNext } = navigationState;
   const counter = `${formatPosition(selectedIndex + 1)} / ${formatPosition(total)}`;
 
-  // Keep the action props stable so the memoized dots and rail buttons rebuild only when their
-  // own selection or disabled state changes
+  // Keep the action props stable so the memoized dots and rail buttons rebuild only when their own selection or disabled state changes
   const selectSlide = useCallback(
     (index: number) => {
       emblaApi?.scrollTo(index);
     },
     [emblaApi]
   );
+
   const scrollPrev = useCallback(() => {
     emblaApi?.scrollPrev();
   }, [emblaApi]);
+
   const scrollNext = useCallback(() => {
     emblaApi?.scrollNext();
   }, [emblaApi]);
@@ -86,16 +92,7 @@ function SliderControls({ emblaApi, frameLayoutId, navigationState, total }: Sli
   );
 }
 
-interface SlideFrameProps {
-  experience: Experience;
-  isSelected: boolean;
-  slideLabel: string;
-  // The frame's localized "N of M" position from the slider's cached label array, so the frame stays
-  // a pure, hook-free component; string props compare by value, so the memo bail-out is unchanged
-  positionLabel: string;
-}
-
-// One Embla slide frame: the selection-dependent scale/inert wrapper around a memoized Slide. A
+// One Embla slide frame: the selection-dependent scale/inert wrapper around a memoized Slide; a
 // selection flip changes isSelected for exactly two frames, so memo keeps the other frames out of
 // the rebuild, the same bail Slide and Dot rely on
 const SlideFrame = memo(function SlideFrame({ experience, isSelected, slideLabel, positionLabel }: SlideFrameProps) {

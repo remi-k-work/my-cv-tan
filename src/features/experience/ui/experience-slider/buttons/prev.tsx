@@ -16,8 +16,7 @@ interface PrevProps {
   onPrev: () => void;
 }
 
-// Every flip re-renders the controls; the stable action prop lets the memo keep this button out
-// of the rebuild unless its own disabled state changes
+// Every flip re-renders the controls; the stable action prop lets the memo keep this button out of the rebuild unless its own disabled state changes
 export const Prev = memo(function Prev({ disabled, onPrev }: PrevProps) {
   const t = useGT();
   const label = t`Previous Slide`;

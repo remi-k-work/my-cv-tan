@@ -22,9 +22,7 @@ interface NavItemProps {
 // constants
 import { MOTION_TOKENS } from "@/lib/motion-tokens";
 
-// The item's two class sets are static per selection state, so they are merged once at module
-// scope instead of re-running tailwind-merge on each of the two items a navigation flips
-const NAV_ITEM_CLASSES = "relative isolate animate-rise border bg-surface-1 p-3 text-text-2 hover:text-accent";
+const NAV_ITEM_CLASSES = cn("relative isolate animate-rise border bg-surface-1 p-3 text-text-2 hover:text-accent");
 const NAV_ITEM_ACTIVE_CLASSES = cn(NAV_ITEM_CLASSES, "border-text-1 transition-colors [&_svg]:size-13 [&_svg]:text-text-1");
 const NAV_ITEM_IDLE_CLASSES = cn(NAV_ITEM_CLASSES, "hover:scale-110 hover:border-accent");
 

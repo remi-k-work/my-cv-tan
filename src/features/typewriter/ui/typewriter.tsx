@@ -43,13 +43,8 @@ const noopSubscribe = () => () => {};
 const getMountedSnapshot = () => true;
 const getMountedServerSnapshot = () => false;
 
-// The class set is fully static, so it is merged once at module scope instead of re-running
-// tailwind-merge on every frame an actively typing Paragraph renders
 const PARAGRAPH_GRID_CLASS = cn(TYPEWRITER_PARAGRAPH_CLASS, "grid");
-
-// The typed copy's two class sets are static per status, so they are merged once at module scope
-// instead of re-running tailwind-merge on every character frame the typing phase renders
-const TYPED_TEXT_CLASSES = "col-start-1 row-start-1 transition-[color,opacity] duration-300 ease-in-out";
+const TYPED_TEXT_CLASSES = cn("col-start-1 row-start-1 transition-[color,opacity] duration-300 ease-in-out");
 const TYPED_TEXT_COMPLETED_CLASSES = cn(TYPED_TEXT_CLASSES, "opacity-75");
 
 // The caret is a zero-width anchor with an absolutely positioned glyph: it adds no advance width,

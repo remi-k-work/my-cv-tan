@@ -9,8 +9,6 @@ import { useGT } from "gt-tanstack-start";
 // constants
 import { MOTION_TOKENS } from "@/lib/motion-tokens";
 
-// The chips' two class sets are static per animation flag, so they are merged once at module scope
-// instead of re-running tailwind-merge on every chip on every render
 const SKILL_CHIP_CLASSES = cn("rounded-full border bg-surface-1 px-3 py-1 text-text-2 select-none", "odd:bg-surface-2");
 const SKILL_CHIP_ANIMATED_CLASSES = cn(SKILL_CHIP_CLASSES, "animate-rise");
 

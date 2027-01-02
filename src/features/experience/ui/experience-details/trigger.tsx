@@ -16,8 +16,6 @@ interface ExperienceDetailsTriggerProps {
 }
 
 // constants
-// The trigger's class set is fully static, so it is merged once at module scope
-// instead of re-running tailwind-merge on every render of the slide header
 const DETAILS_TRIGGER_CLASSES = cn(
   "rounded-full border border-text-1 p-1",
   "hover:scale-110 hover:border-accent hover:text-accent",

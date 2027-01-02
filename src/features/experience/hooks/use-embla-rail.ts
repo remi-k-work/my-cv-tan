@@ -9,6 +9,7 @@ import { parallaxOffsetPercent } from "@/features/experience/domain/helpers";
 // constants
 import { PARALLAX_LAYER_ATTRIBUTE } from "@/features/experience/domain/constants";
 import { SPRINGS } from "@/lib/motion-tokens";
+
 const PARALLAX_LAYER_SELECTOR = `[${PARALLAX_LAYER_ATTRIBUTE}]`;
 
 // types
@@ -38,12 +39,7 @@ const sameNavigationState = (left: EmblaNavigationState, right: EmblaNavigationS
 // its spring-smoothed motion value on scroll frames, and parallax writes layer transforms
 // directly with no React state
 export function useEmblaRail(emblaApi: EmblaCarouselType | undefined): EmblaRail {
-  const [navigationState, setNavigationState] = useState<EmblaNavigationState>({
-    selectedIndex: 0,
-    snapCount: 0,
-    canScrollPrev: false,
-    canScrollNext: true,
-  });
+  const [navigationState, setNavigationState] = useState<EmblaNavigationState>({ selectedIndex: 0, snapCount: 0, canScrollPrev: false, canScrollNext: true });
   const progress = useMotionValue(0);
   const smoothProgress = useSpring(progress, SPRINGS.snappy);
   const tweenNodes = useRef<ReadonlyArray<HTMLElement | null>>([]);

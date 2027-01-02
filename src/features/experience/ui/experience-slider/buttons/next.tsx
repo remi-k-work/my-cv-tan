@@ -16,8 +16,7 @@ interface NextProps {
   onNext: () => void;
 }
 
-// Every flip re-renders the controls; the stable action prop lets the memo keep this button out
-// of the rebuild unless its own disabled state changes
+// Every flip re-renders the controls; the stable action prop lets the memo keep this button out of the rebuild unless its own disabled state changes
 export const Next = memo(function Next({ disabled, onNext }: NextProps) {
   const t = useGT();
   const label = t`Next Slide`;

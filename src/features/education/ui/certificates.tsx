@@ -25,8 +25,6 @@ interface CertificateSheetProps {
 // constants
 import { DOWNLOADABLE_DOCUMENTS_BY_KEY } from "@/domain/downloads";
 
-// The sheet's class set is fully static, so it is merged once at module scope
-// instead of re-running tailwind-merge on every render of a sheet
 const CERTIFICATE_SHEET_CLASSES = cn(
   "relative overflow-clip rounded-xl transition-shadow duration-300",
   "hover:shadow-[0_0_16px_color-mix(in_oklab,var(--accent)_35%,transparent)]"

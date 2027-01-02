@@ -18,8 +18,6 @@ import { LangChanger } from "@/features/data/ui/lang-changer";
 // constants
 import { NAV_ITEMS } from "./constants";
 
-// The header is persistent chrome that re-renders on every navigation because it tracks the
-// pathname, so its fully static class sets are merged once at module scope
 const HEADER_CLASSES = cn(
   "z-10 bg-surface-2 [grid-area:header]",
   "lg:sticky lg:top-0",

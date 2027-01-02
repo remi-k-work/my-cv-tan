@@ -38,8 +38,6 @@ const FADE_DELAY_CLASSES = { a: "[animation-delay:-9.6s]", b: "[animation-delay:
 >;
 const FADE_CYCLE = Array.map(EXPERIENCE_SCREENSHOT_VARIANTS, (suffix) => ({ suffix, className: FADE_DELAY_CLASSES[suffix] }));
 
-// The clipped frame's class set is static per presentation, so it is merged once at module scope
-// instead of re-running tailwind-merge on the selection flips that rebuild this wrapper
 const SHOTS_FRAME_CLASSES = cn("grid overflow-clip rounded-lg transition duration-300 ease-in-out", "group-hover:scale-105");
 const SHOTS_SLIDE_FRAME_CLASSES = cn(SHOTS_FRAME_CLASSES, "relative aspect-video");
 
@@ -94,8 +92,7 @@ function ScreenShots({ experience: { kind, role, company, imageName, liveLink, v
     </div>
   );
 
-  // The validated destination and its label are pure projections of the authored links, computed
-  // once per experience instead of again on every flip
+  // The validated destination and its label are pure projections of the authored links, computed once per experience instead of again on every flip
   const destination = useMemo(() => {
     const video = validatedHref(videoLink);
     return {

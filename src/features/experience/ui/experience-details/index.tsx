@@ -62,8 +62,6 @@ function ExperienceDetailsLayout({ experience, heading, headingLevel, className,
 }
 
 // constants
-// The shell's backdrop and popup class sets are fully static — every open/close re-render of the
-// overlay would otherwise re-run tailwind-merge on them — so they are merged once at module scope
 const DIALOG_BACKDROP_CLASSES = cn(
   "fixed inset-0 bg-black opacity-75",
   "transition-opacity duration-300 ease-in-out",
@@ -123,17 +121,9 @@ export function ExperienceDetailsModal() {
 
   const currExperience = useAtomValue(experienceDetailsSelectionAtom);
   const clearExperience = useAtomSet(experienceDetailsSelectionAtom);
-
-  // The popup keeps rendering while Base UI plays the exit transition, but the selection atom is already
-  // cleared by then: keying the body to the live selection would collapse the popup to its header
-  // mid-animation. Mirror the selection into display state instead, so the body survives the fade-out
-  // while the atom still clears immediately and a reopen starts fresh. Adjusting state during rendering
-  // re-runs the component before commit; the atom's value is referentially stable while a selection is
-  // open, so this converges after one adjustment and never loops.
   const [displayedExperience, setDisplayedExperience] = useState<Option.Option<Experience>>(currExperience);
-  if (Option.isSome(currExperience) && displayedExperience !== currExperience) {
-    setDisplayedExperience(currExperience);
-  }
+
+  if (Option.isSome(currExperience) && displayedExperience !== currExperience) setDisplayedExperience(currExperience);
 
   return (
     <ExperienceDialogShell isOpen={Option.isSome(currExperience)} onClosed={() => clearExperience(Option.none())} title={t`Project Info & Description`}>

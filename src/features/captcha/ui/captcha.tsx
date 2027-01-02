@@ -16,7 +16,7 @@ import { CAPTCHA_HEIGHT, CAPTCHA_WIDTH } from "@/features/captcha/domain/constan
 
 // The glyph's two class sets are static per refresh state, so they are merged once at module
 // scope instead of re-running tailwind-merge on every refresh click
-const REFRESH_GLYPH_CLASSES = "inline-flex size-9";
+const REFRESH_GLYPH_CLASSES = cn("inline-flex size-9");
 const REFRESH_GLYPH_SPINNING_CLASSES = cn(REFRESH_GLYPH_CLASSES, "animate-spin-once");
 
 export function Captcha() {
