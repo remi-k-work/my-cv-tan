@@ -22,6 +22,12 @@ interface NavItemProps {
 // constants
 import { MOTION_TOKENS } from "@/lib/motion-tokens";
 
+// The item's two class sets are static per selection state, so they are merged once at module
+// scope instead of re-running tailwind-merge on each of the two items a navigation flips
+const NAV_ITEM_CLASSES = "relative isolate animate-rise border bg-surface-1 p-3 text-text-2 hover:text-accent";
+const NAV_ITEM_ACTIVE_CLASSES = cn(NAV_ITEM_CLASSES, "border-text-1 transition-colors [&_svg]:size-13 [&_svg]:text-text-1");
+const NAV_ITEM_IDLE_CLASSES = cn(NAV_ITEM_CLASSES, "hover:scale-110 hover:border-accent");
+
 // The four animated spark segments running along the item's edges
 function Sparks({ animDelay }: { animDelay: number }) {
   const style = { animationDelay: `${-animDelay}s` };
@@ -50,10 +56,7 @@ function Sparks({ animDelay }: { animDelay: number }) {
 
 // Header tracks the current path, but only the old and new active links need to rebuild their icon and spark subtree
 export const NavItem = memo(function NavItem({ href, title, icon, isActive, isExternal = false, index }: NavItemProps) {
-  const className = cn(
-    "relative isolate animate-rise border bg-surface-1 p-3 text-text-2 hover:text-accent",
-    isActive ? "border-text-1 transition-colors [&_svg]:size-13 [&_svg]:text-text-1" : "hover:scale-110 hover:border-accent"
-  );
+  const className = isActive ? NAV_ITEM_ACTIVE_CLASSES : NAV_ITEM_IDLE_CLASSES;
 
   // Inline style, so the stagger survives no matter how the animation utility is ordered
   const style = { animationDelay: `${index * MOTION_TOKENS.duration.normal}s` };

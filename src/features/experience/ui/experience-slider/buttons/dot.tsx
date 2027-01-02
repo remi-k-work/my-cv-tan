@@ -16,6 +16,11 @@ import ViewfinderCircleIconO from "@heroicons/react/24/outline/ViewfinderCircleI
 // constants
 import { SPRINGS } from "@/lib/motion-tokens";
 
+// The dot's two class sets are static per selection state, so they are merged once at module
+// scope instead of re-running tailwind-merge on each of the two dots a selection flip touches
+const DOT_CLASSES = "button relative p-2";
+const DOT_SELECTED_CLASSES = cn(DOT_CLASSES, "text-accent");
+
 // types
 interface DotProps {
   index: number;
@@ -33,7 +38,7 @@ export const Dot = memo(function Dot({ index, selected, onSelect, frameLayoutId 
 
   return (
     <Button
-      className={cn("button relative p-2", selected && "text-accent")}
+      className={selected ? DOT_SELECTED_CLASSES : DOT_CLASSES}
       onClick={() => onSelect(index)}
       title={label}
       aria-label={label}
