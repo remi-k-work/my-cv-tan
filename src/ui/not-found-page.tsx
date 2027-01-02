@@ -1,6 +1,9 @@
 // react
 import { useId } from "react";
 
+// tanstack
+import { Link } from "@tanstack/react-router";
+
 // services, features, and other libraries
 import { useMessages } from "gt-tanstack-start";
 
@@ -22,9 +25,12 @@ export function NotFoundPage() {
         {heading}
       </h1>
       <p>{explanation}</p>
-      <a href={HOME_PATH} className="text-accent underline underline-offset-4">
+      {/* The overview route addressed the way every internal link addresses it: the href still reaches
+          crawlers as "/", but going home from a miss stays client-side — the chrome stays live and the
+          page transition plays instead of the whole document reloading */}
+      <Link to="/{-$slug}" className="text-accent underline underline-offset-4">
         {homeLabel}
-      </a>
+      </Link>
     </section>
   );
 }
